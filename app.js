@@ -312,7 +312,7 @@ const app = {
                     <span class="card-price">${this.formatPrice(s.priceRm)}</span>
                 </div>
                 <h3 class="laptop-model">${this.sanitizeInput(s.laptopModel)}</h3>
-                <div style="font-size:1.2rem; margin-top:-10px;">${this.renderStars(s.rating)}</div>
+                <div class="card-stars">${this.renderStars(s.rating)}</div>
                 
                 <ul class="specs-list">
                     <li><strong>CPU:</strong> ${this.sanitizeInput(s.cpu)}</li>
@@ -320,7 +320,7 @@ const app = {
                     <li><strong>RAM:</strong> ${s.ramGb}GB | <strong>Storan:</strong> ${s.storageGb}GB</li>
                 </ul>
                 
-                <p style="font-size:0.9rem; font-style:italic;">"${this.sanitizeInput(s.reviewText)}"</p>
+                <p class="card-review">"${this.sanitizeInput(s.reviewText)}"</p>
                 
                 <div class="card-user">
                     <div class="avatar">${s.name.charAt(0)}</div>
@@ -348,7 +348,7 @@ const app = {
         const totalHelpful = userSubs.reduce((acc, s) => acc + s.helpfulCount, 0);
         let badges = '';
         if (userSubs.length >= 5) badges += '<span class="badge">🌟 Top Contributor</span>';
-        if (totalHelpful >= 10) badges += '<span class="badge" style="color:var(--accent-cyan); border-color:var(--accent-cyan)">💎 Trusted</span>';
+        if (totalHelpful >= 10) badges += '<span class="badge badge-trusted">💎 Trusted</span>';
         return badges;
     },
 
@@ -420,7 +420,7 @@ const app = {
                     <button class="btn-remove-compare" onclick="app.toggleCompare('${laptop.id}', false); app.renderCompareView();">×</button>
                     <strong>${this.sanitizeInput(laptop.laptopBrand)}</strong>
                     <span>${this.sanitizeInput(laptop.laptopModel)}</span>
-                    <span class="card-price" style="font-size:1rem">${this.formatPrice(laptop.priceRm)}</span>
+                    <span class="card-price">${this.formatPrice(laptop.priceRm)}</span>
                 </div>
             `;
             theadHtml += `<th>${this.sanitizeInput(laptop.laptopModel)}</th>`;
@@ -560,9 +560,9 @@ const app = {
         if (ranking.length >= 3) {
             // order: 2, 1, 3 for visual layout
             const places = [
-                { data: ranking[1], class: 'silver', height: '170px', icon: '🥈' },
-                { data: ranking[0], class: 'gold', height: '220px', icon: '🥇' },
-                { data: ranking[2], class: 'bronze', height: '130px', icon: '🥉' }
+                { data: ranking[1], class: 'silver', icon: '🥈' },
+                { data: ranking[0], class: 'gold', icon: '🥇' },
+                { data: ranking[2], class: 'bronze', icon: '🥉' }
             ];
             
             places.forEach(p => {
@@ -598,10 +598,10 @@ const app = {
         const body = document.getElementById('modal-body');
         
         const subs = this.state.allSubmissions.filter(s => s.university === uniName);
-        let html = `<h4>Senarai Sumbangan (${subs.length})</h4><ul style="margin-top:10px; list-style:none; padding:0; display:flex; flex-direction:column; gap:10px;">`;
-        
+        let html = `<h4>Senarai Sumbangan (${subs.length})</h4><ul class="modal-sub-list">`;
+
         subs.forEach(s => {
-            html += `<li style="background:rgba(0,0,0,0.2); padding:10px; border-radius:8px;">
+            html += `<li class="modal-sub-item">
                 <strong>${this.sanitizeInput(s.laptopBrand)} ${this.sanitizeInput(s.laptopModel)}</strong><br>
                 <small>${this.sanitizeInput(s.course)} — oleh ${this.sanitizeInput(s.name)}</small>
             </li>`;
@@ -696,10 +696,8 @@ const app = {
             const div = document.createElement('div');
             div.className = 'laptop-card';
             div.innerHTML = `
-                <div style="position:absolute; top:-10px; right:10px; background:var(--accent-gradient); color:white; padding:5px 15px; border-radius:20px; font-weight:bold; box-shadow:var(--shadow-glow)">
-                    ${s.compatibilityScore}% Sesuai
-                </div>
-                <div class="card-header mt-3">
+                <div class="score-pill">${s.compatibilityScore}% Sesuai</div>
+                <div class="card-header">
                     <span class="brand-badge">${this.sanitizeInput(s.laptopBrand)}</span>
                     <span class="card-price">${this.formatPrice(s.priceRm)}</span>
                 </div>
@@ -742,9 +740,9 @@ const app = {
                 <div class="qa-answers">
                     ${answersHtml}
                     <form class="answer-form" onsubmit="app.handleAnswerQuestion(event, '${qa.id}')">
-                        <input type="text" placeholder="Nama Anda" required maxlength="50" style="max-width:150px">
+                        <input type="text" class="answer-name" placeholder="Nama Anda" required maxlength="50">
                         <input type="text" placeholder="Tulis jawapan..." required maxlength="200">
-                        <button type="submit" class="btn-primary" style="padding:5px 15px; border-radius:20px; font-size:0.9rem">Jawab</button>
+                        <button type="submit" class="btn-primary btn-answer">Jawab</button>
                     </form>
                 </div>
             `;
