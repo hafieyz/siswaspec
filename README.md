@@ -42,10 +42,10 @@ curl -X POST -H "Authorization: Bearer $NETLIFY_TOKEN" \
   "https://api.netlify.com/api/v1/sites/$SITE_ID/deploys"
 ```
 
-## Isu diketahui
+## Nota teknikal
 
-- `compareList` tidak persist ke `localStorage`
-- Nama universiti disuntik ke dalam atribut `onclick` tanpa escape yang selamat
-- `renderAnalytics` hanya render satu carta walaupun grid disediakan untuk lebih
-- `courseRequirements.minStorageGb` tidak digunakan dalam pengiraan Quick Match
-- Undi helpful tidak boleh ditarik balik
+- Pilihan **Bandingkan** disimpan dalam `siswaSpecs_compare`. Id yang sudah tiada dalam set submission ditapis semasa muat.
+- Nama universiti dihantar melalui atribut `data-uni` dengan `escapeAttr()`, bukan `onclick` inline. Klik dikendalikan oleh satu listener terwakil (`initDelegatedEvents`).
+- `renderAnalytics()` menjana 4 carta melalui `renderBarChart()`: RAM, julat harga, jenama, penggunaan GPU diskrit.
+- Quick Match mengambil kira `minStorageGb` (+10 jika cukup, -10 jika tidak). Skor dihadkan pada 100, jadi beberapa laptop yang layak boleh sama-sama mencapai 100.
+- Undi helpful adalah toggle. Klik kedua menarik balik undi dan kiraan tidak boleh jatuh bawah 0.

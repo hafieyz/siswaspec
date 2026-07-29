@@ -16,9 +16,21 @@ const app = {
         this.renderQAView();
         this.renderLeaderboard();
         this.initShareForm();
-        
+        this.initDelegatedEvents();
+
         // Show default tab
         this.switchTab('dashboard');
+    },
+
+    // University links carry their name in data-uni instead of an inline
+    // onclick, so arbitrary names can never break out of the attribute.
+    initDelegatedEvents: function() {
+        document.addEventListener('click', (e) => {
+            const link = e.target.closest('.uni-link[data-uni]');
+            if (link) {
+                this.openUniModal(link.getAttribute('data-uni'));
+            }
+        });
     },
 
     loadFromStorage: function() {
@@ -53,12 +65,25 @@ const app = {
                 this.state.helpfulVotes = new Set(JSON.parse(storedVotes));
             } catch (e) {}
         }
+
+        // Load Compare Selection
+        const storedCompare = localStorage.getItem('siswaSpecs_compare');
+        if (storedCompare) {
+            try {
+                const ids = JSON.parse(storedCompare);
+                // Drop ids that no longer exist in the current submission set
+                this.state.compareList = ids.filter(
+                    id => this.state.allSubmissions.some(s => s.id === id)
+                );
+            } catch (e) {}
+        }
     },
 
     saveToStorage: function() {
         localStorage.setItem('siswaSpecs_submissions', JSON.stringify(this.state.allSubmissions));
         localStorage.setItem('siswaSpecs_qa', JSON.stringify(this.state.qaData));
         localStorage.setItem('siswaSpecs_helpful', JSON.stringify(Array.from(this.state.helpfulVotes)));
+        localStorage.setItem('siswaSpecs_compare', JSON.stringify(this.state.compareList));
     },
 
     // --- Navigation ---
@@ -119,6 +144,22 @@ const app = {
         return 'id-' + Math.random().toString(36).substr(2, 9);
     },
 
+    // Escape a value for safe use inside a double-quoted HTML attribute.
+    // sanitizeInput() alone is not enough here: it leaves the raw value
+    // usable for attribute breakout when interpolated into markup.
+    escapeAttr: function(str) {
+        if (str === null || str === undefined) return '';
+        return String(str).replace(/[&<>"']/g, function(m) {
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[m];
+        });
+    },
+
     showToast: function(message) {
         const toast = document.getElementById('toast');
         toast.textContent = message;
@@ -153,21 +194,64 @@ const app = {
         const container = document.getElementById('analytics-container');
         container.innerHTML = '';
 
+        const subs = this.state.allSubmissions;
+        const total = subs.length;
+
         // RAM Distribution
         const ramCounts = { '8GB': 0, '16GB': 0, '32GB+': 0 };
-        this.state.allSubmissions.forEach(s => {
+        subs.forEach(s => {
             if (s.ramGb <= 8) ramCounts['8GB']++;
             else if (s.ramGb <= 16) ramCounts['16GB']++;
             else ramCounts['32GB+']++;
         });
-        const total = this.state.allSubmissions.length;
 
-        let html = `<div class="chart-container"><h3>RAM Pilihan Graduan</h3><div class="mt-3">`;
-        for (const [label, count] of Object.entries(ramCounts)) {
-            const pct = Math.round((count / total) * 100) || 0;
+        // Budget Distribution
+        const budgetCounts = {
+            'Bawah RM3000': 0,
+            'RM3000 - RM4499': 0,
+            'RM4500 - RM5999': 0,
+            'RM6000+': 0
+        };
+        subs.forEach(s => {
+            if (s.priceRm < 3000) budgetCounts['Bawah RM3000']++;
+            else if (s.priceRm < 4500) budgetCounts['RM3000 - RM4499']++;
+            else if (s.priceRm < 6000) budgetCounts['RM4500 - RM5999']++;
+            else budgetCounts['RM6000+']++;
+        });
+
+        // Brand Distribution (top 5 only, keeps the chart readable)
+        const brandTally = {};
+        subs.forEach(s => {
+            brandTally[s.laptopBrand] = (brandTally[s.laptopBrand] || 0) + 1;
+        });
+        const brandCounts = Object.fromEntries(
+            Object.entries(brandTally).sort((a, b) => b[1] - a[1]).slice(0, 5)
+        );
+
+        // Discrete GPU adoption
+        const gpuCounts = { 'Ada GPU diskrit': 0, 'Integrated sahaja': 0 };
+        subs.forEach(s => {
+            if (s.gpu) gpuCounts['Ada GPU diskrit']++;
+            else gpuCounts['Integrated sahaja']++;
+        });
+
+        [
+            { title: 'RAM Pilihan Graduan', data: ramCounts },
+            { title: 'Julat Harga Dibeli', data: budgetCounts },
+            { title: 'Jenama Paling Popular', data: brandCounts },
+            { title: 'Penggunaan GPU Diskrit', data: gpuCounts }
+        ].forEach(chart => {
+            container.innerHTML += this.renderBarChart(chart.title, chart.data, total);
+        });
+    },
+
+    renderBarChart: function(title, counts, total) {
+        let html = `<div class="chart-container"><h3>${this.sanitizeInput(title)}</h3><div class="mt-3">`;
+        for (const [label, count] of Object.entries(counts)) {
+            const pct = total ? Math.round((count / total) * 100) : 0;
             html += `
                 <div class="chart-row">
-                    <div class="chart-label">${label}</div>
+                    <div class="chart-label">${this.sanitizeInput(label)}</div>
                     <div class="chart-bar-wrap">
                         <div class="chart-bar" style="width: ${pct}%"></div>
                     </div>
@@ -175,7 +259,7 @@ const app = {
                 </div>`;
         }
         html += `</div></div>`;
-        container.innerHTML += html;
+        return html;
     },
 
     // --- Explore ---
@@ -247,7 +331,7 @@ const app = {
                 </div>
                 
                 <div class="card-actions">
-                    <button class="btn-helpful ${isVoted ? 'voted' : ''}" onclick="app.handleHelpfulVote('${s.id}')">
+                    <button class="btn-helpful ${isVoted ? 'voted' : ''}" data-id="${this.escapeAttr(s.id)}" onclick="app.handleHelpfulVote('${s.id}')">
                         👍 Helpful <span id="help-count-${s.id}">${s.helpfulCount}</span>
                     </button>
                     <label class="compare-check">
@@ -268,27 +352,33 @@ const app = {
         return badges;
     },
 
+    // Toggle: a second click withdraws the vote instead of being a no-op.
     handleHelpfulVote: function(id) {
-        if (this.state.helpfulVotes.has(id)) return; // Already voted
-        
         const sub = this.state.allSubmissions.find(s => s.id === id);
-        if (sub) {
+        if (!sub) return;
+
+        const hadVoted = this.state.helpfulVotes.has(id);
+        if (hadVoted) {
+            sub.helpfulCount = Math.max(0, sub.helpfulCount - 1);
+            this.state.helpfulVotes.delete(id);
+        } else {
             sub.helpfulCount++;
             this.state.helpfulVotes.add(id);
-            this.saveToStorage();
-            
-            // Update UI directly for speed
-            const btn = document.querySelector(`button[onclick="app.handleHelpfulVote('${id}')"]`);
-            if (btn) {
-                btn.classList.add('voted');
-                document.getElementById(`help-count-${id}`).textContent = sub.helpfulCount;
-            }
         }
+        this.saveToStorage();
+
+        // Update UI directly for speed
+        const btn = document.querySelector(`.btn-helpful[data-id="${this.escapeAttr(id)}"]`);
+        if (btn) btn.classList.toggle('voted', !hadVoted);
+
+        const countEl = document.getElementById(`help-count-${id}`);
+        if (countEl) countEl.textContent = sub.helpfulCount;
     },
 
     // --- Compare ---
     toggleCompare: function(id, isChecked) {
         if (isChecked) {
+            if (this.state.compareList.includes(id)) return;
             if (this.state.compareList.length >= 3) {
                 this.showToast('Maksimum 3 laptop sahaja untuk perbandingan.');
                 // uncheck
@@ -300,6 +390,7 @@ const app = {
         } else {
             this.state.compareList = this.state.compareList.filter(item => item !== id);
         }
+        this.saveToStorage();
     },
 
     renderCompareView: function() {
@@ -478,7 +569,7 @@ const app = {
                 podium.innerHTML += `
                     <div class="podium-bar ${p.class}">
                         <div class="trophy">${p.icon}</div>
-                        <div class="podium-uni"><a class="uni-link" onclick="app.openUniModal('${p.data.name}')">${this.sanitizeInput(p.data.name)}</a></div>
+                        <div class="podium-uni"><a class="uni-link" data-uni="${this.escapeAttr(p.data.name)}">${this.sanitizeInput(p.data.name)}</a></div>
                         <div class="podium-score">${Math.round(p.data.score)}</div>
                     </div>
                 `;
@@ -492,7 +583,7 @@ const app = {
             tbody.innerHTML += `
                 <tr>
                     <td>#${idx + 1}</td>
-                    <td><a class="uni-link" onclick="app.openUniModal('${r.name}')">${this.sanitizeInput(r.name)}</a></td>
+                    <td><a class="uni-link" data-uni="${this.escapeAttr(r.name)}">${this.sanitizeInput(r.name)}</a></td>
                     <td>${r.count}</td>
                     <td>${r.helpful}</td>
                     <td>⭐ ${r.avg}</td>
@@ -572,14 +663,18 @@ const app = {
         const { category, budget, priority } = this.state.qmData;
         const reqs = SEED_DATA.courseRequirements[category] || { minRamGb: 8, needsDiscreteGpu: false };
         
+        const minStorage = reqs.minStorageGb || 256;
+
         let scored = this.state.allSubmissions.map(s => {
             let score = 50; // base
             if (s.courseCategory === category) score += 20;
             if (s.priceRm <= budget) score += 10;
             if (s.ramGb >= reqs.minRamGb) score += 10;
             else score -= 20;
+            if (s.storageGb >= minStorage) score += 10;
+            else score -= 10;
             if (reqs.needsDiscreteGpu && s.gpu) score += 10;
-            
+
             if (priority === 'lightweight' && (!s.gpu || s.priceRm < budget)) score += 5;
             if (priority === 'performance' && s.gpu) score += 10;
 
