@@ -1,25 +1,50 @@
+// Single place the API origin is declared. It must stay in sync with the
+// connect-src directive in _headers: the CSP allows exactly this origin and
+// nothing else, so pointing this elsewhere fails closed (browser blocks the
+// fetch) rather than silently talking to an unexpected host.
+const API_BASE = 'https://api-production-60dc.up.railway.app';
+const API_TIMEOUT_MS = 12000;
+
 const app = {
     state: {
         allSubmissions: [],
         qaData: [],
+        survivalTips: [],
+        courseRequirements: {},
         compareList: [],
         activeTab: 'dashboard',
         quickMatchStep: 1,
         qmData: { category: '', budget: 4000, priority: '' },
-        helpfulVotes: new Set()
+        helpfulVotes: new Set(),
+        // 'seed' | 'local' | 'api'. Tracks where the data on screen came from,
+        // so an offline visit is a known state rather than a mystery.
+        dataSource: 'seed'
     },
 
     init: function() {
+        // Paint first from seed/localStorage, THEN reconcile with the API.
+        //
+        // Deviation from the plan's literal "API-first": fetching before the
+        // first paint would mean a blank screen for as long as the network
+        // takes, and a permanently blank one if the API is down. Painting from
+        // the local copy first guarantees the site always renders something
+        // real, and the API result upgrades it a moment later. Same end state,
+        // no failure mode where the visitor stares at nothing.
         this.loadFromStorage();
+        this.renderAll();
+        this.initShareForm();
+        this.initDelegatedEvents();
+        this.switchTab('dashboard');
+
+        // Fire and forget: a rejected promise here must never break the page.
+        this.refreshFromApi().catch(() => {});
+    },
+
+    renderAll: function() {
         this.renderDashboard();
         this.renderExploreView();
         this.renderQAView();
         this.renderLeaderboard();
-        this.initShareForm();
-        this.initDelegatedEvents();
-
-        // Show default tab
-        this.switchTab('dashboard');
     },
 
     // All interaction is delegated off data-act attributes. There are zero
@@ -271,6 +296,82 @@ const app = {
             this.showToast('Storan penuh atau disekat. Perubahan tidak disimpan.');
             return false;
         }
+    },
+
+    // --- API layer -------------------------------------------------------
+    //
+    // Every response is pushed through the SAME coercion functions used for
+    // localStorage. An API response is not more trustworthy than localStorage
+    // was: it crosses a network, it can be stale, it can be a proxy error page
+    // with a 200. Validate at the boundary, once.
+
+    apiFetch: function(path, options) {
+        // AbortController rather than relying on the browser's default timeout,
+        // which can hang for a minute or more. A slow API must degrade to the
+        // local copy quickly, not freeze the UI.
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+
+        return fetch(API_BASE + path, Object.assign({
+            signal: controller.signal,
+            headers: { 'Accept': 'application/json' }
+        }, options || {}))
+            .then(res => res.text().then(text => {
+                let body = null;
+                if (text) {
+                    try {
+                        body = JSON.parse(text);
+                    } catch (e) {
+                        // A non-JSON body on a 2xx means something in front of
+                        // the API answered (proxy, captive portal). Treat as
+                        // failure rather than feeding garbage into state.
+                        body = null;
+                    }
+                }
+                return { ok: res.ok, status: res.status, body: body };
+            }))
+            .finally(() => clearTimeout(timer));
+    },
+
+    refreshFromApi: function() {
+        return Promise.all([
+            this.apiFetch('/api/submissions'),
+            this.apiFetch('/api/qa')
+        ]).then(([subsRes, qaRes]) => {
+            let changed = false;
+
+            // Each endpoint is applied independently: if submissions load and
+            // Q&A fails, the visitor still gets fresh submissions instead of
+            // both silently falling back.
+            if (subsRes.ok && Array.isArray(subsRes.body)) {
+                const clean = this.coerceSubmissions(subsRes.body);
+                if (clean && clean.length) {
+                    this.state.allSubmissions = clean;
+                    changed = true;
+                }
+            }
+
+            if (qaRes.ok && Array.isArray(qaRes.body)) {
+                const clean = this.coerceQa(qaRes.body);
+                if (clean) {
+                    this.state.qaData = clean;
+                    changed = true;
+                }
+            }
+
+            if (changed) {
+                this.state.dataSource = 'api';
+                // Drop compare selections whose ids no longer exist server-side.
+                this.state.compareList = this.state.compareList
+                    .filter(id => this.state.allSubmissions.some(s => s.id === id));
+                this.renderAll();
+            }
+            return changed;
+        }).catch(() => {
+            // Offline, DNS failure, CSP block, API down: the already-rendered
+            // local data stands. No error screen, no empty state.
+            return false;
+        });
     },
 
     // --- Navigation ---
@@ -545,21 +646,67 @@ const app = {
         if (!sub) return;
 
         const hadVoted = this.state.helpfulVotes.has(id);
+
+        // The API only increments; there is no un-vote endpoint and adding one
+        // would need per-visitor identity, which this site deliberately does not
+        // have. So un-voting stays local: the visitor's own toggle is honoured
+        // in their browser, and the server count only ever goes up. Stated
+        // plainly because it means the displayed count can drift below the
+        // server's after an un-vote, and that is an accepted trade rather than
+        // an oversight.
+        const applyLocal = () => {
+            if (hadVoted) {
+                sub.helpfulCount = Math.max(0, sub.helpfulCount - 1);
+                this.state.helpfulVotes.delete(id);
+            } else {
+                sub.helpfulCount++;
+                this.state.helpfulVotes.add(id);
+            }
+            this.saveToStorage();
+
+            const btn = document.querySelector(`.btn-helpful[data-id="${this.escapeAttr(id)}"]`);
+            if (btn) btn.classList.toggle('voted', !hadVoted);
+            const countEl = document.getElementById(`help-count-${id}`);
+            if (countEl) countEl.textContent = sub.helpfulCount;
+        };
+
         if (hadVoted) {
+            applyLocal();
+            return;
+        }
+
+        // Optimistic is correct here, unlike the form submits: a lost vote costs
+        // nothing and blocking the UI on a network round-trip for a +1 would
+        // feel broken. On failure the optimistic change is rolled back.
+        applyLocal();
+
+        this.apiFetch(`/api/submissions/${encodeURIComponent(id)}/helpful`, {
+            method: 'POST',
+            headers: { 'Accept': 'application/json' }
+        }).then(res => {
+            if (res.ok) {
+                // Trust the server's count over the local guess.
+                if (res.body && typeof res.body.helpfulCount === 'number') {
+                    sub.helpfulCount = res.body.helpfulCount;
+                    const countEl = document.getElementById(`help-count-${id}`);
+                    if (countEl) countEl.textContent = sub.helpfulCount;
+                    this.saveToStorage();
+                }
+                return;
+            }
+            // Roll back.
             sub.helpfulCount = Math.max(0, sub.helpfulCount - 1);
             this.state.helpfulVotes.delete(id);
-        } else {
-            sub.helpfulCount++;
-            this.state.helpfulVotes.add(id);
-        }
-        this.saveToStorage();
-
-        // Update UI directly for speed
-        const btn = document.querySelector(`.btn-helpful[data-id="${this.escapeAttr(id)}"]`);
-        if (btn) btn.classList.toggle('voted', !hadVoted);
-
-        const countEl = document.getElementById(`help-count-${id}`);
-        if (countEl) countEl.textContent = sub.helpfulCount;
+            this.saveToStorage();
+            const btn = document.querySelector(`.btn-helpful[data-id="${this.escapeAttr(id)}"]`);
+            if (btn) btn.classList.remove('voted');
+            const countEl = document.getElementById(`help-count-${id}`);
+            if (countEl) countEl.textContent = sub.helpfulCount;
+            if (res.status === 429) this.showToast('Terlalu banyak undian. Tunggu sebentar.');
+        }).catch(() => {
+            // Offline: keep the local vote. It is harmless and the visitor's
+            // intent is preserved for their own session.
+        });
     },
 
     // --- Compare ---
@@ -707,17 +854,91 @@ const app = {
             createdAt: new Date().toISOString()
         };
 
-        this.state.allSubmissions.unshift(newSub);
-        this.saveToStorage();
-        this.showToast('Spesifikasi anda berjaya dikongsi!');
-        
-        e.target.reset();
-        document.getElementById('share-rating').value = 0;
-        document.querySelectorAll('.star').forEach(s => s.classList.remove('active'));
-        document.getElementById('char-count').textContent = `0/500 aksara`;
-        
-        // Go back to explore
-        setTimeout(() => this.switchTab('explore'), 1000);
+        // Write to the API FIRST, and only touch local state once the server
+        // confirms. The reverse order (optimistic insert, then POST) would show
+        // the visitor their submission on screen while it silently failed to
+        // persist -- it would vanish on the next reload with no explanation.
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        const originalLabel = submitBtn ? submitBtn.textContent : '';
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Menghantar...';
+        }
+
+        const restoreButton = () => {
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = originalLabel;
+            }
+        };
+
+        const payload = {
+            name: newSub.name,
+            university: newSub.university,
+            course: newSub.course,
+            courseCategory: newSub.courseCategory,
+            laptopBrand: newSub.laptopBrand,
+            laptopModel: newSub.laptopModel,
+            cpu: newSub.cpu,
+            gpu: newSub.gpu,
+            ramGb: newSub.ramGb,
+            storageGb: newSub.storageGb,
+            priceRm: newSub.priceRm,
+            rating: newSub.rating,
+            reviewText: newSub.reviewText,
+            website: this.honeypotValue(e.target)
+        };
+
+        this.apiFetch('/api/submissions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify(payload)
+        }).then(res => {
+            restoreButton();
+
+            if (!res.ok) {
+                this.showToast(this.writeErrorMessage(res));
+                return;
+            }
+
+            // Adopt the server's id so a later helpful-vote targets the real row.
+            if (res.body && typeof res.body.id === 'string') {
+                newSub.id = res.body.id;
+            }
+            this.state.allSubmissions.unshift(newSub);
+            this.saveToStorage();
+            this.showToast('Spesifikasi anda berjaya dikongsi!');
+
+            e.target.reset();
+            document.getElementById('share-rating').value = 0;
+            document.querySelectorAll('.star').forEach(s => s.classList.remove('active'));
+            document.getElementById('char-count').textContent = `0/500 aksara`;
+
+            this.renderAll();
+            setTimeout(() => this.switchTab('explore'), 1000);
+        }).catch(() => {
+            restoreButton();
+            this.showToast('Tiada sambungan. Spesifikasi anda tidak dihantar, sila cuba lagi.');
+        });
+    },
+
+    // One place that turns a failed write into something a human can act on.
+    // A bare "error" toast tells the visitor nothing about whether to retry or
+    // fix their input.
+    writeErrorMessage: function(res) {
+        if (res.status === 429) {
+            return 'Terlalu banyak hantaran. Tunggu seminit sebelum cuba lagi.';
+        }
+        if (res.status === 422 || res.status === 400) {
+            return 'Ada maklumat yang tidak sah. Sila periksa borang anda.';
+        }
+        if (res.status === 404) {
+            return 'Item ini sudah tiada.';
+        }
+        if (res.status >= 500) {
+            return 'Pelayan bermasalah. Sila cuba lagi sebentar nanti.';
+        }
+        return 'Gagal menghantar. Sila cuba lagi.';
     },
 
     // --- Leaderboard ---
@@ -937,8 +1158,11 @@ const app = {
                 <div class="qa-answers">
                     ${answersHtml}
                     <form class="answer-form" data-act="answer-submit" data-id="${this.escapeAttr(qa.id)}">
+                        <div class="hp-field" aria-hidden="true">
+                            <input type="text" class="answer-website" name="website" tabindex="-1" autocomplete="off" placeholder="Website">
+                        </div>
                         <input type="text" class="answer-name" placeholder="Nama Anda" required maxlength="50">
-                        <input type="text" placeholder="Tulis jawapan..." required maxlength="200">
+                        <input type="text" class="answer-body" placeholder="Tulis jawapan..." required maxlength="200">
                         <button type="submit" class="btn-primary btn-answer">Jawab</button>
                     </form>
                 </div>
@@ -958,27 +1182,119 @@ const app = {
             answers: [],
             createdAt: new Date().toISOString()
         };
-        this.state.qaData.unshift(newQa);
-        this.saveToStorage();
-        e.target.reset();
-        this.renderQAView();
-        this.showToast('Soalan berjaya dipos!');
+
+        const form = e.target;
+        const done = this.lockForm(form, 'Menghantar...');
+
+        this.apiFetch('/api/qa/questions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({
+                questionTitle: newQa.questionTitle,
+                questionBody: newQa.questionBody,
+                askedBy: newQa.askedBy,
+                courseTag: newQa.courseTag || null,
+                website: this.honeypotValue(form)
+            })
+        }).then(res => {
+            done();
+            if (!res.ok) {
+                this.showToast(this.writeErrorMessage(res));
+                return;
+            }
+            if (res.body && typeof res.body.id === 'string') {
+                newQa.id = res.body.id;
+            }
+            this.state.qaData.unshift(newQa);
+            this.saveToStorage();
+            form.reset();
+            this.renderQAView();
+            this.showToast('Soalan berjaya dipos!');
+        }).catch(() => {
+            done();
+            this.showToast('Tiada sambungan. Soalan tidak dihantar, sila cuba lagi.');
+        });
     },
 
     handleAnswerQuestion: function(e, questionId) {
         e.preventDefault();
         const qa = this.state.qaData.find(q => q.id === questionId);
-        if (qa) {
+        if (!qa) return;
+
+        const form = e.target;
+        // Selected by class, NOT by form.elements[0]/[1]. Index lookups silently
+        // shift the moment a field is inserted -- adding the honeypot above these
+        // inputs would have made every answer post the honeypot's empty value as
+        // the author's name, with no error anywhere.
+        const nameEl = form.querySelector('.answer-name');
+        const bodyEl = form.querySelector('.answer-body');
+        if (!nameEl || !bodyEl) return;
+
+        const answeredBy = this.sanitizeInput(nameEl.value);
+        const answerBody = this.sanitizeInput(bodyEl.value);
+        const done = this.lockForm(form, 'Menghantar...');
+
+        this.apiFetch(`/api/qa/${encodeURIComponent(questionId)}/answers`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({
+                answerBody: answerBody,
+                answeredBy: answeredBy,
+                website: this.honeypotValue(form)
+            })
+        }).then(res => {
+            done();
+            if (!res.ok) {
+                // 404 here is meaningful: the question exists in this browser's
+                // cached copy but not on the server. Say so rather than
+                // pretending the answer was saved.
+                this.showToast(res.status === 404
+                    ? 'Soalan ini tiada lagi di pelayan. Muat semula halaman.'
+                    : this.writeErrorMessage(res));
+                return;
+            }
             qa.answers.push({
-                id: this.generateId(),
-                answeredBy: this.sanitizeInput(e.target.elements[0].value),
-                answerBody: this.sanitizeInput(e.target.elements[1].value),
+                id: (res.body && res.body.id) || this.generateId(),
+                answeredBy: answeredBy,
+                answerBody: answerBody,
                 createdAt: new Date().toISOString()
             });
             this.saveToStorage();
             this.renderQAView();
             this.showToast('Jawapan ditambah!');
+        }).catch(() => {
+            done();
+            this.showToast('Tiada sambungan. Jawapan tidak dihantar, sila cuba lagi.');
+        });
+    },
+
+    // Read the honeypot input's real value.
+    //
+    // This used to be a hardcoded '' in all three write paths while no honeypot
+    // input existed in the markup at all -- so the server-side check could never
+    // fire for a browser submission. Bait that nothing can take is not a defence.
+    // Returns '' when the field is absent so a missing input degrades to "human"
+    // rather than blocking every legitimate submission.
+    honeypotValue: function(form) {
+        const el = form && form.querySelector('[name="website"]');
+        return el ? el.value : '';
+    },
+
+    // Disable a form while its request is in flight and restore it afterwards.
+    // Without this, a double-click posts twice and burns the rate limit.
+    lockForm: function(form, pendingLabel) {
+        const btn = form.querySelector('button[type="submit"]');
+        const label = btn ? btn.textContent : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = pendingLabel;
         }
+        return () => {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = label;
+            }
+        };
     }
 };
 

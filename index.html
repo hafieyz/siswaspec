@@ -119,6 +119,10 @@
                 <p>Bantu pelajar baru dengan berkongsi pengalaman menggunakan laptop anda semasa belajar.</p>
 
                 <form id="share-form" data-act="share-submit">
+                    <div class="hp-field" aria-hidden="true">
+                        <label for="share-website">Website</label>
+                        <input type="text" id="share-website" name="website" tabindex="-1" autocomplete="off">
+                    </div>
                     <div class="form-grid">
                         <div class="form-group">
                             <label for="share-name">Nama Anda</label>
@@ -316,6 +320,10 @@
                 <div class="qa-form-panel glass-panel">
                     <h2>Tanya Komuniti</h2>
                     <form id="ask-form" data-act="ask-submit">
+                        <div class="hp-field" aria-hidden="true">
+                            <label for="qa-website">Website</label>
+                            <input type="text" id="qa-website" name="website" tabindex="-1" autocomplete="off">
+                        </div>
                         <input type="text" id="qa-name" placeholder="Nama Anda" required maxlength="50" autocomplete="off" spellcheck="false">
                         <select id="qa-tag" required>
                             <option value="">Pilih Kategori...</option>

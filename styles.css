@@ -1217,6 +1217,25 @@ input[type="range"]::-moz-range-thumb {
     .card-header { flex-wrap: wrap; }
 }
 
+/* Honeypot field.
+   Bait for bots that fill every input they find. Real visitors never see it and
+   never tab into it, so a non-empty value means the submission was automated.
+
+   Deliberately NOT display:none or visibility:hidden -- some bots skip those on
+   purpose. This keeps the field technically rendered but pushed off-canvas, and
+   aria-hidden + tabindex="-1" in the markup keep it away from screen readers and
+   keyboard users. Accessibility is not traded for spam defence here. */
+.hp-field {
+    position: absolute;
+    left: -9999px;
+    top: auto;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+}
+
 /* Spatial motion collapses to an opacity crossfade; nothing else moves. */
 @media (prefers-reduced-motion: reduce) {
     *,
