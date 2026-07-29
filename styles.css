@@ -1010,6 +1010,11 @@ input[type="range"]::-moz-range-thumb {
 
 .answer-form .answer-name { flex: 0 1 150px; max-width: 150px; }
 
+/* The answer body takes the remaining width. This class is also the JS hook the
+   submit handler selects on, replacing a form.elements[1] index lookup that broke
+   the moment a field was inserted above it. */
+.answer-form .answer-body { flex: 1 1 200px; min-width: 0; }
+
 .btn-answer { padding: 0.375rem var(--space-sm); font-size: var(--text-sm); margin-left: 0; }
 
 /* ---------- Leaderboard ---------- */

@@ -1159,7 +1159,7 @@ const app = {
                     ${answersHtml}
                     <form class="answer-form" data-act="answer-submit" data-id="${this.escapeAttr(qa.id)}">
                         <div class="hp-field" aria-hidden="true">
-                            <input type="text" class="answer-website" name="website" tabindex="-1" autocomplete="off" placeholder="Website">
+                            <input type="text" name="website" tabindex="-1" autocomplete="off" placeholder="Website">
                         </div>
                         <input type="text" class="answer-name" placeholder="Nama Anda" required maxlength="50">
                         <input type="text" class="answer-body" placeholder="Tulis jawapan..." required maxlength="200">
