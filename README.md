@@ -1,2 +1,51 @@
-# siswaspec
-siswaspec
+# SiswaSpecs
+
+Portal spesifikasi laptop untuk pelajar dan graduan universiti Malaysia.
+
+Static site, vanilla HTML/CSS/JS. Tiada backend, tiada build step. Semua data disimpan dalam `localStorage` pelayar, dengan seed data awal dalam `seedData.js`.
+
+## Live
+
+- Netlify: https://siswaspec.netlify.app
+- Railway: projek `Siswaspec` (service domain belum digenerate)
+
+## Struktur
+
+| Fail | Guna |
+|------|------|
+| `index.html` | Semua 7 view dalam satu halaman |
+| `app.js` | Objek `app` global: state, render, handler |
+| `seedData.js` | 15 submission, 5 Q&A, 6 tips, 4 `courseRequirements` |
+| `styles.css` | Dark glassmorphism, gradient cyan/violet |
+
+## Tab
+
+1. **Dashboard** — statistik, carta RAM, survival tips
+2. **Teroka** — grid card, carian, tapis kategori/jenama/bajet, 5 mod sort
+3. **Kongsi** — borang submit spesifikasi, star rating
+4. **Quick Match** — wizard 3 langkah, keluar top 3 dengan skor kesesuaian
+5. **Bandingkan** — sehingga 3 laptop side-by-side
+6. **Q&A** — soal jawab komuniti per kategori
+7. **Leaderboard** — ranking universiti, skor `(count x 3) + (helpful x 2) + (avgRating x 10)`
+
+## Deploy
+
+Push ke `main` mencetuskan deploy automatik di Netlify.
+
+Deploy manual (fallback):
+
+```bash
+python3 mkzip.py
+curl -X POST -H "Authorization: Bearer $NETLIFY_TOKEN" \
+  -H "Content-Type: application/zip" \
+  --data-binary @siswaspec.zip \
+  "https://api.netlify.com/api/v1/sites/$SITE_ID/deploys"
+```
+
+## Isu diketahui
+
+- `compareList` tidak persist ke `localStorage`
+- Nama universiti disuntik ke dalam atribut `onclick` tanpa escape yang selamat
+- `renderAnalytics` hanya render satu carta walaupun grid disediakan untuk lebih
+- `courseRequirements.minStorageGb` tidak digunakan dalam pengiraan Quick Match
+- Undi helpful tidak boleh ditarik balik
