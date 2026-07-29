@@ -450,10 +450,23 @@ const app = {
 
     showToast: function(message) {
         const toast = document.getElementById('toast');
+        if (!toast) return;
+
+        // Clear the timer from a previous toast. Without this, two toasts within
+        // 3s share one timeout and the second disappears early.
+        if (this._toastTimer) clearTimeout(this._toastTimer);
+
+        // Blank the live region before writing the new text. Assigning the SAME
+        // string twice is not a DOM mutation, so a screen reader announces
+        // nothing the second time -- and the repeated case is the one that
+        // matters most here ("Tiada sambungan" on retry after retry).
+        toast.textContent = '';
         toast.textContent = message;
         toast.classList.add('show');
-        setTimeout(() => toast.classList.remove('show'), 3000);
+        this._toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
     },
+
+    _toastTimer: null,
 
     // --- Dashboard ---
     renderDashboard: function() {

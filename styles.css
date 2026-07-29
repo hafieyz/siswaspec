@@ -1149,6 +1149,18 @@ input[type="range"]::-moz-range-thumb {
 
 /* ---------- Toast ---------- */
 
+/* The toast is now ALWAYS in the DOM and always rendered, kept invisible with
+   opacity instead of the old `hidden` class.
+
+   Why: `.hidden` is `display:none`, which removes the node from the
+   accessibility tree entirely. Text assigned to a display:none live region is
+   usually never announced, so adding role="status" while keeping `hidden` would
+   have looked like an a11y fix while changing nothing. Staying rendered is what
+   makes the live region work.
+
+   pointer-events:none is required as a consequence -- a permanently rendered
+   fixed element at the bottom centre would otherwise swallow clicks on whatever
+   sits beneath it. */
 .toast {
     position: fixed;
     bottom: var(--space-lg);
@@ -1167,9 +1179,10 @@ input[type="range"]::-moz-range-thumb {
     z-index: 200;
 }
 
-/* showToast() toggles .show and never removes .hidden, so .show must win. */
+/* The toast no longer carries .hidden, so the old `display: block !important`
+   override is gone with it -- .show now only needs to reveal what is already
+   rendered. */
 .toast.show {
-    display: block !important;
     opacity: 1;
     transform: translateX(-50%) translateY(0);
 }
