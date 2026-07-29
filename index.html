@@ -15,27 +15,27 @@
         <div class="nav-container">
             <div class="logo">Siswa<span>Specs</span></div>
             <div class="nav-tabs" id="nav-tabs">
-                <button class="nav-tab active" id="tab-dashboard" onclick="app.switchTab('dashboard')">Dashboard</button>
-                <button class="nav-tab" id="tab-explore" onclick="app.switchTab('explore')">Teroka</button>
-                <button class="nav-tab" id="tab-share" onclick="app.switchTab('share')">Kongsi</button>
-                <button class="nav-tab" id="tab-quickmatch" onclick="app.switchTab('quickmatch')">Quick Match</button>
-                <button class="nav-tab" id="tab-compare" onclick="app.switchTab('compare')">Bandingkan</button>
-                <button class="nav-tab" id="tab-qa" onclick="app.switchTab('qa')">Q&A</button>
-                <button class="nav-tab" id="tab-leaderboard" onclick="app.switchTab('leaderboard')">🏆 Leaderboard</button>
+                <button class="nav-tab active" id="tab-dashboard" data-act="tab" data-arg="dashboard">Dashboard</button>
+                <button class="nav-tab" id="tab-explore" data-act="tab" data-arg="explore">Teroka</button>
+                <button class="nav-tab" id="tab-share" data-act="tab" data-arg="share">Kongsi</button>
+                <button class="nav-tab" id="tab-quickmatch" data-act="tab" data-arg="quickmatch">Quick Match</button>
+                <button class="nav-tab" id="tab-compare" data-act="tab" data-arg="compare">Bandingkan</button>
+                <button class="nav-tab" id="tab-qa" data-act="tab" data-arg="qa">Q&A</button>
+                <button class="nav-tab" id="tab-leaderboard" data-act="tab" data-arg="leaderboard">🏆 Leaderboard</button>
             </div>
-            <button class="menu-toggle" onclick="app.toggleMenu()">☰</button>
+            <button class="menu-toggle" data-act="menu">☰</button>
         </div>
     </nav>
 
     <!-- Main Content Area -->
     <main class="main-content">
-        
+
         <!-- Dashboard View -->
         <section id="view-dashboard" class="view-section active">
             <div class="hero">
                 <h1>Cari Laptop Terbaik Untuk Kursus Anda</h1>
                 <p>Panduan spesifikasi berdasarkan maklum balas sebenar dari alumni universiti di seluruh Malaysia.</p>
-                <button class="btn-primary" onclick="app.switchTab('quickmatch')">Mula Pencarian</button>
+                <button class="btn-primary" data-act="tab" data-arg="quickmatch">Mula Pencarian</button>
             </div>
 
             <div class="stats-row">
@@ -72,17 +72,17 @@
         <!-- Explore View -->
         <section id="view-explore" class="view-section hidden">
             <div class="filter-bar glass-panel">
-                <input type="text" id="search-input" placeholder="Cari model, jenama, atau kursus..." oninput="app.handleSearch()">
-                
-                <select id="filter-category" onchange="app.handleFilter()">
+                <input type="text" id="search-input" placeholder="Cari model, jenama, atau kursus..." data-act="search" autocomplete="off" spellcheck="false">
+
+                <select id="filter-category" data-act="filter">
                     <option value="all">Semua Kategori</option>
                     <option value="CS">Sains Komputer</option>
                     <option value="Engineering">Kejuruteraan</option>
-                    <option value="Art-Design">Seni & Reka Bentuk</option>
-                    <option value="Business-Humanities">Perniagaan & Kemanusiaan</option>
+                    <option value="Art-Design">Seni &amp; Reka Bentuk</option>
+                    <option value="Business-Humanities">Perniagaan &amp; Kemanusiaan</option>
                 </select>
 
-                <select id="filter-brand" onchange="app.handleFilter()">
+                <select id="filter-brand" data-act="filter">
                     <option value="all">Semua Jenama</option>
                     <option value="ASUS">ASUS</option>
                     <option value="Apple">Apple</option>
@@ -94,11 +94,11 @@
                 </select>
 
                 <div class="budget-filter">
-                    <label>Bajet Maks: <span id="budget-display">RM8000</span></label>
-                    <input type="range" id="filter-budget" min="1000" max="10000" step="500" value="10000" oninput="app.handleFilter()">
+                    <label for="filter-budget">Bajet Maks: <span id="budget-display">RM8000</span></label>
+                    <input type="range" id="filter-budget" min="1000" max="10000" step="500" value="10000" data-act="filter">
                 </div>
 
-                <select id="sort-select" onchange="app.handleSort()">
+                <select id="sort-select" data-act="sort">
                     <option value="helpful">Paling Membantu (Helpful)</option>
                     <option value="newest">Terbaru</option>
                     <option value="rating">Rating Tertinggi</option>
@@ -117,16 +117,16 @@
             <div class="share-container glass-panel">
                 <h2>Kongsi Spesifikasi Anda</h2>
                 <p>Bantu pelajar baru dengan berkongsi pengalaman menggunakan laptop anda semasa belajar.</p>
-                
-                <form id="share-form" onsubmit="app.handleFormSubmit(event)">
+
+                <form id="share-form" data-act="share-submit">
                     <div class="form-grid">
                         <div class="form-group">
-                            <label>Nama Anda</label>
-                            <input type="text" id="share-name" required maxlength="50" placeholder="Cth: Ali bin Abu">
+                            <label for="share-name">Nama Anda</label>
+                            <input type="text" id="share-name" required maxlength="50" placeholder="Cth: Ali bin Abu" autocomplete="off" spellcheck="false">
                         </div>
                         <div class="form-group">
-                            <label>Universiti</label>
-                            <select id="share-university" required onchange="app.handleUniversityChange(this)">
+                            <label for="share-university">Universiti</label>
+                            <select id="share-university" required data-act="uni-change">
                                 <option value="">Pilih Universiti...</option>
                                 <option value="Universiti Malaya">Universiti Malaya</option>
                                 <option value="Universiti Sains Malaysia">Universiti Sains Malaysia</option>
@@ -143,27 +143,27 @@
                                 <option value="Universiti Teknikal Malaysia Melaka">Universiti Teknikal Malaysia Melaka</option>
                                 <option value="Lain-lain">Lain-lain (Sila Nyatakan)</option>
                             </select>
-                            <input type="text" id="share-university-custom" class="hidden mt-3" placeholder="Nama penuh universiti anda..." maxlength="100">
+                            <input type="text" id="share-university-custom" class="hidden mt-3" placeholder="Nama penuh universiti anda..." maxlength="100" autocomplete="off" spellcheck="false">
                         </div>
                         <div class="form-group">
-                            <label>Nama Kursus Penuh</label>
-                            <input type="text" id="share-course" required maxlength="100" placeholder="Cth: Sarjana Muda Sains Komputer">
+                            <label for="share-course">Nama Kursus Penuh</label>
+                            <input type="text" id="share-course" required maxlength="100" placeholder="Cth: Sarjana Muda Sains Komputer" autocomplete="off" spellcheck="false">
                         </div>
                         <div class="form-group">
-                            <label>Kategori Kursus</label>
+                            <label for="share-category">Kategori Kursus</label>
                             <select id="share-category" required>
                                 <option value="">Pilih Kategori...</option>
                                 <option value="CS">Sains Komputer</option>
                                 <option value="Engineering">Kejuruteraan</option>
-                                <option value="Art-Design">Seni & Reka Bentuk</option>
-                                <option value="Business-Humanities">Perniagaan & Kemanusiaan</option>
+                                <option value="Art-Design">Seni &amp; Reka Bentuk</option>
+                                <option value="Business-Humanities">Perniagaan &amp; Kemanusiaan</option>
                             </select>
                         </div>
-                        
+
                         <h3 class="form-section-title">Spesifikasi Laptop</h3>
-                        
+
                         <div class="form-group">
-                            <label>Jenama</label>
+                            <label for="share-brand">Jenama</label>
                             <select id="share-brand" required>
                                 <option value="">Pilih Jenama...</option>
                                 <option value="ASUS">ASUS</option>
@@ -177,19 +177,19 @@
                             </select>
                         </div>
                         <div class="form-group">
-                            <label>Model</label>
-                            <input type="text" id="share-model" required maxlength="100" placeholder="Cth: ROG Zephyrus G14">
+                            <label for="share-model">Model</label>
+                            <input type="text" id="share-model" required maxlength="100" placeholder="Cth: ROG Zephyrus G14" autocomplete="off" spellcheck="false">
                         </div>
                         <div class="form-group">
-                            <label>Pemproses (CPU)</label>
-                            <input type="text" id="share-cpu" required maxlength="100" placeholder="Cth: AMD Ryzen 7 5800H">
+                            <label for="share-cpu">Pemproses (CPU)</label>
+                            <input type="text" id="share-cpu" required maxlength="100" placeholder="Cth: AMD Ryzen 7 5800H" autocomplete="off" spellcheck="false">
                         </div>
                         <div class="form-group">
-                            <label>Kad Grafik (GPU) - Pilihan</label>
-                            <input type="text" id="share-gpu" maxlength="100" placeholder="Cth: NVIDIA RTX 3060 (Kosongkan jika tiada)">
+                            <label for="share-gpu">Kad Grafik (GPU) - Pilihan</label>
+                            <input type="text" id="share-gpu" maxlength="100" placeholder="Cth: NVIDIA RTX 3060 (Kosongkan jika tiada)" autocomplete="off" spellcheck="false">
                         </div>
                         <div class="form-group">
-                            <label>RAM (GB)</label>
+                            <label for="share-ram">RAM (GB)</label>
                             <select id="share-ram" required>
                                 <option value="4">4 GB</option>
                                 <option value="8">8 GB</option>
@@ -200,7 +200,7 @@
                             </select>
                         </div>
                         <div class="form-group">
-                            <label>Storan (GB)</label>
+                            <label for="share-storage">Storan (GB)</label>
                             <select id="share-storage" required>
                                 <option value="128">128 GB</option>
                                 <option value="256">256 GB</option>
@@ -210,8 +210,8 @@
                             </select>
                         </div>
                         <div class="form-group">
-                            <label>Harga Anggaran (RM)</label>
-                            <input type="number" id="share-price" required min="500" max="20000" placeholder="Cth: 3500">
+                            <label for="share-price">Harga Anggaran (RM)</label>
+                            <input type="number" id="share-price" required min="500" max="20000" placeholder="Cth: 3500" autocomplete="off">
                         </div>
                         <div class="form-group">
                             <label>Rating Kesesuaian (1-5)</label>
@@ -225,8 +225,8 @@
                             <input type="hidden" id="share-rating" value="0" required>
                         </div>
                         <div class="form-group full-width">
-                            <label>Ulasan / Tips Jujur</label>
-                            <textarea id="share-review" required maxlength="500" placeholder="Kongsi pengalaman anda menggunakan laptop ini untuk kursus anda..." oninput="app.updateCharCount(this)"></textarea>
+                            <label for="share-review">Ulasan / Tips Jujur</label>
+                            <textarea id="share-review" required maxlength="500" placeholder="Kongsi pengalaman anda menggunakan laptop ini untuk kursus anda..." data-act="charcount" spellcheck="false"></textarea>
                             <small id="char-count">0/500 aksara</small>
                         </div>
                     </div>
@@ -248,10 +248,10 @@
                 <div id="qm-step-1" class="qm-step active">
                     <h3>Pilih Kategori Kursus Anda</h3>
                     <div class="qm-cards">
-                        <div class="qm-card" onclick="app.qmSelectCategory('CS')">Sains Komputer</div>
-                        <div class="qm-card" onclick="app.qmSelectCategory('Engineering')">Kejuruteraan</div>
-                        <div class="qm-card" onclick="app.qmSelectCategory('Art-Design')">Seni & Reka Bentuk</div>
-                        <div class="qm-card" onclick="app.qmSelectCategory('Business-Humanities')">Perniagaan & Kemanusiaan</div>
+                        <div class="qm-card" data-act="qm-cat" data-arg="CS">Sains Komputer</div>
+                        <div class="qm-card" data-act="qm-cat" data-arg="Engineering">Kejuruteraan</div>
+                        <div class="qm-card" data-act="qm-cat" data-arg="Art-Design">Seni &amp; Reka Bentuk</div>
+                        <div class="qm-card" data-act="qm-cat" data-arg="Business-Humanities">Perniagaan &amp; Kemanusiaan</div>
                     </div>
                 </div>
 
@@ -259,25 +259,25 @@
                     <h3>Tetapkan Bajet Maksimum Anda</h3>
                     <div class="qm-budget-wrapper">
                         <h2 class="qm-budget-display" id="qm-budget-val">RM4000</h2>
-                        <input type="range" id="qm-budget-slider" min="1000" max="10000" step="100" value="4000" oninput="app.qmUpdateBudget(this.value)">
+                        <input type="range" id="qm-budget-slider" min="1000" max="10000" step="100" value="4000" data-act="qm-budget">
                     </div>
-                    <button class="btn-primary mt-4" onclick="app.qmNextStep()">Seterusnya</button>
-                    <button class="btn-secondary mt-4" onclick="app.qmPrevStep()">Kembali</button>
+                    <button class="btn-primary mt-4" data-act="qm-next">Seterusnya</button>
+                    <button class="btn-secondary mt-4" data-act="qm-prev">Kembali</button>
                 </div>
 
                 <div id="qm-step-3" class="qm-step hidden">
                     <h3>Pilih Keutamaan Utama Anda</h3>
                     <div class="qm-cards">
-                        <div class="qm-card" onclick="app.qmSelectPriority('lightweight')">Ringan & Bateri Tahan Lama</div>
-                        <div class="qm-card" onclick="app.qmSelectPriority('performance')">Prestasi Maksimum (Berat takpe)</div>
-                        <div class="qm-card" onclick="app.qmSelectPriority('balanced')">Seimbang</div>
+                        <div class="qm-card" data-act="qm-prio" data-arg="lightweight">Ringan &amp; Bateri Tahan Lama</div>
+                        <div class="qm-card" data-act="qm-prio" data-arg="performance">Prestasi Maksimum (Berat takpe)</div>
+                        <div class="qm-card" data-act="qm-prio" data-arg="balanced">Seimbang</div>
                     </div>
-                    <button class="btn-secondary mt-4" onclick="app.qmPrevStep()">Kembali</button>
+                    <button class="btn-secondary mt-4" data-act="qm-prev">Kembali</button>
                 </div>
 
                 <div id="qm-results" class="qm-results hidden">
                     <h3>Cadangan Terbaik Untuk Anda</h3>
-                    <button class="btn-secondary mb-3" onclick="app.qmReset()">Mula Semula</button>
+                    <button class="btn-secondary mb-3" data-act="qm-reset">Mula Semula</button>
                     <div id="qm-results-grid" class="explore-grid">
                         <!-- Results injected here -->
                     </div>
@@ -290,7 +290,7 @@
             <div class="compare-container glass-panel">
                 <h2>Bandingkan Laptop</h2>
                 <p>Pilih sehingga 3 laptop dari ruangan Teroka untuk membuat perbandingan sebelah menyebelah.</p>
-                
+
                 <div id="compare-slots" class="compare-slots">
                     <!-- Selected laptops for comparison injected here -->
                 </div>
@@ -315,21 +315,21 @@
             <div class="qa-container">
                 <div class="qa-form-panel glass-panel">
                     <h2>Tanya Komuniti</h2>
-                    <form id="ask-form" onsubmit="app.handleAskQuestion(event)">
-                        <input type="text" id="qa-name" placeholder="Nama Anda" required maxlength="50">
+                    <form id="ask-form" data-act="ask-submit">
+                        <input type="text" id="qa-name" placeholder="Nama Anda" required maxlength="50" autocomplete="off" spellcheck="false">
                         <select id="qa-tag" required>
                             <option value="">Pilih Kategori...</option>
                             <option value="CS">Sains Komputer</option>
                             <option value="Engineering">Kejuruteraan</option>
-                            <option value="Art-Design">Seni & Reka Bentuk</option>
-                            <option value="Business-Humanities">Perniagaan & Kemanusiaan</option>
+                            <option value="Art-Design">Seni &amp; Reka Bentuk</option>
+                            <option value="Business-Humanities">Perniagaan &amp; Kemanusiaan</option>
                         </select>
-                        <input type="text" id="qa-title" placeholder="Ringkasan Soalan" required maxlength="100">
-                        <textarea id="qa-body" placeholder="Huraikan soalan anda secara terperinci..." required maxlength="500"></textarea>
+                        <input type="text" id="qa-title" placeholder="Ringkasan Soalan" required maxlength="100" autocomplete="off" spellcheck="false">
+                        <textarea id="qa-body" placeholder="Huraikan soalan anda secara terperinci..." required maxlength="500" spellcheck="false"></textarea>
                         <button type="submit" class="btn-primary">Tanya Soalan</button>
                     </form>
                 </div>
-                
+
                 <div class="qa-list" id="qa-list">
                     <!-- Q&A Items injected here -->
                 </div>
@@ -342,7 +342,7 @@
                 <div class="podium-section" id="podium">
                     <!-- Podium injected by JS -->
                 </div>
-                
+
                 <div class="ranking-table-container glass-panel">
                     <h3>Ranking Keseluruhan Universiti</h3>
                     <div class="table-responsive">
@@ -371,7 +371,7 @@
     <!-- University Profile Modal -->
     <div id="uni-modal" class="modal hidden">
         <div class="modal-content glass-panel">
-            <span class="close-modal" onclick="app.closeModal()">×</span>
+            <span class="close-modal" data-act="close-modal">×</span>
             <h2 id="modal-uni-name">Nama Universiti</h2>
             <div class="modal-body" id="modal-body">
                 <!-- Content injected by JS -->

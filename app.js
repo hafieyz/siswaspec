@@ -22,68 +22,223 @@ const app = {
         this.switchTab('dashboard');
     },
 
-    // University links carry their name in data-uni instead of an inline
-    // onclick, so arbitrary names can never break out of the attribute.
+    // All interaction is delegated off data-act attributes. There are zero
+    // inline on* handlers anywhere in the markup, which is what lets the CSP
+    // omit 'unsafe-inline' from script-src. Adding an inline handler back
+    // would silently break that guarantee.
     initDelegatedEvents: function() {
         document.addEventListener('click', (e) => {
-            const link = e.target.closest('.uni-link[data-uni]');
-            if (link) {
-                this.openUniModal(link.getAttribute('data-uni'));
+            const uni = e.target.closest('.uni-link[data-uni]');
+            if (uni) {
+                // Name travels in a data attribute, never interpolated into markup.
+                this.openUniModal(uni.getAttribute('data-uni'));
+                return;
+            }
+
+            const el = e.target.closest('[data-act]');
+            if (!el) return;
+            const act = el.getAttribute('data-act');
+            const arg = el.getAttribute('data-arg');
+
+            switch (act) {
+                case 'tab': this.switchTab(arg); break;
+                case 'menu': this.toggleMenu(); break;
+                case 'close-modal': this.closeModal(); break;
+                case 'qm-cat': this.qmSelectCategory(arg); break;
+                case 'qm-prio': this.qmSelectPriority(arg); break;
+                case 'qm-next': this.qmNextStep(); break;
+                case 'qm-prev': this.qmPrevStep(); break;
+                case 'qm-reset': this.qmReset(); break;
+                case 'vote': this.handleHelpfulVote(el.getAttribute('data-id')); break;
+                case 'uncompare':
+                    this.toggleCompare(el.getAttribute('data-id'), false);
+                    this.renderCompareView();
+                    break;
+                default: break;
+            }
+        });
+
+        document.addEventListener('input', (e) => {
+            const el = e.target.closest('[data-act]');
+            if (!el) return;
+            switch (el.getAttribute('data-act')) {
+                case 'search': this.handleSearch(); break;
+                case 'filter': this.handleFilter(); break;
+                case 'qm-budget': this.qmUpdateBudget(el.value); break;
+                case 'charcount': this.updateCharCount(el); break;
+                default: break;
+            }
+        });
+
+        document.addEventListener('change', (e) => {
+            const el = e.target.closest('[data-act]');
+            if (!el) return;
+            switch (el.getAttribute('data-act')) {
+                case 'filter': this.handleFilter(); break;
+                case 'sort': this.handleSort(); break;
+                case 'uni-change': this.handleUniversityChange(el); break;
+                case 'compare': this.toggleCompare(el.getAttribute('data-id'), el.checked); break;
+                default: break;
+            }
+        });
+
+        document.addEventListener('submit', (e) => {
+            const form = e.target.closest('[data-act]');
+            if (!form) return;
+            switch (form.getAttribute('data-act')) {
+                case 'share-submit': this.handleFormSubmit(e); break;
+                case 'ask-submit': this.handleAskQuestion(e); break;
+                case 'answer-submit':
+                    this.handleAnswerQuestion(e, form.getAttribute('data-id'));
+                    break;
+                default: break;
             }
         });
     },
 
     loadFromStorage: function() {
-        // Load Submissions
-        const storedSubmissions = localStorage.getItem('siswaSpecs_submissions');
-        if (storedSubmissions) {
-            try {
-                this.state.allSubmissions = JSON.parse(storedSubmissions);
-            } catch (e) {
-                this.state.allSubmissions = [...SEED_DATA.laptopSubmissions];
-            }
-        } else {
-            this.state.allSubmissions = [...SEED_DATA.laptopSubmissions];
-        }
+        // localStorage is attacker-writable: any XSS, any browser extension, or
+        // the user themselves via devtools can put arbitrary JSON here. OWASP is
+        // explicit that these contents must be treated as untrusted input, so
+        // everything read back is schema-checked and coerced before it reaches
+        // state. A malformed or hostile payload falls back to seed data instead
+        // of propagating through the render path.
+        this.state.allSubmissions = this.readStored(
+            'siswaSpecs_submissions',
+            raw => this.coerceSubmissions(raw),
+            () => [...SEED_DATA.laptopSubmissions]
+        );
 
-        // Load QA
-        const storedQA = localStorage.getItem('siswaSpecs_qa');
-        if (storedQA) {
-            try {
-                this.state.qaData = JSON.parse(storedQA);
-            } catch (e) {
-                this.state.qaData = [...SEED_DATA.qaDiscussions];
-            }
-        } else {
-            this.state.qaData = [...SEED_DATA.qaDiscussions];
-        }
+        this.state.qaData = this.readStored(
+            'siswaSpecs_qa',
+            raw => this.coerceQa(raw),
+            () => [...SEED_DATA.qaDiscussions]
+        );
 
-        // Load Helpful Votes
-        const storedVotes = localStorage.getItem('siswaSpecs_helpful');
-        if (storedVotes) {
-            try {
-                this.state.helpfulVotes = new Set(JSON.parse(storedVotes));
-            } catch (e) {}
-        }
+        this.state.helpfulVotes = new Set(this.readStored(
+            'siswaSpecs_helpful',
+            raw => (Array.isArray(raw) ? raw.filter(v => typeof v === 'string').slice(0, 5000) : null),
+            () => []
+        ));
 
-        // Load Compare Selection
-        const storedCompare = localStorage.getItem('siswaSpecs_compare');
-        if (storedCompare) {
-            try {
-                const ids = JSON.parse(storedCompare);
-                // Drop ids that no longer exist in the current submission set
-                this.state.compareList = ids.filter(
-                    id => this.state.allSubmissions.some(s => s.id === id)
-                );
-            } catch (e) {}
+        this.state.compareList = this.readStored(
+            'siswaSpecs_compare',
+            raw => (Array.isArray(raw) ? raw.filter(v => typeof v === 'string') : null),
+            () => []
+        )
+            // Drop ids that no longer exist in the current submission set
+            .filter(id => this.state.allSubmissions.some(s => s.id === id))
+            .slice(0, 3);
+    },
+
+    // Parse one key, hand it to a validator, fall back on any failure.
+    readStored: function(key, validate, fallback) {
+        let raw;
+        try {
+            raw = localStorage.getItem(key);
+        } catch (e) {
+            // Storage can throw outright when disabled or partitioned.
+            return fallback();
+        }
+        if (!raw) return fallback();
+        try {
+            const parsed = JSON.parse(raw);
+            const clean = validate(parsed);
+            if (clean === null || clean === undefined) return fallback();
+            return clean;
+        } catch (e) {
+            return fallback();
         }
     },
 
+    // --- Schema coercion ------------------------------------------------
+    // Strings are length-capped so a huge stored value cannot be used to
+    // wedge the render path, and numbers are clamped to sane ranges so the
+    // charts and scores cannot be skewed by absurd input.
+
+    cleanStr: function(v, max) {
+        if (typeof v !== 'string') return '';
+        return this.sanitizeInput(v).slice(0, max);
+    },
+
+    cleanInt: function(v, min, max, fallback) {
+        const n = parseInt(v, 10);
+        if (!Number.isFinite(n)) return fallback;
+        return Math.min(max, Math.max(min, n));
+    },
+
+    coerceSubmissions: function(raw) {
+        if (!Array.isArray(raw)) return null;
+        const out = raw.slice(0, 2000).map(s => {
+            if (!s || typeof s !== 'object') return null;
+            const model = this.cleanStr(s.laptopModel, 100);
+            if (!model) return null; // a row with no model is unusable
+            return {
+                id: this.cleanStr(s.id, 64) || this.generateId(),
+                name: this.cleanStr(s.name, 50) || 'Anonim',
+                university: this.cleanStr(s.university, 100) || 'Tidak dinyatakan',
+                course: this.cleanStr(s.course, 100),
+                courseCategory: this.cleanStr(s.courseCategory, 40),
+                laptopBrand: this.cleanStr(s.laptopBrand, 40),
+                laptopModel: model,
+                cpu: this.cleanStr(s.cpu, 100),
+                gpu: s.gpu ? this.cleanStr(s.gpu, 100) : null,
+                ramGb: this.cleanInt(s.ramGb, 1, 1024, 8),
+                storageGb: this.cleanInt(s.storageGb, 1, 65536, 256),
+                priceRm: this.cleanInt(s.priceRm, 0, 1000000, 0),
+                rating: this.cleanInt(s.rating, 1, 5, 3),
+                reviewText: this.cleanStr(s.reviewText, 500),
+                helpfulCount: this.cleanInt(s.helpfulCount, 0, 1000000, 0),
+                createdAt: this.cleanStr(s.createdAt, 40)
+            };
+        }).filter(Boolean);
+        return out.length ? out : null;
+    },
+
+    coerceQa: function(raw) {
+        if (!Array.isArray(raw)) return null;
+        return raw.slice(0, 2000).map(q => {
+            if (!q || typeof q !== 'object') return null;
+            const title = this.cleanStr(q.questionTitle, 100);
+            if (!title) return null;
+            return {
+                id: this.cleanStr(q.id, 64) || this.generateId(),
+                questionTitle: title,
+                questionBody: this.cleanStr(q.questionBody, 500),
+                askedBy: this.cleanStr(q.askedBy, 50) || 'Anonim',
+                courseTag: this.cleanStr(q.courseTag, 40),
+                answers: Array.isArray(q.answers)
+                    ? q.answers.slice(0, 500).map(a => (a && typeof a === 'object') ? {
+                        id: this.cleanStr(a.id, 64) || this.generateId(),
+                        answeredBy: this.cleanStr(a.answeredBy, 50) || 'Anonim',
+                        answerBody: this.cleanStr(a.answerBody, 200),
+                        createdAt: this.cleanStr(a.createdAt, 40)
+                    } : null).filter(Boolean)
+                    : [],
+                createdAt: this.cleanStr(q.createdAt, 40)
+            };
+        }).filter(Boolean);
+    },
+
+    // setItem throws on quota exhaustion, and in Safari private mode it throws
+    // for every write. An unguarded write would take down the whole handler
+    // that called it, so failures are contained and surfaced to the user.
     saveToStorage: function() {
-        localStorage.setItem('siswaSpecs_submissions', JSON.stringify(this.state.allSubmissions));
-        localStorage.setItem('siswaSpecs_qa', JSON.stringify(this.state.qaData));
-        localStorage.setItem('siswaSpecs_helpful', JSON.stringify(Array.from(this.state.helpfulVotes)));
-        localStorage.setItem('siswaSpecs_compare', JSON.stringify(this.state.compareList));
+        const writes = [
+            ['siswaSpecs_submissions', this.state.allSubmissions],
+            ['siswaSpecs_qa', this.state.qaData],
+            ['siswaSpecs_helpful', Array.from(this.state.helpfulVotes)],
+            ['siswaSpecs_compare', this.state.compareList]
+        ];
+        try {
+            writes.forEach(([key, value]) => {
+                localStorage.setItem(key, JSON.stringify(value));
+            });
+            return true;
+        } catch (e) {
+            this.showToast('Storan penuh atau disekat. Perubahan tidak disimpan.');
+            return false;
+        }
     },
 
     // --- Navigation ---
@@ -331,11 +486,11 @@ const app = {
                 </div>
                 
                 <div class="card-actions">
-                    <button class="btn-helpful ${isVoted ? 'voted' : ''}" data-id="${this.escapeAttr(s.id)}" onclick="app.handleHelpfulVote('${s.id}')">
-                        👍 Helpful <span id="help-count-${s.id}">${s.helpfulCount}</span>
+                    <button class="btn-helpful ${isVoted ? 'voted' : ''}" data-act="vote" data-id="${this.escapeAttr(s.id)}">
+                        👍 Helpful <span id="help-count-${this.escapeAttr(s.id)}">${s.helpfulCount}</span>
                     </button>
                     <label class="compare-check">
-                        <input type="checkbox" onchange="app.toggleCompare('${s.id}', this.checked)" ${isCompared ? 'checked' : ''}> Bandingkan
+                        <input type="checkbox" data-act="compare" data-id="${this.escapeAttr(s.id)}" ${isCompared ? 'checked' : ''}> Bandingkan
                     </label>
                 </div>
             `;
@@ -417,7 +572,7 @@ const app = {
         laptopsToCompare.forEach(laptop => {
             slots.innerHTML += `
                 <div class="compare-slot">
-                    <button class="btn-remove-compare" onclick="app.toggleCompare('${laptop.id}', false); app.renderCompareView();">×</button>
+                    <button class="btn-remove-compare" data-act="uncompare" data-id="${this.escapeAttr(laptop.id)}">×</button>
                     <strong>${this.sanitizeInput(laptop.laptopBrand)}</strong>
                     <span>${this.sanitizeInput(laptop.laptopModel)}</span>
                     <span class="card-price">${this.formatPrice(laptop.priceRm)}</span>
@@ -739,7 +894,7 @@ const app = {
                 
                 <div class="qa-answers">
                     ${answersHtml}
-                    <form class="answer-form" onsubmit="app.handleAnswerQuestion(event, '${qa.id}')">
+                    <form class="answer-form" data-act="answer-submit" data-id="${this.escapeAttr(qa.id)}">
                         <input type="text" class="answer-name" placeholder="Nama Anda" required maxlength="50">
                         <input type="text" placeholder="Tulis jawapan..." required maxlength="200">
                         <button type="submit" class="btn-primary btn-answer">Jawab</button>

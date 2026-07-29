@@ -42,6 +42,31 @@ curl -X POST -H "Authorization: Bearer $NETLIFY_TOKEN" \
   "https://api.netlify.com/api/v1/sites/$SITE_ID/deploys"
 ```
 
+## Keselamatan
+
+Tiada backend, tiada pangkalan data. Semua data duduk dalam `localStorage`
+pelayar. OWASP jelas menyatakan storan sisi klien tiada jaminan kerahsiaan dan
+satu XSS boleh membaca atau menulis segala isinya, jadi dua garis pertahanan
+dipakai.
+
+**1. Tiada `on*` inline sama sekali.** Semua interaksi melalui atribut
+`data-act` dan satu listener terwakil (`initDelegatedEvents`). Ini yang
+membolehkan CSP tidak memerlukan `'unsafe-inline'` pada `script-src`. Menambah
+satu handler inline akan memecahkan jaminan itu secara senyap.
+
+**2. Isi `localStorage` dilayan sebagai input tidak dipercayai.** Setiap kunci
+dibaca melalui `readStored()` lalu ditapis oleh skema (`coerceSubmissions`,
+`coerceQa`): string di-escape dan dihadkan panjang, nombor dikepit ke julat
+munasabah, baris rosak dibuang. Payload bermasalah jatuh balik ke seed data.
+`saveToStorage()` juga dilindungi cuba-tangkap kerana `setItem` membaling bila
+kuota penuh atau dalam mod peribadi Safari.
+
+Header dihidangkan dari `_headers` (Netlify): CSP `default-src 'none'` dengan
+`script-src 'self'`, ditambah `X-Content-Type-Options`, `Referrer-Policy`,
+`Permissions-Policy`, `X-Frame-Options`, dan dua header Cross-Origin.
+`style-src-attr 'unsafe-inline'` dikekalkan kerana lebar bar carta ditetapkan
+melalui atribut `style` semasa runtime.
+
 ## Nota teknikal
 
 - Pilihan **Bandingkan** disimpan dalam `siswaSpecs_compare`. Id yang sudah tiada dalam set submission ditapis semasa muat.
