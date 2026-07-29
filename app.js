@@ -1,0 +1,696 @@
+const app = {
+    state: {
+        allSubmissions: [],
+        qaData: [],
+        compareList: [],
+        activeTab: 'dashboard',
+        quickMatchStep: 1,
+        qmData: { category: '', budget: 4000, priority: '' },
+        helpfulVotes: new Set()
+    },
+
+    init: function() {
+        this.loadFromStorage();
+        this.renderDashboard();
+        this.renderExploreView();
+        this.renderQAView();
+        this.renderLeaderboard();
+        this.initShareForm();
+        
+        // Show default tab
+        this.switchTab('dashboard');
+    },
+
+    loadFromStorage: function() {
+        // Load Submissions
+        const storedSubmissions = localStorage.getItem('siswaSpecs_submissions');
+        if (storedSubmissions) {
+            try {
+                this.state.allSubmissions = JSON.parse(storedSubmissions);
+            } catch (e) {
+                this.state.allSubmissions = [...SEED_DATA.laptopSubmissions];
+            }
+        } else {
+            this.state.allSubmissions = [...SEED_DATA.laptopSubmissions];
+        }
+
+        // Load QA
+        const storedQA = localStorage.getItem('siswaSpecs_qa');
+        if (storedQA) {
+            try {
+                this.state.qaData = JSON.parse(storedQA);
+            } catch (e) {
+                this.state.qaData = [...SEED_DATA.qaDiscussions];
+            }
+        } else {
+            this.state.qaData = [...SEED_DATA.qaDiscussions];
+        }
+
+        // Load Helpful Votes
+        const storedVotes = localStorage.getItem('siswaSpecs_helpful');
+        if (storedVotes) {
+            try {
+                this.state.helpfulVotes = new Set(JSON.parse(storedVotes));
+            } catch (e) {}
+        }
+    },
+
+    saveToStorage: function() {
+        localStorage.setItem('siswaSpecs_submissions', JSON.stringify(this.state.allSubmissions));
+        localStorage.setItem('siswaSpecs_qa', JSON.stringify(this.state.qaData));
+        localStorage.setItem('siswaSpecs_helpful', JSON.stringify(Array.from(this.state.helpfulVotes)));
+    },
+
+    // --- Navigation ---
+    switchTab: function(tabName) {
+        // Hide all views
+        document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+        document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+        
+        // Show selected view
+        document.getElementById(`view-${tabName}`).classList.remove('hidden');
+        document.getElementById(`tab-${tabName}`).classList.add('active');
+        
+        this.state.activeTab = tabName;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        // Close mobile menu if open
+        const navTabs = document.getElementById('nav-tabs');
+        if (navTabs.classList.contains('show')) {
+            navTabs.classList.remove('show');
+        }
+
+        // Specific tab renders
+        if (tabName === 'explore') this.renderExploreView();
+        if (tabName === 'compare') this.renderCompareView();
+        if (tabName === 'leaderboard') this.renderLeaderboard();
+        if (tabName === 'dashboard') this.renderDashboard();
+    },
+
+    toggleMenu: function() {
+        document.getElementById('nav-tabs').classList.toggle('show');
+    },
+
+    // --- Utility ---
+    sanitizeInput: function(str) {
+        if (!str) return '';
+        return str.replace(/[&<>"']/g, function(m) {
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[m];
+        }).trim();
+    },
+
+    formatPrice: function(rm) {
+        return 'RM ' + parseInt(rm).toLocaleString('en-MY');
+    },
+
+    renderStars: function(rating) {
+        const fullStars = '★'.repeat(rating);
+        const emptyStars = '☆'.repeat(5 - rating);
+        return `<span style="color:var(--gold)">${fullStars}</span><span style="color:var(--text-secondary)">${emptyStars}</span>`;
+    },
+
+    generateId: function() {
+        return 'id-' + Math.random().toString(36).substr(2, 9);
+    },
+
+    showToast: function(message) {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 3000);
+    },
+
+    // --- Dashboard ---
+    renderDashboard: function() {
+        const reviewsCount = this.state.allSubmissions.length;
+        const unis = new Set(this.state.allSubmissions.map(s => s.university)).size;
+        const avgRating = (this.state.allSubmissions.reduce((acc, s) => acc + s.rating, 0) / reviewsCount || 0).toFixed(1);
+
+        document.getElementById('stat-reviews').textContent = reviewsCount;
+        document.getElementById('stat-universities').textContent = unis;
+        document.getElementById('stat-rating').textContent = avgRating;
+
+        // Render Survival Tips
+        const tipsContainer = document.getElementById('tips-container');
+        tipsContainer.innerHTML = '';
+        SEED_DATA.survivalTips.forEach(tip => {
+            const div = document.createElement('div');
+            div.className = 'tip-card';
+            div.innerHTML = `<h4><span>${tip.icon}</span> ${this.sanitizeInput(tip.title)}</h4><p>${this.sanitizeInput(tip.content)}</p>`;
+            tipsContainer.appendChild(div);
+        });
+
+        this.renderAnalytics();
+    },
+
+    renderAnalytics: function() {
+        const container = document.getElementById('analytics-container');
+        container.innerHTML = '';
+
+        // RAM Distribution
+        const ramCounts = { '8GB': 0, '16GB': 0, '32GB+': 0 };
+        this.state.allSubmissions.forEach(s => {
+            if (s.ramGb <= 8) ramCounts['8GB']++;
+            else if (s.ramGb <= 16) ramCounts['16GB']++;
+            else ramCounts['32GB+']++;
+        });
+        const total = this.state.allSubmissions.length;
+
+        let html = `<div class="chart-container"><h3>RAM Pilihan Graduan</h3><div class="mt-3">`;
+        for (const [label, count] of Object.entries(ramCounts)) {
+            const pct = Math.round((count / total) * 100) || 0;
+            html += `
+                <div class="chart-row">
+                    <div class="chart-label">${label}</div>
+                    <div class="chart-bar-wrap">
+                        <div class="chart-bar" style="width: ${pct}%"></div>
+                    </div>
+                    <div class="chart-val">${pct}%</div>
+                </div>`;
+        }
+        html += `</div></div>`;
+        container.innerHTML += html;
+    },
+
+    // --- Explore ---
+    handleSearch: function() { this.renderExploreView(); },
+    handleFilter: function() { 
+        document.getElementById('budget-display').textContent = 'RM' + document.getElementById('filter-budget').value;
+        this.renderExploreView(); 
+    },
+    handleSort: function() { this.renderExploreView(); },
+
+    renderExploreView: function() {
+        const search = document.getElementById('search-input').value.toLowerCase();
+        const category = document.getElementById('filter-category').value;
+        const brand = document.getElementById('filter-brand').value;
+        const budget = parseInt(document.getElementById('filter-budget').value);
+        const sort = document.getElementById('sort-select').value;
+
+        let filtered = this.state.allSubmissions.filter(s => {
+            const matchSearch = s.laptopModel.toLowerCase().includes(search) || s.laptopBrand.toLowerCase().includes(search) || s.course.toLowerCase().includes(search);
+            const matchCat = category === 'all' || s.courseCategory === category;
+            const matchBrand = brand === 'all' || s.laptopBrand === brand;
+            const matchBudget = s.priceRm <= budget;
+            return matchSearch && matchCat && matchBrand && matchBudget;
+        });
+
+        if (sort === 'helpful') filtered.sort((a, b) => b.helpfulCount - a.helpfulCount);
+        if (sort === 'newest') filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        if (sort === 'rating') filtered.sort((a, b) => b.rating - a.rating);
+        if (sort === 'price-asc') filtered.sort((a, b) => a.priceRm - b.priceRm);
+        if (sort === 'price-desc') filtered.sort((a, b) => b.priceRm - a.priceRm);
+
+        const grid = document.getElementById('explore-grid');
+        grid.innerHTML = '';
+        
+        if (filtered.length === 0) {
+            grid.innerHTML = '<p class="full-width text-center">Tiada laptop dijumpai untuk carian/tapisan ini.</p>';
+            return;
+        }
+
+        filtered.forEach(s => {
+            const isVoted = this.state.helpfulVotes.has(s.id);
+            const isCompared = this.state.compareList.includes(s.id);
+            const badgeTop = this.getBadges(s.name);
+            
+            const div = document.createElement('div');
+            div.className = 'laptop-card';
+            div.innerHTML = `
+                <div class="card-header">
+                    <span class="brand-badge">${this.sanitizeInput(s.laptopBrand)}</span>
+                    <span class="card-price">${this.formatPrice(s.priceRm)}</span>
+                </div>
+                <h3 class="laptop-model">${this.sanitizeInput(s.laptopModel)}</h3>
+                <div style="font-size:1.2rem; margin-top:-10px;">${this.renderStars(s.rating)}</div>
+                
+                <ul class="specs-list">
+                    <li><strong>CPU:</strong> ${this.sanitizeInput(s.cpu)}</li>
+                    <li><strong>GPU:</strong> ${s.gpu ? this.sanitizeInput(s.gpu) : 'Integrated'}</li>
+                    <li><strong>RAM:</strong> ${s.ramGb}GB | <strong>Storan:</strong> ${s.storageGb}GB</li>
+                </ul>
+                
+                <p style="font-size:0.9rem; font-style:italic;">"${this.sanitizeInput(s.reviewText)}"</p>
+                
+                <div class="card-user">
+                    <div class="avatar">${s.name.charAt(0)}</div>
+                    <div class="user-info">
+                        <h5>${this.sanitizeInput(s.name)} ${badgeTop}</h5>
+                        <p>${this.sanitizeInput(s.university)} • ${this.sanitizeInput(s.course)}</p>
+                    </div>
+                </div>
+                
+                <div class="card-actions">
+                    <button class="btn-helpful ${isVoted ? 'voted' : ''}" onclick="app.handleHelpfulVote('${s.id}')">
+                        👍 Helpful <span id="help-count-${s.id}">${s.helpfulCount}</span>
+                    </button>
+                    <label class="compare-check">
+                        <input type="checkbox" onchange="app.toggleCompare('${s.id}', this.checked)" ${isCompared ? 'checked' : ''}> Bandingkan
+                    </label>
+                </div>
+            `;
+            grid.appendChild(div);
+        });
+    },
+
+    getBadges: function(name) {
+        const userSubs = this.state.allSubmissions.filter(s => s.name === name);
+        const totalHelpful = userSubs.reduce((acc, s) => acc + s.helpfulCount, 0);
+        let badges = '';
+        if (userSubs.length >= 5) badges += '<span class="badge">🌟 Top Contributor</span>';
+        if (totalHelpful >= 10) badges += '<span class="badge" style="color:var(--accent-cyan); border-color:var(--accent-cyan)">💎 Trusted</span>';
+        return badges;
+    },
+
+    handleHelpfulVote: function(id) {
+        if (this.state.helpfulVotes.has(id)) return; // Already voted
+        
+        const sub = this.state.allSubmissions.find(s => s.id === id);
+        if (sub) {
+            sub.helpfulCount++;
+            this.state.helpfulVotes.add(id);
+            this.saveToStorage();
+            
+            // Update UI directly for speed
+            const btn = document.querySelector(`button[onclick="app.handleHelpfulVote('${id}')"]`);
+            if (btn) {
+                btn.classList.add('voted');
+                document.getElementById(`help-count-${id}`).textContent = sub.helpfulCount;
+            }
+        }
+    },
+
+    // --- Compare ---
+    toggleCompare: function(id, isChecked) {
+        if (isChecked) {
+            if (this.state.compareList.length >= 3) {
+                this.showToast('Maksimum 3 laptop sahaja untuk perbandingan.');
+                // uncheck
+                setTimeout(() => this.renderExploreView(), 100);
+                return;
+            }
+            this.state.compareList.push(id);
+            this.showToast('Ditambah ke ruang perbandingan.');
+        } else {
+            this.state.compareList = this.state.compareList.filter(item => item !== id);
+        }
+    },
+
+    renderCompareView: function() {
+        const slots = document.getElementById('compare-slots');
+        const table = document.getElementById('compare-table');
+        const thead = document.getElementById('compare-thead');
+        const tbody = document.getElementById('compare-tbody');
+        
+        slots.innerHTML = '';
+        
+        if (this.state.compareList.length === 0) {
+            slots.innerHTML = '<p class="text-center full-width">Sila pilih sekurang-kurangnya 1 laptop dari tab Teroka untuk dibandingkan.</p>';
+            table.classList.add('hidden');
+            return;
+        }
+        
+        table.classList.remove('hidden');
+        
+        // Render slots
+        const laptopsToCompare = this.state.compareList.map(id => this.state.allSubmissions.find(s => s.id === id)).filter(Boolean);
+        
+        let theadHtml = '<th>Spesifikasi</th>';
+        
+        laptopsToCompare.forEach(laptop => {
+            slots.innerHTML += `
+                <div class="compare-slot">
+                    <button class="btn-remove-compare" onclick="app.toggleCompare('${laptop.id}', false); app.renderCompareView();">×</button>
+                    <strong>${this.sanitizeInput(laptop.laptopBrand)}</strong>
+                    <span>${this.sanitizeInput(laptop.laptopModel)}</span>
+                    <span class="card-price" style="font-size:1rem">${this.formatPrice(laptop.priceRm)}</span>
+                </div>
+            `;
+            theadHtml += `<th>${this.sanitizeInput(laptop.laptopModel)}</th>`;
+        });
+        thead.innerHTML = theadHtml;
+        
+        // Render Table Rows
+        const rows = [
+            { label: 'CPU', key: 'cpu' },
+            { label: 'GPU', key: 'gpu', format: val => val ? val : 'Integrated' },
+            { label: 'RAM', key: 'ramGb', format: val => val + ' GB' },
+            { label: 'Storan', key: 'storageGb', format: val => val + ' GB' },
+            { label: 'Harga', key: 'priceRm', format: val => this.formatPrice(val) },
+            { label: 'Rating Alumni', key: 'rating', format: val => this.renderStars(val) }
+        ];
+        
+        let tbodyHtml = '';
+        rows.forEach(row => {
+            tbodyHtml += `<tr><td><strong>${row.label}</strong></td>`;
+            laptopsToCompare.forEach(laptop => {
+                let val = laptop[row.key];
+                let displayVal = row.format ? row.format(val) : this.sanitizeInput(val);
+                tbodyHtml += `<td>${displayVal}</td>`;
+            });
+            tbodyHtml += `</tr>`;
+        });
+        tbody.innerHTML = tbodyHtml;
+    },
+
+    // --- Share Form ---
+    handleUniversityChange: function(selectElement) {
+        const customInput = document.getElementById('share-university-custom');
+        if (selectElement.value === 'Lain-lain') {
+            customInput.classList.remove('hidden');
+            customInput.setAttribute('required', 'true');
+        } else {
+            customInput.classList.add('hidden');
+            customInput.removeAttribute('required');
+            customInput.value = '';
+        }
+    },
+
+    initShareForm: function() {
+        const ratingInput = document.getElementById('share-rating-input');
+        const stars = ratingInput.querySelectorAll('.star');
+        const hiddenRating = document.getElementById('share-rating');
+        
+        stars.forEach(star => {
+            star.addEventListener('click', (e) => {
+                const val = parseInt(e.target.getAttribute('data-val'));
+                hiddenRating.value = val;
+                stars.forEach(s => {
+                    if (parseInt(s.getAttribute('data-val')) <= val) {
+                        s.classList.add('active');
+                    } else {
+                        s.classList.remove('active');
+                    }
+                });
+            });
+        });
+    },
+
+    updateCharCount: function(textarea) {
+        const count = textarea.value.length;
+        document.getElementById('char-count').textContent = `${count}/500 aksara`;
+    },
+
+    handleFormSubmit: function(e) {
+        e.preventDefault();
+        const rating = document.getElementById('share-rating').value;
+        if (rating === '0') {
+            alert('Sila berikan rating bintang!');
+            return;
+        }
+
+        let selectedUniversity = document.getElementById('share-university').value;
+        if (selectedUniversity === 'Lain-lain') {
+            selectedUniversity = this.sanitizeInput(document.getElementById('share-university-custom').value);
+        }
+
+        const newSub = {
+            id: this.generateId(),
+            name: this.sanitizeInput(document.getElementById('share-name').value),
+            university: selectedUniversity,
+            course: this.sanitizeInput(document.getElementById('share-course').value),
+            courseCategory: document.getElementById('share-category').value,
+            laptopBrand: document.getElementById('share-brand').value,
+            laptopModel: this.sanitizeInput(document.getElementById('share-model').value),
+            cpu: this.sanitizeInput(document.getElementById('share-cpu').value),
+            gpu: this.sanitizeInput(document.getElementById('share-gpu').value) || null,
+            ramGb: parseInt(document.getElementById('share-ram').value),
+            storageGb: parseInt(document.getElementById('share-storage').value),
+            priceRm: parseInt(document.getElementById('share-price').value),
+            rating: parseInt(rating),
+            reviewText: this.sanitizeInput(document.getElementById('share-review').value),
+            helpfulCount: 0,
+            createdAt: new Date().toISOString()
+        };
+
+        this.state.allSubmissions.unshift(newSub);
+        this.saveToStorage();
+        this.showToast('Spesifikasi anda berjaya dikongsi!');
+        
+        e.target.reset();
+        document.getElementById('share-rating').value = 0;
+        document.querySelectorAll('.star').forEach(s => s.classList.remove('active'));
+        document.getElementById('char-count').textContent = `0/500 aksara`;
+        
+        // Go back to explore
+        setTimeout(() => this.switchTab('explore'), 1000);
+    },
+
+    // --- Leaderboard ---
+    renderLeaderboard: function() {
+        const uniStats = {};
+        
+        this.state.allSubmissions.forEach(s => {
+            if (!uniStats[s.university]) {
+                uniStats[s.university] = { count: 0, helpful: 0, ratingSum: 0 };
+            }
+            uniStats[s.university].count++;
+            uniStats[s.university].helpful += s.helpfulCount;
+            uniStats[s.university].ratingSum += s.rating;
+        });
+
+        const ranking = Object.keys(uniStats).map(name => {
+            const stats = uniStats[name];
+            const avg = stats.ratingSum / stats.count;
+            const score = (stats.count * 3) + (stats.helpful * 2) + (avg * 10);
+            return { name, count: stats.count, helpful: stats.helpful, avg: avg.toFixed(1), score: score };
+        }).sort((a, b) => b.score - a.score);
+
+        // Render Podium
+        const podium = document.getElementById('podium');
+        podium.innerHTML = '';
+        
+        if (ranking.length >= 3) {
+            // order: 2, 1, 3 for visual layout
+            const places = [
+                { data: ranking[1], class: 'silver', height: '170px', icon: '🥈' },
+                { data: ranking[0], class: 'gold', height: '220px', icon: '🥇' },
+                { data: ranking[2], class: 'bronze', height: '130px', icon: '🥉' }
+            ];
+            
+            places.forEach(p => {
+                podium.innerHTML += `
+                    <div class="podium-bar ${p.class}">
+                        <div class="trophy">${p.icon}</div>
+                        <div class="podium-uni"><a class="uni-link" onclick="app.openUniModal('${p.data.name}')">${this.sanitizeInput(p.data.name)}</a></div>
+                        <div class="podium-score">${Math.round(p.data.score)}</div>
+                    </div>
+                `;
+            });
+        }
+
+        // Render Table
+        const tbody = document.getElementById('ranking-tbody');
+        tbody.innerHTML = '';
+        ranking.forEach((r, idx) => {
+            tbody.innerHTML += `
+                <tr>
+                    <td>#${idx + 1}</td>
+                    <td><a class="uni-link" onclick="app.openUniModal('${r.name}')">${this.sanitizeInput(r.name)}</a></td>
+                    <td>${r.count}</td>
+                    <td>${r.helpful}</td>
+                    <td>⭐ ${r.avg}</td>
+                    <td><strong>${Math.round(r.score)}</strong></td>
+                </tr>
+            `;
+        });
+    },
+
+    openUniModal: function(uniName) {
+        document.getElementById('modal-uni-name').textContent = uniName;
+        const body = document.getElementById('modal-body');
+        
+        const subs = this.state.allSubmissions.filter(s => s.university === uniName);
+        let html = `<h4>Senarai Sumbangan (${subs.length})</h4><ul style="margin-top:10px; list-style:none; padding:0; display:flex; flex-direction:column; gap:10px;">`;
+        
+        subs.forEach(s => {
+            html += `<li style="background:rgba(0,0,0,0.2); padding:10px; border-radius:8px;">
+                <strong>${this.sanitizeInput(s.laptopBrand)} ${this.sanitizeInput(s.laptopModel)}</strong><br>
+                <small>${this.sanitizeInput(s.course)} — oleh ${this.sanitizeInput(s.name)}</small>
+            </li>`;
+        });
+        html += '</ul>';
+        
+        body.innerHTML = html;
+        document.getElementById('uni-modal').classList.remove('hidden');
+    },
+
+    closeModal: function() {
+        document.getElementById('uni-modal').classList.add('hidden');
+    },
+
+    // --- Quick Match ---
+    qmSelectCategory: function(cat) {
+        this.state.qmData.category = cat;
+        this.qmNextStep();
+    },
+    qmUpdateBudget: function(val) {
+        document.getElementById('qm-budget-val').textContent = 'RM' + val;
+        this.state.qmData.budget = parseInt(val);
+    },
+    qmSelectPriority: function(prio) {
+        this.state.qmData.priority = prio;
+        this.calculateQuickMatch();
+    },
+    qmNextStep: function() {
+        if (this.state.quickMatchStep < 3) {
+            document.getElementById(`qm-step-${this.state.quickMatchStep}`).classList.add('hidden');
+            this.state.quickMatchStep++;
+            document.getElementById(`qm-step-${this.state.quickMatchStep}`).classList.remove('hidden');
+            this.updateQmIndicator();
+        }
+    },
+    qmPrevStep: function() {
+        if (this.state.quickMatchStep > 1) {
+            document.getElementById(`qm-step-${this.state.quickMatchStep}`).classList.add('hidden');
+            this.state.quickMatchStep--;
+            document.getElementById(`qm-step-${this.state.quickMatchStep}`).classList.remove('hidden');
+            this.updateQmIndicator();
+        }
+    },
+    updateQmIndicator: function() {
+        for(let i=1; i<=3; i++) {
+            const ind = document.getElementById(`step-${i}-ind`);
+            if (i <= this.state.quickMatchStep) ind.classList.add('active');
+            else ind.classList.remove('active');
+        }
+    },
+    qmReset: function() {
+        document.getElementById('qm-results').classList.add('hidden');
+        document.getElementById(`qm-step-${this.state.quickMatchStep}`).classList.add('hidden');
+        this.state.quickMatchStep = 1;
+        document.getElementById('qm-step-1').classList.remove('hidden');
+        this.updateQmIndicator();
+    },
+    calculateQuickMatch: function() {
+        const { category, budget, priority } = this.state.qmData;
+        const reqs = SEED_DATA.courseRequirements[category] || { minRamGb: 8, needsDiscreteGpu: false };
+        
+        let scored = this.state.allSubmissions.map(s => {
+            let score = 50; // base
+            if (s.courseCategory === category) score += 20;
+            if (s.priceRm <= budget) score += 10;
+            if (s.ramGb >= reqs.minRamGb) score += 10;
+            else score -= 20;
+            if (reqs.needsDiscreteGpu && s.gpu) score += 10;
+            
+            if (priority === 'lightweight' && (!s.gpu || s.priceRm < budget)) score += 5;
+            if (priority === 'performance' && s.gpu) score += 10;
+
+            score = Math.min(100, Math.max(0, score));
+            return { ...s, compatibilityScore: score };
+        });
+
+        scored.sort((a,b) => b.compatibilityScore - a.compatibilityScore);
+        const best = scored.slice(0, 3); // top 3
+
+        document.getElementById('qm-step-3').classList.add('hidden');
+        const resultsEl = document.getElementById('qm-results');
+        resultsEl.classList.remove('hidden');
+        
+        const grid = document.getElementById('qm-results-grid');
+        grid.innerHTML = '';
+        
+        best.forEach(s => {
+            const div = document.createElement('div');
+            div.className = 'laptop-card';
+            div.innerHTML = `
+                <div style="position:absolute; top:-10px; right:10px; background:var(--accent-gradient); color:white; padding:5px 15px; border-radius:20px; font-weight:bold; box-shadow:var(--shadow-glow)">
+                    ${s.compatibilityScore}% Sesuai
+                </div>
+                <div class="card-header mt-3">
+                    <span class="brand-badge">${this.sanitizeInput(s.laptopBrand)}</span>
+                    <span class="card-price">${this.formatPrice(s.priceRm)}</span>
+                </div>
+                <h3 class="laptop-model">${this.sanitizeInput(s.laptopModel)}</h3>
+                <ul class="specs-list">
+                    <li><strong>CPU:</strong> ${this.sanitizeInput(s.cpu)}</li>
+                    <li><strong>GPU:</strong> ${s.gpu ? this.sanitizeInput(s.gpu) : 'Integrated'}</li>
+                    <li><strong>RAM:</strong> ${s.ramGb}GB | <strong>Storan:</strong> ${s.storageGb}GB</li>
+                </ul>
+            `;
+            grid.appendChild(div);
+        });
+    },
+
+    // --- Q&A ---
+    renderQAView: function() {
+        const list = document.getElementById('qa-list');
+        list.innerHTML = '';
+        
+        this.state.qaData.sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt)).forEach(qa => {
+            const div = document.createElement('div');
+            div.className = 'qa-item';
+            
+            let answersHtml = '';
+            qa.answers.forEach(ans => {
+                answersHtml += `
+                    <div class="answer-item">
+                        <div>${this.sanitizeInput(ans.answerBody)}</div>
+                        <div class="answer-meta">Oleh ${this.sanitizeInput(ans.answeredBy)}</div>
+                    </div>
+                `;
+            });
+
+            div.innerHTML = `
+                <span class="qa-tag">${this.sanitizeInput(qa.courseTag)}</span>
+                <h3 class="qa-title">${this.sanitizeInput(qa.questionTitle)}</h3>
+                <div class="qa-meta">Ditanya oleh ${this.sanitizeInput(qa.askedBy)}</div>
+                <p>${this.sanitizeInput(qa.questionBody)}</p>
+                
+                <div class="qa-answers">
+                    ${answersHtml}
+                    <form class="answer-form" onsubmit="app.handleAnswerQuestion(event, '${qa.id}')">
+                        <input type="text" placeholder="Nama Anda" required maxlength="50" style="max-width:150px">
+                        <input type="text" placeholder="Tulis jawapan..." required maxlength="200">
+                        <button type="submit" class="btn-primary" style="padding:5px 15px; border-radius:20px; font-size:0.9rem">Jawab</button>
+                    </form>
+                </div>
+            `;
+            list.appendChild(div);
+        });
+    },
+
+    handleAskQuestion: function(e) {
+        e.preventDefault();
+        const newQa = {
+            id: this.generateId(),
+            questionTitle: this.sanitizeInput(document.getElementById('qa-title').value),
+            questionBody: this.sanitizeInput(document.getElementById('qa-body').value),
+            askedBy: this.sanitizeInput(document.getElementById('qa-name').value),
+            courseTag: document.getElementById('qa-tag').value,
+            answers: [],
+            createdAt: new Date().toISOString()
+        };
+        this.state.qaData.unshift(newQa);
+        this.saveToStorage();
+        e.target.reset();
+        this.renderQAView();
+        this.showToast('Soalan berjaya dipos!');
+    },
+
+    handleAnswerQuestion: function(e, questionId) {
+        e.preventDefault();
+        const qa = this.state.qaData.find(q => q.id === questionId);
+        if (qa) {
+            qa.answers.push({
+                id: this.generateId(),
+                answeredBy: this.sanitizeInput(e.target.elements[0].value),
+                answerBody: this.sanitizeInput(e.target.elements[1].value),
+                createdAt: new Date().toISOString()
+            });
+            this.saveToStorage();
+            this.renderQAView();
+            this.showToast('Jawapan ditambah!');
+        }
+    }
+};
+
+// Start App
+document.addEventListener('DOMContentLoaded', () => app.init());
