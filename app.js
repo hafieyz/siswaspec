@@ -82,6 +82,38 @@ const app = {
             }
         });
 
+        // A modal that only closes via its × button is a trap: Escape is the
+        // expected exit on every platform, and clicking the dimmed backdrop is
+        // the second. Both were missing.
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const modal = document.getElementById('uni-modal');
+                if (modal && !modal.classList.contains('hidden')) {
+                    this.closeModal();
+                }
+                return;
+            }
+
+            // .uni-link is an <a> without href carrying role="button", so the
+            // browser gives it no default activation. Without this, the link is
+            // reachable by Tab but cannot actually be triggered by keyboard.
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+                const uni = e.target.closest && e.target.closest('.uni-link[data-uni]');
+                if (uni) {
+                    e.preventDefault(); // Space would otherwise scroll the page
+                    this.openUniModal(uni.getAttribute('data-uni'));
+                }
+            }
+        });
+
+        // Backdrop only: a click that started inside .modal-content must not
+        // close the dialog, or selecting text in it would dismiss it.
+        document.addEventListener('click', (e) => {
+            const modal = document.getElementById('uni-modal');
+            if (!modal || modal.classList.contains('hidden')) return;
+            if (e.target === modal) this.closeModal();
+        });
+
         document.addEventListener('submit', (e) => {
             const form = e.target.closest('[data-act]');
             if (!form) return;
@@ -724,7 +756,7 @@ const app = {
                 podium.innerHTML += `
                     <div class="podium-bar ${p.class}">
                         <div class="trophy">${p.icon}</div>
-                        <div class="podium-uni"><a class="uni-link" data-uni="${this.escapeAttr(p.data.name)}">${this.sanitizeInput(p.data.name)}</a></div>
+                        <div class="podium-uni"><a class="uni-link" role="button" tabindex="0" data-uni="${this.escapeAttr(p.data.name)}">${this.sanitizeInput(p.data.name)}</a></div>
                         <div class="podium-score">${Math.round(p.data.score)}</div>
                     </div>
                 `;
@@ -738,7 +770,7 @@ const app = {
             tbody.innerHTML += `
                 <tr>
                     <td>#${idx + 1}</td>
-                    <td><a class="uni-link" data-uni="${this.escapeAttr(r.name)}">${this.sanitizeInput(r.name)}</a></td>
+                    <td><a class="uni-link" role="button" tabindex="0" data-uni="${this.escapeAttr(r.name)}">${this.sanitizeInput(r.name)}</a></td>
                     <td>${r.count}</td>
                     <td>${r.helpful}</td>
                     <td>⭐ ${r.avg}</td>
@@ -764,11 +796,21 @@ const app = {
         html += '</ul>';
         
         body.innerHTML = html;
+        // Remember who opened the dialog so focus can go back there on close,
+        // otherwise a keyboard user is dumped at the top of the document.
+        this._modalReturnFocus = document.activeElement;
         document.getElementById('uni-modal').classList.remove('hidden');
+        const closeBtn = document.querySelector('#uni-modal .close-modal');
+        if (closeBtn) closeBtn.focus();
     },
 
     closeModal: function() {
         document.getElementById('uni-modal').classList.add('hidden');
+        const back = this._modalReturnFocus;
+        this._modalReturnFocus = null;
+        if (back && typeof back.focus === 'function' && document.contains(back)) {
+            back.focus();
+        }
     },
 
     // --- Quick Match ---

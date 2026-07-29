@@ -6,7 +6,7 @@
     <title>SiswaSpecs - Portal Spesifikasi Laptop Graduan</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -215,12 +215,12 @@
                         </div>
                         <div class="form-group">
                             <label>Rating Kesesuaian (1-5)</label>
-                            <div class="star-rating-input" id="share-rating-input">
-                                <span class="star" data-val="1">☆</span>
-                                <span class="star" data-val="2">☆</span>
-                                <span class="star" data-val="3">☆</span>
-                                <span class="star" data-val="4">☆</span>
-                                <span class="star" data-val="5">☆</span>
+                            <div class="star-rating-input" id="share-rating-input" role="radiogroup" aria-label="Rating Kesesuaian (1-5)">
+                                <button type="button" class="star" data-val="1" aria-label="1 bintang">☆</button>
+                                <button type="button" class="star" data-val="2" aria-label="2 bintang">☆</button>
+                                <button type="button" class="star" data-val="3" aria-label="3 bintang">☆</button>
+                                <button type="button" class="star" data-val="4" aria-label="4 bintang">☆</button>
+                                <button type="button" class="star" data-val="5" aria-label="5 bintang">☆</button>
                             </div>
                             <input type="hidden" id="share-rating" value="0" required>
                         </div>
@@ -369,9 +369,9 @@
     </main>
 
     <!-- University Profile Modal -->
-    <div id="uni-modal" class="modal hidden">
+    <div id="uni-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-uni-name">
         <div class="modal-content glass-panel">
-            <span class="close-modal" data-act="close-modal">×</span>
+            <button type="button" class="close-modal" data-act="close-modal" aria-label="Tutup">×</button>
             <h2 id="modal-uni-name">Nama Universiti</h2>
             <div class="modal-body" id="modal-body">
                 <!-- Content injected by JS -->
