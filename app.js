@@ -859,9 +859,16 @@ const app = {
     // got escaped again at render, and the entities accumulated on every save.
     // Safety comes from how the DOM is built (el/append, textContent,
     // setAttribute) -- user text is never handed to an HTML parser.
-    fieldValue: function(id) {
+    // `max` is not optional decoration: maxlength on the input is a UI hint a
+    // visitor can strip in devtools. Without a cap here an oversized value went
+    // into state, into storage and into the POST body, and was only shortened
+    // when read back -- so what the server stored and what the page showed
+    // disagreed until the next reload. Cap at the same limit the read path uses.
+    fieldValue: function(id, max) {
         const node = document.getElementById(id);
-        return node && typeof node.value === 'string' ? node.value.trim() : '';
+        const raw = node && typeof node.value === 'string' ? node.value : '';
+        const capped = typeof max === 'number' ? raw.slice(0, max) : raw;
+        return capped.trim();
     },
 
     // Ids come from stored/API data, so they can contain anything -- quotes,
@@ -1307,13 +1314,21 @@ const app = {
 
         // Render Table Rows. `format` may return a node (stars) or a string;
         // append() handles both and never parses either as markup.
+        //
+        // Every formatter must tolerate a missing value. A row coming from
+        // storage or the API can be missing any field, and the naive versions
+        // rendered "undefined GB" and "RM NaN" into the table, which reads as
+        // real data rather than absent data. An empty cell is no better: it
+        // looks like a rendering fault. Missing values render as an em dash.
+        const MISSING = '—';
+        const has = v => v !== undefined && v !== null && v !== '';
         const rows = [
             { label: 'CPU', key: 'cpu' },
-            { label: 'GPU', key: 'gpu', format: val => val ? val : 'Integrated' },
-            { label: 'RAM', key: 'ramGb', format: val => val + ' GB' },
-            { label: 'Storan', key: 'storageGb', format: val => val + ' GB' },
-            { label: 'Harga', key: 'priceRm', format: val => this.formatPrice(val) },
-            { label: 'Rating Alumni', key: 'rating', format: val => this.renderStars(val) }
+            { label: 'GPU', key: 'gpu', format: val => has(val) ? val : 'Integrated' },
+            { label: 'RAM', key: 'ramGb', format: val => has(val) ? val + ' GB' : MISSING },
+            { label: 'Storan', key: 'storageGb', format: val => has(val) ? val + ' GB' : MISSING },
+            { label: 'Harga', key: 'priceRm', format: val => Number.isFinite(Number(val)) ? this.formatPrice(val) : MISSING },
+            { label: 'Rating Alumni', key: 'rating', format: val => has(val) ? this.renderStars(val) : MISSING }
         ];
 
         tbody.innerHTML = '';
@@ -1323,7 +1338,11 @@ const app = {
             ]);
             laptopsToCompare.forEach(laptop => {
                 const val = laptop[row.key];
-                this.append(tr, this.el('td', null, row.format ? row.format(val) : val));
+                const out = row.format ? row.format(val) : val;
+                // A node is always kept; a blank/absent scalar becomes the dash
+                // rather than an empty cell that append() would skip silently.
+                const cell = (out instanceof Node) || has(out) ? out : MISSING;
+                this.append(tr, this.el('td', null, cell));
             });
             tbody.appendChild(tr);
         });
@@ -1377,24 +1396,26 @@ const app = {
 
         let selectedUniversity = document.getElementById('share-university').value;
         if (selectedUniversity === 'Lain-lain') {
-            selectedUniversity = this.fieldValue('share-university-custom');
+            selectedUniversity = this.fieldValue('share-university-custom', 100);
         }
 
+        // Caps mirror the coercion limits in coerceSubmissions exactly, so a
+        // value cannot change length between being sent and being read back.
         const newSub = {
             id: this.generateId(),
-            name: this.fieldValue('share-name'),
+            name: this.fieldValue('share-name', 50),
             university: selectedUniversity,
-            course: this.fieldValue('share-course'),
+            course: this.fieldValue('share-course', 100),
             courseCategory: document.getElementById('share-category').value,
             laptopBrand: document.getElementById('share-brand').value,
-            laptopModel: this.fieldValue('share-model'),
-            cpu: this.fieldValue('share-cpu'),
-            gpu: this.fieldValue('share-gpu') || null,
+            laptopModel: this.fieldValue('share-model', 100),
+            cpu: this.fieldValue('share-cpu', 100),
+            gpu: this.fieldValue('share-gpu', 100) || null,
             ramGb: parseInt(document.getElementById('share-ram').value),
             storageGb: parseInt(document.getElementById('share-storage').value),
             priceRm: parseInt(document.getElementById('share-price').value),
             rating: parseInt(rating),
-            reviewText: this.fieldValue('share-review'),
+            reviewText: this.fieldValue('share-review', 500),
             helpfulCount: 0,
             createdAt: new Date().toISOString()
         };
@@ -2230,9 +2251,9 @@ const app = {
         e.preventDefault();
         const newQa = {
             id: this.generateId(),
-            questionTitle: this.fieldValue('qa-title'),
-            questionBody: this.fieldValue('qa-body'),
-            askedBy: this.fieldValue('qa-name'),
+            questionTitle: this.fieldValue('qa-title', 100),
+            questionBody: this.fieldValue('qa-body', 500),
+            askedBy: this.fieldValue('qa-name', 50),
             courseTag: document.getElementById('qa-tag').value,
             answers: [],
             createdAt: new Date().toISOString()
@@ -2285,8 +2306,10 @@ const app = {
         const bodyEl = form.querySelector('.answer-body');
         if (!nameEl || !bodyEl) return;
 
-        const answeredBy = nameEl.value.trim();
-        const answerBody = bodyEl.value.trim();
+        // Capped at the coerceQa limits (50 / 200) for the same reason as the
+        // other two forms: maxlength on the input is strippable.
+        const answeredBy = nameEl.value.slice(0, 50).trim();
+        const answerBody = bodyEl.value.slice(0, 200).trim();
         const done = this.lockForm(form, 'Menghantar...');
 
         this.apiFetch(`/api/qa/${encodeURIComponent(questionId)}/answers`, {
