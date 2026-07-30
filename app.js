@@ -82,6 +82,9 @@ const app = {
                 case 'qm-prev': this.qmPrevStep(); break;
                 case 'qm-reset': this.qmReset(); break;
                 case 'vote': this.handleHelpfulVote(el.getAttribute('data-id')); break;
+                case 'answer-vote':
+                    this.handleAnswerVote(el.getAttribute('data-qid'), el.getAttribute('data-aid'));
+                    break;
                 case 'uncompare':
                     this.toggleCompare(el.getAttribute('data-id'), false);
                     this.renderCompareView();
@@ -165,6 +168,11 @@ const app = {
     },
 
     loadFromStorage: function() {
+        // Heal data written by the pre-raw-text build. This runs at most once
+        // per browser and rewrites storage in place, so nothing downstream has
+        // to keep guessing whether a given string is escaped.
+        this.migrateEscapedStorage();
+
         // localStorage is attacker-writable: any XSS, any browser extension, or
         // the user themselves via devtools can put arbitrary JSON here. OWASP is
         // explicit that these contents must be treated as untrusted input, so
@@ -199,6 +207,80 @@ const app = {
             .slice(0, 3);
     },
 
+    // --- One-time migration ----------------------------------------------
+    // The previous build HTML-escaped text before storing it. This build stores
+    // raw text, so that old data would otherwise render as visible entities.
+    //
+    // This MUST be a one-shot migration, not a decode on every read. Decoding
+    // on read cannot tell legacy escaped data from text a user legitimately
+    // typed: someone writing "&amp;" in a review under this build would have it
+    // silently rewritten to "&" on the next load, and the same transform would
+    // also corrupt API responses, which were never escaped. So it runs once,
+    // gated on a version marker, and rewrites storage in place.
+    STORAGE_SCHEMA_KEY: 'siswaSpecs_schema',
+    STORAGE_SCHEMA_VERSION: '2',
+
+    migrateEscapedStorage: function() {
+        let done;
+        try {
+            done = localStorage.getItem(this.STORAGE_SCHEMA_KEY);
+        } catch (e) {
+            return; // storage unavailable; nothing to migrate
+        }
+        if (done === this.STORAGE_SCHEMA_VERSION) return;
+
+        try {
+            ['siswaSpecs_submissions', 'siswaSpecs_qa'].forEach(key => {
+                const raw = localStorage.getItem(key);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                localStorage.setItem(key, JSON.stringify(this.decodeDeep(parsed)));
+            });
+            localStorage.setItem(this.STORAGE_SCHEMA_KEY, this.STORAGE_SCHEMA_VERSION);
+        } catch (e) {
+            // Corrupt or unwritable storage: leave it alone. The coercion layer
+            // falls back to seed data, and marking the version anyway would skip
+            // a retry on the next load.
+        }
+    },
+
+    // Walks a parsed structure and decodes strings. Depth-capped so a hostile
+    // deeply-nested payload cannot blow the stack during migration.
+    decodeDeep: function(node, depth) {
+        const d = depth || 0;
+        if (d > 6) return node;
+        if (typeof node === 'string') return this.decodeStoredEntities(node);
+        if (Array.isArray(node)) return node.map(v => this.decodeDeep(v, d + 1));
+        if (node && typeof node === 'object') {
+            const out = {};
+            Object.keys(node).forEach(k => { out[k] = this.decodeDeep(node[k], d + 1); });
+            return out;
+        }
+        return node;
+    },
+
+    // Reverses the old escaper. Loops because that build added a layer per
+    // save, so a visitor who voted repeatedly accumulated many. Bounded at 12
+    // and breaks as soon as a pass changes nothing.
+    //
+    // Deliberately NOT innerHTML-based: handing stored text to the HTML parser
+    // to decode it is the exact sink this change set removed. Only the five
+    // entities the old escaper emitted are decoded.
+    decodeStoredEntities: function(v) {
+        let out = v;
+        for (let i = 0; i < 12; i++) {
+            const next = out
+                .replace(/&lt;/g, '<')
+                .replace(/&gt;/g, '>')
+                .replace(/&quot;/g, '"')
+                .replace(/&#39;/g, "'")
+                .replace(/&amp;/g, '&');
+            if (next === out) break;
+            out = next;
+        }
+        return out;
+    },
+
     // Parse one key, hand it to a validator, fall back on any failure.
     readStored: function(key, validate, fallback) {
         let raw;
@@ -224,9 +306,15 @@ const app = {
     // wedge the render path, and numbers are clamped to sane ranges so the
     // charts and scores cannot be skewed by absurd input.
 
+    // Caps length on the RAW text. This used to HTML-escape before slicing,
+    // which was wrong twice over: the render layer escapes again (so "&" became
+    // "&amp;amp;" and grew on every reload), and the cap counted entity
+    // characters, so a 100-char name with apostrophes was silently truncated to
+    // ~93. Escaping is not a storage concern; it belongs at the boundary where
+    // text meets markup, and no render path here builds markup from strings.
     cleanStr: function(v, max) {
         if (typeof v !== 'string') return '';
-        return this.sanitizeInput(v).slice(0, max);
+        return v.slice(0, max).trim();
     },
 
     cleanInt: function(v, min, max, fallback) {
@@ -280,6 +368,10 @@ const app = {
                         id: this.cleanStr(a.id, 64) || this.generateId(),
                         answeredBy: this.cleanStr(a.answeredBy, 50) || 'Anonim',
                         answerBody: this.cleanStr(a.answerBody, 200),
+                        // Coerced like every other stored number. Without this the
+                        // field is dropped on read, so answer votes would appear to
+                        // work and then silently reset on the next page load.
+                        helpfulCount: this.cleanInt(a.helpfulCount, 0, 1000000, 0),
                         createdAt: this.cleanStr(a.createdAt, 40)
                     } : null).filter(Boolean)
                     : [],
@@ -568,10 +660,14 @@ const app = {
         const pts = [];
         rows.slice(0, 200).forEach(s => {
             const m = L.marker([s.lat, s.lon]).addTo(this._markers);
-            // bindPopup takes a string; build it escaped since OSM names are
-            // third-party text.
-            m.bindPopup(`<strong>${this.sanitizeInput(s.name)}</strong><br>` +
-                        `${this.sanitizeInput([s.city, s.state].filter(Boolean).join(', '))}`);
+            // bindPopup accepts an HTMLElement as well as a string. Passing a
+            // built element keeps third-party OSM names out of the HTML parser
+            // entirely, same rule as every other render path here.
+            m.bindPopup(this.el('div', null, [
+                this.el('strong', { text: s.name }),
+                this.el('br'),
+                [s.city, s.state].filter(Boolean).join(', ')
+            ]));
             this._shopMarkers = this._shopMarkers || {};
             this._shopMarkers[s.id] = m;
             pts.push([s.lat, s.lon]);
@@ -758,47 +854,106 @@ const app = {
     },
 
     // --- Utility ---
-    sanitizeInput: function(str) {
-        if (!str) return '';
-        return str.replace(/[&<>"']/g, function(m) {
-            return {
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#39;'
-            }[m];
-        }).trim();
+    // Form values are stored as the user typed them. There is deliberately no
+    // HTML-escaping helper in this file: escaping on input meant the same text
+    // got escaped again at render, and the entities accumulated on every save.
+    // Safety comes from how the DOM is built (el/append, textContent,
+    // setAttribute) -- user text is never handed to an HTML parser.
+    // `max` is not optional decoration: maxlength on the input is a UI hint a
+    // visitor can strip in devtools. Without a cap here an oversized value went
+    // into state, into storage and into the POST body, and was only shortened
+    // when read back -- so what the server stored and what the page showed
+    // disagreed until the next reload. Cap at the same limit the read path uses.
+    fieldValue: function(id, max) {
+        const node = document.getElementById(id);
+        const raw = node && typeof node.value === 'string' ? node.value : '';
+        const capped = typeof max === 'number' ? raw.slice(0, max) : raw;
+        return capped.trim();
+    },
+
+    // Ids come from stored/API data, so they can contain anything -- quotes,
+    // backslashes, even newlines. Building a CSS attribute selector out of that
+    // means getting the escaping exactly right (the previous code used HTML
+    // entity escaping, which is simply the wrong grammar and silently failed to
+    // match). Comparing attribute values directly sidesteps the question: there
+    // is no selector string to malform.
+    findVoteButton: function(id) {
+        const want = String(id);
+        const buttons = document.querySelectorAll('.btn-helpful[data-id]');
+        for (let i = 0; i < buttons.length; i++) {
+            if (buttons[i].getAttribute('data-id') === want) return buttons[i];
+        }
+        return null;
     },
 
     formatPrice: function(rm) {
         return 'RM ' + parseInt(rm).toLocaleString('en-MY');
     },
 
+    // Stars are decoration, not data, so they are built as elements rather than
+    // an HTML string. Returns a fragment; callers append it.
     renderStars: function(rating) {
-        const fullStars = '★'.repeat(rating);
-        const emptyStars = '☆'.repeat(5 - rating);
-        return `<span style="color:var(--gold)">${fullStars}</span><span style="color:var(--text-secondary)">${emptyStars}</span>`;
+        const n = Math.min(5, Math.max(0, parseInt(rating, 10) || 0));
+        const frag = document.createDocumentFragment();
+        const full = document.createElement('span');
+        full.style.color = 'var(--gold)';
+        full.textContent = '★'.repeat(n);
+        const empty = document.createElement('span');
+        empty.style.color = 'var(--text-secondary)';
+        empty.textContent = '☆'.repeat(5 - n);
+        frag.appendChild(full);
+        frag.appendChild(empty);
+        return frag;
     },
 
     generateId: function() {
         return 'id-' + Math.random().toString(36).substr(2, 9);
     },
 
-    // Escape a value for safe use inside a double-quoted HTML attribute.
-    // sanitizeInput() alone is not enough here: it leaves the raw value
-    // usable for attribute breakout when interpolated into markup.
-    escapeAttr: function(str) {
-        if (str === null || str === undefined) return '';
-        return String(str).replace(/[&<>"']/g, function(m) {
-            return {
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#39;'
-            }[m];
-        });
+    // --- DOM construction helpers ----------------------------------------
+    // Every render path builds elements and assigns user data through
+    // textContent / setAttribute. Nothing interpolates data into an HTML
+    // string, so there is no escaping step to forget and no way for stored
+    // text to be parsed as markup. This is why the app stores raw text:
+    // escaping at rest would show up as literal "&amp;" on screen here.
+
+    // el('div', { class: 'card', 'data-id': id }, 'text' | node | [children])
+    el: function(tag, attrs, children) {
+        const node = document.createElement(tag);
+        if (attrs) {
+            Object.keys(attrs).forEach(k => {
+                const v = attrs[k];
+                if (v === null || v === undefined || v === false) return;
+                if (k === 'text') { node.textContent = v; return; }
+                if (k === 'style') { node.setAttribute('style', v); return; }
+                node.setAttribute(k, v === true ? '' : String(v));
+            });
+        }
+        this.append(node, children);
+        return node;
+    },
+
+    // Accepts a string (becomes a text node, never parsed as HTML), a node,
+    // or a nested array of either.
+    //
+    // null/undefined/false/''/true are skipped, so a guard that lands on one of
+    // those contributes nothing.
+    //
+    // A numeric 0 is NOT skipped, because 0 is real data (a count, a price) and
+    // silently dropping it would be worse than printing it. That means
+    // `cond && node` is unsafe whenever cond can be 0: the expression yields 0
+    // and this function renders "0" mid-output. Write `cond ? node : null` at
+    // call sites instead; that is the actual guarantee, not this skip list.
+    append: function(parent, children) {
+        if (children === null || children === undefined ||
+            children === false || children === true || children === '') return parent;
+        if (Array.isArray(children)) {
+            children.forEach(c => this.append(parent, c));
+            return parent;
+        }
+        if (children instanceof Node) parent.appendChild(children);
+        else parent.appendChild(document.createTextNode(String(children)));
+        return parent;
     },
 
     showToast: function(message) {
@@ -835,10 +990,10 @@ const app = {
         const tipsContainer = document.getElementById('tips-container');
         tipsContainer.innerHTML = '';
         SEED_DATA.survivalTips.forEach(tip => {
-            const div = document.createElement('div');
-            div.className = 'tip-card';
-            div.innerHTML = `<h4><span>${tip.icon}</span> ${this.sanitizeInput(tip.title)}</h4><p>${this.sanitizeInput(tip.content)}</p>`;
-            tipsContainer.appendChild(div);
+            tipsContainer.appendChild(this.el('div', { class: 'tip-card' }, [
+                this.el('h4', null, [this.el('span', { text: tip.icon }), ' ', tip.title]),
+                this.el('p', { text: tip.content })
+            ]));
         });
 
         this.renderAnalytics();
@@ -895,32 +1050,35 @@ const app = {
             { title: 'Jenama Paling Popular', data: brandCounts },
             { title: 'Penggunaan GPU Diskrit', data: gpuCounts }
         ].forEach(chart => {
-            container.innerHTML += this.renderBarChart(chart.title, chart.data, total);
+            container.appendChild(this.renderBarChart(chart.title, chart.data, total));
         });
     },
 
     renderBarChart: function(title, counts, total) {
-        let html = `<div class="chart-container"><h3>${this.sanitizeInput(title)}</h3><div class="mt-3">`;
-        for (const [label, count] of Object.entries(counts)) {
+        const rows = Object.entries(counts).map(([label, count]) => {
             const pct = total ? Math.round((count / total) * 100) : 0;
-            html += `
-                <div class="chart-row">
-                    <div class="chart-label">${this.sanitizeInput(label)}</div>
-                    <div class="chart-bar-wrap">
-                        <div class="chart-bar" style="width: ${pct}%"></div>
-                    </div>
-                    <div class="chart-val">${pct}%</div>
-                </div>`;
-        }
-        html += `</div></div>`;
-        return html;
+            return this.el('div', { class: 'chart-row' }, [
+                this.el('div', { class: 'chart-label', text: label }),
+                this.el('div', { class: 'chart-bar-wrap' }, [
+                    this.el('div', { class: 'chart-bar', style: 'width: ' + pct + '%' })
+                ]),
+                this.el('div', { class: 'chart-val', text: pct + '%' })
+            ]);
+        });
+        return this.el('div', { class: 'chart-container' }, [
+            this.el('h3', { text: title }),
+            this.el('div', { class: 'mt-3' }, rows)
+        ]);
     },
 
     // --- Explore ---
     handleSearch: function() { this.renderExploreView(); },
-    handleFilter: function() { 
-        document.getElementById('budget-display').textContent = 'RM' + document.getElementById('filter-budget').value;
-        this.renderExploreView(); 
+    handleFilter: function() {
+        // formatPrice for the same reason as the Quick Match slider: this was the
+        // other place printing "RM10000" instead of "RM 10,000".
+        const val = document.getElementById('filter-budget').value;
+        document.getElementById('budget-display').textContent = this.formatPrice(val);
+        this.renderExploreView();
     },
     handleSort: function() { this.renderExploreView(); },
 
@@ -949,61 +1107,79 @@ const app = {
         grid.innerHTML = '';
         
         if (filtered.length === 0) {
-            grid.innerHTML = '<p class="full-width text-center">Tiada laptop dijumpai untuk carian/tapisan ini.</p>';
+            grid.appendChild(this.el('p', {
+                class: 'full-width text-center',
+                text: 'Tiada laptop dijumpai untuk carian/tapisan ini.'
+            }));
             return;
         }
 
         filtered.forEach(s => {
             const isVoted = this.state.helpfulVotes.has(s.id);
             const isCompared = this.state.compareList.includes(s.id);
-            const badgeTop = this.getBadges(s.name);
-            
-            const div = document.createElement('div');
-            div.className = 'laptop-card';
-            div.innerHTML = `
-                <div class="card-header">
-                    <span class="brand-badge">${this.sanitizeInput(s.laptopBrand)}</span>
-                    <span class="card-price">${this.formatPrice(s.priceRm)}</span>
-                </div>
-                <h3 class="laptop-model">${this.sanitizeInput(s.laptopModel)}</h3>
-                <div class="card-stars">${this.renderStars(s.rating)}</div>
-                
-                <ul class="specs-list">
-                    <li><strong>CPU:</strong> ${this.sanitizeInput(s.cpu)}</li>
-                    <li><strong>GPU:</strong> ${s.gpu ? this.sanitizeInput(s.gpu) : 'Integrated'}</li>
-                    <li><strong>RAM:</strong> ${s.ramGb}GB | <strong>Storan:</strong> ${s.storageGb}GB</li>
-                </ul>
-                
-                <p class="card-review">"${this.sanitizeInput(s.reviewText)}"</p>
-                
-                <div class="card-user">
-                    <div class="avatar">${s.name.charAt(0)}</div>
-                    <div class="user-info">
-                        <h5>${this.sanitizeInput(s.name)} ${badgeTop}</h5>
-                        <p>${this.sanitizeInput(s.university)} • ${this.sanitizeInput(s.course)}</p>
-                    </div>
-                </div>
-                
-                <div class="card-actions">
-                    <button class="btn-helpful ${isVoted ? 'voted' : ''}" data-act="vote" data-id="${this.escapeAttr(s.id)}">
-                        👍 Helpful <span id="help-count-${this.escapeAttr(s.id)}">${s.helpfulCount}</span>
-                    </button>
-                    <label class="compare-check">
-                        <input type="checkbox" data-act="compare" data-id="${this.escapeAttr(s.id)}" ${isCompared ? 'checked' : ''}> Bandingkan
-                    </label>
-                </div>
-            `;
-            grid.appendChild(div);
+
+            const voteBtn = this.el('button', {
+                class: 'btn-helpful' + (isVoted ? ' voted' : ''),
+                type: 'button',
+                'data-act': 'vote',
+                'data-id': s.id
+            }, ['👍 Helpful ', this.el('span', { id: 'help-count-' + s.id, text: s.helpfulCount })]);
+
+            const checkbox = this.el('input', {
+                type: 'checkbox',
+                'data-act': 'compare',
+                'data-id': s.id
+            });
+            checkbox.checked = isCompared;
+
+            grid.appendChild(this.el('div', { class: 'laptop-card' }, [
+                this.el('div', { class: 'card-header' }, [
+                    this.el('span', { class: 'brand-badge', text: s.laptopBrand }),
+                    this.el('span', { class: 'card-price', text: this.formatPrice(s.priceRm) })
+                ]),
+                this.el('h3', { class: 'laptop-model', text: s.laptopModel }),
+                this.el('div', { class: 'card-stars' }, this.renderStars(s.rating)),
+
+                this.el('ul', { class: 'specs-list' }, [
+                    this.el('li', null, [this.el('strong', { text: 'CPU:' }), ' ' + s.cpu]),
+                    this.el('li', null, [this.el('strong', { text: 'GPU:' }), ' ' + (s.gpu || 'Integrated')]),
+                    this.el('li', null, [
+                        this.el('strong', { text: 'RAM:' }), ' ' + s.ramGb + 'GB | ',
+                        this.el('strong', { text: 'Storan:' }), ' ' + s.storageGb + 'GB'
+                    ])
+                ]),
+
+                this.el('p', { class: 'card-review', text: '"' + s.reviewText + '"' }),
+
+                this.el('div', { class: 'card-user' }, [
+                    this.el('div', { class: 'avatar', text: (s.name || '').charAt(0) }),
+                    this.el('div', { class: 'user-info' }, [
+                        this.el('h5', null, [s.name, ' ', this.getBadges(s.name)]),
+                        this.el('p', null, [s.university, ' • ', s.course])
+                    ])
+                ]),
+
+                this.el('div', { class: 'card-actions' }, [
+                    voteBtn,
+                    this.el('label', { class: 'compare-check' }, [checkbox, ' Bandingkan'])
+                ])
+            ]));
         });
     },
 
+    // Returns a fragment of badge elements, not an HTML string: this used to be
+    // the one render input that was interpolated unescaped.
     getBadges: function(name) {
         const userSubs = this.state.allSubmissions.filter(s => s.name === name);
         const totalHelpful = userSubs.reduce((acc, s) => acc + s.helpfulCount, 0);
-        let badges = '';
-        if (userSubs.length >= 5) badges += '<span class="badge">🌟 Top Contributor</span>';
-        if (totalHelpful >= 10) badges += '<span class="badge badge-trusted">💎 Trusted</span>';
-        return badges;
+        const frag = document.createDocumentFragment();
+        if (userSubs.length >= 5) {
+            frag.appendChild(this.el('span', { class: 'badge', text: '🌟 Top Contributor' }));
+        }
+        if (totalHelpful >= 10) {
+            frag.appendChild(this.el('span', { class: 'badge badge-trusted', text: '💎 Trusted' }));
+        }
+        return frag;
     },
 
     // Toggle: a second click withdraws the vote instead of being a no-op.
@@ -1030,7 +1206,7 @@ const app = {
             }
             this.saveToStorage();
 
-            const btn = document.querySelector(`.btn-helpful[data-id="${this.escapeAttr(id)}"]`);
+            const btn = this.findVoteButton(id);
             if (btn) btn.classList.toggle('voted', !hadVoted);
             const countEl = document.getElementById(`help-count-${id}`);
             if (countEl) countEl.textContent = sub.helpfulCount;
@@ -1064,7 +1240,7 @@ const app = {
             sub.helpfulCount = Math.max(0, sub.helpfulCount - 1);
             this.state.helpfulVotes.delete(id);
             this.saveToStorage();
-            const btn = document.querySelector(`.btn-helpful[data-id="${this.escapeAttr(id)}"]`);
+            const btn = this.findVoteButton(id);
             if (btn) btn.classList.remove('voted');
             const countEl = document.getElementById(`help-count-${id}`);
             if (countEl) countEl.textContent = sub.helpfulCount;
@@ -1102,7 +1278,10 @@ const app = {
         slots.innerHTML = '';
         
         if (this.state.compareList.length === 0) {
-            slots.innerHTML = '<p class="text-center full-width">Sila pilih sekurang-kurangnya 1 laptop dari tab Teroka untuk dibandingkan.</p>';
+            slots.appendChild(this.el('p', {
+                class: 'text-center full-width',
+                text: 'Sila pilih sekurang-kurangnya 1 laptop dari tab Teroka untuk dibandingkan.'
+            }));
             table.classList.add('hidden');
             return;
         }
@@ -1112,42 +1291,61 @@ const app = {
         // Render slots
         const laptopsToCompare = this.state.compareList.map(id => this.state.allSubmissions.find(s => s.id === id)).filter(Boolean);
         
-        let theadHtml = '<th>Spesifikasi</th>';
-        
+        // Note: #compare-thead is the <tr> itself (index.html:400), not a
+        // <thead>, so <th> cells are appended straight into it.
+        thead.innerHTML = '';
+        thead.appendChild(this.el('th', { text: 'Spesifikasi' }));
+
         laptopsToCompare.forEach(laptop => {
-            slots.innerHTML += `
-                <div class="compare-slot">
-                    <button class="btn-remove-compare" data-act="uncompare" data-id="${this.escapeAttr(laptop.id)}">×</button>
-                    <strong>${this.sanitizeInput(laptop.laptopBrand)}</strong>
-                    <span>${this.sanitizeInput(laptop.laptopModel)}</span>
-                    <span class="card-price">${this.formatPrice(laptop.priceRm)}</span>
-                </div>
-            `;
-            theadHtml += `<th>${this.sanitizeInput(laptop.laptopModel)}</th>`;
+            slots.appendChild(this.el('div', { class: 'compare-slot' }, [
+                this.el('button', {
+                    class: 'btn-remove-compare',
+                    type: 'button',
+                    'data-act': 'uncompare',
+                    'data-id': laptop.id,
+                    text: '×'
+                }),
+                this.el('strong', { text: laptop.laptopBrand }),
+                this.el('span', { text: laptop.laptopModel }),
+                this.el('span', { class: 'card-price', text: this.formatPrice(laptop.priceRm) })
+            ]));
+            thead.appendChild(this.el('th', { text: laptop.laptopModel }));
         });
-        thead.innerHTML = theadHtml;
-        
-        // Render Table Rows
+
+        // Render Table Rows. `format` may return a node (stars) or a string;
+        // append() handles both and never parses either as markup.
+        //
+        // Every formatter must tolerate a missing value. A row coming from
+        // storage or the API can be missing any field, and the naive versions
+        // rendered "undefined GB" and "RM NaN" into the table, which reads as
+        // real data rather than absent data. An empty cell is no better: it
+        // looks like a rendering fault. Missing values render as an em dash.
+        const MISSING = '—';
+        const has = v => v !== undefined && v !== null && v !== '';
         const rows = [
             { label: 'CPU', key: 'cpu' },
-            { label: 'GPU', key: 'gpu', format: val => val ? val : 'Integrated' },
-            { label: 'RAM', key: 'ramGb', format: val => val + ' GB' },
-            { label: 'Storan', key: 'storageGb', format: val => val + ' GB' },
-            { label: 'Harga', key: 'priceRm', format: val => this.formatPrice(val) },
-            { label: 'Rating Alumni', key: 'rating', format: val => this.renderStars(val) }
+            { label: 'GPU', key: 'gpu', format: val => has(val) ? val : 'Integrated' },
+            { label: 'RAM', key: 'ramGb', format: val => has(val) ? val + ' GB' : MISSING },
+            { label: 'Storan', key: 'storageGb', format: val => has(val) ? val + ' GB' : MISSING },
+            { label: 'Harga', key: 'priceRm', format: val => Number.isFinite(Number(val)) ? this.formatPrice(val) : MISSING },
+            { label: 'Rating Alumni', key: 'rating', format: val => has(val) ? this.renderStars(val) : MISSING }
         ];
-        
-        let tbodyHtml = '';
+
+        tbody.innerHTML = '';
         rows.forEach(row => {
-            tbodyHtml += `<tr><td><strong>${row.label}</strong></td>`;
+            const tr = this.el('tr', null, [
+                this.el('td', null, [this.el('strong', { text: row.label })])
+            ]);
             laptopsToCompare.forEach(laptop => {
-                let val = laptop[row.key];
-                let displayVal = row.format ? row.format(val) : this.sanitizeInput(val);
-                tbodyHtml += `<td>${displayVal}</td>`;
+                const val = laptop[row.key];
+                const out = row.format ? row.format(val) : val;
+                // A node is always kept; a blank/absent scalar becomes the dash
+                // rather than an empty cell that append() would skip silently.
+                const cell = (out instanceof Node) || has(out) ? out : MISSING;
+                this.append(tr, this.el('td', null, cell));
             });
-            tbodyHtml += `</tr>`;
+            tbody.appendChild(tr);
         });
-        tbody.innerHTML = tbodyHtml;
     },
 
     // --- Share Form ---
@@ -1198,24 +1396,26 @@ const app = {
 
         let selectedUniversity = document.getElementById('share-university').value;
         if (selectedUniversity === 'Lain-lain') {
-            selectedUniversity = this.sanitizeInput(document.getElementById('share-university-custom').value);
+            selectedUniversity = this.fieldValue('share-university-custom', 100);
         }
 
+        // Caps mirror the coercion limits in coerceSubmissions exactly, so a
+        // value cannot change length between being sent and being read back.
         const newSub = {
             id: this.generateId(),
-            name: this.sanitizeInput(document.getElementById('share-name').value),
+            name: this.fieldValue('share-name', 50),
             university: selectedUniversity,
-            course: this.sanitizeInput(document.getElementById('share-course').value),
+            course: this.fieldValue('share-course', 100),
             courseCategory: document.getElementById('share-category').value,
             laptopBrand: document.getElementById('share-brand').value,
-            laptopModel: this.sanitizeInput(document.getElementById('share-model').value),
-            cpu: this.sanitizeInput(document.getElementById('share-cpu').value),
-            gpu: this.sanitizeInput(document.getElementById('share-gpu').value) || null,
+            laptopModel: this.fieldValue('share-model', 100),
+            cpu: this.fieldValue('share-cpu', 100),
+            gpu: this.fieldValue('share-gpu', 100) || null,
             ramGb: parseInt(document.getElementById('share-ram').value),
             storageGb: parseInt(document.getElementById('share-storage').value),
             priceRm: parseInt(document.getElementById('share-price').value),
             rating: parseInt(rating),
-            reviewText: this.sanitizeInput(document.getElementById('share-review').value),
+            reviewText: this.fieldValue('share-review', 500),
             helpfulCount: 0,
             createdAt: new Date().toISOString()
         };
@@ -1308,6 +1508,11 @@ const app = {
     },
 
     // --- Leaderboard ---
+    // Fewer contributions than this and the average rating carries no signal.
+    // 3 is a judgement call, not a statistic; it is the point where one opinion
+    // stops being the whole story for a university.
+    LEADERBOARD_MIN_SAMPLE: 3,
+
     renderLeaderboard: function() {
         const uniStats = {};
         
@@ -1324,8 +1529,29 @@ const app = {
             const stats = uniStats[name];
             const avg = stats.ratingSum / stats.count;
             const score = (stats.count * 3) + (stats.helpful * 2) + (avg * 10);
-            return { name, count: stats.count, helpful: stats.helpful, avg: avg.toFixed(1), score: score };
+            return {
+                name,
+                count: stats.count,
+                helpful: stats.helpful,
+                avg: avg.toFixed(1),
+                score: score,
+                // The score is dominated by helpful votes and contribution count,
+                // so a university with a single submission can outrank one with
+                // ten. Below this threshold the average rating is not a reading
+                // of anything, and the row says so instead of implying rigour.
+                lowSample: stats.count < this.LEADERBOARD_MIN_SAMPLE
+            };
         }).sort((a, b) => b.score - a.score);
+
+        // With the current dataset every university is below the threshold, so
+        // tagging all 13 rows says nothing a single sentence cannot. Per-row
+        // flags only earn their place once they distinguish some rows from
+        // others; until then the caveat belongs to the whole table.
+        const allLowSample = ranking.length > 0 && ranking.every(r => r.lowSample);
+        if (allLowSample) ranking.forEach(r => { r.showFlag = false; });
+        else ranking.forEach(r => { r.showFlag = r.lowSample; });
+
+        this.renderLeaderboardFormula(ranking, allLowSample);
 
         // Render Podium
         const podium = document.getElementById('podium');
@@ -1340,13 +1566,19 @@ const app = {
             ];
             
             places.forEach(p => {
-                podium.innerHTML += `
-                    <div class="podium-bar ${p.class}">
-                        <div class="trophy">${p.icon}</div>
-                        <div class="podium-uni"><a class="uni-link" role="button" tabindex="0" data-uni="${this.escapeAttr(p.data.name)}">${this.sanitizeInput(p.data.name)}</a></div>
-                        <div class="podium-score">${Math.round(p.data.score)}</div>
-                    </div>
-                `;
+                podium.appendChild(this.el('div', { class: 'podium-bar ' + p.class }, [
+                    this.el('div', { class: 'trophy', text: p.icon }),
+                    this.el('div', { class: 'podium-uni' }, [
+                        this.el('a', {
+                            class: 'uni-link',
+                            role: 'button',
+                            tabindex: '0',
+                            'data-uni': p.data.name,
+                            text: p.data.name
+                        })
+                    ]),
+                    this.el('div', { class: 'podium-score', text: Math.round(p.data.score) })
+                ]));
             });
         }
 
@@ -1354,17 +1586,69 @@ const app = {
         const tbody = document.getElementById('ranking-tbody');
         tbody.innerHTML = '';
         ranking.forEach((r, idx) => {
-            tbody.innerHTML += `
-                <tr>
-                    <td>#${idx + 1}</td>
-                    <td><a class="uni-link" role="button" tabindex="0" data-uni="${this.escapeAttr(r.name)}">${this.sanitizeInput(r.name)}</a></td>
-                    <td>${r.count}</td>
-                    <td>${r.helpful}</td>
-                    <td>⭐ ${r.avg}</td>
-                    <td><strong>${Math.round(r.score)}</strong></td>
-                </tr>
-            `;
+            tbody.appendChild(this.el('tr', null, [
+                this.el('td', { text: '#' + (idx + 1) }),
+                this.el('td', null, [
+                    this.el('a', {
+                        class: 'uni-link',
+                        role: 'button',
+                        tabindex: '0',
+                        'data-uni': r.name,
+                        text: r.name
+                    })
+                ]),
+                this.el('td', null, [
+                    String(r.count),
+                    // Ternary, not `cond && node`: append() skips null but NOT
+                    // the number 0, so a falsy-but-not-false condition would
+                    // print a literal "0" into the cell. showFlag is boolean
+                    // today; the ternary makes that not matter.
+                    r.showFlag ? ' ' : null,
+                    r.showFlag ? this.el('span', {
+                        class: 'low-sample-flag',
+                        title: 'Kurang dari ' + this.LEADERBOARD_MIN_SAMPLE + ' sumbangan',
+                        text: 'sampel kecil'
+                    }) : null
+                ]),
+                this.el('td', { text: r.helpful }),
+                this.el('td', { text: '⭐ ' + r.avg }),
+                this.el('td', null, [this.el('strong', { text: Math.round(r.score) })])
+            ]));
         });
+    },
+
+    // The leaderboard published a bare "Skor" column with no definition, which
+    // reads as an authoritative ranking of universities. It is a ranking of
+    // contribution activity on this site. State the formula and the limits.
+    renderLeaderboardFormula: function(ranking, allLowSample) {
+        const el = document.getElementById('leaderboard-formula-body');
+        if (!el) return;
+        el.textContent = '';
+        const rows = ranking || [];
+
+        const p1 = document.createElement('p');
+        p1.textContent = 'Skor = (bilangan sumbangan × 3) + (undi "helpful" × 2) + (purata rating × 10).';
+        el.appendChild(p1);
+
+        const p2 = document.createElement('p');
+        p2.textContent = 'Ini mengukur aktiviti penyumbang di laman ini, bukan kualiti universiti. Universiti dengan lebih ramai pengguna aktif akan naik lebih tinggi walaupun ratingnya sama.';
+        el.appendChild(p2);
+
+        const low = rows.filter(r => r.lowSample).length;
+        const p3 = document.createElement('p');
+        p3.className = 'qm-caveat';
+
+        if (allLowSample) {
+            // Blunt version: when nothing clears the bar, saying "13 of 13 are
+            // below it" while also badging all 13 rows is the same fact three
+            // times. Say it once, plainly, and drop the badges.
+            p3.textContent = `Semua ${rows.length} universiti di sini mempunyai kurang dari ${this.LEADERBOARD_MIN_SAMPLE} sumbangan. Pada saiz sampel ini kedudukan hanya mencerminkan siapa yang sempat mengisi borang, bukan perbandingan yang boleh dipercayai — baca ia sebagai senarai sumbangan, bukan ranking.`;
+        } else if (low) {
+            p3.textContent = `${low} daripada ${rows.length} universiti mempunyai kurang dari ${this.LEADERBOARD_MIN_SAMPLE} sumbangan dan ditanda "sampel kecil". Purata rating baris itu datang dari terlalu sedikit orang untuk bermakna.`;
+        } else {
+            p3.textContent = `Setiap universiti di sini mempunyai sekurang-kurangnya ${this.LEADERBOARD_MIN_SAMPLE} sumbangan.`;
+        }
+        el.appendChild(p3);
     },
 
     openUniModal: function(uniName) {
@@ -1372,17 +1656,16 @@ const app = {
         const body = document.getElementById('modal-body');
         
         const subs = this.state.allSubmissions.filter(s => s.university === uniName);
-        let html = `<h4>Senarai Sumbangan (${subs.length})</h4><ul class="modal-sub-list">`;
 
-        subs.forEach(s => {
-            html += `<li class="modal-sub-item">
-                <strong>${this.sanitizeInput(s.laptopBrand)} ${this.sanitizeInput(s.laptopModel)}</strong><br>
-                <small>${this.sanitizeInput(s.course)} — oleh ${this.sanitizeInput(s.name)}</small>
-            </li>`;
-        });
-        html += '</ul>';
-        
-        body.innerHTML = html;
+        body.innerHTML = '';
+        body.appendChild(this.el('h4', { text: 'Senarai Sumbangan (' + subs.length + ')' }));
+        body.appendChild(this.el('ul', { class: 'modal-sub-list' }, subs.map(s =>
+            this.el('li', { class: 'modal-sub-item' }, [
+                this.el('strong', { text: s.laptopBrand + ' ' + s.laptopModel }),
+                this.el('br'),
+                this.el('small', { text: s.course + ' — oleh ' + s.name })
+            ])
+        )));
         // Remember who opened the dialog so focus can go back there on close,
         // otherwise a keyboard user is dumped at the top of the document.
         this._modalReturnFocus = document.activeElement;
@@ -1406,27 +1689,45 @@ const app = {
         this.qmNextStep();
     },
     qmUpdateBudget: function(val) {
-        document.getElementById('qm-budget-val').textContent = 'RM' + val;
+        // formatPrice, not 'RM' + val: every other price on the page is
+        // "RM 4,000" and the slider was the one place printing "RM4000".
+        document.getElementById('qm-budget-val').textContent = this.formatPrice(val);
         this.state.qmData.budget = parseInt(val);
     },
     qmSelectPriority: function(prio) {
         this.state.qmData.priority = prio;
         this.calculateQuickMatch();
     },
+    // Advancing a step hides the control that was just activated, so the browser
+    // drops focus to <body>. A keyboard user then has to Tab from the top of the
+    // document to reach the step they were sent to. Move focus to the new step's
+    // heading instead: it announces the step to a screen reader and puts the
+    // next Tab right before that step's controls.
+    focusQmStep: function(stepEl) {
+        if (!stepEl) return;
+        const target = stepEl.querySelector('h3') || stepEl;
+        if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+        target.focus();
+    },
+
     qmNextStep: function() {
         if (this.state.quickMatchStep < 3) {
             document.getElementById(`qm-step-${this.state.quickMatchStep}`).classList.add('hidden');
             this.state.quickMatchStep++;
-            document.getElementById(`qm-step-${this.state.quickMatchStep}`).classList.remove('hidden');
+            const next = document.getElementById(`qm-step-${this.state.quickMatchStep}`);
+            next.classList.remove('hidden');
             this.updateQmIndicator();
+            this.focusQmStep(next);
         }
     },
     qmPrevStep: function() {
         if (this.state.quickMatchStep > 1) {
             document.getElementById(`qm-step-${this.state.quickMatchStep}`).classList.add('hidden');
             this.state.quickMatchStep--;
-            document.getElementById(`qm-step-${this.state.quickMatchStep}`).classList.remove('hidden');
+            const prev = document.getElementById(`qm-step-${this.state.quickMatchStep}`);
+            prev.classList.remove('hidden');
             this.updateQmIndicator();
+            this.focusQmStep(prev);
         }
     },
     updateQmIndicator: function() {
@@ -1436,114 +1737,523 @@ const app = {
             else ind.classList.remove('active');
         }
     },
+    // "Mula Semula" used to reset only the visible step, leaving qmData holding
+    // the previous category/budget/priority. The next run then filtered on a
+    // budget the slider no longer showed -- exactly the "recommends laptops you
+    // cannot afford" failure this whole change set exists to remove. Reset the
+    // data and the slider DOM together, or the three disagree.
+    QM_DEFAULT_BUDGET: 4000,
+
     qmReset: function() {
         document.getElementById('qm-results').classList.add('hidden');
-        document.getElementById(`qm-step-${this.state.quickMatchStep}`).classList.add('hidden');
+        // Hide every step pane, not just the one quickMatchStep points at: the
+        // pointer and the visible pane can disagree, and hiding the wrong one
+        // leaves two panes on screen at once.
+        for (let i = 1; i <= 3; i++) {
+            const pane = document.getElementById(`qm-step-${i}`);
+            if (pane) pane.classList.add('hidden');
+        }
         this.state.quickMatchStep = 1;
-        document.getElementById('qm-step-1').classList.remove('hidden');
+        this.state.qmData = { category: '', budget: this.QM_DEFAULT_BUDGET, priority: '' };
+
+        const slider = document.getElementById('qm-budget-slider');
+        if (slider) slider.value = String(this.QM_DEFAULT_BUDGET);
+        const label = document.getElementById('qm-budget-val');
+        if (label) label.textContent = this.formatPrice(this.QM_DEFAULT_BUDGET);
+
+        const first = document.getElementById('qm-step-1');
+        first.classList.remove('hidden');
         this.updateQmIndicator();
+        // "Mula Semula" lives inside the results pane it just hid, so focus would
+        // otherwise be lost the same way.
+        this.focusQmStep(first);
     },
+    // Returns the score plus the components that actually fired, so the UI can
+    // show its working instead of an unexplained percentage.
+    qmScore: function(s, category, reqs, minStorage, priority) {
+        const parts = [];
+        let score = 50;
+        parts.push({ label: 'Asas', delta: 50 });
+
+        if (s.courseCategory === category) {
+            score += 20;
+            parts.push({ label: 'Kategori kursus sama', delta: 20 });
+        }
+
+        if (s.ramGb >= reqs.minRamGb) {
+            score += 10;
+            parts.push({ label: `RAM ${s.ramGb}GB ≥ ${reqs.minRamGb}GB diperlukan`, delta: 10 });
+        } else {
+            score -= 20;
+            parts.push({ label: `RAM ${s.ramGb}GB kurang dari ${reqs.minRamGb}GB diperlukan`, delta: -20 });
+        }
+
+        if (s.storageGb >= minStorage) {
+            score += 10;
+            parts.push({ label: `Storan ${s.storageGb}GB ≥ ${minStorage}GB diperlukan`, delta: 10 });
+        } else {
+            score -= 10;
+            parts.push({ label: `Storan ${s.storageGb}GB kurang dari ${minStorage}GB diperlukan`, delta: -10 });
+        }
+
+        if (reqs.needsDiscreteGpu && s.gpu) {
+            score += 10;
+            parts.push({ label: 'Ada GPU diskrit, kursus memerlukannya', delta: 10 });
+        }
+
+        if (priority === 'performance' && s.gpu) {
+            score += 10;
+            parts.push({ label: 'Keutamaan prestasi: ada GPU diskrit', delta: 10 });
+        }
+
+        return { score: Math.min(100, Math.max(0, score)), parts };
+    },
+
+    // How many results the grid shows. Referenced by both the slice and the
+    // budget note, so the note can never claim a different number than the
+    // grid renders.
+    QM_RESULT_LIMIT: 3,
+
+    // A 20% match wearing the same confident green pill as an 85% one tells the
+    // student the wrong thing, especially under a heading that says "best
+    // recommendation". Tier the pill so weak matches look weak.
+    qmScoreTier: function(score) {
+        if (score >= 70) return { cls: 'score-strong', word: 'Sesuai' };
+        if (score >= 45) return { cls: 'score-partial', word: 'Sebahagian sesuai' };
+        return { cls: 'score-weak', word: 'Kurang sesuai' };
+    },
+
     calculateQuickMatch: function() {
         const { category, budget, priority } = this.state.qmData;
         const reqs = SEED_DATA.courseRequirements[category] || { minRamGb: 8, needsDiscreteGpu: false };
-        
+
         const minStorage = reqs.minStorageGb || 256;
 
-        let scored = this.state.allSubmissions.map(s => {
-            let score = 50; // base
-            if (s.courseCategory === category) score += 20;
-            if (s.priceRm <= budget) score += 10;
-            if (s.ramGb >= reqs.minRamGb) score += 10;
-            else score -= 20;
-            if (s.storageGb >= minStorage) score += 10;
-            else score -= 10;
-            if (reqs.needsDiscreteGpu && s.gpu) score += 10;
+        // Budget is a hard constraint. It used to be a `+= 10` bonus, which
+        // meant a laptop three times over budget could still be shown as
+        // "100% Sesuai" as long as the specs matched — a buying guide
+        // recommending things the student cannot buy. Filter first, score after.
+        const affordable = this.state.allSubmissions.filter(s => s.priceRm <= budget);
 
-            if (priority === 'lightweight' && (!s.gpu || s.priceRm < budget)) score += 5;
-            if (priority === 'performance' && s.gpu) score += 10;
-
-            score = Math.min(100, Math.max(0, score));
-            return { ...s, compatibilityScore: score };
+        const scored = affordable.map(s => {
+            const r = this.qmScore(s, category, reqs, minStorage, priority);
+            return { ...s, compatibilityScore: r.score, scoreParts: r.parts };
         });
 
-        scored.sort((a,b) => b.compatibilityScore - a.compatibilityScore);
-        const best = scored.slice(0, 3); // top 3
+        scored.sort((a, b) => b.compatibilityScore - a.compatibilityScore);
+        const best = scored.slice(0, this.QM_RESULT_LIMIT);
 
         document.getElementById('qm-step-3').classList.add('hidden');
         const resultsEl = document.getElementById('qm-results');
         resultsEl.classList.remove('hidden');
-        
+
         const grid = document.getElementById('qm-results-grid');
         grid.innerHTML = '';
-        
-        best.forEach(s => {
-            const div = document.createElement('div');
-            div.className = 'laptop-card';
-            div.innerHTML = `
-                <div class="score-pill">${s.compatibilityScore}% Sesuai</div>
-                <div class="card-header">
-                    <span class="brand-badge">${this.sanitizeInput(s.laptopBrand)}</span>
-                    <span class="card-price">${this.formatPrice(s.priceRm)}</span>
-                </div>
-                <h3 class="laptop-model">${this.sanitizeInput(s.laptopModel)}</h3>
-                <ul class="specs-list">
-                    <li><strong>CPU:</strong> ${this.sanitizeInput(s.cpu)}</li>
-                    <li><strong>GPU:</strong> ${s.gpu ? this.sanitizeInput(s.gpu) : 'Integrated'}</li>
-                    <li><strong>RAM:</strong> ${s.ramGb}GB | <strong>Storan:</strong> ${s.storageGb}GB</li>
-                </ul>
-            `;
-            grid.appendChild(div);
+
+        this.renderQmResultsHeading(best);
+        this.renderQmBudgetNote(budget, affordable.length, category);
+        this.renderQmFormula(category, reqs, minStorage, priority, budget);
+
+        best.forEach(s => grid.appendChild(this.buildQmCard(s)));
+
+        // Same focus problem as the step transitions: the priority button that
+        // triggered this is now hidden, so focus falls to <body>. Send it to the
+        // results heading, which is also the element whose text just changed to
+        // report how good the matches are.
+        this.focusQmStep(resultsEl);
+    },
+
+    // "Cadangan Terbaik Untuk Anda" is a claim, and with budget now a hard
+    // filter it is frequently a false one: the top survivor can score 20%.
+    // The heading follows the best score instead of asserting quality.
+    renderQmResultsHeading: function(best) {
+        const h = document.getElementById('qm-results-heading');
+        if (!h) return;
+
+        if (!best.length) {
+            h.textContent = 'Tiada Padanan Dalam Bajet Anda';
+            return;
+        }
+
+        const top = best[0].compatibilityScore;
+        if (top >= 70) h.textContent = 'Cadangan Terbaik Untuk Anda';
+        else if (top >= 45) h.textContent = 'Padanan Paling Hampir (tiada yang benar-benar sesuai)';
+        else h.textContent = 'Padanan Lemah Sahaja Dalam Bajet Ini';
+    },
+
+    // Nothing in budget is a real answer, not an empty grid. Tell the user the
+    // cheapest price that exists so the next move is obvious.
+    renderQmBudgetNote: function(budget, matchCount, category) {
+        const note = document.getElementById('qm-budget-note');
+        if (!note) return;
+        note.textContent = '';
+        note.className = 'qm-note';
+
+        const all = this.state.allSubmissions;
+        if (matchCount > 0) {
+            // Say how many are shown, not just how many qualified. Stating
+            // "10 of 15 in budget" above 3 cards leaves the reader wondering
+            // where the other 7 went.
+            const shown = Math.min(matchCount, this.QM_RESULT_LIMIT);
+            note.textContent = `${matchCount} daripada ${all.length} sumbangan berada dalam bajet ${this.formatPrice(budget)}. ${shown} padanan terbaik ditunjukkan di bawah; yang di atas bajet tidak dikira sama sekali.`;
+            return;
+        }
+
+        note.classList.add('qm-note-empty');
+        if (!all.length) {
+            note.textContent = 'Tiada data sumbangan untuk dipadankan.';
+            return;
+        }
+
+        const cheapest = all.reduce((a, b) => (b.priceRm < a.priceRm ? b : a));
+        const inCat = all.filter(s => s.courseCategory === category);
+        let msg = `Tiada laptop dalam bajet ${this.formatPrice(budget)}. Yang paling murah dalam data ialah ${this.formatPrice(cheapest.priceRm)}`;
+        if (inCat.length) {
+            const cheapestCat = inCat.reduce((a, b) => (b.priceRm < a.priceRm ? b : a));
+            msg += `, dan untuk kategori kursus anda ${this.formatPrice(cheapestCat.priceRm)}`;
+        }
+        msg += '. Naikkan bajet atau kembali dan pilih kategori lain.';
+        note.textContent = msg;
+    },
+
+    // The score was previously an opaque percentage. This states the rule set
+    // and the course thresholds it was run against.
+    renderQmFormula: function(category, reqs, minStorage, priority, budget) {
+        const el = document.getElementById('qm-formula-body');
+        if (!el) return;
+        el.textContent = '';
+
+        const intro = document.createElement('p');
+        intro.textContent = `Bajet ${this.formatPrice(budget)} ditapis dahulu: apa-apa di atasnya dikeluarkan sepenuhnya, bukan diberi skor rendah. Selebihnya bermula pada 50 dan ditambah atau ditolak seperti berikut, kemudian dihadkan antara 0 dan 100.`;
+        el.appendChild(intro);
+
+        const ul = document.createElement('ul');
+        const rules = [
+            'Kategori kursus sama: +20',
+            `RAM ≥ ${reqs.minRamGb}GB: +10, kurang: −20`,
+            `Storan ≥ ${minStorage}GB: +10, kurang: −10`,
+            reqs.needsDiscreteGpu
+                ? 'Ada GPU diskrit (kursus ini memerlukannya): +10'
+                : 'GPU diskrit tidak diperlukan untuk kursus ini: +0',
+            priority === 'performance'
+                ? 'Keutamaan prestasi dan ada GPU diskrit: +10'
+                : 'Keutamaan seimbang: tiada tambahan'
+        ];
+        rules.forEach(r => {
+            const li = document.createElement('li');
+            li.textContent = r;
+            ul.appendChild(li);
         });
+        el.appendChild(ul);
+
+        const caveat = document.createElement('p');
+        caveat.className = 'qm-caveat';
+        caveat.textContent = 'Skor ini berdasarkan spesifikasi yang dikongsi pengguna sahaja. Ia tidak mengukur berat, jangka hayat bateri, kualiti skrin atau khidmat selepas jual, kerana data itu tidak dikumpul.';
+        el.appendChild(caveat);
+    },
+
+    // Built with createElement/textContent, same as the shop cards. The Quick
+    // Match card used innerHTML with escaped strings; one pattern is easier to
+    // keep right than two.
+    buildQmCard: function(s) {
+        const div = document.createElement('div');
+        div.className = 'laptop-card';
+
+        const tier = this.qmScoreTier(s.compatibilityScore);
+        const pill = document.createElement('div');
+        pill.className = 'score-pill ' + tier.cls;
+        pill.textContent = `${s.compatibilityScore}% ${tier.word}`;
+        div.appendChild(pill);
+
+        const header = document.createElement('div');
+        header.className = 'card-header';
+        const brand = document.createElement('span');
+        brand.className = 'brand-badge';
+        brand.textContent = s.laptopBrand || '';
+        const price = document.createElement('span');
+        price.className = 'card-price';
+        price.textContent = this.formatPrice(s.priceRm);
+        header.appendChild(brand);
+        header.appendChild(price);
+        div.appendChild(header);
+
+        const model = document.createElement('h3');
+        model.className = 'laptop-model';
+        model.textContent = s.laptopModel || '';
+        div.appendChild(model);
+
+        const specs = document.createElement('ul');
+        specs.className = 'specs-list';
+        [
+            ['CPU', s.cpu || '—'],
+            ['GPU', s.gpu || 'Integrated'],
+            ['RAM', `${s.ramGb}GB`],
+            ['Storan', `${s.storageGb}GB`]
+        ].forEach(([k, v]) => {
+            const li = document.createElement('li');
+            const strong = document.createElement('strong');
+            strong.textContent = k + ': ';
+            li.appendChild(strong);
+            li.appendChild(document.createTextNode(v));
+            specs.appendChild(li);
+        });
+        div.appendChild(specs);
+
+        if (s.scoreParts && s.scoreParts.length) {
+            const det = document.createElement('details');
+            det.className = 'score-breakdown';
+            const sum = document.createElement('summary');
+            sum.textContent = 'Kenapa skor ini';
+            det.appendChild(sum);
+            const ul = document.createElement('ul');
+            s.scoreParts.forEach(p => {
+                const li = document.createElement('li');
+                const sign = p.delta >= 0 ? '+' : '−';
+                li.textContent = `${sign}${Math.abs(p.delta)} — ${p.label}`;
+                if (p.delta < 0) li.className = 'part-negative';
+                ul.appendChild(li);
+            });
+            det.appendChild(ul);
+            div.appendChild(det);
+        }
+
+        return div;
     },
 
     // --- Q&A ---
+    // Course tags are stored as machine keys ('CS', 'Art-Design'). Everything
+    // else on the page is Malay, so the raw key was the one English string
+    // showing through. Same labels the Quick Match wizard and the ask form use.
+    COURSE_TAG_LABELS: {
+        'CS': 'Sains Komputer',
+        'Engineering': 'Kejuruteraan',
+        'Art-Design': 'Seni & Reka Bentuk',
+        'Business-Humanities': 'Perniagaan & Kemanusiaan'
+    },
+
+    courseTagLabel: function(tag) {
+        if (!tag) return 'Umum';
+        return this.COURSE_TAG_LABELS[tag] || tag;
+    },
+
+    // Answers longer than this get collapsed behind "Baca lagi". Long answers
+    // pushed the reply form off-screen and made the thread hard to scan.
+    ANSWER_CLAMP_CHARS: 180,
+
     renderQAView: function() {
         const list = document.getElementById('qa-list');
         list.innerHTML = '';
-        
-        this.state.qaData.sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt)).forEach(qa => {
-            const div = document.createElement('div');
-            div.className = 'qa-item';
-            
-            let answersHtml = '';
-            qa.answers.forEach(ans => {
-                answersHtml += `
-                    <div class="answer-item">
-                        <div>${this.sanitizeInput(ans.answerBody)}</div>
-                        <div class="answer-meta">Oleh ${this.sanitizeInput(ans.answeredBy)}</div>
-                    </div>
-                `;
-            });
 
-            div.innerHTML = `
-                <span class="qa-tag">${this.sanitizeInput(qa.courseTag)}</span>
-                <h3 class="qa-title">${this.sanitizeInput(qa.questionTitle)}</h3>
-                <div class="qa-meta">Ditanya oleh ${this.sanitizeInput(qa.askedBy)}</div>
-                <p>${this.sanitizeInput(qa.questionBody)}</p>
-                
-                <div class="qa-answers">
-                    ${answersHtml}
-                    <form class="answer-form" data-act="answer-submit" data-id="${this.escapeAttr(qa.id)}">
-                        <div class="hp-field" aria-hidden="true">
-                            <input type="text" name="website" tabindex="-1" autocomplete="off" placeholder="Website">
-                        </div>
-                        <input type="text" class="answer-name" placeholder="Nama Anda" required maxlength="50">
-                        <input type="text" class="answer-body" placeholder="Tulis jawapan..." required maxlength="200">
-                        <button type="submit" class="btn-primary btn-answer">Jawab</button>
-                    </form>
-                </div>
-            `;
-            list.appendChild(div);
-        });
+        // Sort a copy: .sort() mutates, so the original code reordered
+        // state.qaData on every render.
+        const questions = [...this.state.qaData]
+            .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+        if (!questions.length) {
+            const empty = document.createElement('p');
+            empty.className = 'qa-empty';
+            empty.textContent = 'Belum ada soalan. Jadi yang pertama bertanya.';
+            list.appendChild(empty);
+            return;
+        }
+
+        questions.forEach(qa => list.appendChild(this.buildQaItem(qa)));
+    },
+
+    // Rebuilt with createElement/textContent. This was innerHTML with escaped
+    // interpolation, which is the weakest pattern in the file and sat on the one
+    // surface that accepts text from the general public.
+    buildQaItem: function(qa) {
+        const item = document.createElement('article');
+        item.className = 'qa-item';
+
+        const tag = document.createElement('span');
+        tag.className = 'qa-tag';
+        tag.textContent = this.courseTagLabel(qa.courseTag);
+        item.appendChild(tag);
+
+        const title = document.createElement('h3');
+        title.className = 'qa-title';
+        title.textContent = qa.questionTitle || '';
+        item.appendChild(title);
+
+        const meta = document.createElement('div');
+        meta.className = 'qa-meta';
+        meta.textContent = 'Ditanya oleh ' + (qa.askedBy || 'Tanpa nama');
+        item.appendChild(meta);
+
+        const body = document.createElement('p');
+        body.textContent = qa.questionBody || '';
+        item.appendChild(body);
+
+        const answers = document.createElement('div');
+        answers.className = 'qa-answers';
+
+        const count = document.createElement('h4');
+        count.className = 'qa-answer-count';
+        count.textContent = qa.answers.length
+            ? `${qa.answers.length} jawapan`
+            : 'Belum ada jawapan';
+        answers.appendChild(count);
+
+        qa.answers.forEach(ans => answers.appendChild(this.buildAnswerItem(qa, ans)));
+        answers.appendChild(this.buildAnswerForm(qa));
+        item.appendChild(answers);
+
+        return item;
+    },
+
+    buildAnswerItem: function(qa, ans) {
+        const wrap = document.createElement('div');
+        wrap.className = 'answer-item';
+
+        const text = String(ans.answerBody || '');
+        if (text.length > this.ANSWER_CLAMP_CHARS) {
+            // <details> gives the collapse for free: keyboard accessible, no JS
+            // state to track, and the full text is always in the DOM for search.
+            const det = document.createElement('details');
+            det.className = 'answer-collapse';
+            const sum = document.createElement('summary');
+            sum.textContent = text.slice(0, this.ANSWER_CLAMP_CHARS).trimEnd() + '… Baca lagi';
+            det.appendChild(sum);
+            const full = document.createElement('div');
+            full.className = 'answer-full';
+            full.textContent = text;
+            det.appendChild(full);
+            wrap.appendChild(det);
+        } else {
+            const bodyEl = document.createElement('div');
+            bodyEl.textContent = text;
+            wrap.appendChild(bodyEl);
+        }
+
+        const footer = document.createElement('div');
+        footer.className = 'answer-footer';
+
+        const who = document.createElement('span');
+        who.className = 'answer-meta';
+        who.textContent = 'Oleh ' + (ans.answeredBy || 'Tanpa nama');
+        footer.appendChild(who);
+
+        footer.appendChild(this.buildAnswerVote(qa, ans));
+        wrap.appendChild(footer);
+        return wrap;
+    },
+
+    // Helpful votes on answers, using the same per-browser ledger as submission
+    // votes. Deliberately a toggle, matching handleHelpfulVote: two buttons that
+    // look alike must not behave differently. Not authentication — it stops the
+    // same visitor double-counting in their own browser, nothing more.
+    buildAnswerVote: function(qa, ans) {
+        const voteKey = 'answer:' + ans.id;
+        const voted = this.state.helpfulVotes.has(voteKey);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'answer-vote' + (voted ? ' voted' : '');
+        btn.setAttribute('data-act', 'answer-vote');
+        btn.setAttribute('data-qid', qa.id);
+        btn.setAttribute('data-aid', ans.id);
+        btn.setAttribute('aria-pressed', voted ? 'true' : 'false');
+
+        // Always print the count, including 0. Hiding it at zero made the pill
+        // look like a static tag rather than a control with a tally.
+        const n = Number(ans.helpfulCount) || 0;
+        btn.textContent = `Berguna · ${n}`;
+        btn.setAttribute('aria-label',
+            voted ? `Tarik balik undi berguna. ${n} undi sekarang.`
+                  : `Tanda jawapan ini berguna. ${n} undi sekarang.`);
+        return btn;
+    },
+
+    // Real <label>s. The inputs were placeholder-only, so the field name vanished
+    // the moment the user typed and a screen reader had nothing stable to read.
+    // Labels are visually hidden, not absent — the form stays compact.
+    buildAnswerForm: function(qa) {
+        const form = document.createElement('form');
+        form.className = 'answer-form';
+        form.setAttribute('data-act', 'answer-submit');
+        form.setAttribute('data-id', qa.id);
+
+        const hp = document.createElement('div');
+        hp.className = 'hp-field';
+        hp.setAttribute('aria-hidden', 'true');
+        const hpInput = document.createElement('input');
+        hpInput.type = 'text';
+        hpInput.name = 'website';
+        hpInput.tabIndex = -1;
+        hpInput.autocomplete = 'off';
+        hp.appendChild(hpInput);
+        form.appendChild(hp);
+
+        const mkField = (cls, labelText, maxLength) => {
+            const id = `ans-${cls}-${qa.id}`;
+            const label = document.createElement('label');
+            label.className = 'sr-only';
+            label.setAttribute('for', id);
+            label.textContent = labelText;
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.id = id;
+            input.className = cls;
+            input.required = true;
+            input.maxLength = maxLength;
+            input.placeholder = labelText;
+            input.autocomplete = 'off';
+            form.appendChild(label);
+            form.appendChild(input);
+        };
+
+        mkField('answer-name', 'Nama anda', 50);
+        mkField('answer-body', 'Tulis jawapan', 200);
+
+        const btn = document.createElement('button');
+        btn.type = 'submit';
+        btn.className = 'btn-primary btn-answer';
+        btn.textContent = 'Jawab';
+        form.appendChild(btn);
+
+        return form;
+    },
+
+    // Toggle, same contract as handleHelpfulVote. There is no answer-vote API
+    // endpoint, so this is local-only: the visitor's own count is honoured in
+    // their browser and nothing is sent to the server. Said plainly because it
+    // means these counts are per-browser, not community totals.
+    handleAnswerVote: function(questionId, answerId) {
+        const qa = this.state.qaData.find(q => q.id === questionId);
+        if (!qa) return;
+        const ans = qa.answers.find(a => a.id === answerId);
+        if (!ans) return;
+
+        const voteKey = 'answer:' + answerId;
+        const current = Number(ans.helpfulCount) || 0;
+
+        if (this.state.helpfulVotes.has(voteKey)) {
+            ans.helpfulCount = Math.max(0, current - 1);
+            this.state.helpfulVotes.delete(voteKey);
+        } else {
+            ans.helpfulCount = current + 1;
+            this.state.helpfulVotes.add(voteKey);
+        }
+
+        this.saveToStorage();
+        // renderQAView rebuilds the whole list, so the button that was just
+        // activated is destroyed and focus falls to <body>. A keyboard user would
+        // vote and lose their place in the thread entirely. Re-focus the
+        // equivalent button in the fresh DOM.
+        this.renderQAView();
+        const again = document.querySelector(`.answer-vote[data-aid="${CSS.escape(answerId)}"]`);
+        if (again) again.focus();
     },
 
     handleAskQuestion: function(e) {
         e.preventDefault();
         const newQa = {
             id: this.generateId(),
-            questionTitle: this.sanitizeInput(document.getElementById('qa-title').value),
-            questionBody: this.sanitizeInput(document.getElementById('qa-body').value),
-            askedBy: this.sanitizeInput(document.getElementById('qa-name').value),
+            questionTitle: this.fieldValue('qa-title', 100),
+            questionBody: this.fieldValue('qa-body', 500),
+            askedBy: this.fieldValue('qa-name', 50),
             courseTag: document.getElementById('qa-tag').value,
             answers: [],
             createdAt: new Date().toISOString()
@@ -1596,8 +2306,10 @@ const app = {
         const bodyEl = form.querySelector('.answer-body');
         if (!nameEl || !bodyEl) return;
 
-        const answeredBy = this.sanitizeInput(nameEl.value);
-        const answerBody = this.sanitizeInput(bodyEl.value);
+        // Capped at the coerceQa limits (50 / 200) for the same reason as the
+        // other two forms: maxlength on the input is strippable.
+        const answeredBy = nameEl.value.slice(0, 50).trim();
+        const answerBody = bodyEl.value.slice(0, 200).trim();
         const done = this.lockForm(form, 'Menghantar...');
 
         this.apiFetch(`/api/qa/${encodeURIComponent(questionId)}/answers`, {
@@ -1623,6 +2335,7 @@ const app = {
                 id: (res.body && res.body.id) || this.generateId(),
                 answeredBy: answeredBy,
                 answerBody: answerBody,
+                helpfulCount: 0,
                 createdAt: new Date().toISOString()
             });
             this.saveToStorage();
