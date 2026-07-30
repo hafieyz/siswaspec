@@ -1224,7 +1224,7 @@ input[type="range"]::-moz-range-thumb {
                 color var(--dur-fast) var(--ease-out);
 }
 
-.answer-vote:hover:not(:disabled) {
+.answer-vote:hover {
     border-color: var(--accent-deep);
     color: var(--accent-deep);
 }
@@ -1234,12 +1234,12 @@ input[type="range"]::-moz-range-thumb {
     outline-offset: 2px;
 }
 
-/* Voted state reads as done, not as broken: the count stays legible. */
-.answer-vote.voted,
-.answer-vote:disabled {
+/* Voted state. The button stays enabled because the vote is a toggle — a
+   second press withdraws it, same as the submission votes. So no :disabled
+   rule here and the cursor stays a pointer. */
+.answer-vote.voted {
     color: var(--success);
     border-color: var(--success);
-    cursor: default;
 }
 
 .answer-form {

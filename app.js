@@ -1907,9 +1907,10 @@ const app = {
         return wrap;
     },
 
-    // Helpful votes on answers. Reuses the existing per-browser vote ledger so
-    // the same person cannot inflate a count by clicking twice; this is a civility
-    // guard, not real authentication, and it is not claimed to be one.
+    // Helpful votes on answers, using the same per-browser ledger as submission
+    // votes. Deliberately a toggle, matching handleHelpfulVote: two buttons that
+    // look alike must not behave differently. Not authentication — it stops the
+    // same visitor double-counting in their own browser, nothing more.
     buildAnswerVote: function(qa, ans) {
         const voteKey = 'answer:' + ans.id;
         const voted = this.state.helpfulVotes.has(voteKey);
@@ -1920,14 +1921,14 @@ const app = {
         btn.setAttribute('data-act', 'answer-vote');
         btn.setAttribute('data-qid', qa.id);
         btn.setAttribute('data-aid', ans.id);
-        btn.disabled = voted;
+        btn.setAttribute('aria-pressed', voted ? 'true' : 'false');
 
         // Always print the count, including 0. Hiding it at zero made the pill
         // look like a static tag rather than a control with a tally.
         const n = Number(ans.helpfulCount) || 0;
         btn.textContent = `Berguna · ${n}`;
         btn.setAttribute('aria-label',
-            voted ? `Anda sudah tanda jawapan ini berguna. ${n} undi.`
+            voted ? `Tarik balik undi berguna. ${n} undi sekarang.`
                   : `Tanda jawapan ini berguna. ${n} undi sekarang.`);
         return btn;
     },
@@ -1982,6 +1983,10 @@ const app = {
         return form;
     },
 
+    // Toggle, same contract as handleHelpfulVote. There is no answer-vote API
+    // endpoint, so this is local-only: the visitor's own count is honoured in
+    // their browser and nothing is sent to the server. Said plainly because it
+    // means these counts are per-browser, not community totals.
     handleAnswerVote: function(questionId, answerId) {
         const qa = this.state.qaData.find(q => q.id === questionId);
         if (!qa) return;
@@ -1989,12 +1994,24 @@ const app = {
         if (!ans) return;
 
         const voteKey = 'answer:' + answerId;
-        if (this.state.helpfulVotes.has(voteKey)) return;
+        const current = Number(ans.helpfulCount) || 0;
 
-        ans.helpfulCount = (Number(ans.helpfulCount) || 0) + 1;
-        this.state.helpfulVotes.add(voteKey);
+        if (this.state.helpfulVotes.has(voteKey)) {
+            ans.helpfulCount = Math.max(0, current - 1);
+            this.state.helpfulVotes.delete(voteKey);
+        } else {
+            ans.helpfulCount = current + 1;
+            this.state.helpfulVotes.add(voteKey);
+        }
+
         this.saveToStorage();
+        // renderQAView rebuilds the whole list, so the button that was just
+        // activated is destroyed and focus falls to <body>. A keyboard user would
+        // vote and lose their place in the thread entirely. Re-focus the
+        // equivalent button in the fresh DOM.
         this.renderQAView();
+        const again = document.querySelector(`.answer-vote[data-aid="${CSS.escape(answerId)}"]`);
+        if (again) again.focus();
     },
 
     handleAskQuestion: function(e) {
