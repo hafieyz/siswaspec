@@ -227,9 +227,40 @@ const app = {
     // wedge the render path, and numbers are clamped to sane ranges so the
     // charts and scores cannot be skewed by absurd input.
 
+    // Caps length on the RAW text. This used to HTML-escape before slicing,
+    // which was wrong twice over: the render layer escapes again (so "&" became
+    // "&amp;amp;" and grew on every reload), and the cap counted entity
+    // characters, so a 100-char name with apostrophes was silently truncated to
+    // ~93. Escaping is not a storage concern; it belongs at the boundary where
+    // text meets markup, and no render path here builds markup from strings.
     cleanStr: function(v, max) {
         if (typeof v !== 'string') return '';
-        return this.sanitizeInput(v).slice(0, max);
+        return this.decodeStoredEntities(v).slice(0, max).trim();
+    },
+
+    // Heals data written by the previous build, which stored HTML-escaped text.
+    // Those visitors have "Ali &amp;amp; Abu&amp;#39;s" sitting in localStorage
+    // and the render layer now shows text verbatim, so without this they would
+    // see the entities on screen forever. Decoding repeats because the old code
+    // added a layer per save.
+    //
+    // Deliberately NOT innerHTML-based: feeding stored text to the HTML parser
+    // to decode it is the exact injection sink this change set removed. Only the
+    // five entities the old escaper produced are decoded, so any other
+    // "&"-sequence in genuine user text is left alone.
+    decodeStoredEntities: function(v) {
+        let out = v;
+        for (let i = 0; i < 5; i++) {
+            const next = out
+                .replace(/&lt;/g, '<')
+                .replace(/&gt;/g, '>')
+                .replace(/&quot;/g, '"')
+                .replace(/&#39;/g, "'")
+                .replace(/&amp;/g, '&');
+            if (next === out) break;
+            out = next;
+        }
+        return out;
     },
 
     cleanInt: function(v, min, max, fallback) {
@@ -575,10 +606,14 @@ const app = {
         const pts = [];
         rows.slice(0, 200).forEach(s => {
             const m = L.marker([s.lat, s.lon]).addTo(this._markers);
-            // bindPopup takes a string; build it escaped since OSM names are
-            // third-party text.
-            m.bindPopup(`<strong>${this.sanitizeInput(s.name)}</strong><br>` +
-                        `${this.sanitizeInput([s.city, s.state].filter(Boolean).join(', '))}`);
+            // bindPopup accepts an HTMLElement as well as a string. Passing a
+            // built element keeps third-party OSM names out of the HTML parser
+            // entirely, same rule as every other render path here.
+            m.bindPopup(this.el('div', null, [
+                this.el('strong', { text: s.name }),
+                this.el('br'),
+                [s.city, s.state].filter(Boolean).join(', ')
+            ]));
             this._shopMarkers = this._shopMarkers || {};
             this._shopMarkers[s.id] = m;
             pts.push([s.lat, s.lon]);
@@ -765,47 +800,87 @@ const app = {
     },
 
     // --- Utility ---
-    sanitizeInput: function(str) {
-        if (!str) return '';
-        return str.replace(/[&<>"']/g, function(m) {
-            return {
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#39;'
-            }[m];
-        }).trim();
+    // Form values are stored as the user typed them. There is deliberately no
+    // HTML-escaping helper in this file: escaping on input meant the same text
+    // got escaped again at render, and the entities accumulated on every save.
+    // Safety comes from how the DOM is built (el/append, textContent,
+    // setAttribute) -- user text is never handed to an HTML parser.
+    fieldValue: function(id) {
+        const node = document.getElementById(id);
+        return node && typeof node.value === 'string' ? node.value.trim() : '';
+    },
+
+    // The id goes into a CSS attribute selector, not into HTML, so it needs CSS
+    // escaping -- HTML entity escaping was the wrong tool and would fail to
+    // match any id containing a quote or backslash. CSS.escape is the correct
+    // one; the manual fallback covers the same characters for older engines.
+    findVoteButton: function(id) {
+        const raw = String(id);
+        const safe = (window.CSS && typeof CSS.escape === 'function')
+            ? CSS.escape(raw)
+            : raw.replace(/["'\\\]]/g, '\\$&');
+        return document.querySelector('.btn-helpful[data-id="' + safe + '"]');
     },
 
     formatPrice: function(rm) {
         return 'RM ' + parseInt(rm).toLocaleString('en-MY');
     },
 
+    // Stars are decoration, not data, so they are built as elements rather than
+    // an HTML string. Returns a fragment; callers append it.
     renderStars: function(rating) {
-        const fullStars = '★'.repeat(rating);
-        const emptyStars = '☆'.repeat(5 - rating);
-        return `<span style="color:var(--gold)">${fullStars}</span><span style="color:var(--text-secondary)">${emptyStars}</span>`;
+        const n = Math.min(5, Math.max(0, parseInt(rating, 10) || 0));
+        const frag = document.createDocumentFragment();
+        const full = document.createElement('span');
+        full.style.color = 'var(--gold)';
+        full.textContent = '★'.repeat(n);
+        const empty = document.createElement('span');
+        empty.style.color = 'var(--text-secondary)';
+        empty.textContent = '☆'.repeat(5 - n);
+        frag.appendChild(full);
+        frag.appendChild(empty);
+        return frag;
     },
 
     generateId: function() {
         return 'id-' + Math.random().toString(36).substr(2, 9);
     },
 
-    // Escape a value for safe use inside a double-quoted HTML attribute.
-    // sanitizeInput() alone is not enough here: it leaves the raw value
-    // usable for attribute breakout when interpolated into markup.
-    escapeAttr: function(str) {
-        if (str === null || str === undefined) return '';
-        return String(str).replace(/[&<>"']/g, function(m) {
-            return {
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#39;'
-            }[m];
-        });
+    // --- DOM construction helpers ----------------------------------------
+    // Every render path builds elements and assigns user data through
+    // textContent / setAttribute. Nothing interpolates data into an HTML
+    // string, so there is no escaping step to forget and no way for stored
+    // text to be parsed as markup. This is why the app stores raw text:
+    // escaping at rest would show up as literal "&amp;" on screen here.
+
+    // el('div', { class: 'card', 'data-id': id }, 'text' | node | [children])
+    el: function(tag, attrs, children) {
+        const node = document.createElement(tag);
+        if (attrs) {
+            Object.keys(attrs).forEach(k => {
+                const v = attrs[k];
+                if (v === null || v === undefined || v === false) return;
+                if (k === 'text') { node.textContent = v; return; }
+                if (k === 'style') { node.setAttribute('style', v); return; }
+                node.setAttribute(k, v === true ? '' : String(v));
+            });
+        }
+        this.append(node, children);
+        return node;
+    },
+
+    // Accepts a string (becomes a text node, never parsed as HTML), a node,
+    // or a nested array of either. null/undefined/false are skipped so callers
+    // can write `cond && node` inline.
+    append: function(parent, children) {
+        if (children === null || children === undefined || children === false) return parent;
+        if (Array.isArray(children)) {
+            children.forEach(c => this.append(parent, c));
+            return parent;
+        }
+        if (children instanceof Node) parent.appendChild(children);
+        else parent.appendChild(document.createTextNode(String(children)));
+        return parent;
     },
 
     showToast: function(message) {
@@ -842,10 +917,10 @@ const app = {
         const tipsContainer = document.getElementById('tips-container');
         tipsContainer.innerHTML = '';
         SEED_DATA.survivalTips.forEach(tip => {
-            const div = document.createElement('div');
-            div.className = 'tip-card';
-            div.innerHTML = `<h4><span>${tip.icon}</span> ${this.sanitizeInput(tip.title)}</h4><p>${this.sanitizeInput(tip.content)}</p>`;
-            tipsContainer.appendChild(div);
+            tipsContainer.appendChild(this.el('div', { class: 'tip-card' }, [
+                this.el('h4', null, [this.el('span', { text: tip.icon }), ' ', tip.title]),
+                this.el('p', { text: tip.content })
+            ]));
         });
 
         this.renderAnalytics();
@@ -902,25 +977,25 @@ const app = {
             { title: 'Jenama Paling Popular', data: brandCounts },
             { title: 'Penggunaan GPU Diskrit', data: gpuCounts }
         ].forEach(chart => {
-            container.innerHTML += this.renderBarChart(chart.title, chart.data, total);
+            container.appendChild(this.renderBarChart(chart.title, chart.data, total));
         });
     },
 
     renderBarChart: function(title, counts, total) {
-        let html = `<div class="chart-container"><h3>${this.sanitizeInput(title)}</h3><div class="mt-3">`;
-        for (const [label, count] of Object.entries(counts)) {
+        const rows = Object.entries(counts).map(([label, count]) => {
             const pct = total ? Math.round((count / total) * 100) : 0;
-            html += `
-                <div class="chart-row">
-                    <div class="chart-label">${this.sanitizeInput(label)}</div>
-                    <div class="chart-bar-wrap">
-                        <div class="chart-bar" style="width: ${pct}%"></div>
-                    </div>
-                    <div class="chart-val">${pct}%</div>
-                </div>`;
-        }
-        html += `</div></div>`;
-        return html;
+            return this.el('div', { class: 'chart-row' }, [
+                this.el('div', { class: 'chart-label', text: label }),
+                this.el('div', { class: 'chart-bar-wrap' }, [
+                    this.el('div', { class: 'chart-bar', style: 'width: ' + pct + '%' })
+                ]),
+                this.el('div', { class: 'chart-val', text: pct + '%' })
+            ]);
+        });
+        return this.el('div', { class: 'chart-container' }, [
+            this.el('h3', { text: title }),
+            this.el('div', { class: 'mt-3' }, rows)
+        ]);
     },
 
     // --- Explore ---
@@ -959,61 +1034,79 @@ const app = {
         grid.innerHTML = '';
         
         if (filtered.length === 0) {
-            grid.innerHTML = '<p class="full-width text-center">Tiada laptop dijumpai untuk carian/tapisan ini.</p>';
+            grid.appendChild(this.el('p', {
+                class: 'full-width text-center',
+                text: 'Tiada laptop dijumpai untuk carian/tapisan ini.'
+            }));
             return;
         }
 
         filtered.forEach(s => {
             const isVoted = this.state.helpfulVotes.has(s.id);
             const isCompared = this.state.compareList.includes(s.id);
-            const badgeTop = this.getBadges(s.name);
-            
-            const div = document.createElement('div');
-            div.className = 'laptop-card';
-            div.innerHTML = `
-                <div class="card-header">
-                    <span class="brand-badge">${this.sanitizeInput(s.laptopBrand)}</span>
-                    <span class="card-price">${this.formatPrice(s.priceRm)}</span>
-                </div>
-                <h3 class="laptop-model">${this.sanitizeInput(s.laptopModel)}</h3>
-                <div class="card-stars">${this.renderStars(s.rating)}</div>
-                
-                <ul class="specs-list">
-                    <li><strong>CPU:</strong> ${this.sanitizeInput(s.cpu)}</li>
-                    <li><strong>GPU:</strong> ${s.gpu ? this.sanitizeInput(s.gpu) : 'Integrated'}</li>
-                    <li><strong>RAM:</strong> ${s.ramGb}GB | <strong>Storan:</strong> ${s.storageGb}GB</li>
-                </ul>
-                
-                <p class="card-review">"${this.sanitizeInput(s.reviewText)}"</p>
-                
-                <div class="card-user">
-                    <div class="avatar">${s.name.charAt(0)}</div>
-                    <div class="user-info">
-                        <h5>${this.sanitizeInput(s.name)} ${badgeTop}</h5>
-                        <p>${this.sanitizeInput(s.university)} • ${this.sanitizeInput(s.course)}</p>
-                    </div>
-                </div>
-                
-                <div class="card-actions">
-                    <button class="btn-helpful ${isVoted ? 'voted' : ''}" data-act="vote" data-id="${this.escapeAttr(s.id)}">
-                        👍 Helpful <span id="help-count-${this.escapeAttr(s.id)}">${s.helpfulCount}</span>
-                    </button>
-                    <label class="compare-check">
-                        <input type="checkbox" data-act="compare" data-id="${this.escapeAttr(s.id)}" ${isCompared ? 'checked' : ''}> Bandingkan
-                    </label>
-                </div>
-            `;
-            grid.appendChild(div);
+
+            const voteBtn = this.el('button', {
+                class: 'btn-helpful' + (isVoted ? ' voted' : ''),
+                type: 'button',
+                'data-act': 'vote',
+                'data-id': s.id
+            }, ['👍 Helpful ', this.el('span', { id: 'help-count-' + s.id, text: s.helpfulCount })]);
+
+            const checkbox = this.el('input', {
+                type: 'checkbox',
+                'data-act': 'compare',
+                'data-id': s.id
+            });
+            checkbox.checked = isCompared;
+
+            grid.appendChild(this.el('div', { class: 'laptop-card' }, [
+                this.el('div', { class: 'card-header' }, [
+                    this.el('span', { class: 'brand-badge', text: s.laptopBrand }),
+                    this.el('span', { class: 'card-price', text: this.formatPrice(s.priceRm) })
+                ]),
+                this.el('h3', { class: 'laptop-model', text: s.laptopModel }),
+                this.el('div', { class: 'card-stars' }, this.renderStars(s.rating)),
+
+                this.el('ul', { class: 'specs-list' }, [
+                    this.el('li', null, [this.el('strong', { text: 'CPU:' }), ' ' + s.cpu]),
+                    this.el('li', null, [this.el('strong', { text: 'GPU:' }), ' ' + (s.gpu || 'Integrated')]),
+                    this.el('li', null, [
+                        this.el('strong', { text: 'RAM:' }), ' ' + s.ramGb + 'GB | ',
+                        this.el('strong', { text: 'Storan:' }), ' ' + s.storageGb + 'GB'
+                    ])
+                ]),
+
+                this.el('p', { class: 'card-review', text: '"' + s.reviewText + '"' }),
+
+                this.el('div', { class: 'card-user' }, [
+                    this.el('div', { class: 'avatar', text: (s.name || '').charAt(0) }),
+                    this.el('div', { class: 'user-info' }, [
+                        this.el('h5', null, [s.name, ' ', this.getBadges(s.name)]),
+                        this.el('p', null, [s.university, ' • ', s.course])
+                    ])
+                ]),
+
+                this.el('div', { class: 'card-actions' }, [
+                    voteBtn,
+                    this.el('label', { class: 'compare-check' }, [checkbox, ' Bandingkan'])
+                ])
+            ]));
         });
     },
 
+    // Returns a fragment of badge elements, not an HTML string: this used to be
+    // the one render input that was interpolated unescaped.
     getBadges: function(name) {
         const userSubs = this.state.allSubmissions.filter(s => s.name === name);
         const totalHelpful = userSubs.reduce((acc, s) => acc + s.helpfulCount, 0);
-        let badges = '';
-        if (userSubs.length >= 5) badges += '<span class="badge">🌟 Top Contributor</span>';
-        if (totalHelpful >= 10) badges += '<span class="badge badge-trusted">💎 Trusted</span>';
-        return badges;
+        const frag = document.createDocumentFragment();
+        if (userSubs.length >= 5) {
+            frag.appendChild(this.el('span', { class: 'badge', text: '🌟 Top Contributor' }));
+        }
+        if (totalHelpful >= 10) {
+            frag.appendChild(this.el('span', { class: 'badge badge-trusted', text: '💎 Trusted' }));
+        }
+        return frag;
     },
 
     // Toggle: a second click withdraws the vote instead of being a no-op.
@@ -1040,7 +1133,7 @@ const app = {
             }
             this.saveToStorage();
 
-            const btn = document.querySelector(`.btn-helpful[data-id="${this.escapeAttr(id)}"]`);
+            const btn = this.findVoteButton(id);
             if (btn) btn.classList.toggle('voted', !hadVoted);
             const countEl = document.getElementById(`help-count-${id}`);
             if (countEl) countEl.textContent = sub.helpfulCount;
@@ -1074,7 +1167,7 @@ const app = {
             sub.helpfulCount = Math.max(0, sub.helpfulCount - 1);
             this.state.helpfulVotes.delete(id);
             this.saveToStorage();
-            const btn = document.querySelector(`.btn-helpful[data-id="${this.escapeAttr(id)}"]`);
+            const btn = this.findVoteButton(id);
             if (btn) btn.classList.remove('voted');
             const countEl = document.getElementById(`help-count-${id}`);
             if (countEl) countEl.textContent = sub.helpfulCount;
@@ -1112,7 +1205,10 @@ const app = {
         slots.innerHTML = '';
         
         if (this.state.compareList.length === 0) {
-            slots.innerHTML = '<p class="text-center full-width">Sila pilih sekurang-kurangnya 1 laptop dari tab Teroka untuk dibandingkan.</p>';
+            slots.appendChild(this.el('p', {
+                class: 'text-center full-width',
+                text: 'Sila pilih sekurang-kurangnya 1 laptop dari tab Teroka untuk dibandingkan.'
+            }));
             table.classList.add('hidden');
             return;
         }
@@ -1122,22 +1218,28 @@ const app = {
         // Render slots
         const laptopsToCompare = this.state.compareList.map(id => this.state.allSubmissions.find(s => s.id === id)).filter(Boolean);
         
-        let theadHtml = '<th>Spesifikasi</th>';
-        
+        thead.innerHTML = '';
+        const headRow = this.el('th', { text: 'Spesifikasi' });
+        this.append(thead, headRow);
+
         laptopsToCompare.forEach(laptop => {
-            slots.innerHTML += `
-                <div class="compare-slot">
-                    <button class="btn-remove-compare" data-act="uncompare" data-id="${this.escapeAttr(laptop.id)}">×</button>
-                    <strong>${this.sanitizeInput(laptop.laptopBrand)}</strong>
-                    <span>${this.sanitizeInput(laptop.laptopModel)}</span>
-                    <span class="card-price">${this.formatPrice(laptop.priceRm)}</span>
-                </div>
-            `;
-            theadHtml += `<th>${this.sanitizeInput(laptop.laptopModel)}</th>`;
+            slots.appendChild(this.el('div', { class: 'compare-slot' }, [
+                this.el('button', {
+                    class: 'btn-remove-compare',
+                    type: 'button',
+                    'data-act': 'uncompare',
+                    'data-id': laptop.id,
+                    text: '×'
+                }),
+                this.el('strong', { text: laptop.laptopBrand }),
+                this.el('span', { text: laptop.laptopModel }),
+                this.el('span', { class: 'card-price', text: this.formatPrice(laptop.priceRm) })
+            ]));
+            this.append(thead, this.el('th', { text: laptop.laptopModel }));
         });
-        thead.innerHTML = theadHtml;
-        
-        // Render Table Rows
+
+        // Render Table Rows. `format` may return a node (stars) or a string;
+        // append() handles both and never parses either as markup.
         const rows = [
             { label: 'CPU', key: 'cpu' },
             { label: 'GPU', key: 'gpu', format: val => val ? val : 'Integrated' },
@@ -1146,18 +1248,18 @@ const app = {
             { label: 'Harga', key: 'priceRm', format: val => this.formatPrice(val) },
             { label: 'Rating Alumni', key: 'rating', format: val => this.renderStars(val) }
         ];
-        
-        let tbodyHtml = '';
+
+        tbody.innerHTML = '';
         rows.forEach(row => {
-            tbodyHtml += `<tr><td><strong>${row.label}</strong></td>`;
+            const tr = this.el('tr', null, [
+                this.el('td', null, [this.el('strong', { text: row.label })])
+            ]);
             laptopsToCompare.forEach(laptop => {
-                let val = laptop[row.key];
-                let displayVal = row.format ? row.format(val) : this.sanitizeInput(val);
-                tbodyHtml += `<td>${displayVal}</td>`;
+                const val = laptop[row.key];
+                this.append(tr, this.el('td', null, row.format ? row.format(val) : val));
             });
-            tbodyHtml += `</tr>`;
+            tbody.appendChild(tr);
         });
-        tbody.innerHTML = tbodyHtml;
     },
 
     // --- Share Form ---
@@ -1208,24 +1310,24 @@ const app = {
 
         let selectedUniversity = document.getElementById('share-university').value;
         if (selectedUniversity === 'Lain-lain') {
-            selectedUniversity = this.sanitizeInput(document.getElementById('share-university-custom').value);
+            selectedUniversity = this.fieldValue('share-university-custom');
         }
 
         const newSub = {
             id: this.generateId(),
-            name: this.sanitizeInput(document.getElementById('share-name').value),
+            name: this.fieldValue('share-name'),
             university: selectedUniversity,
-            course: this.sanitizeInput(document.getElementById('share-course').value),
+            course: this.fieldValue('share-course'),
             courseCategory: document.getElementById('share-category').value,
             laptopBrand: document.getElementById('share-brand').value,
-            laptopModel: this.sanitizeInput(document.getElementById('share-model').value),
-            cpu: this.sanitizeInput(document.getElementById('share-cpu').value),
-            gpu: this.sanitizeInput(document.getElementById('share-gpu').value) || null,
+            laptopModel: this.fieldValue('share-model'),
+            cpu: this.fieldValue('share-cpu'),
+            gpu: this.fieldValue('share-gpu') || null,
             ramGb: parseInt(document.getElementById('share-ram').value),
             storageGb: parseInt(document.getElementById('share-storage').value),
             priceRm: parseInt(document.getElementById('share-price').value),
             rating: parseInt(rating),
-            reviewText: this.sanitizeInput(document.getElementById('share-review').value),
+            reviewText: this.fieldValue('share-review'),
             helpfulCount: 0,
             createdAt: new Date().toISOString()
         };
@@ -1376,13 +1478,19 @@ const app = {
             ];
             
             places.forEach(p => {
-                podium.innerHTML += `
-                    <div class="podium-bar ${p.class}">
-                        <div class="trophy">${p.icon}</div>
-                        <div class="podium-uni"><a class="uni-link" role="button" tabindex="0" data-uni="${this.escapeAttr(p.data.name)}">${this.sanitizeInput(p.data.name)}</a></div>
-                        <div class="podium-score">${Math.round(p.data.score)}</div>
-                    </div>
-                `;
+                podium.appendChild(this.el('div', { class: 'podium-bar ' + p.class }, [
+                    this.el('div', { class: 'trophy', text: p.icon }),
+                    this.el('div', { class: 'podium-uni' }, [
+                        this.el('a', {
+                            class: 'uni-link',
+                            role: 'button',
+                            tabindex: '0',
+                            'data-uni': p.data.name,
+                            text: p.data.name
+                        })
+                    ]),
+                    this.el('div', { class: 'podium-score', text: Math.round(p.data.score) })
+                ]));
             });
         }
 
@@ -1390,16 +1498,30 @@ const app = {
         const tbody = document.getElementById('ranking-tbody');
         tbody.innerHTML = '';
         ranking.forEach((r, idx) => {
-            tbody.innerHTML += `
-                <tr>
-                    <td>#${idx + 1}</td>
-                    <td><a class="uni-link" role="button" tabindex="0" data-uni="${this.escapeAttr(r.name)}">${this.sanitizeInput(r.name)}</a></td>
-                    <td>${r.count}${r.showFlag ? ' <span class="low-sample-flag" title="Kurang dari ' + this.LEADERBOARD_MIN_SAMPLE + ' sumbangan">sampel kecil</span>' : ''}</td>
-                    <td>${r.helpful}</td>
-                    <td>⭐ ${r.avg}</td>
-                    <td><strong>${Math.round(r.score)}</strong></td>
-                </tr>
-            `;
+            tbody.appendChild(this.el('tr', null, [
+                this.el('td', { text: '#' + (idx + 1) }),
+                this.el('td', null, [
+                    this.el('a', {
+                        class: 'uni-link',
+                        role: 'button',
+                        tabindex: '0',
+                        'data-uni': r.name,
+                        text: r.name
+                    })
+                ]),
+                this.el('td', null, [
+                    String(r.count),
+                    r.showFlag && ' ',
+                    r.showFlag && this.el('span', {
+                        class: 'low-sample-flag',
+                        title: 'Kurang dari ' + this.LEADERBOARD_MIN_SAMPLE + ' sumbangan',
+                        text: 'sampel kecil'
+                    })
+                ]),
+                this.el('td', { text: r.helpful }),
+                this.el('td', { text: '⭐ ' + r.avg }),
+                this.el('td', null, [this.el('strong', { text: Math.round(r.score) })])
+            ]));
         });
     },
 
@@ -1442,17 +1564,16 @@ const app = {
         const body = document.getElementById('modal-body');
         
         const subs = this.state.allSubmissions.filter(s => s.university === uniName);
-        let html = `<h4>Senarai Sumbangan (${subs.length})</h4><ul class="modal-sub-list">`;
 
-        subs.forEach(s => {
-            html += `<li class="modal-sub-item">
-                <strong>${this.sanitizeInput(s.laptopBrand)} ${this.sanitizeInput(s.laptopModel)}</strong><br>
-                <small>${this.sanitizeInput(s.course)} — oleh ${this.sanitizeInput(s.name)}</small>
-            </li>`;
-        });
-        html += '</ul>';
-        
-        body.innerHTML = html;
+        body.innerHTML = '';
+        body.appendChild(this.el('h4', { text: 'Senarai Sumbangan (' + subs.length + ')' }));
+        body.appendChild(this.el('ul', { class: 'modal-sub-list' }, subs.map(s =>
+            this.el('li', { class: 'modal-sub-item' }, [
+                this.el('strong', { text: s.laptopBrand + ' ' + s.laptopModel }),
+                this.el('br'),
+                this.el('small', { text: s.course + ' — oleh ' + s.name })
+            ])
+        )));
         // Remember who opened the dialog so focus can go back there on close,
         // otherwise a keyboard user is dumped at the top of the document.
         this._modalReturnFocus = document.activeElement;
@@ -1524,10 +1645,30 @@ const app = {
             else ind.classList.remove('active');
         }
     },
+    // "Mula Semula" used to reset only the visible step, leaving qmData holding
+    // the previous category/budget/priority. The next run then filtered on a
+    // budget the slider no longer showed -- exactly the "recommends laptops you
+    // cannot afford" failure this whole change set exists to remove. Reset the
+    // data and the slider DOM together, or the three disagree.
+    QM_DEFAULT_BUDGET: 4000,
+
     qmReset: function() {
         document.getElementById('qm-results').classList.add('hidden');
-        document.getElementById(`qm-step-${this.state.quickMatchStep}`).classList.add('hidden');
+        // Hide every step pane, not just the one quickMatchStep points at: the
+        // pointer and the visible pane can disagree, and hiding the wrong one
+        // leaves two panes on screen at once.
+        for (let i = 1; i <= 3; i++) {
+            const pane = document.getElementById(`qm-step-${i}`);
+            if (pane) pane.classList.add('hidden');
+        }
         this.state.quickMatchStep = 1;
+        this.state.qmData = { category: '', budget: this.QM_DEFAULT_BUDGET, priority: '' };
+
+        const slider = document.getElementById('qm-budget-slider');
+        if (slider) slider.value = String(this.QM_DEFAULT_BUDGET);
+        const label = document.getElementById('qm-budget-val');
+        if (label) label.textContent = this.formatPrice(this.QM_DEFAULT_BUDGET);
+
         const first = document.getElementById('qm-step-1');
         first.classList.remove('hidden');
         this.updateQmIndicator();
@@ -2018,9 +2159,9 @@ const app = {
         e.preventDefault();
         const newQa = {
             id: this.generateId(),
-            questionTitle: this.sanitizeInput(document.getElementById('qa-title').value),
-            questionBody: this.sanitizeInput(document.getElementById('qa-body').value),
-            askedBy: this.sanitizeInput(document.getElementById('qa-name').value),
+            questionTitle: this.fieldValue('qa-title'),
+            questionBody: this.fieldValue('qa-body'),
+            askedBy: this.fieldValue('qa-name'),
             courseTag: document.getElementById('qa-tag').value,
             answers: [],
             createdAt: new Date().toISOString()
@@ -2073,8 +2214,8 @@ const app = {
         const bodyEl = form.querySelector('.answer-body');
         if (!nameEl || !bodyEl) return;
 
-        const answeredBy = this.sanitizeInput(nameEl.value);
-        const answerBody = this.sanitizeInput(bodyEl.value);
+        const answeredBy = nameEl.value.trim();
+        const answerBody = bodyEl.value.trim();
         const done = this.lockForm(form, 'Menghantar...');
 
         this.apiFetch(`/api/qa/${encodeURIComponent(questionId)}/answers`, {
