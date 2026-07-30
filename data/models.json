@@ -1,0 +1,426 @@
+{
+ "generated_at": "2026-07-30T01:30:15+00:00",
+ "source": "Shopee Affiliate Product Offer (dashboard search)",
+ "status": "ok",
+ "note": "Harga sebenar dari Shopee pada masa data diambil. Harga boleh berubah. Link produk belum tersedia.",
+ "has_product_links": false,
+ "counts": {
+  "total": 46
+ },
+ "models": [
+  {
+   "id": "m-aff-23568438405",
+   "name": "Asus Laptop Intel Core i5 GAMING LAPTOP WITH NVIDIA GRAPHICS, RAM 8GB# SSD 256GB# SCREEN SIZE 14 INCHES# WINDO",
+   "priceRm": 880,
+   "commRate": 10,
+   "specNote": "I5",
+   "url": null,
+   "query": "laptop asus"
+  },
+  {
+   "id": "m-aff-3216213704",
+   "name": "Acer i5 laptop laptop ready to use camera wifi dvd",
+   "priceRm": 889,
+   "commRate": 5,
+   "specNote": null,
+   "url": null,
+   "query": "laptop acer"
+  },
+  {
+   "id": "m-aff-12857107745",
+   "name": "HP Laptop Elitebook HP 840 G3 14'' i5-6th Refurbished Laptop Second Hand Laptop Used Laptop",
+   "priceRm": 950,
+   "commRate": 3,
+   "specNote": null,
+   "url": null,
+   "query": "laptop"
+  },
+  {
+   "id": "m-aff-57602274406",
+   "name": "【Three-year warranty】NEW Core i9-8950HK (6-core CPU) laptop 16GB RAM 1TB 2TB SSD Portable laptops 1920*1080 No",
+   "priceRm": 1017,
+   "commRate": 10,
+   "specNote": "RAM 16GB · SSD 2TB · I9",
+   "url": null,
+   "query": "laptop"
+  },
+  {
+   "id": "m-aff-26772399385",
+   "name": "2026 New 15.6\" Ultra-thin Business Laptop Intel Core i7 -8500Y Windows 11 Pro Laptop Computer 16GB RAM 2TB SSD",
+   "priceRm": 1066,
+   "commRate": 11,
+   "specNote": "RAM 16GB · SSD 2TB · I7",
+   "url": null,
+   "query": "laptop"
+  },
+  {
+   "id": "m-aff-52206966628",
+   "name": "【Local shipping warranty】15.6\" Laptop Computer PC intel Core i7- 8500Y i9-8950HK Laptops 16GB RAM 1TB 2TB SSD ",
+   "priceRm": 1069,
+   "commRate": 12,
+   "specNote": "RAM 16GB · SSD 2TB · I7",
+   "url": null,
+   "query": "laptop"
+  },
+  {
+   "id": "m-aff-49302780561",
+   "name": "2026 15.6\" Portable Laptop Intel Core i9 8950HK Laptop Computer PC Windows 11 Pro 16GB RAM 1TB 2TB SSD Laptops",
+   "priceRm": 1090,
+   "commRate": 10,
+   "specNote": "RAM 16GB · SSD 2TB · I9",
+   "url": null,
+   "query": "laptop"
+  },
+  {
+   "id": "m-aff-50359616125",
+   "name": "15.6-inch laptop Intel Core i7 8500Y i9 8950HK computer Windows 11 Pro 16GB DDR4 1TB SSD laptop fingerprint un",
+   "priceRm": 1100,
+   "commRate": 5,
+   "specNote": "RAM 16GB · SSD 1TB · I7",
+   "url": null,
+   "query": "laptop"
+  },
+  {
+   "id": "m-aff-28616149708",
+   "name": "HP Laptop EliteBook X360 1030 G2 Touch Screen Laptop Intel Core i5 Laptop 14\" 2in1 Laptop",
+   "priceRm": 1699,
+   "commRate": 3,
+   "specNote": "I5",
+   "url": null,
+   "query": "laptop"
+  },
+  {
+   "id": "m-aff-49157290576",
+   "name": "DELL RUGGED MILITARY LAPTOP SET BUY 1 FREE 1 CAR DIAGNOSTIC LAPTOP RUGGED ENGINEERING LAPTOP",
+   "priceRm": 1990,
+   "commRate": 12,
+   "specNote": null,
+   "url": null,
+   "query": "laptop"
+  },
+  {
+   "id": "m-aff-22485817530",
+   "name": "2026 ORE TX1 14 inch Tablet Laptop 32GB DDR4 RAM 2TB SSD WiFi Computer Laptop Gaming Laptop Murah",
+   "priceRm": 2222,
+   "commRate": 1,
+   "specNote": "RAM 32GB · SSD 2TB",
+   "url": null,
+   "query": "laptop"
+  },
+  {
+   "id": "m-aff-44028792520",
+   "name": "Asus TUF Gaming laptop ASUS TUF FX505D Gaming Laptop Ryzen 5 GTX Graphics 15.6” FHD",
+   "priceRm": 2799,
+   "commRate": 5,
+   "specNote": "RYZEN 5",
+   "url": null,
+   "query": "laptop asus"
+  },
+  {
+   "id": "m-aff-23606623974",
+   "name": "Acer EX214 2021 Acer i5-1135G7 laptop Acer gaming student laptop",
+   "priceRm": 2835,
+   "commRate": 5,
+   "specNote": "I5-1135",
+   "url": null,
+   "query": "laptop acer"
+  },
+  {
+   "id": "m-aff-16914197780",
+   "name": "Acer Consumer Laptop - Aspire 3 A315-57G-541R 15.6\" FHD i5 LAPTOP (i5-1035G1, 4GB, 512GB SSD)",
+   "priceRm": 2899,
+   "commRate": 12,
+   "specNote": "SSD 512GB · I5-1035",
+   "url": null,
+   "query": "laptop acer"
+  },
+  {
+   "id": "m-aff-12486077764",
+   "name": "LAPTOP GAMING DESIGNER ENGINEERING ASUS HP LENOVO NVIDIA HIGH SPEC LAPTOP",
+   "priceRm": 3150,
+   "commRate": 13,
+   "specNote": null,
+   "url": null,
+   "query": "laptop asus"
+  },
+  {
+   "id": "m-aff-11543800901",
+   "name": "ASUS Vivobook 14X ASUS Vivobook 14 ASUA Laptop i5-1135G7 MX330 new original Asus laptop",
+   "priceRm": 3235,
+   "commRate": 1,
+   "specNote": "I5-1135",
+   "url": null,
+   "query": "laptop asus"
+  },
+  {
+   "id": "m-aff-29981831614",
+   "name": "2025 Lenovo Xiaoxin 16 SE Lenovo Xiaoxin 15 SE Lenovo Xiaoxin 14 SE i5-13420H AMD Ryzen 7 8745HS Lenovo Laptop",
+   "priceRm": 3595,
+   "commRate": 3,
+   "specNote": "I5-13420",
+   "url": null,
+   "query": "laptop lenovo"
+  },
+  {
+   "id": "m-aff-28831717130",
+   "name": "2025 Lenovo Xiaoxin 15 AMD R7 8745HS Core 5 210H Lenovo Xiaoxin Laptop 2.5K 165Hz 15.1 inch Lenovo Laptop",
+   "priceRm": 3996,
+   "commRate": 3,
+   "specNote": null,
+   "url": null,
+   "query": "laptop lenovo"
+  },
+  {
+   "id": "m-aff-57909136841",
+   "name": "Acer Predator Helios Neo 16 i7 14th Gen RTX 4050 6GB Graphic Gaming Laptop USED LAPTOP 二手笔电 二手手提电脑",
+   "priceRm": 3999,
+   "commRate": 3,
+   "specNote": null,
+   "url": null,
+   "query": "laptop acer"
+  },
+  {
+   "id": "m-aff-25691629156",
+   "name": "ASUS Zenbook 14 2025 UX3405CA ASUS Zenbook 14 2024 Ultra 9 285H Ultra9 185H 14“ 2.8K 120Hz ASUS Lingyao 14 ASU",
+   "priceRm": 4030,
+   "commRate": 10,
+   "specNote": null,
+   "url": null,
+   "query": "laptop asus"
+  },
+  {
+   "id": "m-aff-29470234998",
+   "name": "New dual screen laptop Intel Core i9-10885H I7-10750H 16.1-inch+14.1-inch touchscreen gaming laptop, business ",
+   "priceRm": 4199,
+   "commRate": 5,
+   "specNote": "I9",
+   "url": null,
+   "query": "laptop"
+  },
+  {
+   "id": "m-aff-26276782170",
+   "name": "ASUS Zenbook 14 2025 Ultra 9 285H 14 Inch 2.8K 120Hz OLED Screen AI Ultra-thin Laptop ASUS Laptops",
+   "priceRm": 4580,
+   "commRate": 9,
+   "specNote": null,
+   "url": null,
+   "query": "laptop asus"
+  },
+  {
+   "id": "m-aff-21405881931",
+   "name": "【 RTX3070】Lenovo Legion R9000P Lenovo Legion R7000P LENOVO LEGION Y9000P Lenovo Legion Y7000P Gaming laptop",
+   "priceRm": 4599,
+   "commRate": 1,
+   "specNote": null,
+   "url": null,
+   "query": "laptop lenovo"
+  },
+  {
+   "id": "m-aff-42658571696",
+   "name": "2025 Lenovo Lecoo Pro14 Laptop AMD Ryzen 7 H 255 32GB 1TB 14inches 2.8K 120Hz Lenovo Lecoo Pro 14 Laptop",
+   "priceRm": 4599,
+   "commRate": 3,
+   "specNote": "RYZEN 7",
+   "url": null,
+   "query": "laptop lenovo"
+  },
+  {
+   "id": "m-aff-29581722601",
+   "name": "Lenovo ThinkBook 16 2025 Lenovo ThinkBook 14 2025 Core 5 220H Core7-250H Lenovo ThinkBook AI Laptop",
+   "priceRm": 4695,
+   "commRate": 3,
+   "specNote": null,
+   "url": null,
+   "query": "laptop lenovo"
+  },
+  {
+   "id": "m-aff-27103453089",
+   "name": "ASUS Zenbook 14 2024 2.8K 120Hz OLED ASUS Lingyao 14 Ultra9 Ultra7 2.8K 120Hz 14 Inch ASUS Laptops For Home",
+   "priceRm": 4799,
+   "commRate": 5,
+   "specNote": null,
+   "url": null,
+   "query": "laptop asus"
+  },
+  {
+   "id": "m-aff-26581794102",
+   "name": "2025 Lenovo ThinkBook 16 Lenovo ThinkBook 14 Ultra5-225H Ultra7-255H 2.5K 120Hz Lenovo ThinkBook AI Laptop",
+   "priceRm": 4899,
+   "commRate": 3,
+   "specNote": null,
+   "url": null,
+   "query": "laptop lenovo"
+  },
+  {
+   "id": "m-aff-25258078406",
+   "name": "Alienware Gaming Laptop Gaming Laptop Acer Predator Gaming Core i7 Laptop Ram 16GB 24GB Ram Screen Size 17 inc",
+   "priceRm": 4999,
+   "commRate": 3,
+   "specNote": "RAM 24GB · I7",
+   "url": null,
+   "query": "laptop acer"
+  },
+  {
+   "id": "m-aff-29981992566",
+   "name": "2025 ASUS Zenbook 14 2024 ASUS Zenbook 14 UX3405CA Ultra 9 285H Ultra9 2.8K 120Hz ASUS Lingyao Laptop",
+   "priceRm": 5199,
+   "commRate": 3,
+   "specNote": null,
+   "url": null,
+   "query": "laptop asus"
+  },
+  {
+   "id": "m-aff-50255459454",
+   "name": "2026 ASUS Vivobook Pro 16 AMD Ryzen AI9 H465 AI9 8945H Ultra X7 358H Ultra 7 356H 16\" 2.5K 165Hz OLED ASUS Lap",
+   "priceRm": 5285,
+   "commRate": 3,
+   "specNote": null,
+   "url": null,
+   "query": "laptop asus"
+  },
+  {
+   "id": "m-aff-26281798178",
+   "name": "Lenovo ThinkBook 16 2025 Snapdragon X Plus Laptop AIPC 32GB+1TB 2TB 2.5K 120HZ Lenovo Ideapad Laptop",
+   "priceRm": 5299,
+   "commRate": 3,
+   "specNote": null,
+   "url": null,
+   "query": "laptop lenovo"
+  },
+  {
+   "id": "m-aff-27931658750",
+   "name": "Lenovo ThinkBook16+ 2025 Lenovo ThinkBook 14+ 2025 AMD Ryzen AI 7 H 260 AMD Ryzen™ AI 7 H 350 Lenovo Laptop",
+   "priceRm": 5595,
+   "commRate": 3,
+   "specNote": null,
+   "url": null,
+   "query": "laptop lenovo"
+  },
+  {
+   "id": "m-aff-44058707128",
+   "name": "ASUS Vivobook Pro 16 2025 Core9 270H Core5 210H RTX5060 RTX5050 16inch 144Hz ASUS Vivobook Pro 16 Laptop",
+   "priceRm": 5899,
+   "commRate": 3,
+   "specNote": null,
+   "url": null,
+   "query": "laptop asus"
+  },
+  {
+   "id": "m-aff-47813259545",
+   "name": "Lenovo ThinkBook 14+ Laptop 2026 AI 7 H 450 Ryzen 7 H 255 Ryzen 7 H 260 Lenovo Laptop",
+   "priceRm": 5995,
+   "commRate": 3,
+   "specNote": "RYZEN 7",
+   "url": null,
+   "query": "laptop lenovo"
+  },
+  {
+   "id": "m-aff-29682535029",
+   "name": "2025 ASUS Tianxuan Air Gaming Laptop Ryzen AI 7 H 350 Ryzen 7 H 260 RTX5060 14inch 2.5K 165Hz ASUS Laptop",
+   "priceRm": 6599,
+   "commRate": 3,
+   "specNote": "RYZEN 7",
+   "url": null,
+   "query": "laptop asus"
+  },
+  {
+   "id": "m-aff-27681957399",
+   "name": "2026 ASUS Zenbook 16 Air Asus ZenBook S 16 Ryzen AI 9 H 465 16\" 2.8K 120Hz OLED ASUS Laptop",
+   "priceRm": 7346,
+   "commRate": 3,
+   "specNote": null,
+   "url": null,
+   "query": "laptop asus"
+  },
+  {
+   "id": "m-aff-40258662191",
+   "name": "Lenovo YOGA 360 14 Ultra7-258V 14inch 2.8K 120Hz OLED Touch Screen Lenovo YOGA Filp Laptop Lenovo AI Laptop",
+   "priceRm": 7499,
+   "commRate": 3,
+   "specNote": null,
+   "url": null,
+   "query": "laptop lenovo"
+  },
+  {
+   "id": "m-aff-24417326841",
+   "name": "Newest Lenovo Legion Y9000P 2024 Gaming Laptop i9-14900HX 16 32GB 1TB 2TB SSD RTX4060 16'' 240HZ HD Screen Len",
+   "priceRm": 7669,
+   "commRate": 1,
+   "specNote": "SSD 2TB · I9-14900",
+   "url": null,
+   "query": "laptop lenovo"
+  },
+  {
+   "id": "m-aff-54005935439",
+   "name": "ASUS Zenbook 16 Air 2026 Ryzen AI 9 H 465 16 inch 2.8K 120Hz 1100nits OLED ASUS Zenbook S16 ASUS Thin and Ligh",
+   "priceRm": 8349,
+   "commRate": 3,
+   "specNote": null,
+   "url": null,
+   "query": "laptop asus"
+  },
+  {
+   "id": "m-aff-46862067410",
+   "name": "Lenovo Legion Y7000P 2026 Laptop Ultra 7 255HX Ultra 7 251HX RTX5070 RTX5060 16inch 240H Lenovo Gaming Laptop",
+   "priceRm": 9199,
+   "commRate": 3,
+   "specNote": null,
+   "url": null,
+   "query": "laptop lenovo"
+  },
+  {
+   "id": "m-aff-28031871275",
+   "name": "2025 Lenovo Legion R9000P R9 8945HX RTX5060 RTX5070 Lenovo Gaming Laptop 16inch 2.5K 240Hz Gaming Laptop",
+   "priceRm": 9295,
+   "commRate": 3,
+   "specNote": null,
+   "url": null,
+   "query": "laptop lenovo"
+  },
+  {
+   "id": "m-aff-26532002016",
+   "name": "2025 Asus Zenbook 14 Duo UX8406 Dual Screen Laptop Ultra 9 285H 2.8K 120Hz Screen Asus Laptop",
+   "priceRm": 9579,
+   "commRate": 3,
+   "specNote": null,
+   "url": null,
+   "query": "laptop asus"
+  },
+  {
+   "id": "m-aff-18982506724",
+   "name": "Lenovo Legion Y9000P 2025 Lenovo Gaming Laptop Ultra9 275HX RTX5060 RTX5070 16\" Lenovo Laptop Legion Pro 5i",
+   "priceRm": 10595,
+   "commRate": 3,
+   "specNote": null,
+   "url": null,
+   "query": "laptop lenovo"
+  },
+  {
+   "id": "m-aff-27032357681",
+   "name": "2025 Asus ROG Flow Z13 AMD Ryzen™ AI MAX+ 395 AMD Ryzen™ AI MAX 390 2.5K 180Hz 13.4 inch ASUS Gaming laptop",
+   "priceRm": 10995,
+   "commRate": 3,
+   "specNote": null,
+   "url": null,
+   "query": "laptop asus"
+  },
+  {
+   "id": "m-aff-45960971567",
+   "name": "ASUS Tianxuan 7 Pro Max Ryzen 9 9955HX RTX5070Ti RTX5070 RTX5060 18inch 2.8K 300Hz Screan ASUS Laptop",
+   "priceRm": 11869,
+   "commRate": 3,
+   "specNote": "RYZEN 9",
+   "url": null,
+   "query": "laptop asus"
+  },
+  {
+   "id": "m-aff-24017328819",
+   "name": "Lenovo Legion Y9000X 2024 Gaming Laptop i9-14900HX 16 Inch 165Hz Screen Notebook Lenovo Laptop",
+   "priceRm": 12599,
+   "commRate": 1,
+   "specNote": "I9-14900",
+   "url": null,
+   "query": "laptop lenovo"
+  }
+ ]
+}

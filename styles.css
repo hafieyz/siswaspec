@@ -1192,6 +1192,12 @@ input[type="range"]::-moz-range-thumb {
 @media (max-width: 860px) {
     .qa-container { grid-template-columns: minmax(0, 1fr); }
     .qa-form-panel { position: static; }
+
+    /* Map above list on narrow screens. Both get shorter so the map does not
+       eat the whole viewport and hide the list that follows it. */
+    .shops-layout { grid-template-columns: minmax(0, 1fr); }
+    #shop-map { height: 300px; }
+    .shop-list { max-height: none; }
 }
 
 @media (max-width: 720px) {
@@ -1234,6 +1240,146 @@ input[type="range"]::-moz-range-thumb {
 
     .card-header { flex-wrap: wrap; }
 }
+
+/* ---------- Teroka sub-panes: kedai + model ---------- */
+
+/* Sub-tabs sit inside Teroka. Flat and hairline to match the rest of the
+   palette: no pills, no shadows, no gradient. */
+.subtab-strip {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: var(--space-md);
+    overflow-x: auto;
+}
+
+.subtab {
+    appearance: none;
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    padding: 0.5rem var(--space-md);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color var(--dur-fast) var(--ease-out),
+                border-color var(--dur-fast) var(--ease-out);
+}
+
+.subtab:hover { color: var(--text-primary); }
+
+.subtab.active {
+    color: var(--text-primary);
+    border-bottom-color: var(--accent-deep);
+}
+
+/* Visible focus ring: these are the newest interactive controls on the page and
+   a keyboard user must be able to see where they are. */
+.subtab:focus-visible,
+.shop-card:focus-visible {
+    outline: 2px solid var(--accent-deep);
+    outline-offset: -2px;
+}
+
+/* Map beside list on desktop, stacked on mobile (see the 860px block below). */
+.shops-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: var(--space-md);
+    align-items: start;
+}
+
+#shop-map {
+    height: 460px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--paper-2);
+}
+
+.shop-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-height: 460px;
+    overflow-y: auto;
+    /* The list holds 60 cards in a 460px box, so it always overflows. Without a
+       visible track the partial card at the bottom edge reads as a layout bug
+       rather than "there is more below". Hairline, monochrome, no glow. */
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+    padding-right: 4px;
+}
+
+.shop-list::-webkit-scrollbar { width: 8px; }
+.shop-list::-webkit-scrollbar-track { background: transparent; }
+.shop-list::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: var(--radius-sm, 3px);
+}
+
+/* Each shop is a real <button>, so it is tabbable and Enter-activatable for
+   free. Styled to read as a card rather than a form control. */
+.shop-card {
+    appearance: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    text-align: left;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.625rem var(--space-sm);
+    font-family: inherit;
+    cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease-out);
+}
+
+.shop-card:hover { border-color: var(--border-strong); }
+
+.shop-name {
+    font-weight: 600;
+    font-size: var(--text-base);
+    color: var(--text-primary);
+}
+
+.shop-meta { font-size: var(--text-sm); color: var(--text-muted); }
+.shop-extra { font-size: var(--text-xs); color: var(--text-secondary); }
+
+.model-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: var(--space-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+}
+
+.model-card h3 { font-size: var(--text-base); margin: 0; }
+.model-price { font-weight: 600; color: var(--text-primary); margin: 0; }
+.model-spec { font-size: var(--text-sm); color: var(--text-muted); margin: 0; }
+
+.muted-note { color: var(--text-muted); font-size: var(--text-sm); }
+
+/* Attribution is a licence obligation for OSM data, not decoration. */
+.attrib-note {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    margin-top: var(--space-sm);
+}
+
+/* Leaflet ships its own popup styling; align it with the flat palette so the
+   map does not look bolted on. */
+.leaflet-popup-content-wrapper {
+    border-radius: var(--radius);
+    box-shadow: none;
+    border: 1px solid var(--border-strong);
+}
+
+.leaflet-container { font: inherit; }
 
 /* Honeypot field.
    Bait for bots that fill every input they find. Real visitors never see it and
