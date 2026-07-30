@@ -11,6 +11,10 @@ const app = {
         qaData: [],
         survivalTips: [],
         courseRequirements: {},
+        // Teroka sub-pane data (Shape B: repo-local JSON, daily cron).
+        shops: [],
+        models: [],
+        userPos: null,
         compareList: [],
         activeTab: 'dashboard',
         quickMatchStep: 1,
@@ -67,6 +71,9 @@ const app = {
 
             switch (act) {
                 case 'tab': this.switchTab(arg); break;
+                case 'subtab': this.switchSubtab(arg); break;
+                case 'shop-focus': this.focusShop(el.getAttribute('data-id')); break;
+                case 'shop-locate': this.locateMe(); break;
                 case 'menu': this.toggleMenu(); break;
                 case 'close-modal': this.closeModal(); break;
                 case 'qm-cat': this.qmSelectCategory(arg); break;
@@ -89,6 +96,8 @@ const app = {
             switch (el.getAttribute('data-act')) {
                 case 'search': this.handleSearch(); break;
                 case 'filter': this.handleFilter(); break;
+                case 'shop-search': this.renderShops(); break;
+                case 'model-search': this.renderModels(); break;
                 case 'qm-budget': this.qmUpdateBudget(el.value); break;
                 case 'charcount': this.updateCharCount(el); break;
                 default: break;
@@ -101,6 +110,8 @@ const app = {
             switch (el.getAttribute('data-act')) {
                 case 'filter': this.handleFilter(); break;
                 case 'sort': this.handleSort(); break;
+                case 'shop-search': this.renderShops(); break;
+                case 'model-search': this.renderModels(); break;
                 case 'uni-change': this.handleUniversityChange(el); break;
                 case 'compare': this.toggleCompare(el.getAttribute('data-id'), el.checked); break;
                 default: break;
@@ -374,6 +385,348 @@ const app = {
         });
     },
 
+    // --- Teroka sub-panes: kedai + model ---------------------------------
+    //
+    // Both datasets are Shape B: plain JSON files in the repo, refreshed by a
+    // daily cron outside the product. Reference data that changes once a day has
+    // no business costing an API request, and this keeps the map working even if
+    // the API is down.
+
+    switchSubtab: function(name) {
+        const panes = { reviews: 'pane-reviews', shops: 'pane-shops', models: 'pane-models' };
+        Object.keys(panes).forEach(k => {
+            const pane = document.getElementById(panes[k]);
+            const btn = document.getElementById('subtab-' + k);
+            const on = (k === name);
+            if (pane) pane.classList.toggle('hidden', !on);
+            if (btn) {
+                btn.classList.toggle('active', on);
+                btn.setAttribute('aria-selected', on ? 'true' : 'false');
+            }
+        });
+
+        if (name === 'shops') this.loadShops();
+        if (name === 'models') this.loadModels();
+    },
+
+    // Fetch a repo-local JSON file. Same defensive posture as the API layer: a
+    // non-JSON body or a missing file must degrade to a readable message, never
+    // an exception that halts rendering.
+    loadJson: function(path) {
+        return fetch(path, { headers: { 'Accept': 'application/json' } })
+            .then(res => res.ok ? res.text() : Promise.reject(new Error('HTTP ' + res.status)))
+            .then(text => JSON.parse(text));
+    },
+
+    loadShops: function() {
+        if (this._shopsLoaded) { this.renderShops(); return; }
+
+        this.loadJson('data/shops.json').then(data => {
+            const rows = Array.isArray(data && data.shops) ? data.shops : [];
+            // Coordinate sanity: a bad lat/lon silently throws the whole map to
+            // the wrong continent, so reject anything outside Malaysia.
+            this.state.shops = rows.filter(s =>
+                typeof s.lat === 'number' && typeof s.lon === 'number' &&
+                s.lat > 0.5 && s.lat < 7.6 && s.lon > 99.4 && s.lon < 119.6 &&
+                typeof s.name === 'string' && s.name.length > 0);
+            this._shopsLoaded = true;
+
+            const attrib = document.getElementById('shop-attrib');
+            if (attrib) attrib.textContent = (data && data.attribution) || '';
+
+            // Populate the state filter from the data, not a hardcoded list, so
+            // it can never drift from what is actually present.
+            const sel = document.getElementById('shop-state');
+            if (sel && sel.options.length <= 1) {
+                const states = Array.from(new Set(this.state.shops.map(s => s.state).filter(Boolean))).sort();
+                states.forEach(st => {
+                    const o = document.createElement('option');
+                    o.value = st;
+                    o.textContent = st;
+                    sel.appendChild(o);
+                });
+            }
+            this.renderShops();
+        }).catch(() => {
+            const list = document.getElementById('shop-list');
+            if (list) list.textContent = 'Senarai kedai tidak dapat dimuatkan. Cuba muat semula halaman.';
+        });
+    },
+
+    filteredShops: function() {
+        const q = (document.getElementById('shop-search') || {}).value || '';
+        const st = (document.getElementById('shop-state') || {}).value || 'all';
+        const needle = q.trim().toLowerCase();
+        let rows = this.state.shops.slice();
+        if (st !== 'all') rows = rows.filter(s => s.state === st);
+        if (needle) {
+            rows = rows.filter(s =>
+                s.name.toLowerCase().includes(needle) ||
+                (s.city || '').toLowerCase().includes(needle));
+        }
+        // If the visitor shared their location, nearest-first is the only sort
+        // that makes sense for "kedai berdekatan".
+        if (this.state.userPos) {
+            const p = this.state.userPos;
+            rows.forEach(s => { s._km = this.distanceKm(p.lat, p.lon, s.lat, s.lon); });
+            rows.sort((a, b) => a._km - b._km);
+        }
+        return rows;
+    },
+
+    distanceKm: function(aLat, aLon, bLat, bLon) {
+        const R = 6371;
+        const dLat = (bLat - aLat) * Math.PI / 180;
+        const dLon = (bLon - aLon) * Math.PI / 180;
+        const l1 = aLat * Math.PI / 180, l2 = bLat * Math.PI / 180;
+        const h = Math.sin(dLat / 2) ** 2 +
+                  Math.cos(l1) * Math.cos(l2) * Math.sin(dLon / 2) ** 2;
+        return 2 * R * Math.asin(Math.sqrt(h));
+    },
+
+    renderShops: function() {
+        const rows = this.filteredShops();
+        const list = document.getElementById('shop-list');
+        if (!list) return;
+
+        if (!rows.length) {
+            list.textContent = '';
+            const p = document.createElement('p');
+            p.className = 'muted-note';
+            p.textContent = 'Tiada kedai sepadan. Cuba kata kunci lain atau pilih Semua Negeri.';
+            list.appendChild(p);
+        } else {
+            // Built with DOM methods, not innerHTML: shop names come from OSM,
+            // which anyone can edit. textContent cannot execute markup.
+            list.textContent = '';
+            rows.slice(0, 60).forEach(s => {
+                const card = document.createElement('button');
+                card.className = 'shop-card';
+                card.setAttribute('data-act', 'shop-focus');
+                card.setAttribute('data-id', s.id);
+                card.type = 'button';
+
+                const h = document.createElement('span');
+                h.className = 'shop-name';
+                h.textContent = s.name;
+                card.appendChild(h);
+
+                const meta = document.createElement('span');
+                meta.className = 'shop-meta';
+                const bits = [s.city, s.state].filter(Boolean).join(', ');
+                meta.textContent = s._km !== undefined
+                    ? `${bits} · ${s._km.toFixed(1)} km` : bits;
+                card.appendChild(meta);
+
+                if (s.note || s.hours || s.phone) {
+                    const extra = document.createElement('span');
+                    extra.className = 'shop-extra';
+                    extra.textContent = s.note || s.hours || s.phone;
+                    card.appendChild(extra);
+                }
+                if (s.source === 'curated') {
+                    const b = document.createElement('span');
+                    b.className = 'badge badge-trusted';
+                    b.textContent = 'Disemak';
+                    card.appendChild(b);
+                }
+                list.appendChild(card);
+            });
+        }
+        // Say out loud how many are shown vs how many matched. The list caps at
+        // 60 for render cost, which was previously invisible: a user filtering
+        // 84 shops saw 60 cards and no indication the rest existed.
+        const counter = document.getElementById('shop-count');
+        if (counter) {
+            const shown = Math.min(rows.length, 60);
+            counter.textContent = !rows.length
+                ? ''
+                : (rows.length > shown
+                    ? `Menunjukkan ${shown} daripada ${rows.length} kedai. Skrol senarai untuk lihat lagi.`
+                    : `${rows.length} kedai dijumpai.`);
+        }
+        this.renderShopMap(rows);
+    },
+
+    renderShopMap: function(rows) {
+        const el = document.getElementById('shop-map');
+        // Leaflet is vendored locally, but guard anyway: if the file failed to
+        // load the text list must still work rather than throwing here.
+        if (!el || typeof L === 'undefined') return;
+
+        if (!this._map) {
+            this._map = L.map(el, { scrollWheelZoom: false })
+                .setView([4.6, 108.0], 6);
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 18,
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(this._map);
+            this._markers = L.layerGroup().addTo(this._map);
+        }
+
+        this._markers.clearLayers();
+        const pts = [];
+        rows.slice(0, 200).forEach(s => {
+            const m = L.marker([s.lat, s.lon]).addTo(this._markers);
+            // bindPopup takes a string; build it escaped since OSM names are
+            // third-party text.
+            m.bindPopup(`<strong>${this.sanitizeInput(s.name)}</strong><br>` +
+                        `${this.sanitizeInput([s.city, s.state].filter(Boolean).join(', '))}`);
+            this._shopMarkers = this._shopMarkers || {};
+            this._shopMarkers[s.id] = m;
+            pts.push([s.lat, s.lon]);
+        });
+
+        this.fitShopMap(pts);
+    },
+
+    // Leaflet cannot measure a container inside a display:none ancestor. Fitting
+    // then is not a no-op, it is worse: getBoundsZoom against a 0x0 viewport
+    // returns a huge zoom, so `maxZoom` becomes the value applied instead of a
+    // cap. The map lands on the correct centre at zoom 13 — which for a dataset
+    // spanning the peninsula and Borneo is open sea, markers all off-screen.
+    // So: only fit once the container really has a size, and re-fit after the
+    // pane is revealed. invalidateSize alone fixes the size, never the view.
+    fitShopMap: function(pts, attempt) {
+        if (!this._map) return;
+        if (pts && pts.length) this._pendingFit = pts;
+        const fit = this._pendingFit;
+        if (!fit || !fit.length) return;
+
+        const el = this._map.getContainer();
+        this._map.invalidateSize();
+
+        if (!el.clientWidth || !el.clientHeight) {
+            // Pane still hidden. Retry on a short bounded schedule rather than
+            // fitting blind; give up after ~2s so this cannot spin forever.
+            const n = (attempt || 0) + 1;
+            if (n <= 20) setTimeout(() => this.fitShopMap(null, n), 100);
+            return;
+        }
+
+        this._map.fitBounds(fit, { padding: [30, 30], maxZoom: 13 });
+        this._pendingFit = null;
+    },
+
+    focusShop: function(id) {
+        const s = this.state.shops.find(x => x.id === id);
+        if (!s || !this._map) return;
+        this._map.setView([s.lat, s.lon], 15);
+        const m = this._shopMarkers && this._shopMarkers[id];
+        if (m) m.openPopup();
+    },
+
+    locateMe: function() {
+        if (!navigator.geolocation) {
+            this.showToast('Peranti anda tidak menyokong lokasi.');
+            return;
+        }
+        this.showToast('Mendapatkan lokasi anda...');
+        navigator.geolocation.getCurrentPosition(pos => {
+            this.state.userPos = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+            this.showToast('Kedai disusun ikut yang terdekat.');
+            this.renderShops();
+        }, () => {
+            // Denied or unavailable. The list still works unsorted, so this is
+            // informational rather than an error state.
+            this.showToast('Tidak dapat lokasi. Senarai kekal ikut nama.');
+        }, { timeout: 10000, maximumAge: 300000 });
+    },
+
+    loadModels: function() {
+        if (this._modelsLoaded) { this.renderModels(); return; }
+
+        this.loadJson('data/models.json').then(data => {
+            const rows = Array.isArray(data && data.models) ? data.models : [];
+            this.state.models = rows.filter(m =>
+                m && typeof m.name === 'string' && m.name.length > 0);
+            this._modelsLoaded = true;
+            // Say where the data came from and admit what is missing. The
+            // affiliate dashboard exposes price and commission read-only but
+            // NOT a product URL, so no card can link out. Stating that beats
+            // leaving a user hunting for a button that was never there.
+            const attrib = document.getElementById('model-attrib');
+            if (attrib) {
+                const parts = [];
+                if (data && data.generated_at) {
+                    parts.push(`Harga dikemas kini ${String(data.generated_at).slice(0, 10)}.`);
+                }
+                if (data && data.source) parts.push(`Sumber: ${data.source}.`);
+                parts.push('Harga di Shopee boleh berubah.');
+                if (data && data.has_product_links === false) {
+                    parts.push('Link terus ke produk belum tersedia, cari nama model di Shopee.');
+                }
+                attrib.textContent = parts.join(' ');
+            }
+            this.renderModels();
+        }).catch(() => {
+            const grid = document.getElementById('model-grid');
+            if (grid) grid.textContent = 'Senarai model tidak dapat dimuatkan. Cuba muat semula halaman.';
+        });
+    },
+
+    renderModels: function() {
+        const grid = document.getElementById('model-grid');
+        if (!grid) return;
+        const q = ((document.getElementById('model-search') || {}).value || '').trim().toLowerCase();
+        const sort = (document.getElementById('model-sort') || {}).value || 'price-asc';
+
+        let rows = this.state.models.slice();
+        if (q) rows = rows.filter(m => m.name.toLowerCase().includes(q));
+        rows.sort((a, b) => {
+            if (sort === 'name') return a.name.localeCompare(b.name);
+            const pa = a.priceRm === null || a.priceRm === undefined ? Infinity : a.priceRm;
+            const pb = b.priceRm === null || b.priceRm === undefined ? Infinity : b.priceRm;
+            return sort === 'price-desc' ? pb - pa : pa - pb;
+        });
+
+        grid.textContent = '';
+        if (!rows.length) {
+            const p = document.createElement('p');
+            p.className = 'muted-note';
+            p.textContent = this.state.models.length
+                ? 'Tiada model sepadan dengan carian anda.'
+                : 'Senarai model belum tersedia.';
+            grid.appendChild(p);
+            return;
+        }
+
+        rows.slice(0, 60).forEach(m => {
+            const card = document.createElement('div');
+            card.className = 'model-card';
+
+            const h = document.createElement('h3');
+            h.textContent = m.name;
+            card.appendChild(h);
+
+            const price = document.createElement('p');
+            price.className = 'model-price';
+            price.textContent = (m.priceRm === null || m.priceRm === undefined)
+                ? 'Harga tidak tersedia' : this.formatPrice(m.priceRm);
+            card.appendChild(price);
+
+            if (m.specNote) {
+                const sp = document.createElement('p');
+                sp.className = 'model-spec';
+                sp.textContent = m.specNote;
+                card.appendChild(sp);
+            }
+
+            if (m.url) {
+                const a = document.createElement('a');
+                a.className = 'btn-secondary';
+                a.href = m.url;
+                a.target = '_blank';
+                // noopener is required with target=_blank: without it the opened
+                // page can reach back through window.opener.
+                a.rel = 'noopener noreferrer nofollow sponsored';
+                a.textContent = 'Lihat di Shopee';
+                card.appendChild(a);
+            }
+            grid.appendChild(card);
+        });
+    },
+
     // --- Navigation ---
     switchTab: function(tabName) {
         // Hide all views
@@ -450,10 +803,23 @@ const app = {
 
     showToast: function(message) {
         const toast = document.getElementById('toast');
+        if (!toast) return;
+
+        // Clear the timer from a previous toast. Without this, two toasts within
+        // 3s share one timeout and the second disappears early.
+        if (this._toastTimer) clearTimeout(this._toastTimer);
+
+        // Blank the live region before writing the new text. Assigning the SAME
+        // string twice is not a DOM mutation, so a screen reader announces
+        // nothing the second time -- and the repeated case is the one that
+        // matters most here ("Tiada sambungan" on retry after retry).
+        toast.textContent = '';
         toast.textContent = message;
         toast.classList.add('show');
-        setTimeout(() => toast.classList.remove('show'), 3000);
+        this._toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
     },
+
+    _toastTimer: null,
 
     // --- Dashboard ---
     renderDashboard: function() {
