@@ -628,7 +628,8 @@ input[type="range"]::-moz-range-thumb {
     font-weight: 600;
 }
 
-/* Quick Match compatibility score. Flat chip, in flow, no absolute offset. */
+/* Quick Match compatibility score. Flat chip, in flow, no absolute offset.
+   Tiered: a weak match must not borrow the confident green of a strong one. */
 .score-pill {
     align-self: flex-start;
     font-size: var(--text-xs);
@@ -639,6 +640,21 @@ input[type="range"]::-moz-range-thumb {
     border: 1px solid var(--success);
     border-radius: var(--radius-pill);
     padding: 0.125rem var(--space-xs);
+}
+
+.score-pill.score-strong {
+    color: var(--success);
+    border-color: var(--success);
+}
+
+.score-pill.score-partial {
+    color: var(--warning);
+    border-color: var(--warning);
+}
+
+.score-pill.score-weak {
+    color: var(--muted);
+    border-color: var(--rule-strong);
 }
 
 .card-user {
@@ -858,7 +874,130 @@ input[type="range"]::-moz-range-thumb {
 
 .qm-results h3 { margin-bottom: var(--space-sm); font-size: var(--text-md); }
 
-.qm-results .explore-grid { margin-top: var(--space-md); }
+/* align-items:start, because the score breakdown is collapsible. With the
+   default stretch, opening one card's <details> stretches its whole grid row
+   and the sibling card grows with it — measured 429px of card around 216px of
+   content, leaving ~140px of blank space under the collapsed toggle that reads
+   as failed-to-load. Scoped to Quick Match so the Teroka grid keeps its
+   equal-height cards. */
+.qm-results .explore-grid {
+    margin-top: var(--space-md);
+    align-items: start;
+}
+
+/* Budget note. Plain text row, hairline rule, no coloured banner. */
+.qm-note {
+    font-size: var(--text-sm);
+    color: var(--ink-2);
+    margin-bottom: var(--space-sm);
+}
+
+.qm-note:empty { display: none; }
+
+/* Nothing in budget is a state worth reading, so it gets the one accent band
+   rather than the muted treatment. */
+.qm-note-empty {
+    color: var(--ink);
+    background: var(--accent-wash);
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius);
+    padding: var(--space-sm);
+    line-height: 1.55;
+}
+
+/* Data limits, stated in the smaller voice. Used in Quick Match step 3, the
+   score legend, and the leaderboard note. */
+.qm-caveat {
+    font-size: var(--text-xs);
+    color: var(--muted);
+    line-height: 1.55;
+    margin-top: var(--space-xs);
+}
+
+/* Score / ranking formula disclosure. */
+.qm-formula {
+    margin-top: var(--space-md);
+    border-top: 1px solid var(--rule);
+    padding-top: var(--space-sm);
+    font-size: var(--text-sm);
+}
+
+.qm-formula > summary {
+    cursor: pointer;
+    color: var(--ink-2);
+    font-weight: 600;
+    font-size: var(--text-sm);
+}
+
+.qm-formula > summary:focus-visible,
+.score-breakdown > summary:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: var(--radius);
+}
+
+.qm-formula > div { margin-top: var(--space-sm); }
+
+.qm-formula p { color: var(--ink-2); line-height: 1.6; }
+
+.qm-formula p + p,
+.qm-formula ul { margin-top: var(--space-xs); }
+
+/* One continuous rule on the container, not one stub per item. Per-li borders
+   plus a row gap render as a broken dashed line, which looks accidental. */
+.qm-formula ul {
+    list-style: none;
+    display: grid;
+    gap: 0.1875rem;
+    padding-left: var(--space-sm);
+    border-left: 1px solid var(--rule-strong);
+}
+
+.qm-formula li {
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Per-card score working. */
+.score-breakdown {
+    margin-top: var(--space-sm);
+    padding-top: var(--space-sm);
+    border-top: 1px solid var(--rule);
+    font-size: var(--text-xs);
+}
+
+.score-breakdown > summary {
+    cursor: pointer;
+    color: var(--ink-2);
+    font-weight: 600;
+}
+
+.score-breakdown ul {
+    list-style: none;
+    display: grid;
+    gap: 0.125rem;
+    margin-top: var(--space-xs);
+}
+
+.score-breakdown li {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.score-breakdown .part-negative { color: var(--danger); }
+
+/* Small-sample marker on the ranking table. */
+.low-sample-flag {
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--warning);
+    border: 1px solid var(--warning);
+    border-radius: var(--radius-pill);
+    padding: 0 0.375rem;
+    white-space: nowrap;
+    margin-left: var(--space-2xs);
+}
 
 /* Score pill is in normal flow, so no extra top padding is needed here. */
 

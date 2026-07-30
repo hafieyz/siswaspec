@@ -338,7 +338,7 @@
                 <div id="qm-step-2" class="qm-step hidden">
                     <h3>Tetapkan Bajet Maksimum Anda</h3>
                     <div class="qm-budget-wrapper">
-                        <h2 class="qm-budget-display" id="qm-budget-val">RM4000</h2>
+                        <h2 class="qm-budget-display" id="qm-budget-val">RM 4,000</h2>
                         <input type="range" id="qm-budget-slider" min="1000" max="10000" step="100" value="4000" data-act="qm-budget" aria-label="Bajet maksimum dalam Ringgit Malaysia" aria-describedby="qm-budget-val">
                     </div>
                     <button class="btn-primary mt-4" data-act="qm-next">Seterusnya</button>
@@ -347,20 +347,30 @@
 
                 <div id="qm-step-3" class="qm-step hidden">
                     <h3>Pilih Keutamaan Utama Anda</h3>
+                    <!-- "Ringan & Bateri Tahan Lama" was removed, not fixed. The
+                         submission data has no weight or battery field, so the
+                         option promised a filter the data cannot support; its
+                         implementation scored on "no GPU OR cheaper than budget",
+                         neither of which is weight or battery life. -->
                     <div class="qm-cards">
-                        <div class="qm-card" data-act="qm-prio" data-arg="lightweight">Ringan &amp; Bateri Tahan Lama</div>
-                        <div class="qm-card" data-act="qm-prio" data-arg="performance">Prestasi Maksimum (Berat takpe)</div>
+                        <div class="qm-card" data-act="qm-prio" data-arg="performance">Prestasi Maksimum (perlu GPU diskrit)</div>
                         <div class="qm-card" data-act="qm-prio" data-arg="balanced">Seimbang</div>
                     </div>
+                    <p class="qm-caveat">Kami tidak menapis berat atau jangka hayat bateri kerana data itu tidak dikumpul daripada penyumbang.</p>
                     <button class="btn-secondary mt-4" data-act="qm-prev">Kembali</button>
                 </div>
 
                 <div id="qm-results" class="qm-results hidden">
-                    <h3>Cadangan Terbaik Untuk Anda</h3>
+                    <h3 id="qm-results-heading">Cadangan Terbaik Untuk Anda</h3>
+                    <p id="qm-budget-note" class="qm-note" role="status"></p>
                     <button class="btn-secondary mb-3" data-act="qm-reset">Mula Semula</button>
                     <div id="qm-results-grid" class="explore-grid">
                         <!-- Results injected here -->
                     </div>
+                    <details class="qm-formula">
+                        <summary>Bagaimana skor ini dikira</summary>
+                        <div id="qm-formula-body"></div>
+                    </details>
                 </div>
             </div>
         </section>
@@ -427,7 +437,11 @@
                  breaks the document outline and gives screen reader users no
                  landmark to orient on. -->
             <h2>Leaderboard Universiti</h2>
-            <p>Universiti dengan ulasan paling banyak dikongsi oleh graduan.</p>
+            <p>Universiti dengan ulasan paling banyak dikongsi oleh graduan. Ini kedudukan aktiviti penyumbang di laman ini, bukan penilaian kualiti universiti.</p>
+            <details class="qm-formula">
+                <summary>Bagaimana skor ini dikira</summary>
+                <div id="leaderboard-formula-body"></div>
+            </details>
             <div class="leaderboard-container">
                 <div class="podium-section" id="podium">
                     <!-- Podium injected by JS -->

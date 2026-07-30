@@ -1308,6 +1308,11 @@ const app = {
     },
 
     // --- Leaderboard ---
+    // Fewer contributions than this and the average rating carries no signal.
+    // 3 is a judgement call, not a statistic; it is the point where one opinion
+    // stops being the whole story for a university.
+    LEADERBOARD_MIN_SAMPLE: 3,
+
     renderLeaderboard: function() {
         const uniStats = {};
         
@@ -1324,8 +1329,29 @@ const app = {
             const stats = uniStats[name];
             const avg = stats.ratingSum / stats.count;
             const score = (stats.count * 3) + (stats.helpful * 2) + (avg * 10);
-            return { name, count: stats.count, helpful: stats.helpful, avg: avg.toFixed(1), score: score };
+            return {
+                name,
+                count: stats.count,
+                helpful: stats.helpful,
+                avg: avg.toFixed(1),
+                score: score,
+                // The score is dominated by helpful votes and contribution count,
+                // so a university with a single submission can outrank one with
+                // ten. Below this threshold the average rating is not a reading
+                // of anything, and the row says so instead of implying rigour.
+                lowSample: stats.count < this.LEADERBOARD_MIN_SAMPLE
+            };
         }).sort((a, b) => b.score - a.score);
+
+        // With the current dataset every university is below the threshold, so
+        // tagging all 13 rows says nothing a single sentence cannot. Per-row
+        // flags only earn their place once they distinguish some rows from
+        // others; until then the caveat belongs to the whole table.
+        const allLowSample = ranking.length > 0 && ranking.every(r => r.lowSample);
+        if (allLowSample) ranking.forEach(r => { r.showFlag = false; });
+        else ranking.forEach(r => { r.showFlag = r.lowSample; });
+
+        this.renderLeaderboardFormula(ranking, allLowSample);
 
         // Render Podium
         const podium = document.getElementById('podium');
@@ -1358,13 +1384,47 @@ const app = {
                 <tr>
                     <td>#${idx + 1}</td>
                     <td><a class="uni-link" role="button" tabindex="0" data-uni="${this.escapeAttr(r.name)}">${this.sanitizeInput(r.name)}</a></td>
-                    <td>${r.count}</td>
+                    <td>${r.count}${r.showFlag ? ' <span class="low-sample-flag" title="Kurang dari ' + this.LEADERBOARD_MIN_SAMPLE + ' sumbangan">sampel kecil</span>' : ''}</td>
                     <td>${r.helpful}</td>
                     <td>⭐ ${r.avg}</td>
                     <td><strong>${Math.round(r.score)}</strong></td>
                 </tr>
             `;
         });
+    },
+
+    // The leaderboard published a bare "Skor" column with no definition, which
+    // reads as an authoritative ranking of universities. It is a ranking of
+    // contribution activity on this site. State the formula and the limits.
+    renderLeaderboardFormula: function(ranking, allLowSample) {
+        const el = document.getElementById('leaderboard-formula-body');
+        if (!el) return;
+        el.textContent = '';
+        const rows = ranking || [];
+
+        const p1 = document.createElement('p');
+        p1.textContent = 'Skor = (bilangan sumbangan × 3) + (undi "helpful" × 2) + (purata rating × 10).';
+        el.appendChild(p1);
+
+        const p2 = document.createElement('p');
+        p2.textContent = 'Ini mengukur aktiviti penyumbang di laman ini, bukan kualiti universiti. Universiti dengan lebih ramai pengguna aktif akan naik lebih tinggi walaupun ratingnya sama.';
+        el.appendChild(p2);
+
+        const low = rows.filter(r => r.lowSample).length;
+        const p3 = document.createElement('p');
+        p3.className = 'qm-caveat';
+
+        if (allLowSample) {
+            // Blunt version: when nothing clears the bar, saying "13 of 13 are
+            // below it" while also badging all 13 rows is the same fact three
+            // times. Say it once, plainly, and drop the badges.
+            p3.textContent = `Semua ${rows.length} universiti di sini mempunyai kurang dari ${this.LEADERBOARD_MIN_SAMPLE} sumbangan. Pada saiz sampel ini kedudukan hanya mencerminkan siapa yang sempat mengisi borang, bukan perbandingan yang boleh dipercayai — baca ia sebagai senarai sumbangan, bukan ranking.`;
+        } else if (low) {
+            p3.textContent = `${low} daripada ${rows.length} universiti mempunyai kurang dari ${this.LEADERBOARD_MIN_SAMPLE} sumbangan dan ditanda "sampel kecil". Purata rating baris itu datang dari terlalu sedikit orang untuk bermakna.`;
+        } else {
+            p3.textContent = `Setiap universiti di sini mempunyai sekurang-kurangnya ${this.LEADERBOARD_MIN_SAMPLE} sumbangan.`;
+        }
+        el.appendChild(p3);
     },
 
     openUniModal: function(uniName) {
@@ -1406,7 +1466,9 @@ const app = {
         this.qmNextStep();
     },
     qmUpdateBudget: function(val) {
-        document.getElementById('qm-budget-val').textContent = 'RM' + val;
+        // formatPrice, not 'RM' + val: every other price on the page is
+        // "RM 4,000" and the slider was the one place printing "RM4000".
+        document.getElementById('qm-budget-val').textContent = this.formatPrice(val);
         this.state.qmData.budget = parseInt(val);
     },
     qmSelectPriority: function(prio) {
@@ -1443,57 +1505,252 @@ const app = {
         document.getElementById('qm-step-1').classList.remove('hidden');
         this.updateQmIndicator();
     },
+    // Returns the score plus the components that actually fired, so the UI can
+    // show its working instead of an unexplained percentage.
+    qmScore: function(s, category, reqs, minStorage, priority) {
+        const parts = [];
+        let score = 50;
+        parts.push({ label: 'Asas', delta: 50 });
+
+        if (s.courseCategory === category) {
+            score += 20;
+            parts.push({ label: 'Kategori kursus sama', delta: 20 });
+        }
+
+        if (s.ramGb >= reqs.minRamGb) {
+            score += 10;
+            parts.push({ label: `RAM ${s.ramGb}GB ≥ ${reqs.minRamGb}GB diperlukan`, delta: 10 });
+        } else {
+            score -= 20;
+            parts.push({ label: `RAM ${s.ramGb}GB kurang dari ${reqs.minRamGb}GB diperlukan`, delta: -20 });
+        }
+
+        if (s.storageGb >= minStorage) {
+            score += 10;
+            parts.push({ label: `Storan ${s.storageGb}GB ≥ ${minStorage}GB diperlukan`, delta: 10 });
+        } else {
+            score -= 10;
+            parts.push({ label: `Storan ${s.storageGb}GB kurang dari ${minStorage}GB diperlukan`, delta: -10 });
+        }
+
+        if (reqs.needsDiscreteGpu && s.gpu) {
+            score += 10;
+            parts.push({ label: 'Ada GPU diskrit, kursus memerlukannya', delta: 10 });
+        }
+
+        if (priority === 'performance' && s.gpu) {
+            score += 10;
+            parts.push({ label: 'Keutamaan prestasi: ada GPU diskrit', delta: 10 });
+        }
+
+        return { score: Math.min(100, Math.max(0, score)), parts };
+    },
+
+    // How many results the grid shows. Referenced by both the slice and the
+    // budget note, so the note can never claim a different number than the
+    // grid renders.
+    QM_RESULT_LIMIT: 3,
+
+    // A 20% match wearing the same confident green pill as an 85% one tells the
+    // student the wrong thing, especially under a heading that says "best
+    // recommendation". Tier the pill so weak matches look weak.
+    qmScoreTier: function(score) {
+        if (score >= 70) return { cls: 'score-strong', word: 'Sesuai' };
+        if (score >= 45) return { cls: 'score-partial', word: 'Sebahagian sesuai' };
+        return { cls: 'score-weak', word: 'Kurang sesuai' };
+    },
+
     calculateQuickMatch: function() {
         const { category, budget, priority } = this.state.qmData;
         const reqs = SEED_DATA.courseRequirements[category] || { minRamGb: 8, needsDiscreteGpu: false };
-        
+
         const minStorage = reqs.minStorageGb || 256;
 
-        let scored = this.state.allSubmissions.map(s => {
-            let score = 50; // base
-            if (s.courseCategory === category) score += 20;
-            if (s.priceRm <= budget) score += 10;
-            if (s.ramGb >= reqs.minRamGb) score += 10;
-            else score -= 20;
-            if (s.storageGb >= minStorage) score += 10;
-            else score -= 10;
-            if (reqs.needsDiscreteGpu && s.gpu) score += 10;
+        // Budget is a hard constraint. It used to be a `+= 10` bonus, which
+        // meant a laptop three times over budget could still be shown as
+        // "100% Sesuai" as long as the specs matched — a buying guide
+        // recommending things the student cannot buy. Filter first, score after.
+        const affordable = this.state.allSubmissions.filter(s => s.priceRm <= budget);
 
-            if (priority === 'lightweight' && (!s.gpu || s.priceRm < budget)) score += 5;
-            if (priority === 'performance' && s.gpu) score += 10;
-
-            score = Math.min(100, Math.max(0, score));
-            return { ...s, compatibilityScore: score };
+        const scored = affordable.map(s => {
+            const r = this.qmScore(s, category, reqs, minStorage, priority);
+            return { ...s, compatibilityScore: r.score, scoreParts: r.parts };
         });
 
-        scored.sort((a,b) => b.compatibilityScore - a.compatibilityScore);
-        const best = scored.slice(0, 3); // top 3
+        scored.sort((a, b) => b.compatibilityScore - a.compatibilityScore);
+        const best = scored.slice(0, this.QM_RESULT_LIMIT);
 
         document.getElementById('qm-step-3').classList.add('hidden');
         const resultsEl = document.getElementById('qm-results');
         resultsEl.classList.remove('hidden');
-        
+
         const grid = document.getElementById('qm-results-grid');
         grid.innerHTML = '';
-        
-        best.forEach(s => {
-            const div = document.createElement('div');
-            div.className = 'laptop-card';
-            div.innerHTML = `
-                <div class="score-pill">${s.compatibilityScore}% Sesuai</div>
-                <div class="card-header">
-                    <span class="brand-badge">${this.sanitizeInput(s.laptopBrand)}</span>
-                    <span class="card-price">${this.formatPrice(s.priceRm)}</span>
-                </div>
-                <h3 class="laptop-model">${this.sanitizeInput(s.laptopModel)}</h3>
-                <ul class="specs-list">
-                    <li><strong>CPU:</strong> ${this.sanitizeInput(s.cpu)}</li>
-                    <li><strong>GPU:</strong> ${s.gpu ? this.sanitizeInput(s.gpu) : 'Integrated'}</li>
-                    <li><strong>RAM:</strong> ${s.ramGb}GB | <strong>Storan:</strong> ${s.storageGb}GB</li>
-                </ul>
-            `;
-            grid.appendChild(div);
+
+        this.renderQmResultsHeading(best);
+        this.renderQmBudgetNote(budget, affordable.length, category);
+        this.renderQmFormula(category, reqs, minStorage, priority, budget);
+
+        if (!best.length) return;
+
+        best.forEach(s => grid.appendChild(this.buildQmCard(s)));
+    },
+
+    // "Cadangan Terbaik Untuk Anda" is a claim, and with budget now a hard
+    // filter it is frequently a false one: the top survivor can score 20%.
+    // The heading follows the best score instead of asserting quality.
+    renderQmResultsHeading: function(best) {
+        const h = document.getElementById('qm-results-heading');
+        if (!h) return;
+
+        if (!best.length) {
+            h.textContent = 'Tiada Padanan Dalam Bajet Anda';
+            return;
+        }
+
+        const top = best[0].compatibilityScore;
+        if (top >= 70) h.textContent = 'Cadangan Terbaik Untuk Anda';
+        else if (top >= 45) h.textContent = 'Padanan Paling Hampir (tiada yang benar-benar sesuai)';
+        else h.textContent = 'Padanan Lemah Sahaja Dalam Bajet Ini';
+    },
+
+    // Nothing in budget is a real answer, not an empty grid. Tell the user the
+    // cheapest price that exists so the next move is obvious.
+    renderQmBudgetNote: function(budget, matchCount, category) {
+        const note = document.getElementById('qm-budget-note');
+        if (!note) return;
+        note.textContent = '';
+        note.className = 'qm-note';
+
+        const all = this.state.allSubmissions;
+        if (matchCount > 0) {
+            // Say how many are shown, not just how many qualified. Stating
+            // "10 of 15 in budget" above 3 cards leaves the reader wondering
+            // where the other 7 went.
+            const shown = Math.min(matchCount, this.QM_RESULT_LIMIT);
+            note.textContent = `${matchCount} daripada ${all.length} sumbangan berada dalam bajet ${this.formatPrice(budget)}. ${shown} padanan terbaik ditunjukkan di bawah; yang di atas bajet tidak dikira sama sekali.`;
+            return;
+        }
+
+        note.classList.add('qm-note-empty');
+        if (!all.length) {
+            note.textContent = 'Tiada data sumbangan untuk dipadankan.';
+            return;
+        }
+
+        const cheapest = all.reduce((a, b) => (b.priceRm < a.priceRm ? b : a));
+        const inCat = all.filter(s => s.courseCategory === category);
+        let msg = `Tiada laptop dalam bajet ${this.formatPrice(budget)}. Yang paling murah dalam data ialah ${this.formatPrice(cheapest.priceRm)}`;
+        if (inCat.length) {
+            const cheapestCat = inCat.reduce((a, b) => (b.priceRm < a.priceRm ? b : a));
+            msg += `, dan untuk kategori kursus anda ${this.formatPrice(cheapestCat.priceRm)}`;
+        }
+        msg += '. Naikkan bajet atau kembali dan pilih kategori lain.';
+        note.textContent = msg;
+    },
+
+    // The score was previously an opaque percentage. This states the rule set
+    // and the course thresholds it was run against.
+    renderQmFormula: function(category, reqs, minStorage, priority, budget) {
+        const el = document.getElementById('qm-formula-body');
+        if (!el) return;
+        el.textContent = '';
+
+        const intro = document.createElement('p');
+        intro.textContent = `Bajet ${this.formatPrice(budget)} ditapis dahulu: apa-apa di atasnya dikeluarkan sepenuhnya, bukan diberi skor rendah. Selebihnya bermula pada 50 dan ditambah atau ditolak seperti berikut, kemudian dihadkan antara 0 dan 100.`;
+        el.appendChild(intro);
+
+        const ul = document.createElement('ul');
+        const rules = [
+            'Kategori kursus sama: +20',
+            `RAM ≥ ${reqs.minRamGb}GB: +10, kurang: −20`,
+            `Storan ≥ ${minStorage}GB: +10, kurang: −10`,
+            reqs.needsDiscreteGpu
+                ? 'Ada GPU diskrit (kursus ini memerlukannya): +10'
+                : 'GPU diskrit tidak diperlukan untuk kursus ini: +0',
+            priority === 'performance'
+                ? 'Keutamaan prestasi dan ada GPU diskrit: +10'
+                : 'Keutamaan seimbang: tiada tambahan'
+        ];
+        rules.forEach(r => {
+            const li = document.createElement('li');
+            li.textContent = r;
+            ul.appendChild(li);
         });
+        el.appendChild(ul);
+
+        const caveat = document.createElement('p');
+        caveat.className = 'qm-caveat';
+        caveat.textContent = 'Skor ini berdasarkan spesifikasi yang dikongsi pengguna sahaja. Ia tidak mengukur berat, jangka hayat bateri, kualiti skrin atau khidmat selepas jual, kerana data itu tidak dikumpul.';
+        el.appendChild(caveat);
+    },
+
+    // Built with createElement/textContent, same as the shop cards. The Quick
+    // Match card used innerHTML with escaped strings; one pattern is easier to
+    // keep right than two.
+    buildQmCard: function(s) {
+        const div = document.createElement('div');
+        div.className = 'laptop-card';
+
+        const tier = this.qmScoreTier(s.compatibilityScore);
+        const pill = document.createElement('div');
+        pill.className = 'score-pill ' + tier.cls;
+        pill.textContent = `${s.compatibilityScore}% ${tier.word}`;
+        div.appendChild(pill);
+
+        const header = document.createElement('div');
+        header.className = 'card-header';
+        const brand = document.createElement('span');
+        brand.className = 'brand-badge';
+        brand.textContent = s.laptopBrand || '';
+        const price = document.createElement('span');
+        price.className = 'card-price';
+        price.textContent = this.formatPrice(s.priceRm);
+        header.appendChild(brand);
+        header.appendChild(price);
+        div.appendChild(header);
+
+        const model = document.createElement('h3');
+        model.className = 'laptop-model';
+        model.textContent = s.laptopModel || '';
+        div.appendChild(model);
+
+        const specs = document.createElement('ul');
+        specs.className = 'specs-list';
+        [
+            ['CPU', s.cpu || '—'],
+            ['GPU', s.gpu || 'Integrated'],
+            ['RAM', `${s.ramGb}GB`],
+            ['Storan', `${s.storageGb}GB`]
+        ].forEach(([k, v]) => {
+            const li = document.createElement('li');
+            const strong = document.createElement('strong');
+            strong.textContent = k + ': ';
+            li.appendChild(strong);
+            li.appendChild(document.createTextNode(v));
+            specs.appendChild(li);
+        });
+        div.appendChild(specs);
+
+        if (s.scoreParts && s.scoreParts.length) {
+            const det = document.createElement('details');
+            det.className = 'score-breakdown';
+            const sum = document.createElement('summary');
+            sum.textContent = 'Kenapa skor ini';
+            det.appendChild(sum);
+            const ul = document.createElement('ul');
+            s.scoreParts.forEach(p => {
+                const li = document.createElement('li');
+                const sign = p.delta >= 0 ? '+' : '−';
+                li.textContent = `${sign}${Math.abs(p.delta)} — ${p.label}`;
+                if (p.delta < 0) li.className = 'part-negative';
+                ul.appendChild(li);
+            });
+            det.appendChild(ul);
+            div.appendChild(det);
+        }
+
+        return div;
     },
 
     // --- Q&A ---
