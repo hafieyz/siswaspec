@@ -82,6 +82,9 @@ const app = {
                 case 'qm-prev': this.qmPrevStep(); break;
                 case 'qm-reset': this.qmReset(); break;
                 case 'vote': this.handleHelpfulVote(el.getAttribute('data-id')); break;
+                case 'answer-vote':
+                    this.handleAnswerVote(el.getAttribute('data-qid'), el.getAttribute('data-aid'));
+                    break;
                 case 'uncompare':
                     this.toggleCompare(el.getAttribute('data-id'), false);
                     this.renderCompareView();
@@ -280,6 +283,10 @@ const app = {
                         id: this.cleanStr(a.id, 64) || this.generateId(),
                         answeredBy: this.cleanStr(a.answeredBy, 50) || 'Anonim',
                         answerBody: this.cleanStr(a.answerBody, 200),
+                        // Coerced like every other stored number. Without this the
+                        // field is dropped on read, so answer votes would appear to
+                        // work and then silently reset on the next page load.
+                        helpfulCount: this.cleanInt(a.helpfulCount, 0, 1000000, 0),
                         createdAt: this.cleanStr(a.createdAt, 40)
                     } : null).filter(Boolean)
                     : [],
@@ -1475,20 +1482,36 @@ const app = {
         this.state.qmData.priority = prio;
         this.calculateQuickMatch();
     },
+    // Advancing a step hides the control that was just activated, so the browser
+    // drops focus to <body>. A keyboard user then has to Tab from the top of the
+    // document to reach the step they were sent to. Move focus to the new step's
+    // heading instead: it announces the step to a screen reader and puts the
+    // next Tab right before that step's controls.
+    focusQmStep: function(stepEl) {
+        if (!stepEl) return;
+        const target = stepEl.querySelector('h3') || stepEl;
+        if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+        target.focus();
+    },
+
     qmNextStep: function() {
         if (this.state.quickMatchStep < 3) {
             document.getElementById(`qm-step-${this.state.quickMatchStep}`).classList.add('hidden');
             this.state.quickMatchStep++;
-            document.getElementById(`qm-step-${this.state.quickMatchStep}`).classList.remove('hidden');
+            const next = document.getElementById(`qm-step-${this.state.quickMatchStep}`);
+            next.classList.remove('hidden');
             this.updateQmIndicator();
+            this.focusQmStep(next);
         }
     },
     qmPrevStep: function() {
         if (this.state.quickMatchStep > 1) {
             document.getElementById(`qm-step-${this.state.quickMatchStep}`).classList.add('hidden');
             this.state.quickMatchStep--;
-            document.getElementById(`qm-step-${this.state.quickMatchStep}`).classList.remove('hidden');
+            const prev = document.getElementById(`qm-step-${this.state.quickMatchStep}`);
+            prev.classList.remove('hidden');
             this.updateQmIndicator();
+            this.focusQmStep(prev);
         }
     },
     updateQmIndicator: function() {
@@ -1502,8 +1525,12 @@ const app = {
         document.getElementById('qm-results').classList.add('hidden');
         document.getElementById(`qm-step-${this.state.quickMatchStep}`).classList.add('hidden');
         this.state.quickMatchStep = 1;
-        document.getElementById('qm-step-1').classList.remove('hidden');
+        const first = document.getElementById('qm-step-1');
+        first.classList.remove('hidden');
         this.updateQmIndicator();
+        // "Mula Semula" lives inside the results pane it just hid, so focus would
+        // otherwise be lost the same way.
+        this.focusQmStep(first);
     },
     // Returns the score plus the components that actually fired, so the UI can
     // show its working instead of an unexplained percentage.
@@ -1591,9 +1618,13 @@ const app = {
         this.renderQmBudgetNote(budget, affordable.length, category);
         this.renderQmFormula(category, reqs, minStorage, priority, budget);
 
-        if (!best.length) return;
-
         best.forEach(s => grid.appendChild(this.buildQmCard(s)));
+
+        // Same focus problem as the step transitions: the priority button that
+        // triggered this is now hidden, so focus falls to <body>. Send it to the
+        // results heading, which is also the element whose text just changed to
+        // report how good the matches are.
+        this.focusQmStep(resultsEl);
     },
 
     // "Cadangan Terbaik Untuk Anda" is a claim, and with budget now a hard
@@ -1754,44 +1785,213 @@ const app = {
     },
 
     // --- Q&A ---
+    // Course tags are stored as machine keys ('CS', 'Art-Design'). Everything
+    // else on the page is Malay, so the raw key was the one English string
+    // showing through. Same labels the Quick Match wizard and the ask form use.
+    COURSE_TAG_LABELS: {
+        'CS': 'Sains Komputer',
+        'Engineering': 'Kejuruteraan',
+        'Art-Design': 'Seni & Reka Bentuk',
+        'Business-Humanities': 'Perniagaan & Kemanusiaan'
+    },
+
+    courseTagLabel: function(tag) {
+        if (!tag) return 'Umum';
+        return this.COURSE_TAG_LABELS[tag] || tag;
+    },
+
+    // Answers longer than this get collapsed behind "Baca lagi". Long answers
+    // pushed the reply form off-screen and made the thread hard to scan.
+    ANSWER_CLAMP_CHARS: 180,
+
     renderQAView: function() {
         const list = document.getElementById('qa-list');
         list.innerHTML = '';
-        
-        this.state.qaData.sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt)).forEach(qa => {
-            const div = document.createElement('div');
-            div.className = 'qa-item';
-            
-            let answersHtml = '';
-            qa.answers.forEach(ans => {
-                answersHtml += `
-                    <div class="answer-item">
-                        <div>${this.sanitizeInput(ans.answerBody)}</div>
-                        <div class="answer-meta">Oleh ${this.sanitizeInput(ans.answeredBy)}</div>
-                    </div>
-                `;
-            });
 
-            div.innerHTML = `
-                <span class="qa-tag">${this.sanitizeInput(qa.courseTag)}</span>
-                <h3 class="qa-title">${this.sanitizeInput(qa.questionTitle)}</h3>
-                <div class="qa-meta">Ditanya oleh ${this.sanitizeInput(qa.askedBy)}</div>
-                <p>${this.sanitizeInput(qa.questionBody)}</p>
-                
-                <div class="qa-answers">
-                    ${answersHtml}
-                    <form class="answer-form" data-act="answer-submit" data-id="${this.escapeAttr(qa.id)}">
-                        <div class="hp-field" aria-hidden="true">
-                            <input type="text" name="website" tabindex="-1" autocomplete="off" placeholder="Website">
-                        </div>
-                        <input type="text" class="answer-name" placeholder="Nama Anda" required maxlength="50">
-                        <input type="text" class="answer-body" placeholder="Tulis jawapan..." required maxlength="200">
-                        <button type="submit" class="btn-primary btn-answer">Jawab</button>
-                    </form>
-                </div>
-            `;
-            list.appendChild(div);
-        });
+        // Sort a copy: .sort() mutates, so the original code reordered
+        // state.qaData on every render.
+        const questions = [...this.state.qaData]
+            .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+        if (!questions.length) {
+            const empty = document.createElement('p');
+            empty.className = 'qa-empty';
+            empty.textContent = 'Belum ada soalan. Jadi yang pertama bertanya.';
+            list.appendChild(empty);
+            return;
+        }
+
+        questions.forEach(qa => list.appendChild(this.buildQaItem(qa)));
+    },
+
+    // Rebuilt with createElement/textContent. This was innerHTML with escaped
+    // interpolation, which is the weakest pattern in the file and sat on the one
+    // surface that accepts text from the general public.
+    buildQaItem: function(qa) {
+        const item = document.createElement('article');
+        item.className = 'qa-item';
+
+        const tag = document.createElement('span');
+        tag.className = 'qa-tag';
+        tag.textContent = this.courseTagLabel(qa.courseTag);
+        item.appendChild(tag);
+
+        const title = document.createElement('h3');
+        title.className = 'qa-title';
+        title.textContent = qa.questionTitle || '';
+        item.appendChild(title);
+
+        const meta = document.createElement('div');
+        meta.className = 'qa-meta';
+        meta.textContent = 'Ditanya oleh ' + (qa.askedBy || 'Tanpa nama');
+        item.appendChild(meta);
+
+        const body = document.createElement('p');
+        body.textContent = qa.questionBody || '';
+        item.appendChild(body);
+
+        const answers = document.createElement('div');
+        answers.className = 'qa-answers';
+
+        const count = document.createElement('h4');
+        count.className = 'qa-answer-count';
+        count.textContent = qa.answers.length
+            ? `${qa.answers.length} jawapan`
+            : 'Belum ada jawapan';
+        answers.appendChild(count);
+
+        qa.answers.forEach(ans => answers.appendChild(this.buildAnswerItem(qa, ans)));
+        answers.appendChild(this.buildAnswerForm(qa));
+        item.appendChild(answers);
+
+        return item;
+    },
+
+    buildAnswerItem: function(qa, ans) {
+        const wrap = document.createElement('div');
+        wrap.className = 'answer-item';
+
+        const text = String(ans.answerBody || '');
+        if (text.length > this.ANSWER_CLAMP_CHARS) {
+            // <details> gives the collapse for free: keyboard accessible, no JS
+            // state to track, and the full text is always in the DOM for search.
+            const det = document.createElement('details');
+            det.className = 'answer-collapse';
+            const sum = document.createElement('summary');
+            sum.textContent = text.slice(0, this.ANSWER_CLAMP_CHARS).trimEnd() + '… Baca lagi';
+            det.appendChild(sum);
+            const full = document.createElement('div');
+            full.className = 'answer-full';
+            full.textContent = text;
+            det.appendChild(full);
+            wrap.appendChild(det);
+        } else {
+            const bodyEl = document.createElement('div');
+            bodyEl.textContent = text;
+            wrap.appendChild(bodyEl);
+        }
+
+        const footer = document.createElement('div');
+        footer.className = 'answer-footer';
+
+        const who = document.createElement('span');
+        who.className = 'answer-meta';
+        who.textContent = 'Oleh ' + (ans.answeredBy || 'Tanpa nama');
+        footer.appendChild(who);
+
+        footer.appendChild(this.buildAnswerVote(qa, ans));
+        wrap.appendChild(footer);
+        return wrap;
+    },
+
+    // Helpful votes on answers. Reuses the existing per-browser vote ledger so
+    // the same person cannot inflate a count by clicking twice; this is a civility
+    // guard, not real authentication, and it is not claimed to be one.
+    buildAnswerVote: function(qa, ans) {
+        const voteKey = 'answer:' + ans.id;
+        const voted = this.state.helpfulVotes.has(voteKey);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'answer-vote' + (voted ? ' voted' : '');
+        btn.setAttribute('data-act', 'answer-vote');
+        btn.setAttribute('data-qid', qa.id);
+        btn.setAttribute('data-aid', ans.id);
+        btn.disabled = voted;
+
+        // Always print the count, including 0. Hiding it at zero made the pill
+        // look like a static tag rather than a control with a tally.
+        const n = Number(ans.helpfulCount) || 0;
+        btn.textContent = `Berguna · ${n}`;
+        btn.setAttribute('aria-label',
+            voted ? `Anda sudah tanda jawapan ini berguna. ${n} undi.`
+                  : `Tanda jawapan ini berguna. ${n} undi sekarang.`);
+        return btn;
+    },
+
+    // Real <label>s. The inputs were placeholder-only, so the field name vanished
+    // the moment the user typed and a screen reader had nothing stable to read.
+    // Labels are visually hidden, not absent — the form stays compact.
+    buildAnswerForm: function(qa) {
+        const form = document.createElement('form');
+        form.className = 'answer-form';
+        form.setAttribute('data-act', 'answer-submit');
+        form.setAttribute('data-id', qa.id);
+
+        const hp = document.createElement('div');
+        hp.className = 'hp-field';
+        hp.setAttribute('aria-hidden', 'true');
+        const hpInput = document.createElement('input');
+        hpInput.type = 'text';
+        hpInput.name = 'website';
+        hpInput.tabIndex = -1;
+        hpInput.autocomplete = 'off';
+        hp.appendChild(hpInput);
+        form.appendChild(hp);
+
+        const mkField = (cls, labelText, maxLength) => {
+            const id = `ans-${cls}-${qa.id}`;
+            const label = document.createElement('label');
+            label.className = 'sr-only';
+            label.setAttribute('for', id);
+            label.textContent = labelText;
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.id = id;
+            input.className = cls;
+            input.required = true;
+            input.maxLength = maxLength;
+            input.placeholder = labelText;
+            input.autocomplete = 'off';
+            form.appendChild(label);
+            form.appendChild(input);
+        };
+
+        mkField('answer-name', 'Nama anda', 50);
+        mkField('answer-body', 'Tulis jawapan', 200);
+
+        const btn = document.createElement('button');
+        btn.type = 'submit';
+        btn.className = 'btn-primary btn-answer';
+        btn.textContent = 'Jawab';
+        form.appendChild(btn);
+
+        return form;
+    },
+
+    handleAnswerVote: function(questionId, answerId) {
+        const qa = this.state.qaData.find(q => q.id === questionId);
+        if (!qa) return;
+        const ans = qa.answers.find(a => a.id === answerId);
+        if (!ans) return;
+
+        const voteKey = 'answer:' + answerId;
+        if (this.state.helpfulVotes.has(voteKey)) return;
+
+        ans.helpfulCount = (Number(ans.helpfulCount) || 0) + 1;
+        this.state.helpfulVotes.add(voteKey);
+        this.saveToStorage();
+        this.renderQAView();
     },
 
     handleAskQuestion: function(e) {
@@ -1880,6 +2080,7 @@ const app = {
                 id: (res.body && res.body.id) || this.generateId(),
                 answeredBy: answeredBy,
                 answerBody: answerBody,
+                helpfulCount: 0,
                 createdAt: new Date().toISOString()
             });
             this.saveToStorage();

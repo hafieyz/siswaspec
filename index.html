@@ -327,11 +327,16 @@
 
                 <div id="qm-step-1" class="qm-step active">
                     <h3>Pilih Kategori Kursus Anda</h3>
+                    <!-- These were <div data-act>: tabIndex -1, not focusable, no
+                         role. A keyboard user could not choose a category at all,
+                         which locked them out of Quick Match entirely. Real
+                         buttons get focus, Enter/Space, and an accessible role
+                         for free — no JS keyboard shim needed. -->
                     <div class="qm-cards">
-                        <div class="qm-card" data-act="qm-cat" data-arg="CS">Sains Komputer</div>
-                        <div class="qm-card" data-act="qm-cat" data-arg="Engineering">Kejuruteraan</div>
-                        <div class="qm-card" data-act="qm-cat" data-arg="Art-Design">Seni &amp; Reka Bentuk</div>
-                        <div class="qm-card" data-act="qm-cat" data-arg="Business-Humanities">Perniagaan &amp; Kemanusiaan</div>
+                        <button type="button" class="qm-card" data-act="qm-cat" data-arg="CS">Sains Komputer</button>
+                        <button type="button" class="qm-card" data-act="qm-cat" data-arg="Engineering">Kejuruteraan</button>
+                        <button type="button" class="qm-card" data-act="qm-cat" data-arg="Art-Design">Seni &amp; Reka Bentuk</button>
+                        <button type="button" class="qm-card" data-act="qm-cat" data-arg="Business-Humanities">Perniagaan &amp; Kemanusiaan</button>
                     </div>
                 </div>
 
@@ -353,8 +358,8 @@
                          implementation scored on "no GPU OR cheaper than budget",
                          neither of which is weight or battery life. -->
                     <div class="qm-cards">
-                        <div class="qm-card" data-act="qm-prio" data-arg="performance">Prestasi Maksimum (perlu GPU diskrit)</div>
-                        <div class="qm-card" data-act="qm-prio" data-arg="balanced">Seimbang</div>
+                        <button type="button" class="qm-card" data-act="qm-prio" data-arg="performance">Prestasi Maksimum (perlu GPU diskrit)</button>
+                        <button type="button" class="qm-card" data-act="qm-prio" data-arg="balanced">Seimbang</button>
                     </div>
                     <p class="qm-caveat">Kami tidak menapis berat atau jangka hayat bateri kerana data itu tidak dikumpul daripada penyumbang.</p>
                     <button class="btn-secondary mt-4" data-act="qm-prev">Kembali</button>
