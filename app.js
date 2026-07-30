@@ -737,10 +737,17 @@ const app = {
             this.state.models = rows.filter(m =>
                 m && typeof m.name === 'string' && m.name.length > 0);
             this._modelsLoaded = true;
-            // Say where the data came from and admit what is missing. The
-            // affiliate dashboard exposes price and commission read-only but
-            // NOT a product URL, so no card can link out. Stating that beats
-            // leaving a user hunting for a button that was never there.
+            // The image CDN host lives in the data envelope (and in the CSP), not
+            // repeated on 300 rows. Only accept the known Shopee host: a hostile
+            // models.json must not be able to point every card at an arbitrary
+            // third-party origin.
+            const base = data && typeof data.image_base === 'string' ? data.image_base : '';
+            this.state.modelImageBase =
+                base.indexOf(this.MODEL_IMAGE_HOST) === 0 ? base : this.MODEL_IMAGE_HOST;
+
+            // Say where the data came from. Links now exist, so what needs
+            // stating is that they are affiliate links and that the price is a
+            // snapshot, not a promise.
             const attrib = document.getElementById('model-attrib');
             if (attrib) {
                 const parts = [];
@@ -804,6 +811,37 @@ const app = {
     // This only tidies presentation. It never invents a spec and never changes
     // the price, so a shortened title cannot misrepresent the product.
     MODEL_NAME_MAX: 72,
+
+    // Only this host may serve model thumbnails. Kept as a constant so the
+    // allowed origin is stated once, matches the CSP img-src entry, and cannot
+    // be widened by whatever data/models.json happens to contain.
+    MODEL_IMAGE_HOST: 'https://down-my.img.susercontent.com/file/',
+
+    // The API returns a bare image hash. '_tn' is Shopee's thumbnail variant
+    // (~40KB vs ~150KB for the full file) which is the right size for a card.
+    modelImageUrl: function(hash) {
+        if (typeof hash !== 'string' || !/^[A-Za-z0-9._-]{8,80}$/.test(hash)) return null;
+        const base = this.state.modelImageBase || this.MODEL_IMAGE_HOST;
+        return base + hash + '_tn';
+    },
+
+    // A url out of a JSON file becomes an href, so it is untrusted input. Parse
+    // it and demand https + a real Shopee host: a string like
+    // "javascript:..." or a lookalike host such as "shopee.com.my.evil.test"
+    // must never survive into the DOM.
+    safeShopeeUrl: function(raw) {
+        if (typeof raw !== 'string' || !raw) return null;
+        let u;
+        try {
+            u = new URL(raw, window.location.origin);
+        } catch (e) {
+            return null;
+        }
+        if (u.protocol !== 'https:') return null;
+        const host = u.hostname.toLowerCase();
+        if (host !== 'shopee.com.my' && !host.endsWith('.shopee.com.my')) return null;
+        return u.href;
+    },
 
     tidyModelName: function(raw) {
         if (typeof raw !== 'string') return '';
@@ -879,8 +917,41 @@ const app = {
         }
 
         rows.slice(0, 60).forEach(m => {
-            const card = document.createElement('div');
-            card.className = 'model-card';
+            // The whole card is the affiliate link when we have one: a shopper
+            // aiming at the photo expects to land on the product, not to
+            // discover only a small button underneath was clickable.
+            const href = this.safeShopeeUrl(m.url);
+            const card = document.createElement(href ? 'a' : 'div');
+            card.className = 'model-card' + (href ? ' model-card-link' : '');
+            if (href) {
+                card.href = href;
+                card.target = '_blank';
+                // noopener is required with target=_blank: without it the opened
+                // page can reach back through window.opener. sponsored+nofollow
+                // is the correct disclosure for a paid affiliate link.
+                card.rel = 'noopener noreferrer nofollow sponsored';
+            }
+
+            const thumbUrl = this.modelImageUrl(m.imageHash);
+            if (thumbUrl) {
+                const fig = document.createElement('div');
+                fig.className = 'model-thumb';
+                const img = document.createElement('img');
+                img.src = thumbUrl;
+                // The photo is the seller's listing image and the name is right
+                // beside it, so alt would only repeat the visible text. Empty alt
+                // marks it decorative instead of making a screen reader read the
+                // keyword-soup title twice.
+                img.alt = '';
+                img.loading = 'lazy';
+                img.decoding = 'async';
+                img.width = 300;
+                img.height = 300;
+                // A dead CDN hash must not leave a broken-image icon in the grid.
+                img.addEventListener('error', () => { fig.remove(); });
+                fig.appendChild(img);
+                card.appendChild(fig);
+            }
 
             const h = document.createElement('h3');
             const tidy = this.tidyModelName(m.name);
@@ -904,16 +975,48 @@ const app = {
                 card.appendChild(sp);
             }
 
-            if (m.url) {
-                const a = document.createElement('a');
-                a.className = 'btn-secondary';
-                a.href = m.url;
-                a.target = '_blank';
-                // noopener is required with target=_blank: without it the opened
-                // page can reach back through window.opener.
-                a.rel = 'noopener noreferrer nofollow sponsored';
-                a.textContent = 'Lihat di Shopee';
-                card.appendChild(a);
+            // Rating and sales count are the seller's own numbers, shown only
+            // when Shopee actually reported them. A "0.0 ⭐" on a brand-new
+            // listing reads as a bad product rather than as no data yet.
+            const bits = [];
+            // Clamped, not just checked for >0. A rating is on a 0-5 scale, so a
+            // stored 99 is corrupt data, and rendering "⭐ 99.0" would present
+            // that corruption to the reader as if it were a real score.
+            if (typeof m.ratingStar === 'number' && m.ratingStar > 0) {
+                bits.push(`⭐ ${Math.min(5, m.ratingStar).toFixed(1)}`);
+            }
+            if (typeof m.sold === 'number' && m.sold > 0) {
+                bits.push(`${this.formatSold(m.sold)} terjual`);
+            }
+            if (bits.length) {
+                const meta = document.createElement('p');
+                meta.className = 'model-meta';
+                meta.textContent = bits.join(' · ');
+                card.appendChild(meta);
+            }
+
+            if (m.shopName) {
+                const shop = document.createElement('p');
+                shop.className = 'model-shop';
+                shop.textContent = m.shopName;
+                card.appendChild(shop);
+            }
+
+            if (href) {
+                // The card is already a link, so this is a label, not a nested
+                // anchor (which would be invalid HTML). It exists because a
+                // clickable card with no visible call to action leaves the
+                // shopper guessing whether anything happens on click.
+                const cta = document.createElement('span');
+                cta.className = 'btn-secondary model-cta';
+                cta.setAttribute('aria-hidden', 'true');
+                cta.textContent = 'Lihat di Shopee →';
+                card.appendChild(cta);
+
+                // The accessible name has to carry what the visual layout
+                // conveys: which product, and that this leaves the site.
+                card.setAttribute('aria-label',
+                    `${tidy || m.name} — buka di Shopee (pautan afiliat)`);
             }
             grid.appendChild(card);
         });
@@ -984,6 +1087,17 @@ const app = {
 
     formatPrice: function(rm) {
         return 'RM ' + parseInt(rm).toLocaleString('en-MY');
+    },
+
+    // Shopee's own shorthand for sales volume. "4k+" on a card is easier to
+    // scan than "4000", and it matches what the shopper sees when they land on
+    // the product page, so the two numbers do not look like they disagree.
+    formatSold: function(n) {
+        const v = parseInt(n, 10);
+        if (!Number.isFinite(v) || v <= 0) return '';
+        if (v >= 1000000) return Math.floor(v / 1000000) + 'j+';
+        if (v >= 1000) return Math.floor(v / 1000) + 'k+';
+        return String(v);
     },
 
     // Stars are decoration, not data, so they are built as elements rather than
