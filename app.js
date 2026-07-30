@@ -925,9 +925,12 @@ const app = {
 
     // --- Explore ---
     handleSearch: function() { this.renderExploreView(); },
-    handleFilter: function() { 
-        document.getElementById('budget-display').textContent = 'RM' + document.getElementById('filter-budget').value;
-        this.renderExploreView(); 
+    handleFilter: function() {
+        // formatPrice for the same reason as the Quick Match slider: this was the
+        // other place printing "RM10000" instead of "RM 10,000".
+        const val = document.getElementById('filter-budget').value;
+        document.getElementById('budget-display').textContent = this.formatPrice(val);
+        this.renderExploreView();
     },
     handleSort: function() { this.renderExploreView(); },
 
