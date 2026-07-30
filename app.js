@@ -754,11 +754,102 @@ const app = {
                 }
                 attrib.textContent = parts.join(' ');
             }
+            this.renderModelFreshness(data && data.generated_at);
             this.renderModels();
         }).catch(() => {
             const grid = document.getElementById('model-grid');
             if (grid) grid.textContent = 'Senarai model tidak dapat dimuatkan. Cuba muat semula halaman.';
         });
+    },
+
+    // States how old the prices are in plain words. A raw ISO date makes the
+    // reader do the arithmetic; "3 hari lepas" tells them immediately whether
+    // the number they are about to compare is worth trusting. Above ~7 days the
+    // wording stops being neutral and says the prices are probably stale,
+    // because a quietly outdated price is the same failure as a wrong one.
+    MODEL_STALE_DAYS: 7,
+
+    renderModelFreshness: function(generatedAt) {
+        const el = document.getElementById('model-freshness');
+        if (!el) return;
+
+        const ts = generatedAt ? Date.parse(generatedAt) : NaN;
+        if (!Number.isFinite(ts)) {
+            el.textContent = 'Tarikh harga tidak diketahui. Semak harga di Shopee sebelum membeli.';
+            return;
+        }
+
+        const days = Math.floor((Date.now() - ts) / 86400000);
+        let age;
+        if (days <= 0) age = 'hari ini';
+        else if (days === 1) age = 'semalam';
+        else age = `${days} hari lepas`;
+
+        const stamp = new Date(ts).toLocaleDateString('ms-MY', {
+            day: 'numeric', month: 'short', year: 'numeric'
+        });
+
+        el.textContent = days >= this.MODEL_STALE_DAYS
+            ? `Harga diambil ${age} (${stamp}) — mungkin sudah berubah. Semak di Shopee sebelum membuat keputusan.`
+            : `Harga diambil ${age} (${stamp}).`;
+    },
+
+    // Shopee listing titles are keyword soup written for their search engine,
+    // not for reading: "Asus Laptop Intel Core i5 GAMING LAPTOP WITH NVIDIA
+    // GRAPHICS, RAM 8GB# SSD 256GB# SCREEN SIZE 14 INCHES# WINDO" -- '#' used as
+    // a separator, SHOUTING CASE, and truncated mid-word by the seller's own
+    // character limit. Displaying that raw makes the catalogue look untrustworthy
+    // even when the price is correct.
+    //
+    // This only tidies presentation. It never invents a spec and never changes
+    // the price, so a shortened title cannot misrepresent the product.
+    MODEL_NAME_MAX: 72,
+
+    tidyModelName: function(raw) {
+        if (typeof raw !== 'string') return '';
+        let s = raw
+            .replace(/#/g, ' ')          // seller's separator, not punctuation
+            .replace(/\s*,\s*/g, ', ')
+            .replace(/\s+/g, ' ')
+            .trim();
+
+        // De-shout token by token, not in runs. A run-based pass mangled real
+        // model designators: "FX505D" became "Fx505D" and "MACBOOK AIR" came out
+        // as the inconsistent "Macbook AIR", because whether a token got fixed
+        // depended on how many caps happened to sit next to it.
+        //
+        // Two tokens are always left exactly as written:
+        //   - anything containing a digit -- X360, G14, FX505D, i7-8500Y, 16GB
+        //   - known acronyms and sub-brands
+        // Everything else that is shouting gets title case.
+        const KEEP = /^(RAM|SSD|HDD|SSHD|GPU|CPU|LED|LCD|USB|HD|FHD|UHD|QHD|IPS|OLED|NVME|EMMC|DDR|PC|TB|GB|MB|WIN|WIFI|BT|RTX|GTX|MX|AMD|HP|MSI|ROG|TUF|XPS|VGA|HDMI|SD|OS|2IN1|NEW)$/;
+        s = s.split(' ').map(w => {
+            const core = w.replace(/[^\w]/g, '');
+            if (!core) return w;
+            if (/\d/.test(core)) return w;               // model designator or spec
+            if (!/^[A-Z]{2,}$/.test(core)) return w;      // not shouting
+            if (KEEP.test(core)) return w;
+            return w.charAt(0) + w.slice(1).toLowerCase();
+        }).join(' ');
+
+        // The seller's own character limit cuts titles mid-word ("... WINDO",
+        // "... INCHE"). Dropping a dangling fragment is honest; keeping it makes
+        // the listing look corrupted. Only applied to strings long enough to
+        // actually have been truncated, and never to a token carrying a digit.
+        const words = s.split(' ');
+        if (s.length >= 60 && words.length > 4) {
+            const last = words[words.length - 1];
+            if (/^[A-Za-z]{3,}$/.test(last) &&
+                !/^(pro|max|air|plus|lite|gen|inch|inches|black|white|grey|gray|silver|blue|red|new|used|ready|stock|laptop|notebook|warranty|sealed|official)$/i.test(last)) {
+                words.pop();
+            }
+        }
+        s = words.join(' ').replace(/[\s,;:\-]+$/, '');
+
+        if (s.length > this.MODEL_NAME_MAX) {
+            s = s.slice(0, this.MODEL_NAME_MAX).replace(/\s+\S*$/, '') + '…';
+        }
+        return s;
     },
 
     renderModels: function() {
@@ -792,7 +883,12 @@ const app = {
             card.className = 'model-card';
 
             const h = document.createElement('h3');
-            h.textContent = m.name;
+            const tidy = this.tidyModelName(m.name);
+            h.textContent = tidy || m.name;
+            // Keep the seller's original wording reachable rather than throwing
+            // it away: search still matches the raw string, and hovering shows
+            // it, so tidying can never hide a spec the buyer was looking for.
+            if (tidy && tidy !== m.name) h.title = m.name;
             card.appendChild(h);
 
             const price = document.createElement('p');

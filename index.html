@@ -175,6 +175,20 @@
 
             <!-- Cari Model (Shopee) -->
             <div id="pane-models" class="hidden" role="tabpanel" aria-labelledby="subtab-models">
+                <!-- Disclosure belongs ABOVE the listings, not only in the note
+                     underneath them. A reader who decides from the first card
+                     never scrolls to a footnote, and "we may earn commission"
+                     after the decision is disclosure in name only. -->
+                <p class="affiliate-disclosure" id="model-disclosure">
+                    <strong>Perhatian:</strong> senarai ini datang dari program afiliat Shopee.
+                    Kami mungkin dapat komisen jika anda membeli melalui pautan di sini.
+                    Harga dan susunan tidak dipengaruhi oleh kadar komisen.
+                </p>
+                <!-- Price age above the listings too. The footnote already
+                     carried the date, but a price is a decision input: if it is
+                     a week old the reader needs to know that before comparing,
+                     not after. -->
+                <p class="attrib-note" id="model-freshness" aria-live="polite"></p>
                 <div class="filter-bar glass-panel">
                     <input type="text" id="model-search" placeholder="Cari model laptop..."
                            data-act="model-search" autocomplete="off" spellcheck="false"
@@ -446,7 +460,11 @@
                  breaks the document outline and gives screen reader users no
                  landmark to orient on. -->
             <h2>Leaderboard Universiti</h2>
-            <p>Universiti dengan ulasan paling banyak dikongsi oleh graduan. Ini kedudukan aktiviti penyumbang di laman ini, bukan penilaian kualiti universiti.</p>
+            <!-- The heading used to say "ulasan paling banyak", but the score is
+                 not a review count: it also weights helpful votes and average
+                 rating. A title that names only one of three inputs misleads
+                 even when the formula below is correct. -->
+            <p>Kedudukan aktiviti penyumbang di laman ini, dikira dari bilangan sumbangan, undi &quot;helpful&quot; dan purata rating. Ini bukan penilaian kualiti universiti.</p>
             <details class="qm-formula">
                 <summary>Bagaimana skor ini dikira</summary>
                 <div id="leaderboard-formula-body"></div>
