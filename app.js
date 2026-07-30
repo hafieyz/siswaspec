@@ -168,6 +168,11 @@ const app = {
     },
 
     loadFromStorage: function() {
+        // Heal data written by the pre-raw-text build. This runs at most once
+        // per browser and rewrites storage in place, so nothing downstream has
+        // to keep guessing whether a given string is escaped.
+        this.migrateEscapedStorage();
+
         // localStorage is attacker-writable: any XSS, any browser extension, or
         // the user themselves via devtools can put arbitrary JSON here. OWASP is
         // explicit that these contents must be treated as untrusted input, so
@@ -200,6 +205,80 @@ const app = {
             // Drop ids that no longer exist in the current submission set
             .filter(id => this.state.allSubmissions.some(s => s.id === id))
             .slice(0, 3);
+    },
+
+    // --- One-time migration ----------------------------------------------
+    // The previous build HTML-escaped text before storing it. This build stores
+    // raw text, so that old data would otherwise render as visible entities.
+    //
+    // This MUST be a one-shot migration, not a decode on every read. Decoding
+    // on read cannot tell legacy escaped data from text a user legitimately
+    // typed: someone writing "&amp;" in a review under this build would have it
+    // silently rewritten to "&" on the next load, and the same transform would
+    // also corrupt API responses, which were never escaped. So it runs once,
+    // gated on a version marker, and rewrites storage in place.
+    STORAGE_SCHEMA_KEY: 'siswaSpecs_schema',
+    STORAGE_SCHEMA_VERSION: '2',
+
+    migrateEscapedStorage: function() {
+        let done;
+        try {
+            done = localStorage.getItem(this.STORAGE_SCHEMA_KEY);
+        } catch (e) {
+            return; // storage unavailable; nothing to migrate
+        }
+        if (done === this.STORAGE_SCHEMA_VERSION) return;
+
+        try {
+            ['siswaSpecs_submissions', 'siswaSpecs_qa'].forEach(key => {
+                const raw = localStorage.getItem(key);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                localStorage.setItem(key, JSON.stringify(this.decodeDeep(parsed)));
+            });
+            localStorage.setItem(this.STORAGE_SCHEMA_KEY, this.STORAGE_SCHEMA_VERSION);
+        } catch (e) {
+            // Corrupt or unwritable storage: leave it alone. The coercion layer
+            // falls back to seed data, and marking the version anyway would skip
+            // a retry on the next load.
+        }
+    },
+
+    // Walks a parsed structure and decodes strings. Depth-capped so a hostile
+    // deeply-nested payload cannot blow the stack during migration.
+    decodeDeep: function(node, depth) {
+        const d = depth || 0;
+        if (d > 6) return node;
+        if (typeof node === 'string') return this.decodeStoredEntities(node);
+        if (Array.isArray(node)) return node.map(v => this.decodeDeep(v, d + 1));
+        if (node && typeof node === 'object') {
+            const out = {};
+            Object.keys(node).forEach(k => { out[k] = this.decodeDeep(node[k], d + 1); });
+            return out;
+        }
+        return node;
+    },
+
+    // Reverses the old escaper. Loops because that build added a layer per
+    // save, so a visitor who voted repeatedly accumulated many. Bounded at 12
+    // and breaks as soon as a pass changes nothing.
+    //
+    // Deliberately NOT innerHTML-based: handing stored text to the HTML parser
+    // to decode it is the exact sink this change set removed. Only the five
+    // entities the old escaper emitted are decoded.
+    decodeStoredEntities: function(v) {
+        let out = v;
+        for (let i = 0; i < 12; i++) {
+            const next = out
+                .replace(/&lt;/g, '<')
+                .replace(/&gt;/g, '>')
+                .replace(/&quot;/g, '"')
+                .replace(/&#39;/g, "'")
+                .replace(/&amp;/g, '&');
+            if (next === out) break;
+            out = next;
+        }
+        return out;
     },
 
     // Parse one key, hand it to a validator, fall back on any failure.
@@ -235,32 +314,7 @@ const app = {
     // text meets markup, and no render path here builds markup from strings.
     cleanStr: function(v, max) {
         if (typeof v !== 'string') return '';
-        return this.decodeStoredEntities(v).slice(0, max).trim();
-    },
-
-    // Heals data written by the previous build, which stored HTML-escaped text.
-    // Those visitors have "Ali &amp;amp; Abu&amp;#39;s" sitting in localStorage
-    // and the render layer now shows text verbatim, so without this they would
-    // see the entities on screen forever. Decoding repeats because the old code
-    // added a layer per save.
-    //
-    // Deliberately NOT innerHTML-based: feeding stored text to the HTML parser
-    // to decode it is the exact injection sink this change set removed. Only the
-    // five entities the old escaper produced are decoded, so any other
-    // "&"-sequence in genuine user text is left alone.
-    decodeStoredEntities: function(v) {
-        let out = v;
-        for (let i = 0; i < 5; i++) {
-            const next = out
-                .replace(/&lt;/g, '<')
-                .replace(/&gt;/g, '>')
-                .replace(/&quot;/g, '"')
-                .replace(/&#39;/g, "'")
-                .replace(/&amp;/g, '&');
-            if (next === out) break;
-            out = next;
-        }
-        return out;
+        return v.slice(0, max).trim();
     },
 
     cleanInt: function(v, min, max, fallback) {
@@ -1218,9 +1272,10 @@ const app = {
         // Render slots
         const laptopsToCompare = this.state.compareList.map(id => this.state.allSubmissions.find(s => s.id === id)).filter(Boolean);
         
+        // Note: #compare-thead is the <tr> itself (index.html:400), not a
+        // <thead>, so <th> cells are appended straight into it.
         thead.innerHTML = '';
-        const headRow = this.el('th', { text: 'Spesifikasi' });
-        this.append(thead, headRow);
+        thead.appendChild(this.el('th', { text: 'Spesifikasi' }));
 
         laptopsToCompare.forEach(laptop => {
             slots.appendChild(this.el('div', { class: 'compare-slot' }, [
@@ -1235,7 +1290,7 @@ const app = {
                 this.el('span', { text: laptop.laptopModel }),
                 this.el('span', { class: 'card-price', text: this.formatPrice(laptop.priceRm) })
             ]));
-            this.append(thead, this.el('th', { text: laptop.laptopModel }));
+            thead.appendChild(this.el('th', { text: laptop.laptopModel }));
         });
 
         // Render Table Rows. `format` may return a node (stars) or a string;
