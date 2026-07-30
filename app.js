@@ -864,16 +864,19 @@ const app = {
         return node && typeof node.value === 'string' ? node.value.trim() : '';
     },
 
-    // The id goes into a CSS attribute selector, not into HTML, so it needs CSS
-    // escaping -- HTML entity escaping was the wrong tool and would fail to
-    // match any id containing a quote or backslash. CSS.escape is the correct
-    // one; the manual fallback covers the same characters for older engines.
+    // Ids come from stored/API data, so they can contain anything -- quotes,
+    // backslashes, even newlines. Building a CSS attribute selector out of that
+    // means getting the escaping exactly right (the previous code used HTML
+    // entity escaping, which is simply the wrong grammar and silently failed to
+    // match). Comparing attribute values directly sidesteps the question: there
+    // is no selector string to malform.
     findVoteButton: function(id) {
-        const raw = String(id);
-        const safe = (window.CSS && typeof CSS.escape === 'function')
-            ? CSS.escape(raw)
-            : raw.replace(/["'\\\]]/g, '\\$&');
-        return document.querySelector('.btn-helpful[data-id="' + safe + '"]');
+        const want = String(id);
+        const buttons = document.querySelectorAll('.btn-helpful[data-id]');
+        for (let i = 0; i < buttons.length; i++) {
+            if (buttons[i].getAttribute('data-id') === want) return buttons[i];
+        }
+        return null;
     },
 
     formatPrice: function(rm) {
@@ -924,10 +927,19 @@ const app = {
     },
 
     // Accepts a string (becomes a text node, never parsed as HTML), a node,
-    // or a nested array of either. null/undefined/false are skipped so callers
-    // can write `cond && node` inline.
+    // or a nested array of either.
+    //
+    // null/undefined/false/''/true are skipped, so a guard that lands on one of
+    // those contributes nothing.
+    //
+    // A numeric 0 is NOT skipped, because 0 is real data (a count, a price) and
+    // silently dropping it would be worse than printing it. That means
+    // `cond && node` is unsafe whenever cond can be 0: the expression yields 0
+    // and this function renders "0" mid-output. Write `cond ? node : null` at
+    // call sites instead; that is the actual guarantee, not this skip list.
     append: function(parent, children) {
-        if (children === null || children === undefined || children === false) return parent;
+        if (children === null || children === undefined ||
+            children === false || children === true || children === '') return parent;
         if (Array.isArray(children)) {
             children.forEach(c => this.append(parent, c));
             return parent;
@@ -1566,12 +1578,16 @@ const app = {
                 ]),
                 this.el('td', null, [
                     String(r.count),
-                    r.showFlag && ' ',
-                    r.showFlag && this.el('span', {
+                    // Ternary, not `cond && node`: append() skips null but NOT
+                    // the number 0, so a falsy-but-not-false condition would
+                    // print a literal "0" into the cell. showFlag is boolean
+                    // today; the ternary makes that not matter.
+                    r.showFlag ? ' ' : null,
+                    r.showFlag ? this.el('span', {
                         class: 'low-sample-flag',
                         title: 'Kurang dari ' + this.LEADERBOARD_MIN_SAMPLE + ' sumbangan',
                         text: 'sampel kecil'
-                    })
+                    }) : null
                 ]),
                 this.el('td', { text: r.helpful }),
                 this.el('td', { text: '⭐ ' + r.avg }),
