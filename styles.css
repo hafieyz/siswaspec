@@ -24,14 +24,35 @@
 
     /* ---- accent: marigold. Fill only; ink sits on top at 7.44:1. ---- */
     --accent: oklch(76% 0.150 78);
+    --accent-hover: oklch(72% 0.155 78);
+    --accent-active: oklch(68% 0.155 78);
     --accent-deep: oklch(52% 0.130 52); /* borders + accent-coloured text, 5.38:1 */
     --accent-wash: oklch(96% 0.040 78); /* the one tinted band */
     --focus: oklch(56% 0.170 250);      /* cool ring, deliberately fights the amber */
+    --focus-ring: oklch(56% 0.170 250 / 0.16);
+
+    /* Text that sits ON a marigold fill. Its own token, NOT --ink: marigold
+       stays a light fill in both themes, so this must stay dark in both. If it
+       aliased --ink it would flip to near-white in dark mode and put light text
+       on a light fill. This is the one token that does not invert. */
+    --on-accent: oklch(24.5% 0.020 68);
 
     /* ---- semantic ---- */
     --success: oklch(50% 0.110 155);
     --warning: oklch(52% 0.130 62);
     --danger: oklch(53% 0.150 25);
+
+    /* ---- elevation + overlay. Tokenised because a black-alpha shadow is
+       invisible on a dark surface and a dark scrim over dark content does not
+       separate the modal from the page. ---- */
+    --scrim: oklch(24.5% 0.020 68 / 0.42);
+    --shadow-bar: 0 -2px 12px oklch(24.5% 0.020 68 / 0.07);
+    --shadow-card: 0 6px 16px oklch(24.5% 0.020 68 / 0.08);
+    --bg-subtle: oklch(24.5% 0.020 68 / 0.04);
+
+    /* Leaflet tiles are raster images from OSM and cannot be recoloured by CSS
+       variables. 0 in light mode; the dark theme filters them instead. */
+    --tile-filter: none;
 
     /* ---- medals: text tones, not fill tones ---- */
     --gold: oklch(54% 0.130 78);
@@ -87,6 +108,81 @@
     --accent-gradient: var(--accent);
     --shadow-glow: none;
     --shadow-sm: none;
+
+    /* Tells the UA to draw form controls, scrollbars and the caret in the
+       matching scheme. Without it, a dark page keeps white scrollbars. */
+    color-scheme: light;
+}
+
+/* ---------- Dark theme ----------
+ *
+ * Overrides the token layer ONLY. Every rule below :root already consumes
+ * var(--token), so nothing else in this file needs a dark variant — that is
+ * the whole reason the palette was tokenised.
+ *
+ * Single selector, no `@media (prefers-color-scheme: dark)` duplicate: theme.js
+ * is a synchronous <head> script that resolves the system preference and writes
+ * data-theme before first paint, so the attribute is always present. A media
+ * block would be a second copy of these values to keep in sync for no reason.
+ * No-JS visitors get the light theme, which is the site's designed default and
+ * fully usable.
+ *
+ * Hue stays 78 (the amber anchor) so dark mode reads as the same brand at
+ * night, not a different product. Surfaces are warm near-black, never #000:
+ * pure black against warm text produces a harsh edge and halation.
+ */
+:root[data-theme="dark"] {
+    color-scheme: dark;
+
+    /* ---- surfaces: warm near-black, lifting as they come forward ---- */
+    --paper: oklch(20.5% 0.010 78);
+    --paper-2: oklch(24.5% 0.012 78);
+    --paper-3: oklch(29% 0.014 78);
+    --card: oklch(23.5% 0.011 78);
+
+    /* ---- rules: lighter than the surface they divide, the inverse of light
+           mode. Kept low-chroma so they read as structure, not as colour. ---- */
+    --rule: oklch(35% 0.012 78);
+    --rule-2: oklch(30% 0.010 78);
+    --rule-strong: oklch(45% 0.014 78);
+
+    /* ---- ink: warm off-white, never pure white ---- */
+    --ink: oklch(95% 0.008 78);
+    --ink-2: oklch(80% 0.012 78);
+    --muted: oklch(68% 0.012 78);
+
+    /* ---- accent: the marigold FILL is unchanged. It carries the brand and
+           reads well on dark, and --on-accent stays dark so the label on top
+           still passes. What must change is accent-coloured TEXT: --accent-deep
+           was darkened for a white page and would sink into a dark one. ---- */
+    --accent-deep: oklch(80% 0.120 76);
+    --accent-wash: oklch(28% 0.028 78);
+    --focus: oklch(72% 0.150 250);
+    --focus-ring: oklch(72% 0.150 250 / 0.26);
+
+    /* ---- semantic: lightened for text use on a dark surface ---- */
+    --success: oklch(74% 0.130 155);
+    --warning: oklch(80% 0.130 70);
+    --danger: oklch(70% 0.150 25);
+
+    /* ---- medals ---- */
+    --gold: oklch(80% 0.120 78);
+    --silver: oklch(74% 0.012 78);
+    --bronze: oklch(72% 0.080 45);
+
+    /* ---- elevation: a black-alpha shadow is invisible on a dark surface, so
+           depth comes from a black scrim that still darkens, plus the lighter
+           --card doing the actual lifting. The scrim is deepened because the
+           content behind it is already dark. ---- */
+    --scrim: oklch(12% 0.010 78 / 0.66);
+    --shadow-bar: 0 -2px 12px oklch(0% 0 0 / 0.40);
+    --shadow-card: 0 6px 16px oklch(0% 0 0 / 0.45);
+    --bg-subtle: oklch(100% 0 0 / 0.05);
+
+    /* ---- OSM raster tiles cannot be recoloured by tokens. Invert + rotate
+           hue back so roads stay dark-on-light-relative and labels stay
+           legible, then dim so the map does not glare against the page. ---- */
+    --tile-filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.92) saturate(0.85);
 }
 
 *,
@@ -218,14 +314,53 @@ strong { font-weight: 600; }
     font-weight: 600;
 }
 
+/* margin-left:auto moved to .theme-toggle, which is now the first item after
+   the tab strip. Two elements both claiming auto margin would split the free
+   space between them and drift the pair apart. */
 .menu-toggle {
     display: none;
-    margin-left: auto;
     background: none;
     border: none;
     font-size: var(--text-md);
     cursor: pointer;
     color: var(--ink);
+}
+
+/* Theme toggle. 40px box: the audit found the nav tabs at 25-33px, under the
+   44px comfort target, so a control added now starts at a real touch size
+   rather than inheriting that problem. */
+.theme-toggle {
+    margin-left: auto;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    font-size: var(--text-md);
+    line-height: 1;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: background var(--dur-fast) var(--ease-out),
+                border-color var(--dur-fast) var(--ease-out),
+                color var(--dur-fast) var(--ease-out);
+}
+
+.theme-toggle:hover {
+    background: var(--paper-3);
+    border-color: var(--rule);
+    color: var(--ink);
+}
+
+/* The glyph swaps between ☾ and ☀, which have different metrics. A fixed
+   inline-block stops the button jittering by a pixel on every press. */
+.theme-toggle-icon {
+    display: inline-block;
+    width: 1em;
+    text-align: center;
 }
 
 /* ---------- Layout ---------- */
@@ -293,13 +428,13 @@ strong { font-weight: 600; }
 /* Marigold fill, ink label. 7.44:1 — the cheerful note that still reads. */
 .btn-primary {
     background: var(--accent);
-    color: var(--ink);
+    color: var(--on-accent);
     border: 1px solid var(--accent);
 }
 
-.btn-primary:hover { background: oklch(72% 0.155 78); border-color: oklch(72% 0.155 78); }
+.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 
-.btn-primary:active { background: oklch(68% 0.155 78); }
+.btn-primary:active { background: var(--accent-active); }
 
 .btn-secondary {
     background: transparent;
@@ -354,7 +489,9 @@ strong { font-weight: 600; }
     padding: 0 0.3rem;
     border-radius: var(--radius-pill);
     background: var(--accent);
-    color: var(--ink);
+    /* on-accent, not ink: this is a marigold pill and the count sits on top of
+       it. See the --on-accent note in :root. */
+    color: var(--on-accent);
     font-size: var(--text-xs);
     font-weight: 700;
     line-height: 1.25rem;
@@ -379,7 +516,7 @@ strong { font-weight: 600; }
     border-top: 1px solid var(--rule-strong);
     /* The only real shadow in the file: this element floats above content and
        needs to read as a layer, not as an inline band. */
-    box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.07);
+    box-shadow: var(--shadow-bar);
 }
 
 .shortlist-bar-label {
@@ -459,8 +596,12 @@ body:has(.shortlist-bar:not(.hidden)) .main-content {
     max-width: 62ch;
 }
 
-.analytics-basis.is-low-sample {
+/* The paragraph stays muted body ink even when flagged. Only .basis-flag below
+   carries the accent -- colouring the whole two-line disclaimer amber turned
+   ordinary prose into accent text and spent the accent on nothing. */
+.basis-flag {
     color: var(--accent-deep);
+    font-weight: 600;
 }
 
 /* Two columns so the 4 charts form an even 2x2 instead of leaving an orphan on
@@ -639,7 +780,7 @@ select:focus,
 textarea:focus {
     outline: none;
     border-color: var(--focus);
-    box-shadow: 0 0 0 3px oklch(56% 0.170 250 / 0.16);
+    box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 input::placeholder,
@@ -1463,7 +1604,7 @@ input[type="range"]::-moz-range-thumb {
 .modal {
     position: fixed;
     inset: 0;
-    background: oklch(24.5% 0.020 68 / 0.42);
+    background: var(--scrim);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1683,6 +1824,68 @@ input[type="range"]::-moz-range-thumb {
     background: var(--paper-2);
 }
 
+/* OSM tiles are raster PNGs from a third party, so no token can recolour them.
+   The filter is applied to the tile layer only -- NOT to .leaflet-container --
+   because inverting the container would also invert the markers, the popups and
+   the attribution, turning the marker pins into their colour opposites. In
+   light mode --tile-filter is `none`, so this rule costs nothing there. */
+.leaflet-tile-pane {
+    filter: var(--tile-filter);
+}
+
+/* Leaflet's own chrome is hardcoded light in 13 places in vendor/leaflet.css
+   (#fff backgrounds, #333 text). Those are NOT reachable by the token layer, so
+   in dark mode the attribution pill and the zoom buttons stayed bright white --
+   the brightest thing on the page, reading as a bug rather than a control.
+   
+   Overridden here rather than edited in vendor/leaflet.css: that file is
+   vendored verbatim so it can be replaced on a Leaflet upgrade, and edits to it
+   would be silently lost. Scoped to [data-theme="dark"] so light mode keeps
+   Leaflet's stock appearance exactly.
+   
+   Deliberately NOT done with a filter on .leaflet-container: that would invert
+   the marker pins too. The tile pane above is the only thing filtered. */
+:root[data-theme="dark"] .leaflet-container .leaflet-control-attribution {
+    background: oklch(20.5% 0.010 78 / 0.82);
+    color: var(--ink-2);
+}
+
+:root[data-theme="dark"] .leaflet-control-attribution a {
+    color: var(--accent-deep);
+}
+
+/* Zoom buttons. Probed as rgb(255,255,255) with black glyphs before this. */
+:root[data-theme="dark"] .leaflet-bar a,
+:root[data-theme="dark"] .leaflet-bar a:hover {
+    background-color: var(--card);
+    color: var(--ink);
+    border-bottom-color: var(--rule);
+}
+
+:root[data-theme="dark"] .leaflet-bar a:hover {
+    background-color: var(--paper-3);
+}
+
+:root[data-theme="dark"] .leaflet-bar {
+    border-color: var(--rule);
+}
+
+/* Popups: the shop name/address bubble. bindPopup is used for all 84 markers,
+   so this is a real surface, not defensive styling. */
+:root[data-theme="dark"] .leaflet-popup-content-wrapper,
+:root[data-theme="dark"] .leaflet-popup-tip {
+    background: var(--card);
+    color: var(--ink);
+}
+
+:root[data-theme="dark"] .leaflet-container a.leaflet-popup-close-button {
+    color: var(--muted);
+}
+
+:root[data-theme="dark"] .leaflet-container a.leaflet-popup-close-button:hover {
+    color: var(--ink);
+}
+
 .shop-list {
     display: flex;
     flex-direction: column;
@@ -1769,7 +1972,7 @@ input[type="range"]::-moz-range-thumb {
 .model-card-link:focus-visible {
     border-color: var(--accent);
     transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+    box-shadow: var(--shadow-card);
 }
 
 /* Keyboard users get the same visible ring the rest of the site uses; without
@@ -1785,7 +1988,7 @@ input[type="range"]::-moz-range-thumb {
     aspect-ratio: 1 / 1;
     border-radius: calc(var(--radius) - 2px);
     overflow: hidden;
-    background: var(--bg-subtle, rgba(0, 0, 0, 0.04));
+    background: var(--bg-subtle);
 }
 
 .model-thumb img {

@@ -19,6 +19,7 @@ di bawah `data/`.
 | Fail | Guna |
 |------|------|
 | `index.html` | Semua 7 view dalam satu halaman |
+| `theme.js` | Resolusi tema (light/dark) sebelum paint pertama. Mesti dimuat sinkron dalam `<head>` |
 | `app.js` | Objek `app` global: state, render, handler |
 | `seedData.js` | 15 submission, 5 Q&A, 6 tips, 4 `courseRequirements` |
 | `styles.css` | Minimalis flat: kertas putih hangat, garis 1px, aksen marigold |
@@ -95,6 +96,18 @@ melalui atribut `style` semasa runtime.
 - Jawapan melebihi `ANSWER_CLAMP_CHARS` (180) dikuncup dalam `<details>`.
 - Carta dashboard menunjukkan `n=` mentah di bawah setiap peratus, dan satu baris asas sampel di atas grid. Ambangnya `ANALYTICS_MIN_SAMPLE` (30), sengaja lebih tinggi daripada `LEADERBOARD_MIN_SAMPLE` (3): meranking satu universiti perlukan bukti lebih sedikit daripada mendakwa apa graduan biasanya beli.
 - Lajur nilai carta ialah `2.5rem` walaupun ia memuat "67%" atas "n=10" — kiraan itu **bertindan**, jadi lajur perlu `max()` kedua-duanya (33px kes terburuk), bukan jumlahnya. Jangan saiz lajur ini dari `.chart-val.scrollWidth`: pada flex column ia jenuh ke lebar bekas dan akan lapor mana-mana lajur sebagai penuh tepat.
-- `og:url` dan `canonical` menuding ke origin kosong, bukan route hash: semua view duduk di `index.html` di belakang `#/`, dan crawler buang fragment.
-- `theme-color` (`#fbf6ef`) ialah resolusi sRGB bagi token `--paper` oklch. Kalau paletnya berubah hue, nilai ini kena dikira semula, bukan diteka.
 - Kad kategori/keutamaan Quick Match ialah `<button>` sebenar, bukan `<div data-act>`. Selepas setiap peralihan langkah, fokus dialihkan ke heading langkah baru (`focusQmStep`) kerana butang yang ditekan menjadi tersembunyi dan fokus akan jatuh ke `<body>`. `handleAnswerVote` buat perkara sama selepas `renderQAView` membina semula senarai.
+- `og:url` dan `canonical` menuding ke origin kosong, bukan route hash: semua view duduk di `index.html` di belakang `#/`, dan crawler buang fragment.
+- `theme-color` ikut tema: `#fbf6ef` (light) dan `#1a1712` (dark), ditukar oleh `theme.js`. Kedua-duanya resolusi sRGB bagi token `--paper` oklch masing-masing. Kalau paletnya berubah hue, nilai ini kena dikira semula melalui matriks Oklab, bukan diteka.
+
+## Tema gelap
+
+- Dark mode override **lapisan token sahaja** — satu blok `:root[data-theme="dark"]`. Setiap rule lain dalam `styles.css` sudah guna `var(--token)`, jadi tiada rule kedua perlu ditulis. Itu sebabnya palet ditokenkan dari awal.
+- **Tiada `@media (prefers-color-scheme: dark)`.** `theme.js` selesaikan pilihan sistem dan tulis `data-theme` sebelum paint, jadi atribut itu sentiasa ada. Blok media hanya jadi salinan kedua nilai yang sama untuk diselaraskan.
+- `theme.js` **mesti** sinkron dalam `<head>`, bukan `defer` dan bukan di hujung `<body>`. CSP `script-src 'self'` (tanpa `unsafe-inline`) bermakna snippet inline biasa akan diblok, jadi fail berasingan adalah satu-satunya versi yang berfungsi di sini. Kalau ia dipindah ke bawah, pelawat dark mode nampak kilat putih pada setiap navigasi.
+- `--on-accent` ialah **satu-satunya token yang tidak terbalik**. Marigold kekal isian cerah dalam kedua-dua tema, jadi teks di atasnya kena kekal gelap. Kalau ia alias `--ink`, dark mode akan letak teks hampir-putih atas isian cerah.
+- Pelawat tanpa JS dapat tema light, iaitu default reka bentuk laman dan berfungsi penuh.
+- Tema hanya ikut OS **selagi** pelawat belum pilih sendiri. Selepas mereka tekan toggle, perubahan OS tidak boleh menimpa pilihan itu.
+- `theme.js` tidak boleh panggil `app.js` terus: `app.js` guna `const app` yang tidak pernah masuk ke `window`. Ia hantar event `siswatheme:change`, dan `app.initTheme()` yang langgan.
+- Tile OSM ialah raster pihak ketiga — token tak boleh warnakannya. `--tile-filter` invert `.leaflet-tile-pane` **sahaja**, bukan `.leaflet-container`, kerana container akan terbalikkan 84 marker pin juga.
+- Chrome Leaflet sendiri hardcode light dalam 13 tempat dalam `vendor/leaflet.css`. Ia ditimpa dalam `styles.css` berskop `[data-theme="dark"]`, bukan diedit dalam fail vendor: fail itu vendored verbatim supaya boleh diganti bila Leaflet naik versi.

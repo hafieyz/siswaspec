@@ -49,6 +49,14 @@
          a wrong picture. -->
     <link rel="stylesheet" href="vendor/leaflet.css">
     <link rel="stylesheet" href="styles.css">
+
+    <!-- Synchronous, in <head>, BEFORE first paint. Not deferred and not moved
+         next to app.js at the end of <body>: both would let the light theme
+         paint first and flash white on every navigation for a dark-mode
+         visitor. It cannot be an inline snippet either -- the CSP in _headers is
+         `script-src 'self'` with no 'unsafe-inline', so inline would be blocked
+         and the flash would be permanent. -->
+    <script src="theme.js"></script>
 </head>
 <body>
     <!-- Navbar -->
@@ -68,6 +76,16 @@
                 <button class="nav-tab" id="tab-qa" data-act="tab" data-arg="qa">Q&A</button>
                 <button class="nav-tab" id="tab-leaderboard" data-act="tab" data-arg="leaderboard">🏆 Leaderboard</button>
             </div>
+            <!-- Theme toggle. aria-pressed (not aria-label alone) so screen
+                 readers announce the current state, and the accessible name
+                 stays stable instead of changing under the user mid-press.
+                 The glyph is aria-hidden: "sun" or "moon" announced next to a
+                 real label is noise. Sits outside #nav-tabs so it stays visible
+                 when the mobile menu is collapsed. -->
+            <button class="theme-toggle" id="theme-toggle" data-act="theme"
+                    aria-pressed="false" aria-label="Mod gelap">
+                <span class="theme-toggle-icon" id="theme-toggle-icon" aria-hidden="true">☾</span>
+            </button>
             <!-- aria-controls + aria-expanded: the button toggled a class only, so
                  assistive tech could not tell open from closed. -->
             <button class="menu-toggle" data-act="menu" aria-controls="nav-tabs" aria-expanded="false" aria-label="Buka menu">☰</button>

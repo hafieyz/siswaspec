@@ -50,6 +50,10 @@ const app = {
         // said it would instead of resetting to the dashboard.
         this.initRouting();
         this.renderCompareCounter();
+        // theme.js already resolved and applied the theme before first paint.
+        // This only brings the button's aria-pressed and glyph into agreement
+        // with whatever it decided, and subscribes to later OS-level changes.
+        this.initTheme();
 
         // Fire and forget: a rejected promise here must never break the page.
         this.refreshFromApi().catch(() => {});
@@ -86,6 +90,7 @@ const app = {
                 case 'shop-focus': this.focusShop(el.getAttribute('data-id')); break;
                 case 'shop-locate': this.locateMe(); break;
                 case 'menu': this.toggleMenu(); break;
+                case 'theme': this.toggleTheme(); break;
                 case 'close-modal': this.closeModal(); break;
                 case 'qm-cat': this.qmSelectCategory(arg); break;
                 case 'qm-prio': this.qmSelectPriority(arg); break;
@@ -1276,6 +1281,44 @@ const app = {
         if (navTabs && navTabs.classList.contains('show')) this.setMenu(false);
     },
 
+    // --- Theme ---
+    // All storage, theme-color bookkeeping and matchMedia guards live in
+    // theme.js, which must run before first paint. This file only drives the
+    // button and mirrors the resulting state back into the markup. Duplicating
+    // the localStorage try/catch here would give two places to keep in sync.
+    initTheme: function() {
+        this.syncThemeToggle();
+        // theme.js cannot call into this file directly: app.js declares
+        // `const app`, which never lands on window. It dispatches an event
+        // instead, and this is the other half of that contract.
+        document.addEventListener('siswatheme:change', () => this.syncThemeToggle());
+    },
+
+    toggleTheme: function() {
+        if (!window.SiswaTheme) return;
+        window.SiswaTheme.toggle();
+        this.syncThemeToggle();
+    },
+
+    // Called after a toggle AND from theme.js when the OS scheme changes while
+    // the visitor has expressed no preference, so the button never disagrees
+    // with the page it controls.
+    syncThemeToggle: function() {
+        const btn = document.getElementById('theme-toggle');
+        if (!btn || !window.SiswaTheme) return;
+
+        const isDark = window.SiswaTheme.current() === 'dark';
+
+        // aria-pressed carries the state; the accessible name stays fixed at
+        // "Mod gelap" so it does not mutate under a screen reader mid-press.
+        btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+
+        const icon = document.getElementById('theme-toggle-icon');
+        // Show the destination, not the current state: in dark mode the button
+        // offers the sun, because that is what pressing it does.
+        if (icon) icon.textContent = isDark ? '☀' : '☾';
+    },
+
     // --- Utility ---
     // Form values are stored as the user typed them. There is deliberately no
     // HTML-escaping helper in this file: escaping on input meant the same text
@@ -1483,11 +1526,21 @@ const app = {
         // that constant for why the two numbers legitimately differ.
         const basis = document.getElementById('analytics-basis');
         if (basis) {
-            basis.textContent = 'Berdasarkan ' + total + ' ulasan graduan.';
-            basis.classList.toggle('is-low-sample', total < this.ANALYTICS_MIN_SAMPLE);
-            if (total < this.ANALYTICS_MIN_SAMPLE) {
-                basis.textContent += ' Sampel masih kecil — peratus di bawah ' +
-                    'menunjukkan kecenderungan, bukan keputusan mewakili semua graduan.';
+            const low = total < this.ANALYTICS_MIN_SAMPLE;
+
+            // Built as nodes, not one accent-coloured string. Setting the whole
+            // two-line paragraph in --accent-deep made amber body text and spent
+            // the accent on ordinary prose; only the warning lead-in is
+            // emphasised now, and the explanation stays in normal muted ink.
+            basis.replaceChildren();
+            basis.append('Berdasarkan ' + total + ' ulasan graduan.');
+            if (low) {
+                basis.append(
+                    ' ',
+                    this.el('strong', { class: 'basis-flag', text: 'Sampel masih kecil.' }),
+                    ' Peratus di bawah menunjukkan kecenderungan, bukan keputusan ' +
+                    'mewakili semua graduan.'
+                );
             }
         }
 
