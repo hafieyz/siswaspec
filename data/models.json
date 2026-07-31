@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-07-30T16:15:10+00:00",
+ "generated_at": "2026-07-30T22:31:23+00:00",
  "source": "Shopee Affiliate Product Offer API (offer/product/list)",
  "status": "ok",
  "note": "Harga sebenar dari Shopee pada masa data diambil. Harga boleh berubah. Pautan adalah pautan afiliat.",
@@ -7,9 +7,9 @@
  "affiliate_id": "12329840024",
  "image_base": "https://down-my.img.susercontent.com/file/",
  "counts": {
-  "total": 320,
-  "with_link": 320,
-  "with_image": 320
+  "total": 345,
+  "with_link": 345,
+  "with_image": 345
  },
  "models": [
   {
@@ -234,6 +234,19 @@
    "query": "laptop lenovo"
   },
   {
+   "id": "m-1181056579:28420253661",
+   "name": "Gaming Acer TravelMate p214 Core i5-10th New Model 4.20GHz 16GB Ram 1TB SSD 14inch Laptop Gaming",
+   "priceRm": 990,
+   "commRate": 3.0,
+   "specNote": "RAM 16GB · SSD 1TB · I5",
+   "url": "https://shopee.com.my/product/1181056579/28420253661?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "my-11134207-820lh-mnmphvxvv5duaf",
+   "ratingStar": 5.0,
+   "sold": 31,
+   "shopName": "LAPTOP MASTER IT",
+   "query": "laptop gaming"
+  },
+  {
    "id": "m-138064411:41473917407",
    "name": "Asus X505Z Laptop Ryzen 5 2000 Series All Like New USED LAPTOP 二手笔电 二手手提电脑",
    "priceRm": 997,
@@ -299,19 +312,6 @@
    "query": "laptop"
   },
   {
-   "id": "m-1583057910:43863898385",
-   "name": "Acer laptop C740 Windows 4GB 320GB HDD murah refurbished gaming laptops 11.6‘’inch Office Notebook",
-   "priceRm": 1000,
-   "commRate": 12.0,
-   "specNote": null,
-   "url": "https://shopee.com.my/product/1583057910/43863898385?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
-   "imageHash": "my-11134207-7rase-mdczc4p62t5hcd",
-   "ratingStar": 5.0,
-   "sold": 2,
-   "shopName": "Q-Lap original Boutique",
-   "query": "laptop acer"
-  },
-  {
    "id": "m-1583057910:43813163622",
    "name": "Acer c740 Laptop 11.6\" 4GB RAM 256GB Windows 10 murah original renovation gaming laptop",
    "priceRm": 1000,
@@ -321,6 +321,19 @@
    "imageHash": "my-11134207-820l4-mgt5djdti970b1",
    "ratingStar": 5.0,
    "sold": 19,
+   "shopName": "Q-Lap original Boutique",
+   "query": "laptop acer"
+  },
+  {
+   "id": "m-1583057910:43863898385",
+   "name": "Acer laptop C740 Windows 4GB 320GB HDD murah refurbished gaming laptops 11.6‘’inch Office Notebook",
+   "priceRm": 1000,
+   "commRate": 12.0,
+   "specNote": null,
+   "url": "https://shopee.com.my/product/1583057910/43863898385?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "my-11134207-7rase-mdczc4p62t5hcd",
+   "ratingStar": 5.0,
+   "sold": 2,
    "shopName": "Q-Lap original Boutique",
    "query": "laptop acer"
   },
@@ -455,6 +468,19 @@
    "query": "laptop acer"
   },
   {
+   "id": "m-1310009722:28780036114",
+   "name": "【Pre installed MS Office】15.6\" Fingerprint Unlock gaming PC Windows 11 Intel Core i9 i7 Laptop 16GB DDR4 512GB",
+   "priceRm": 1058,
+   "commRate": 10.0,
+   "specNote": "RAM 16GB · SSD 1TB · I9",
+   "url": "https://shopee.com.my/product/1310009722/28780036114?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "cn-11134207-820l4-mpxdtws5dkwed5",
+   "ratingStar": 4.9,
+   "sold": 110,
+   "shopName": "xiaoma_laptop.my",
+   "query": "laptop gaming"
+  },
+  {
    "id": "m-1440331963:26772399385",
    "name": "2026 New 15.6\" Ultra-thin Business Laptop Intel Core i7 -8500Y Windows 11 Pro Laptop Computer 16GB RAM 2TB SSD",
    "priceRm": 1066,
@@ -476,7 +502,7 @@
    "url": "https://shopee.com.my/product/1440331963/52206966628?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
    "imageHash": "cn-11134207-820l4-mmu7m9d8eux22a",
    "ratingStar": 4.9,
-   "sold": 41,
+   "sold": 42,
    "shopName": "xiaoma_global_laptop_store.my",
    "query": "laptop"
   },
@@ -492,6 +518,19 @@
    "sold": 6,
    "shopName": "tiger_global_laptop_store.my",
    "query": "laptop"
+  },
+  {
+   "id": "m-1493837514:24492915620",
+   "name": "Fingerprint Unlock Notebook Windows 11Pro 15.6 inches Laptop Computer PC Intel Core i7 8500Y 16GB RAM 2TB SSD ",
+   "priceRm": 1069,
+   "commRate": 12.0,
+   "specNote": "RAM 16GB · SSD 2TB · I7",
+   "url": "https://shopee.com.my/product/1493837514/24492915620?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "cn-11134207-7ras8-m7bzkqstfslx71",
+   "ratingStar": 1.0,
+   "sold": null,
+   "shopName": "tiger_global_laptop_store.my",
+   "query": "laptop gaming"
   },
   {
    "id": "m-1532373685:51762149877",
@@ -520,6 +559,19 @@
    "query": "laptop gaming"
   },
   {
+   "id": "m-1009236321:50800954218",
+   "name": "【Three-year warranty】15.6\" Fingerprint Unlock Intel Core i9-8950hk i7 Laptop 16GB DDR 1TB SSD Laptops Office C",
+   "priceRm": 1088,
+   "commRate": 11.0,
+   "specNote": "SSD 1TB · I9",
+   "url": "https://shopee.com.my/product/1009236321/50800954218?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "cn-11134207-820l4-mogb9yqvdb0vc3",
+   "ratingStar": 4.9,
+   "sold": 23,
+   "shopName": "XIAOMA_Tablet_store.my",
+   "query": "laptop gaming"
+  },
+  {
    "id": "m-1310009722:27682349484",
    "name": "【New Original 】Laptop murah 15.6\" Portable Gaming Laptop intel Core i7 IPS 1920*1080 Windows 11 Pro Laptop Com",
    "priceRm": 1089,
@@ -530,6 +582,19 @@
    "ratingStar": 4.9,
    "sold": 67,
    "shopName": "xiaoma_laptop.my",
+   "query": "laptop gaming"
+  },
+  {
+   "id": "m-1440331963:28672413665",
+   "name": "Fingerprint Unlock Notebook Windows 11 Pro 15.6 inch Laptop Computer PC Gamer Intel Core i7- 8500Y Office Stud",
+   "priceRm": 1089,
+   "commRate": 10.0,
+   "specNote": "I7",
+   "url": "https://shopee.com.my/product/1440331963/28672413665?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "cn-11134207-820l4-mf7z4wpkn37se3",
+   "ratingStar": 4.8,
+   "sold": 70,
+   "shopName": "xiaoma_global_laptop_store.my",
    "query": "laptop gaming"
   },
   {
@@ -544,6 +609,19 @@
    "sold": 7,
    "shopName": "Global_Factory_Tablet_Store.my",
    "query": "laptop"
+  },
+  {
+   "id": "m-1181056579:24928030295",
+   "name": "GAMING HP 255 G7 RYZEN 5 AMD VEGA 8 GRAPHICS 16GB RAM 512GB SSD BUDGET GAMING LAPTOP",
+   "priceRm": 1090,
+   "commRate": 3.0,
+   "specNote": "RAM 16GB · SSD 512GB · RYZEN 5",
+   "url": "https://shopee.com.my/product/1181056579/24928030295?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "my-11134207-7rasi-mb7w06ygum7q8a",
+   "ratingStar": 5.0,
+   "sold": 45,
+   "shopName": "LAPTOP MASTER IT",
+   "query": "laptop gaming"
   },
   {
    "id": "m-1072421332:24038421556",
@@ -570,6 +648,19 @@
    "sold": null,
    "shopName": "xiaoma_global_laptop_store.my",
    "query": "laptop"
+  },
+  {
+   "id": "m-1440331963:27822415935",
+   "name": "2026 Gaming Laptop Computer PC Gamer Intel Core i7- 7500U Home Notebook Netbook 14.1\" Ultra slim Office Study ",
+   "priceRm": 1098,
+   "commRate": 3.0,
+   "specNote": "I7",
+   "url": "https://shopee.com.my/product/1440331963/27822415935?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "cn-11134207-7ras8-m4iqj08hvknd7e",
+   "ratingStar": null,
+   "sold": null,
+   "shopName": "xiaoma_global_laptop_store.my",
+   "query": "laptop gaming"
   },
   {
    "id": "m-122694472:4032778287",
@@ -671,9 +762,22 @@
    "url": "https://shopee.com.my/product/144203762/54901652921?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
    "imageHash": "my-11134207-820lh-mqvqd3tfvpxj65",
    "ratingStar": 4.9,
-   "sold": 28,
+   "sold": 29,
    "shopName": "The Tech Guys",
    "query": "laptop lenovo"
+  },
+  {
+   "id": "m-1009236321:25635889726",
+   "name": "Fingerprint UnIock Notebook Windows 11 Pro 15.6 inch Laptop Computer PC Gamer Intel Core i7 8500Y Office Study",
+   "priceRm": 1179,
+   "commRate": 5.0,
+   "specNote": "I7",
+   "url": "https://shopee.com.my/product/1009236321/25635889726?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "cn-11134207-7r98o-m0191deuh0o279",
+   "ratingStar": 4.6,
+   "sold": 37,
+   "shopName": "XIAOMA_Tablet_store.my",
+   "query": "laptop gaming"
   },
   {
    "id": "m-78944731:18967130052",
@@ -780,6 +884,19 @@
    "query": "laptop"
   },
   {
+   "id": "m-1009236321:24028706261",
+   "name": "【3-Year-Warranty】New 15.6\" Intel Core i9 Gaming Laptop Computer 16GB RAM 1 2TB SSD PC Gamer Windows 11 1920*10",
+   "priceRm": 1255,
+   "commRate": 11.0,
+   "specNote": "RAM 16GB · SSD 2TB · I9",
+   "url": "https://shopee.com.my/product/1009236321/24028706261?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "cn-11134207-820l4-mpxgpw1195a9c5",
+   "ratingStar": 4.8,
+   "sold": 241,
+   "shopName": "XIAOMA_Tablet_store.my",
+   "query": "laptop gaming"
+  },
+  {
    "id": "m-1396216982:26941009837",
    "name": "Dell Laptop latitude 5310 i7 10th Gen 32GB RAM TB SSD 1 Year Warranty Professional Corporate Laptop",
    "priceRm": 1259,
@@ -858,6 +975,19 @@
    "query": "laptop hp"
   },
   {
+   "id": "m-1440331963:28843707164",
+   "name": "【Pre installed MS Office】15.6\" Portable Laptop Computer Intel Core i9 8950HK Windows 11 Pro Gamer PC 16GB RAM ",
+   "priceRm": 1329,
+   "commRate": 12.0,
+   "specNote": "RAM 16GB · SSD 2TB · I9",
+   "url": "https://shopee.com.my/product/1440331963/28843707164?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "cn-11134207-820l4-migpqxd97nk158",
+   "ratingStar": 4.9,
+   "sold": 68,
+   "shopName": "xiaoma_global_laptop_store.my",
+   "query": "laptop gaming"
+  },
+  {
    "id": "m-138064411:42911731278",
    "name": "Acer Aspire 15 Laptop I5 10th Gen USED LAPTOP 二手笔电 二手手提电脑",
    "priceRm": 1364,
@@ -895,6 +1025,19 @@
    "sold": 2,
    "shopName": "UNIQUE LAPTOP.MY",
    "query": "laptop"
+  },
+  {
+   "id": "m-78944731:22603073640",
+   "name": "Lenovo Gaming Core i7 Laptop# Ram 8gb # SSD 256Gb # NVIDIA GeForce # Gaming Laptop processor Core i7# Windows ",
+   "priceRm": 1380,
+   "commRate": 10.0,
+   "specNote": "I7",
+   "url": "https://shopee.com.my/product/78944731/22603073640?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "sg-11134201-22100-ic6d948fjajv2b",
+   "ratingStar": null,
+   "sold": null,
+   "shopName": "famegrabber",
+   "query": "laptop gaming"
   },
   {
    "id": "m-1440331963:46252325505",
@@ -975,6 +1118,32 @@
    "query": "laptop dell"
   },
   {
+   "id": "m-412653302:25348136782",
+   "name": "GAMING LENOVO THINKPAD X13 RYZEN 5 PRO RYZEN 7 PRO 6 CORE WINDOW 11 PRO GAMING LAPTOP",
+   "priceRm": 1490,
+   "commRate": 12.0,
+   "specNote": "RYZEN 5",
+   "url": "https://shopee.com.my/product/412653302/25348136782?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "my-11134207-820lc-mqbr5nvxyqku4d",
+   "ratingStar": 5.0,
+   "sold": 34,
+   "shopName": "LAPTOP MURAH 44 SDN BHD",
+   "query": "laptop gaming"
+  },
+  {
+   "id": "m-138064411:43183088243",
+   "name": "Hp Laptop 15s-DU2xxx i7 10th Gen Budget Laptop USED LAPTOP 二手笔电 二手手提电脑",
+   "priceRm": 1499,
+   "commRate": 3.0,
+   "specNote": null,
+   "url": "https://shopee.com.my/product/138064411/43183088243?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "my-11134207-820l5-mr8b7577s5xof3",
+   "ratingStar": null,
+   "sold": null,
+   "shopName": "itgenius",
+   "query": "laptop hp"
+  },
+  {
    "id": "m-138064411:50400086821",
    "name": "Msi Gaming Laptop I7 4th Gen GTX 950M USED LAPTOP 二手笔电 二手手提电脑",
    "priceRm": 1522,
@@ -1001,6 +1170,19 @@
    "query": "laptop lenovo"
   },
   {
+   "id": "m-78944731:22276642367",
+   "name": "Dell Gaming Laptop Intel core i7 Ram 8Gb Ssd 256Gb Window 10 Microsoft office Gaming Laptop NVIDIA GeForce 920",
+   "priceRm": 1550,
+   "commRate": 10.0,
+   "specNote": "I7",
+   "url": "https://shopee.com.my/product/78944731/22276642367?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "my-11134207-7qul5-lkdezt4gqfw582",
+   "ratingStar": null,
+   "sold": null,
+   "shopName": "famegrabber",
+   "query": "laptop gaming"
+  },
+  {
    "id": "m-253622331:27376894313",
    "name": "2026 ORE CX5 14 inch Laptop 16GB DDR4 RAM 2TB SSD HDMI WiFi USB Computer Laptop Gaming Laptop Murah",
    "priceRm": 1554,
@@ -1012,6 +1194,32 @@
    "sold": 2,
    "shopName": "Nanobyte PC",
    "query": "laptop"
+  },
+  {
+   "id": "m-1377811511:28227579734",
+   "name": "【3-Year Warranty】15.6 \" Portable Laptop Computer Intel Core i7 Dual Core 16GB RAM 1TB 2TB SSD Windows 11 Lapto",
+   "priceRm": 1562,
+   "commRate": 10.0,
+   "specNote": "RAM 16GB · SSD 2TB · I7",
+   "url": "https://shopee.com.my/product/1377811511/28227579734?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "cn-11134207-7ras8-mcboqno8q7zwc9",
+   "ratingStar": 4.9,
+   "sold": 44,
+   "shopName": "Dolphin_laptop_store.my",
+   "query": "laptop"
+  },
+  {
+   "id": "m-1562482611:43157398661",
+   "name": "Intel Core i5 7300U Portable Laptop Windows 11 DDR4 16GB SSD 2TB Gamer Notebook Pc 15.6inch HD Backlight Gamin",
+   "priceRm": 1567,
+   "commRate": 12.0,
+   "specNote": "I5",
+   "url": "https://shopee.com.my/product/1562482611/43157398661?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "sg-11134201-7rdvd-mbszn3uqlt7gea",
+   "ratingStar": null,
+   "sold": null,
+   "shopName": "Rocket0.my",
+   "query": "laptop gaming"
   },
   {
    "id": "m-138064411:53904944103",
@@ -1079,6 +1287,19 @@
    "query": "laptop hp"
   },
   {
+   "id": "m-1440331963:28195070463",
+   "name": "Windows 11 Laptop Computer 14 inch Intel Core i7 7500U HD Screen Dual Core 12GB RAM 256GB 512GB SSD Gaming lap",
+   "priceRm": 1626,
+   "commRate": 12.0,
+   "specNote": "RAM 12GB · SSD 512GB · I7",
+   "url": "https://shopee.com.my/product/1440331963/28195070463?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "cn-11134207-820l4-mpj924g8gt8t33",
+   "ratingStar": null,
+   "sold": null,
+   "shopName": "xiaoma_global_laptop_store.my",
+   "query": "laptop gaming"
+  },
+  {
    "id": "m-1726452496:55805332209",
    "name": "Laptop Lenovo ThinkPad X1 Carbon Intel Core i7 8th Gen 16GB RAM 1TB SSD Ultra Lightweight, Business, Office La",
    "priceRm": 1650,
@@ -1116,6 +1337,32 @@
    "sold": null,
    "shopName": "itgenius",
    "query": "laptop acer"
+  },
+  {
+   "id": "m-1562482611:41256045063",
+   "name": "【2-Year-Warranty]15.6 inch Intel Core I7 6500U Windows 11 Pro Laptop Computer 16GB DDR4 512GB 1TB SSD Portable",
+   "priceRm": 1688,
+   "commRate": 12.0,
+   "specNote": "RAM 16GB · SSD 1TB · I7",
+   "url": "https://shopee.com.my/product/1562482611/41256045063?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "sg-11134201-7ra1k-mbf5lqmz1g0mc2",
+   "ratingStar": null,
+   "sold": null,
+   "shopName": "Rocket0.my",
+   "query": "laptop gaming"
+  },
+  {
+   "id": "m-1562482611:44006360008",
+   "name": "Gaming Laptop 15.6 inch FHD Laptop Intel core i7-6500U 16GB RAM 512GB SSD Windows 11 Pro Notebook 180° Flip Co",
+   "priceRm": 1688,
+   "commRate": 12.0,
+   "specNote": "RAM 16GB · SSD 512GB · I7",
+   "url": "https://shopee.com.my/product/1562482611/44006360008?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "cn-11134207-820l4-mp1wmwepm8zlcf",
+   "ratingStar": 4.7,
+   "sold": 19,
+   "shopName": "Rocket0.my",
+   "query": "laptop gaming"
   },
   {
    "id": "m-1154905:24442389752",
@@ -1404,6 +1651,19 @@
    "query": "laptop hp"
   },
   {
+   "id": "m-288913292:29918504850",
+   "name": "2026 ORE MX3 15.6\" Laptop Intel N95 Nvdia MX330 32GB RAM 2TB NVME SSD Computer Gaming Laptop Gaming",
+   "priceRm": 1922,
+   "commRate": 1.0,
+   "specNote": "RAM 32GB · SSD 2TB",
+   "url": "https://shopee.com.my/product/288913292/29918504850?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "my-11134207-7rasf-m2y1q4wyhf05e3",
+   "ratingStar": 5.0,
+   "sold": 2,
+   "shopName": "Dragon Mall",
+   "query": "laptop gaming"
+  },
+  {
    "id": "m-288913292:4174676728",
    "name": "2026 ORE RX7 AMD 3500U Windows Laptop 32GB RAM 2TB SSD Laptop Gaming Laptop Computer Gaming Computer",
    "priceRm": 1928,
@@ -1482,17 +1742,17 @@
    "query": "laptop"
   },
   {
-   "id": "m-253622331:28976550441",
+   "id": "m-288913292:28316291155",
    "name": "2026 ORE CX11 11 inch Laptop 32GB DDR4 RAM 2TB SSD HDMI WiFi USB Computer Laptop Gaming Laptop Murah",
-   "priceRm": 2045,
+   "priceRm": 2035,
    "commRate": 1.0,
    "specNote": "RAM 32GB · SSD 2TB",
-   "url": "https://shopee.com.my/product/253622331/28976550441?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
-   "imageHash": "my-11134207-7rasj-m6dj07mtk18za9",
+   "url": "https://shopee.com.my/product/288913292/28316291155?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "my-11134207-820li-mpq96pn6915777",
    "ratingStar": 5.0,
-   "sold": 17,
-   "shopName": "Nanobyte PC",
-   "query": "laptop"
+   "sold": 69,
+   "shopName": "Dragon Mall",
+   "query": "laptop gaming"
   },
   {
    "id": "m-138064411:52255770311",
@@ -1846,6 +2106,32 @@
    "query": "laptop msi"
   },
   {
+   "id": "m-1440331963:55204330843",
+   "name": "【2026 Brand New Original】New 15.6 \" Laptop Intel Core i9-8950HK 16GB RAM 2TB SSD Ultra Slim Gaming Laptop 1920",
+   "priceRm": 2400,
+   "commRate": 12.0,
+   "specNote": "RAM 16GB · SSD 2TB · I9",
+   "url": "https://shopee.com.my/product/1440331963/55204330843?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "sg-11134201-82603-mj8311l2p91h59",
+   "ratingStar": null,
+   "sold": null,
+   "shopName": "xiaoma_global_laptop_store.my",
+   "query": "laptop gaming"
+  },
+  {
+   "id": "m-196536806:46213957273",
+   "name": "(Ready Stock) USED GAMING LAPTOP USED Budget Laptop",
+   "priceRm": 2450,
+   "commRate": 1.0,
+   "specNote": null,
+   "url": "https://shopee.com.my/product/196536806/46213957273?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "my-11134207-820l6-mqm7m80r8hz4be",
+   "ratingStar": null,
+   "sold": 2,
+   "shopName": "USED GAME KAKI",
+   "query": "laptop gaming"
+  },
+  {
    "id": "m-138064411:57855514808",
    "name": "Acer Aspire 5 15 Gaming Laptop I5 13th Gen RTX2050 4GB Graphic Like New still under warranty USED LAPTOP 二手笔电 ",
    "priceRm": 2509,
@@ -1883,19 +2169,6 @@
    "sold": null,
    "shopName": "Laptop Murah Di Malaysia",
    "query": "laptop msi"
-  },
-  {
-   "id": "m-1377811511:47002458184",
-   "name": "【 Local Warranty 】 New Core i9-8950HK (6-core CPU) 14.1 Laptop 16GB RAM 1TB 2TB SSD Portable Laptop Windows 11",
-   "priceRm": 2700,
-   "commRate": 11.0,
-   "specNote": "RAM 16GB · SSD 2TB · I9",
-   "url": "https://shopee.com.my/product/1377811511/47002458184?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
-   "imageHash": "cn-11134207-820l4-mjqpgoykbfnmfb",
-   "ratingStar": null,
-   "sold": 1,
-   "shopName": "Dolphin_laptop_store.my",
-   "query": "laptop"
   },
   {
    "id": "m-8110087:18365632445",
@@ -1974,6 +2247,19 @@
    "sold": null,
    "shopName": "Laptop Murah Di Malaysia",
    "query": "laptop msi"
+  },
+  {
+   "id": "m-288913292:25977961035",
+   "name": "2026 ORE DS12 Intel i5 12th Gen Windows Laptop 32GB DDR4 RAM 2TB SSD Laptop Gaming Laptop Computer",
+   "priceRm": 2897,
+   "commRate": 1.0,
+   "specNote": "RAM 32GB · SSD 2TB",
+   "url": "https://shopee.com.my/product/288913292/25977961035?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "my-11134207-820la-mfetnv9smdxoe9",
+   "ratingStar": 4.7,
+   "sold": 14,
+   "shopName": "Dragon Mall",
+   "query": "laptop gaming"
   },
   {
    "id": "m-10765422:11317334367",
@@ -2951,6 +3237,19 @@
    "query": "laptop lenovo"
   },
   {
+   "id": "m-242119856:51403146415",
+   "name": "Asus TUF Gaming A15 FA506N-CGHN069W 15.6'' FHD 144Hz Gaming Laptop ( Ryzen 7 7445HS, 16GB, 512GB SSD, RTX3050,",
+   "priceRm": 4949,
+   "commRate": 3.0,
+   "specNote": "SSD 512GB · RYZEN 7",
+   "url": "https://shopee.com.my/product/242119856/51403146415?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "my-11134207-820ld-mib4az7ko8au24",
+   "ratingStar": null,
+   "sold": null,
+   "shopName": "Data Plus",
+   "query": "laptop gaming"
+  },
+  {
    "id": "m-93329653:9378267851",
    "name": "MSI CYBORG 15 B2RWEKG-225MY GAMING LAPTOP (C5-210H, 16GB DDR5, 512GB SSD, RTX5050_8GB, 15.6\" FHD IPS 144Hz,GRE",
    "priceRm": 4959,
@@ -3079,6 +3378,19 @@
    "sold": 85,
    "shopName": "Clicknet.os",
    "query": "laptop msi"
+  },
+  {
+   "id": "m-93329653:6035766238",
+   "name": "ASUS TUF GAMING A16 FA607N-UQRL888WS GAMING LAPTOP ( R7 170, 16GB D5, 512GB SSD, RTX4050 6GB,16\" FHD 144Hz, GR",
+   "priceRm": 5249,
+   "commRate": 1.0,
+   "specNote": "SSD 512GB",
+   "url": "https://shopee.com.my/product/93329653/6035766238?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "my-11134207-820l5-modpgfuw11xo35",
+   "ratingStar": 5.0,
+   "sold": 38,
+   "shopName": "Clicknet.os",
+   "query": "laptop gaming"
   },
   {
    "id": "m-117744547:41365132539",
@@ -3575,19 +3887,6 @@
    "query": "laptop msi"
   },
   {
-   "id": "m-2751596:27914235438",
-   "name": "MSI Katana 17 B13VFK-064 17.3'' FHD 144Hz Gaming Laptop (i7-13620H, 16GB, 1TB SSD, RTX4060 8GB, W11)",
-   "priceRm": 6999,
-   "commRate": 3.0,
-   "specNote": "SSD 1TB · I7-13620",
-   "url": "https://shopee.com.my/product/2751596/27914235438?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
-   "imageHash": "my-11134207-7rasi-m1gczc7poahz78",
-   "ratingStar": null,
-   "sold": null,
-   "shopName": "AX Tech Computer Sdn. Bhd",
-   "query": "laptop msi"
-  },
-  {
    "id": "m-2751596:28063902872",
    "name": "MSI Sword 17 HX B14VFKG-218 17\" QHD+ Gaming Laptop ( i7-14650HX, 16GB, 1TB SSD, RTX4060 8GB, W11 )",
    "priceRm": 6999,
@@ -3595,6 +3894,19 @@
    "specNote": "SSD 1TB · I7-14650",
    "url": "https://shopee.com.my/product/2751596/28063902872?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
    "imageHash": "my-11134207-7rasc-m1b0avqxmpia3c",
+   "ratingStar": null,
+   "sold": null,
+   "shopName": "AX Tech Computer Sdn. Bhd",
+   "query": "laptop msi"
+  },
+  {
+   "id": "m-2751596:27914235438",
+   "name": "MSI Katana 17 B13VFK-064 17.3'' FHD 144Hz Gaming Laptop (i7-13620H, 16GB, 1TB SSD, RTX4060 8GB, W11)",
+   "priceRm": 6999,
+   "commRate": 3.0,
+   "specNote": "SSD 1TB · I7-13620",
+   "url": "https://shopee.com.my/product/2751596/27914235438?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "my-11134207-7rasi-m1gczc7poahz78",
    "ratingStar": null,
    "sold": null,
    "shopName": "AX Tech Computer Sdn. Bhd",
@@ -3612,6 +3924,19 @@
    "sold": null,
    "shopName": "RedAppleMalaysia",
    "query": "laptop msi"
+  },
+  {
+   "id": "m-1039485087:41758787522",
+   "name": "2025 HONOR MagicBook Pro 16 Gaming Laptop HUNTER Ultra9 285H Ultra5 225H RTX5070 RTX5060 16\" 3K Honor Laptop",
+   "priceRm": 6999,
+   "commRate": 3.0,
+   "specNote": null,
+   "url": "https://shopee.com.my/product/1039485087/41758787522?utm_source=an_12329840024&utm_medium=affiliates&utm_campaign=siswaspec&utm_content=models",
+   "imageHash": "my-11134207-7rase-mca71zmwu1nsff",
+   "ratingStar": null,
+   "sold": null,
+   "shopName": "BAMBOO TECH",
+   "query": "laptop gaming"
   },
   {
    "id": "m-117744547:44108453275",
