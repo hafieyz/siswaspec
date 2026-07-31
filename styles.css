@@ -312,6 +312,106 @@ strong { font-weight: 600; }
 
 .btn-submit { margin-top: var(--space-lg); width: 100%; margin-left: 0; }
 
+/* Tertiary action: reads as a link but IS a button, because these trigger script
+   rather than navigate. Underlined so it is not colour-only signalling. */
+.btn-link {
+    font-family: inherit;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    background: none;
+    border: none;
+    padding: 0.25rem 0;
+    color: var(--accent-deep);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
+.btn-link:hover { color: var(--ink); }
+
+/* Empty states carry the way out, not just a description of the problem. */
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-md);
+    padding: var(--space-xl) var(--space-md);
+    text-align: center;
+    color: var(--ink-2);
+}
+
+.empty-state .btn-primary { margin-left: 0; }
+
+/* ---------- Nav selection count ---------- */
+
+/* aria-hidden on the span: the count reaches assistive tech through the tab's
+   aria-label instead, so it is announced as part of one coherent name rather
+   than as a stray number after it. */
+.nav-count {
+    display: inline-block;
+    min-width: 1.25rem;
+    margin-left: var(--space-2xs);
+    padding: 0 0.3rem;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    color: var(--ink);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    line-height: 1.25rem;
+    text-align: center;
+}
+
+/* ---------- Sticky shortlist bar ---------- */
+
+.shortlist-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    padding: var(--space-sm) var(--space-lg);
+    background: var(--card);
+    border-top: 1px solid var(--rule-strong);
+    /* The only real shadow in the file: this element floats above content and
+       needs to read as a layer, not as an inline band. */
+    box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.07);
+}
+
+.shortlist-bar-label {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.shortlist-bar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs);
+}
+
+.shortlist-bar-actions .btn-secondary { margin-left: 0; }
+
+/* The bar overlays the end of the page, so the last content would sit under it.
+   Reserve room only while it is actually shown. */
+body:has(.shortlist-bar:not(.hidden)) .main-content {
+    padding-bottom: calc(var(--space-2xl) + 3.5rem);
+}
+
+@media (max-width: 560px) {
+    .shortlist-bar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: var(--space-sm) var(--space-md);
+    }
+    .shortlist-bar-actions { justify-content: space-between; }
+}
+
 /* ---------- Stats ---------- */
 
 .stats-row {
@@ -1668,6 +1768,90 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .muted-note { color: var(--text-muted); font-size: var(--text-sm); }
+
+/* ---------- Model grid paging ---------- */
+
+/* Sits directly under the grid: the count and the way past the cap read as one
+   unit rather than as a stray note floating near the attribution line. */
+.model-more {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-xs);
+    margin-top: var(--space-lg);
+}
+
+.model-more:empty { margin-top: 0; }
+
+.model-more .btn-secondary { margin-left: 0; }
+
+/* ---------- Q&A actions and deep-link focus ---------- */
+
+.qa-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-md);
+    margin-top: var(--space-sm);
+}
+
+.qa-actions .btn-secondary { margin-left: 0; }
+
+.qa-date { color: var(--muted); font-size: var(--text-xs); }
+
+/* Marks the question a shared link pointed at. A left rule plus a tinted band,
+   not colour alone, so the target is identifiable without colour vision. */
+.qa-item.qa-focused {
+    border-left: 3px solid var(--accent-deep);
+    background: var(--accent-wash);
+}
+
+/* ---------- Footer ---------- */
+
+.site-footer {
+    border-top: 1px solid var(--rule-strong);
+    background: var(--paper-2);
+    padding: var(--space-xl) var(--space-lg);
+}
+
+.footer-grid {
+    max-width: 1080px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--space-lg);
+}
+
+.footer-col h2 {
+    font-family: var(--font-display);
+    font-size: var(--text-base);
+    margin-bottom: var(--space-xs);
+    color: var(--ink);
+}
+
+.footer-col p,
+.footer-col li {
+    font-size: var(--text-sm);
+    /* --ink-2 at 7.56:1, not --muted: this is the text that has to be readable
+       for the disclosure and methodology to count as disclosed. */
+    color: var(--ink-2);
+    line-height: 1.55;
+}
+
+.footer-col p + p { margin-top: var(--space-xs); }
+
+.footer-col ul { padding-left: 1.1rem; margin-bottom: var(--space-xs); }
+
+.footer-col a { color: var(--accent-deep); text-underline-offset: 2px; }
+
+.footer-note {
+    max-width: 1080px;
+    margin: var(--space-lg) auto 0;
+    padding-top: var(--space-md);
+    border-top: 1px solid var(--rule);
+    font-size: var(--text-xs);
+    color: var(--muted);
+}
 
 /* Attribution is a licence obligation for OSM data, not decoration. */
 .attrib-note {
