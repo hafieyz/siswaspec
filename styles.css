@@ -450,13 +450,28 @@ body:has(.shortlist-bar:not(.hidden)) .main-content {
 
 .dashboard-analytics { margin-top: var(--space-xl); }
 
-/* Two columns so the 4 charts form an even 2x2 instead of leaving an
-   orphan on a third row. align-items:start stops short charts being
-   stretched to the height of the tallest one. */
+/* Sample basis line. Sits between the h2 and the grid so the reader meets the
+   sample size before the first percentage. */
+.analytics-basis {
+    font-size: var(--text-sm);
+    color: var(--muted);
+    margin-top: var(--space-xs);
+    max-width: 62ch;
+}
+
+.analytics-basis.is-low-sample {
+    color: var(--accent-deep);
+}
+
+/* Two columns so the 4 charts form an even 2x2 instead of leaving an orphan on
+   a third row. */
 .analytics-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
+    /* stretch, not start: charts hold 2-5 rows each, so `start` left an 88px
+       ragged gap beside the shortest card that read as a layout bug rather
+       than a deliberate size difference. */
+    align-items: stretch;
     gap: var(--space-md);
     margin-top: var(--space-md);
 }
@@ -481,6 +496,12 @@ body:has(.shortlist-bar:not(.hidden)) .main-content {
 
 .chart-row {
     display: grid;
+    /* Third column stays 2.5rem even though it now carries "67%" over "n=10":
+       the count is STACKED under the percentage, so the column needs
+       max(width) of the two, not their sum. Canvas-measured worst case is 33px
+       ("100%" at 13px) against 40px available. Do not size this from
+       .chart-val.scrollWidth — on a flex column that saturates to the
+       container width and will tell you any column is exactly full. */
     grid-template-columns: 8.5rem minmax(0, 1fr) 2.5rem;
     align-items: center;
     gap: var(--space-sm);
@@ -515,6 +536,20 @@ body:has(.shortlist-bar:not(.hidden)) .main-content {
     color: var(--ink-2);
     text-align: right;
     font-variant-numeric: tabular-nums;
+    /* Percentage over count, right-aligned as a block. Flex column rather than
+       two inline spans so the count always sits under its own percentage
+       instead of wrapping unpredictably at narrow widths. */
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.25;
+}
+
+/* The raw n. Deliberately quieter than the percentage: it is the check on the
+   headline number, not the headline. */
+.chart-count {
+    font-size: var(--text-xs);
+    color: var(--muted);
 }
 
 /* A 0% bar renders as an empty track, which reads as a render failure.
@@ -1571,7 +1606,13 @@ input[type="range"]::-moz-range-thumb {
     /* podium-section is a grid now, so stack via columns not flex-direction. */
     .podium-section { grid-template-columns: minmax(0, 1fr); }
 
-    .chart-row { grid-template-columns: 7rem minmax(0, 1fr) 2.25rem; }
+    /* Label column stays 7rem. Narrowing it to 6rem to buy room for the count
+       truncated "Bawah RM3000" and "Integrated sahaja", which fit before —
+       the stacked count needs no extra width (see .chart-row above).
+       Value column 2.25rem -> 2.5rem: 2.25rem left only 3px over a 33px
+       "100%", and 100% is reachable whenever one option takes every review.
+       The 4px comes out of the bar, which is elastic. */
+    .chart-row { grid-template-columns: 7rem minmax(0, 1fr) 2.5rem; }
 
     .btn-secondary { margin-left: 0; margin-top: var(--space-xs); }
 }

@@ -24,6 +24,9 @@ di bawah `data/`.
 | `styles.css` | Minimalis flat: kertas putih hangat, garis 1px, aksen marigold |
 | `data/shops.json` | 84 kedai (5 kurasi + 79 OSM), dijana oleh `siswaspec-orchestra/shops/fetch_shops.py` — dijalankan manual, tiada cron |
 | `data/models.json` | Model Teroka, direfresh cron `siswaspec-models-refresh` (22:30 UTC harian) |
+| `assets/og-image.png` | Kad kongsi 1200x630 (og:image), dijana `siswaspec-deploy/make_og_image.py` |
+| `assets/favicon.svg` | Favicon SVG, motif sama dengan kad kongsi |
+| `assets/apple-touch-icon.png` | Ikon 180x180 opaque (iOS abai SVG dan isi hitam pada transparency) |
 
 ## Tab
 
@@ -90,4 +93,8 @@ melalui atribut `style` semasa runtime.
 - Kad Quick Match dan senarai Q&A dibina dengan `createElement`/`textContent`, bukan `innerHTML`. Q&A menerima teks orang awam, jadi ia guna corak paling selamat yang ada dalam fail ini.
 - Tag kursus disimpan sebagai kunci mesin (`CS`, `Art-Design`) dan diterjemah pada masa render melalui `COURSE_TAG_LABELS`. Kunci tak dikenali jatuh balik kepada dirinya sendiri, bukan kosong.
 - Jawapan melebihi `ANSWER_CLAMP_CHARS` (180) dikuncup dalam `<details>`.
+- Carta dashboard menunjukkan `n=` mentah di bawah setiap peratus, dan satu baris asas sampel di atas grid. Ambangnya `ANALYTICS_MIN_SAMPLE` (30), sengaja lebih tinggi daripada `LEADERBOARD_MIN_SAMPLE` (3): meranking satu universiti perlukan bukti lebih sedikit daripada mendakwa apa graduan biasanya beli.
+- Lajur nilai carta ialah `2.5rem` walaupun ia memuat "67%" atas "n=10" — kiraan itu **bertindan**, jadi lajur perlu `max()` kedua-duanya (33px kes terburuk), bukan jumlahnya. Jangan saiz lajur ini dari `.chart-val.scrollWidth`: pada flex column ia jenuh ke lebar bekas dan akan lapor mana-mana lajur sebagai penuh tepat.
+- `og:url` dan `canonical` menuding ke origin kosong, bukan route hash: semua view duduk di `index.html` di belakang `#/`, dan crawler buang fragment.
+- `theme-color` (`#fbf6ef`) ialah resolusi sRGB bagi token `--paper` oklch. Kalau paletnya berubah hue, nilai ini kena dikira semula, bukan diteka.
 - Kad kategori/keutamaan Quick Match ialah `<button>` sebenar, bukan `<div data-act>`. Selepas setiap peralihan langkah, fokus dialihkan ke heading langkah baru (`focusQmStep`) kerana butang yang ditekan menjadi tersembunyi dan fokus akan jatuh ke `<body>`. `handleAnswerVote` buat perkara sama selepas `renderQAView` membina semula senarai.

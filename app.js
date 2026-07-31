@@ -1478,6 +1478,19 @@ const app = {
             else gpuCounts['Integrated sahaja']++;
         });
 
+        // Sample basis, stated once above the grid, using its own threshold
+        // (ANALYTICS_MIN_SAMPLE) rather than the leaderboard's. See the note on
+        // that constant for why the two numbers legitimately differ.
+        const basis = document.getElementById('analytics-basis');
+        if (basis) {
+            basis.textContent = 'Berdasarkan ' + total + ' ulasan graduan.';
+            basis.classList.toggle('is-low-sample', total < this.ANALYTICS_MIN_SAMPLE);
+            if (total < this.ANALYTICS_MIN_SAMPLE) {
+                basis.textContent += ' Sampel masih kecil — peratus di bawah ' +
+                    'menunjukkan kecenderungan, bukan keputusan mewakili semua graduan.';
+            }
+        }
+
         [
             { title: 'RAM Pilihan Graduan', data: ramCounts },
             { title: 'Julat Harga Dibeli', data: budgetCounts },
@@ -1488,6 +1501,11 @@ const app = {
         });
     },
 
+    // Below this, a percentage is a headline number resting on single digits of
+    // people. Set well above LEADERBOARD_MIN_SAMPLE (3) on purpose: ranking one
+    // university needs less evidence than claiming what graduates generally buy.
+    ANALYTICS_MIN_SAMPLE: 30,
+
     renderBarChart: function(title, counts, total) {
         const rows = Object.entries(counts).map(([label, count]) => {
             const pct = total ? Math.round((count / total) * 100) : 0;
@@ -1496,7 +1514,17 @@ const app = {
                 this.el('div', { class: 'chart-bar-wrap' }, [
                     this.el('div', { class: 'chart-bar', style: 'width: ' + pct + '%' })
                 ]),
-                this.el('div', { class: 'chart-val', text: pct + '%' })
+                // Raw count beside the percentage. "67%" of 15 is 10 people, and
+                // the count is what makes that legible without doing mental
+                // arithmetic against the basis line. title= gives the same fact
+                // to a screen reader on hover-less devices.
+                this.el('div', {
+                    class: 'chart-val',
+                    title: count + ' daripada ' + total + ' ulasan'
+                }, [
+                    this.el('span', { class: 'chart-pct', text: pct + '%' }),
+                    this.el('span', { class: 'chart-count', text: 'n=' + count })
+                ])
             ]);
         });
         return this.el('div', { class: 'chart-container' }, [
