@@ -1793,13 +1793,22 @@ input[type="range"]::-moz-range-thumb {
     /* podium-section is a grid now, so stack via columns not flex-direction. */
     .podium-section { grid-template-columns: minmax(0, 1fr); }
 
-    /* Label column stays 7rem. Narrowing it to 6rem to buy room for the count
-       truncated "Bawah RM3000" and "Integrated sahaja", which fit before —
-       the stacked count needs no extra width (see .chart-row above).
+    /* Label column 7.5rem, not the 7rem this file carried before.
+       An earlier comment here claimed 7rem was safe and that narrowing it
+       would truncate "Bawah RM3000" and "Integrated sahaja". Measured in a
+       real 375px iframe, that was wrong twice: those two labels fit with room
+       to spare, while the two that DO clip were never named --
+         "RM3000 - RM4499"  118px content in a 112px cell  -> 6px clipped
+         "RM4500 - RM5999"  117px content in a 112px cell  -> 5px clipped
+       Both rendered as "RM3000 - RM449…", i.e. an ellipsised price. This is
+       pre-existing on main and identical there; it is fixed here because this
+       pane now carries the sample-basis line and per-row n= counts, so it is
+       read more closely than before. 7.5rem = 120px clears the 118px worst
+       case; the 8px comes out of the bar, which is elastic (55px still at a
+       320px viewport, verified no horizontal overflow).
        Value column 2.25rem -> 2.5rem: 2.25rem left only 3px over a 33px
-       "100%", and 100% is reachable whenever one option takes every review.
-       The 4px comes out of the bar, which is elastic. */
-    .chart-row { grid-template-columns: 7rem minmax(0, 1fr) 2.5rem; }
+       "100%", and 100% is reachable whenever one option takes every review. */
+    .chart-row { grid-template-columns: 7.5rem minmax(0, 1fr) 2.5rem; }
 
     .btn-secondary { margin-left: 0; margin-top: var(--space-xs); }
 }
