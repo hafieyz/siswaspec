@@ -25,11 +25,17 @@
                 <button class="nav-tab" id="tab-explore" data-act="tab" data-arg="explore">Teroka</button>
                 <button class="nav-tab" id="tab-share" data-act="tab" data-arg="share">Kongsi</button>
                 <button class="nav-tab" id="tab-quickmatch" data-act="tab" data-arg="quickmatch">Quick Match</button>
-                <button class="nav-tab" id="tab-compare" data-act="tab" data-arg="compare">Bandingkan</button>
+                <!-- The selection count lives in the nav because it is the only
+                     place visible from every view. Before this, ticking Compare
+                     produced a toast and then no lasting sign a shortlist
+                     existed. -->
+                <button class="nav-tab" id="tab-compare" data-act="tab" data-arg="compare">Bandingkan<span class="nav-count hidden" id="compare-count" aria-hidden="true"></span></button>
                 <button class="nav-tab" id="tab-qa" data-act="tab" data-arg="qa">Q&A</button>
                 <button class="nav-tab" id="tab-leaderboard" data-act="tab" data-arg="leaderboard">🏆 Leaderboard</button>
             </div>
-            <button class="menu-toggle" data-act="menu">☰</button>
+            <!-- aria-controls + aria-expanded: the button toggled a class only, so
+                 assistive tech could not tell open from closed. -->
+            <button class="menu-toggle" data-act="menu" aria-controls="nav-tabs" aria-expanded="false" aria-label="Buka menu">☰</button>
         </div>
     </nav>
 
@@ -202,6 +208,13 @@
                 <div id="model-grid" class="explore-grid">
                     <p class="muted-note">Memuatkan senarai model...</p>
                 </div>
+                <!-- The grid renders a capped page. Before this the cap was
+                     silent: 345 matching models existed in memory and 60 were
+                     drawn, with nothing on screen saying so, so a shopper who
+                     scrolled to the last card reasonably concluded that was the
+                     whole catalogue. A truncated list that does not admit it is
+                     a wrong answer, not a slow one. -->
+                <div class="model-more" id="model-more"></div>
                 <p class="attrib-note" id="model-attrib"></p>
             </div>
         </section>
@@ -498,6 +511,54 @@
         </section>
 
     </main>
+
+    <!-- Sticky shortlist bar. Docked rather than a nav-only badge because the
+         decision this site exists for happens with someone else in the room:
+         the student needs a one-tap way to send the comparison to whoever is
+         paying. Hidden entirely at zero selections so it costs no screen height
+         until there is something to act on. -->
+    <div id="shortlist-bar" class="shortlist-bar hidden" role="region" aria-label="Senarai pilihan">
+        <span id="shortlist-bar-label" class="shortlist-bar-label"></span>
+        <div class="shortlist-bar-actions">
+            <button type="button" class="btn-secondary" data-act="tab" data-arg="compare">Bandingkan</button>
+            <button type="button" class="btn-secondary" data-act="compare-share">Kongsi pautan</button>
+            <button type="button" class="btn-link" data-act="compare-clear">Kosongkan</button>
+        </div>
+    </div>
+
+    <!-- Footer. The site asks visitors to trust a compatibility score, a set of
+         community reviews and affiliate-linked prices; every one of those needs a
+         statable basis and a way to report it wrong. Without this the badges and
+         percentages are just assertions. -->
+    <footer class="site-footer">
+        <div class="footer-grid">
+            <section class="footer-col">
+                <h2>Metodologi</h2>
+                <p>Skor kesesuaian dikira daripada spesifikasi yang dikongsi pengguna: RAM, storan, GPU diskrit dan harga berbanding keperluan kursus. Ia <strong>tidak</strong> mengukur berat, jangka hayat bateri, kualiti skrin atau khidmat selepas jual, kerana data itu belum dikumpul.</p>
+                <p>Skor bukan hasil ujian makmal. Ia ringkasan pengalaman graduan yang menghantar ulasan.</p>
+            </section>
+            <section class="footer-col">
+                <h2>Sumber data</h2>
+                <ul>
+                    <li>Ulasan graduan: dihantar terus oleh pengguna laman ini.</li>
+                    <li>Harga dan model: program afiliat Shopee Malaysia, dikemas kini setiap hari.</li>
+                    <li>Lokasi kedai: OpenStreetMap dan senarai kurasi.</li>
+                </ul>
+                <p>Saiz sampel dan tarikh kemas kini dipaparkan di setiap bahagian yang menggunakan data tersebut.</p>
+            </section>
+            <section class="footer-col">
+                <h2>Pendedahan afiliat</h2>
+                <p>Pautan ke Shopee adalah pautan afiliat. Kami mungkin dapat komisen jika anda membeli melaluinya. Harga dan susunan senarai <strong>tidak</strong> dipengaruhi oleh kadar komisen.</p>
+            </section>
+            <section class="footer-col">
+                <h2>Privasi &amp; laporan</h2>
+                <p>Nama yang anda masukkan dipaparkan secara awam. Jangan hantar nombor telefon, alamat e-mel atau nombor kad pengenalan dalam ruang ulasan.</p>
+                <p>Jumpa harga salah, spesifikasi salah atau ulasan mengelirukan? Beritahu kami di
+                    <a href="https://github.com/hafieyz/siswaspec/issues" rel="noopener noreferrer">halaman isu projek</a>.</p>
+            </section>
+        </div>
+        <p class="footer-note">SiswaSpecs bukan penjual dan tidak memberi nasihat pembelian profesional. Sahkan harga, waranti dan spesifikasi dengan penjual sebelum membeli.</p>
+    </footer>
 
     <!-- University Profile Modal -->
     <div id="uni-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-uni-name">

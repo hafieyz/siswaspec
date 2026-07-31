@@ -14,9 +14,16 @@ const app = {
         // Teroka sub-pane data (Shape B: repo-local JSON, daily cron).
         shops: [],
         models: [],
+        // How many model cards the grid is currently allowed to draw. Declared
+        // here rather than created on first use so the paging state is visible
+        // in one place with the rest of the view state.
+        modelsShown: 60,
         userPos: null,
         compareList: [],
         activeTab: 'dashboard',
+        activeSubtab: 'reviews',
+        // Which question has its answer form open. Only one at a time; null = none.
+        openAnswerFor: null,
         quickMatchStep: 1,
         qmData: { category: '', budget: 4000, priority: '' },
         helpfulVotes: new Set(),
@@ -38,7 +45,11 @@ const app = {
         this.renderAll();
         this.initShareForm();
         this.initDelegatedEvents();
-        this.switchTab('dashboard');
+        // Routing replaces the old unconditional switchTab('dashboard'): the URL
+        // decides which view opens, so a refresh or a shared link lands where it
+        // said it would instead of resetting to the dashboard.
+        this.initRouting();
+        this.renderCompareCounter();
 
         // Fire and forget: a rejected promise here must never break the page.
         this.refreshFromApi().catch(() => {});
@@ -88,7 +99,13 @@ const app = {
                 case 'uncompare':
                     this.toggleCompare(el.getAttribute('data-id'), false);
                     this.renderCompareView();
+                    this.renderExploreView();
                     break;
+                case 'models-more': this.showMoreModels(); break;
+                case 'compare-clear': this.clearCompare(); break;
+                case 'compare-share': this.shareShortlist(); break;
+                case 'answer-open': this.openAnswerForm(el.getAttribute('data-id')); break;
+                case 'qa-link': this.copyQuestionLink(el.getAttribute('data-id')); break;
                 default: break;
             }
         });
@@ -100,7 +117,7 @@ const app = {
                 case 'search': this.handleSearch(); break;
                 case 'filter': this.handleFilter(); break;
                 case 'shop-search': this.renderShops(); break;
-                case 'model-search': this.renderModels(); break;
+                case 'model-search': this.renderModelsFromInput(); break;
                 case 'qm-budget': this.qmUpdateBudget(el.value); break;
                 case 'charcount': this.updateCharCount(el); break;
                 default: break;
@@ -114,7 +131,7 @@ const app = {
                 case 'filter': this.handleFilter(); break;
                 case 'sort': this.handleSort(); break;
                 case 'shop-search': this.renderShops(); break;
-                case 'model-search': this.renderModels(); break;
+                case 'model-search': this.renderModelsFromInput(); break;
                 case 'uni-change': this.handleUniversityChange(el); break;
                 case 'compare': this.toggleCompare(el.getAttribute('data-id'), el.checked); break;
                 default: break;
@@ -468,6 +485,14 @@ const app = {
                 this.state.compareList = this.state.compareList
                     .filter(id => this.state.allSubmissions.some(s => s.id === id));
                 this.renderAll();
+                // A shared #/compare link may name submissions that only exist
+                // server-side. Now that the real data is in, resolve it.
+                this.retryPendingShortlist();
+                this.renderCompareCounter();
+                // Re-apply the route: a deep link into a specific question needs
+                // its anchor to exist, and renderAll() just rebuilt the list.
+                const r = this.parseHash(window.location.hash);
+                if (r.tab === 'qa' && r.id) this.focusQuestion(r.id);
             }
             return changed;
         }).catch(() => {
@@ -484,8 +509,14 @@ const app = {
     // no business costing an API request, and this keeps the map working even if
     // the API is down.
 
-    switchSubtab: function(name) {
+    // `silent` is set when the call came FROM the router. Without it, writing the
+    // hash here would fire hashchange, which re-enters applyRoute and calls this
+    // again -- a loop that also stamps a duplicate history entry on every click.
+    switchSubtab: function(name, opts) {
+        const silent = !!(opts && opts.silent);
         const panes = { reviews: 'pane-reviews', shops: 'pane-shops', models: 'pane-models' };
+        if (!panes[name]) name = 'reviews';
+
         Object.keys(panes).forEach(k => {
             const pane = document.getElementById(panes[k]);
             const btn = document.getElementById('subtab-' + k);
@@ -496,6 +527,18 @@ const app = {
                 btn.setAttribute('aria-selected', on ? 'true' : 'false');
             }
         });
+
+        this.state.activeSubtab = name;
+
+        // Sub-pane belongs in the URL too: "look at this shop list" and "look at
+        // this model list" are different destinations, and before this both were
+        // just "#/explore".
+        if (!silent) {
+            const want = this.buildHash('explore', name);
+            if (window.location.hash !== want) {
+                history.replaceState(null, '', want);
+            }
+        }
 
         if (name === 'shops') this.loadShops();
         if (name === 'models') this.loadModels();
@@ -776,6 +819,12 @@ const app = {
     // because a quietly outdated price is the same failure as a wrong one.
     MODEL_STALE_DAYS: 7,
 
+    // How many cards are drawn per page. 60 was already the cap; it stays,
+    // because 345 cards means 345 lazy-loaded thumbnails and a scroll the
+    // visitor cannot get to the bottom of. The change is that the cap is now
+    // stated and liftable rather than silent and final.
+    MODEL_PAGE: 60,
+
     renderModelFreshness: function(generatedAt) {
         const el = document.getElementById('model-freshness');
         if (!el) return;
@@ -786,7 +835,19 @@ const app = {
             return;
         }
 
-        const days = Math.floor((Date.now() - ts) / 86400000);
+        // CALENDAR days, not elapsed milliseconds. Elapsed-ms floor division
+        // reported "hari ini (30 Jul 2026)" while the reader's own clock said 31
+        // Jul: the fetch ran at 22:31 and the page was opened at 01:29, three
+        // hours later but a day apart. The label contradicted the date printed
+        // next to it in the same sentence, which is worse than either alone --
+        // it tells the reader one of the two is wrong without saying which.
+        const startOfDay = d => {
+            const x = new Date(d);
+            x.setHours(0, 0, 0, 0);
+            return x.getTime();
+        };
+        const days = Math.round((startOfDay(Date.now()) - startOfDay(ts)) / 86400000);
+
         let age;
         if (days <= 0) age = 'hari ini';
         else if (days === 1) age = 'semalam';
@@ -916,7 +977,8 @@ const app = {
             return;
         }
 
-        rows.slice(0, 60).forEach(m => {
+        const shown = Math.min(rows.length, this.state.modelsShown || this.MODEL_PAGE);
+        rows.slice(0, shown).forEach(m => {
             // The whole card is the affiliate link when we have one: a shopper
             // aiming at the photo expects to land on the product, not to
             // discover only a small button underneath was clickable.
@@ -1020,36 +1082,198 @@ const app = {
             }
             grid.appendChild(card);
         });
+
+        this.renderModelMore(rows.length, shown);
     },
 
-    // --- Navigation ---
-    switchTab: function(tabName) {
-        // Hide all views
-        document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
-        document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
-        
-        // Show selected view
-        document.getElementById(`view-${tabName}`).classList.remove('hidden');
-        document.getElementById(`tab-${tabName}`).classList.add('active');
-        
-        this.state.activeTab = tabName;
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+    // States the cap and offers the way past it. Both halves matter: the count
+    // makes the truncation honest, the button makes it not a dead end.
+    renderModelMore: function(total, shown) {
+        const box = document.getElementById('model-more');
+        if (!box) return;
+        box.textContent = '';
+        if (shown >= total) return;
 
-        // Close mobile menu if open
-        const navTabs = document.getElementById('nav-tabs');
-        if (navTabs.classList.contains('show')) {
-            navTabs.classList.remove('show');
+        box.appendChild(this.el('p', {
+            class: 'muted-note',
+            // aria-live so a keyboard user who presses the button hears the new
+            // count instead of silently landing further down a longer list.
+            'aria-live': 'polite',
+            text: `Memaparkan ${shown} daripada ${total} model.`
+        }));
+        box.appendChild(this.el('button', {
+            type: 'button',
+            class: 'btn-secondary',
+            'data-act': 'models-more',
+            text: `Papar ${Math.min(this.MODEL_PAGE, total - shown)} lagi`
+        }));
+    },
+
+    showMoreModels: function() {
+        this.state.modelsShown = (this.state.modelsShown || this.MODEL_PAGE) + this.MODEL_PAGE;
+        this.renderModels();
+    },
+
+    // A new query or sort order is a new list, so the page count resets. Without
+    // this, expanding to 180 and then searching shows 180 of the new results --
+    // the visitor never asked for that, and the "Papar 60 lagi" affordance they
+    // last used would appear to have applied itself to a search they had not run
+    // yet.
+    renderModelsFromInput: function() {
+        this.state.modelsShown = this.MODEL_PAGE;
+        this.renderModels();
+    },
+
+    // --- Navigation & routing ---
+    //
+    // Every view is addressable. Before this, all seven tabs lived at "/", so a
+    // refresh dumped the visitor back on the dashboard, Back left the site
+    // entirely, and a link to a comparison could not be sent to anyone -- which
+    // is fatal for a page whose whole job is helping a student show a shortlist
+    // to whoever is paying.
+    //
+    // Hash routing, not History pushState. The site is served as static files
+    // from Netlify; a real path like /compare would 404 on refresh unless a
+    // rewrite rule is added, and a rewrite that maps everything to index.html
+    // also swallows genuine 404s. A hash never reaches the server, so refresh
+    // and deep links work with no hosting config at all.
+    ROUTES: {
+        dashboard: 'dashboard',
+        explore: 'explore',
+        share: 'share',
+        quickmatch: 'quickmatch',
+        compare: 'compare',
+        qa: 'qa',
+        leaderboard: 'leaderboard'
+    },
+
+    DEFAULT_TAB: 'dashboard',
+
+    // #/explore/models -> {tab:'explore', sub:'models', id:null}
+    // #/qa/q-3         -> {tab:'qa', sub:null, id:'q-3'}
+    parseHash: function(raw) {
+        const h = String(raw || '').replace(/^#\/?/, '');
+        if (!h) return { tab: this.DEFAULT_TAB, sub: null, id: null };
+        // decodeURIComponent THROWS on a malformed escape -- "#/%%%" raised
+        // URIError and took the whole router down with it, so the page was left
+        // on whatever view it happened to be showing with no view change and an
+        // uncaught exception in the console. A bad URL must degrade to the
+        // default route, never throw.
+        const parts = h.split('/').filter(Boolean).map(p => {
+            try {
+                return decodeURIComponent(p);
+            } catch (e) {
+                return p;
+            }
+        });
+        const tab = this.ROUTES[parts[0]] ? parts[0] : this.DEFAULT_TAB;
+        let sub = null;
+        let id = null;
+        if (tab === 'explore') {
+            sub = ['reviews', 'shops', 'models'].includes(parts[1]) ? parts[1] : null;
+        } else if (tab === 'qa' && parts[1]) {
+            id = parts[1];
+        } else if (tab === 'compare' && parts[1]) {
+            id = parts[1];
+        }
+        return { tab, sub, id };
+    },
+
+    buildHash: function(tab, extra) {
+        let h = '#/' + tab;
+        if (extra) h += '/' + encodeURIComponent(extra);
+        return h;
+    },
+
+    // Called on load and on every back/forward. The URL is the single source of
+    // truth for which view is showing, so there is no way for the address bar and
+    // the screen to disagree.
+    applyRoute: function() {
+        const r = this.parseHash(window.location.hash);
+        this.showTab(r.tab);
+        if (r.tab === 'explore' && r.sub) this.switchSubtab(r.sub, { silent: true });
+        if (r.tab === 'compare' && r.id) this.applyShortlistFromToken(r.id);
+        if (r.tab === 'qa' && r.id) this.focusQuestion(r.id);
+    },
+
+    initRouting: function() {
+        window.addEventListener('hashchange', () => this.applyRoute());
+        if (!window.location.hash) {
+            // Normalise "/" to "#/dashboard" with replaceState so the visitor's
+            // first Back press leaves the site instead of landing on a bare "/"
+            // that renders the same thing.
+            history.replaceState(null, '', this.buildHash(this.DEFAULT_TAB));
+        }
+        this.applyRoute();
+    },
+
+    // Writes the URL, which triggers applyRoute via hashchange. Use this from UI
+    // handlers; use showTab() only from applyRoute to avoid a navigation loop.
+    switchTab: function(tabName, extra) {
+        const tab = this.ROUTES[tabName] ? tabName : this.DEFAULT_TAB;
+        const next = this.buildHash(tab, extra);
+        if (window.location.hash === next) {
+            // Same URL: hashchange will not fire, so render directly. Clicking
+            // the active tab still has to close the mobile menu.
+            this.applyRoute();
+            return;
+        }
+        window.location.hash = next;
+    },
+
+    showTab: function(tabName) {
+        const tab = this.ROUTES[tabName] ? tabName : this.DEFAULT_TAB;
+        const view = document.getElementById(`view-${tab}`);
+        const btn = document.getElementById(`tab-${tab}`);
+        if (!view) return;
+
+        document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+        document.querySelectorAll('.nav-tab').forEach(el => {
+            el.classList.remove('active');
+            // aria-current tells a screen reader which nav item is the current
+            // page. 'active' is a CSS class and conveys nothing to assistive tech.
+            el.removeAttribute('aria-current');
+        });
+
+        view.classList.remove('hidden');
+        if (btn) {
+            btn.classList.add('active');
+            btn.setAttribute('aria-current', 'page');
         }
 
+        this.state.activeTab = tab;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        this.closeMenu();
+
         // Specific tab renders
-        if (tabName === 'explore') this.renderExploreView();
-        if (tabName === 'compare') this.renderCompareView();
-        if (tabName === 'leaderboard') this.renderLeaderboard();
-        if (tabName === 'dashboard') this.renderDashboard();
+        if (tab === 'explore') this.renderExploreView();
+        if (tab === 'compare') this.renderCompareView();
+        if (tab === 'leaderboard') this.renderLeaderboard();
+        if (tab === 'dashboard') this.renderDashboard();
+    },
+
+    // The hamburger toggled a CSS class and nothing else, so assistive tech had
+    // no way to know the menu had opened -- the button read the same collapsed or
+    // expanded. aria-expanded is the state; the label says what the press does.
+    setMenu: function(open) {
+        const navTabs = document.getElementById('nav-tabs');
+        const btn = document.querySelector('.menu-toggle');
+        if (navTabs) navTabs.classList.toggle('show', open);
+        if (btn) {
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            btn.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
+        }
     },
 
     toggleMenu: function() {
-        document.getElementById('nav-tabs').classList.toggle('show');
+        const navTabs = document.getElementById('nav-tabs');
+        this.setMenu(!(navTabs && navTabs.classList.contains('show')));
+    },
+
+    closeMenu: function() {
+        const navTabs = document.getElementById('nav-tabs');
+        if (navTabs && navTabs.classList.contains('show')) this.setMenu(false);
     },
 
     // --- Utility ---
@@ -1462,11 +1686,13 @@ const app = {
     },
 
     // --- Compare ---
+    COMPARE_MAX: 3,
+
     toggleCompare: function(id, isChecked) {
         if (isChecked) {
             if (this.state.compareList.includes(id)) return;
-            if (this.state.compareList.length >= 3) {
-                this.showToast('Maksimum 3 laptop sahaja untuk perbandingan.');
+            if (this.state.compareList.length >= this.COMPARE_MAX) {
+                this.showToast(`Maksimum ${this.COMPARE_MAX} laptop sahaja untuk perbandingan.`);
                 // uncheck
                 setTimeout(() => this.renderExploreView(), 100);
                 return;
@@ -1477,6 +1703,133 @@ const app = {
             this.state.compareList = this.state.compareList.filter(item => item !== id);
         }
         this.saveToStorage();
+        this.renderCompareCounter();
+    },
+
+    clearCompare: function() {
+        if (!this.state.compareList.length) return;
+        this.state.compareList = [];
+        this.saveToStorage();
+        this.renderCompareCounter();
+        this.renderExploreView();
+        this.renderCompareView();
+        this.showToast('Ruang perbandingan dikosongkan.');
+    },
+
+    // The selection was invisible until the visitor happened to open the compare
+    // tab, so ticking a box produced a toast and then nothing -- no indication
+    // that a shortlist existed at all, or how full it was.
+    renderCompareCounter: function() {
+        const n = this.state.compareList.length;
+
+        const badge = document.getElementById('compare-count');
+        if (badge) {
+            badge.textContent = n ? String(n) : '';
+            badge.classList.toggle('hidden', n === 0);
+        }
+
+        const tab = document.getElementById('tab-compare');
+        if (tab) {
+            // The count has to reach the accessible name too, otherwise a screen
+            // reader user hears only "Bandingkan" and never learns 2 are queued.
+            tab.setAttribute('aria-label', n
+                ? `Bandingkan (${n} daripada ${this.COMPARE_MAX} dipilih)`
+                : 'Bandingkan');
+        }
+
+        const bar = document.getElementById('shortlist-bar');
+        if (bar) {
+            // Hidden at zero: a permanently docked empty bar is chrome that eats
+            // mobile screen height for no information.
+            bar.classList.toggle('hidden', n === 0);
+            const label = document.getElementById('shortlist-bar-label');
+            if (label) {
+                label.textContent = n === 1
+                    ? '1 laptop dipilih'
+                    : `${n} laptop dipilih`;
+            }
+        }
+    },
+
+    // Shortlist as a URL token, so a student can send the comparison to whoever
+    // is paying for the laptop. Ids only -- the recipient's own copy of the data
+    // resolves them, so no review content travels in the link.
+    shortlistToken: function() {
+        return this.state.compareList.join('~');
+    },
+
+    applyShortlistFromToken: function(token) {
+        const ids = String(token || '').split('~').map(s => s.trim()).filter(Boolean);
+        if (!ids.length) return;
+
+        // A link is untrusted input: keep only ids that resolve to a real
+        // submission, and cap the count. Otherwise a crafted URL could stuff
+        // hundreds of unresolvable ids into state and into localStorage.
+        const known = new Set(this.state.allSubmissions.map(s => s.id));
+        // Dedupe before capping. "#/compare/s1~s1~s1" resolved to three slots all
+        // holding the same laptop -- a comparison of a thing against itself, with
+        // the real alternatives pushed out by the cap. toggleCompare() guards
+        // against this on the UI path; a hand-edited URL bypassed that entirely.
+        const valid = [...new Set(ids.filter(id => known.has(id)))].slice(0, this.COMPARE_MAX);
+
+        // Compare against the DEDUPED, CAPPED request, not the raw id list.
+        // Against raw ids, "s1~s1~s1" looks like "2 of 3 missing" and a 6-id link
+        // looks partly broken purely because of the cap -- both would arm the
+        // retry below and eventually warn about laptops that were never missing.
+        const requested = [...new Set(ids)].slice(0, this.COMPARE_MAX);
+        const unresolved = requested.filter(id => !known.has(id)).length;
+
+        // RACE: init() renders from seed/localStorage and only THEN reaches the
+        // API, so a link whose ids exist solely server-side would resolve to
+        // nothing here and be discarded before the real data landed -- the
+        // recipient would open a shared comparison and see an empty state.
+        // Remember the unresolved token so refreshFromApi() can retry once the
+        // submissions it needs are actually present.
+        this._pendingShortlist = unresolved ? String(token) : null;
+
+        this.state.compareList = valid;
+        this.saveToStorage();
+        this.renderCompareCounter();
+        this.renderCompareView();
+
+        // Stay quiet on the first pass: the retry after the API response is the
+        // one that knows whether an id is genuinely gone. Warning now would fire
+        // on every shared link, including the ones about to resolve fine.
+        if (unresolved && this.state.dataSource === 'api') {
+            this.showToast('Sebahagian laptop dalam pautan itu tidak dijumpai lagi.');
+        }
+    },
+
+    // Called after the API data replaces the seed data. Retries a shared shortlist
+    // link that could not be fully resolved at page load.
+    retryPendingShortlist: function() {
+        const token = this._pendingShortlist;
+        if (!token) return;
+        this._pendingShortlist = null;
+        this.applyShortlistFromToken(token);
+    },
+
+    shareShortlist: function() {
+        if (!this.state.compareList.length) {
+            this.showToast('Pilih laptop dahulu sebelum berkongsi.');
+            return;
+        }
+        const url = window.location.origin + window.location.pathname
+            + this.buildHash('compare', this.shortlistToken());
+
+        // navigator.clipboard needs a secure context and can be denied. Report
+        // the failure with the URL visible rather than claiming a copy that did
+        // not happen.
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(url).then(
+                () => this.showToast('Pautan perbandingan disalin.'),
+                () => this.showToast('Tidak dapat menyalin. Salin dari bar alamat selepas ini.')
+            );
+        } else {
+            this.showToast('Tidak dapat menyalin. Salin dari bar alamat selepas ini.');
+        }
+        // Put it in the address bar either way, so a manual copy is possible.
+        this.switchTab('compare', this.shortlistToken());
     },
 
     renderCompareView: function() {
@@ -1488,10 +1841,22 @@ const app = {
         slots.innerHTML = '';
         
         if (this.state.compareList.length === 0) {
-            slots.appendChild(this.el('p', {
-                class: 'text-center full-width',
-                text: 'Sila pilih sekurang-kurangnya 1 laptop dari tab Teroka untuk dibandingkan.'
-            }));
+            // An empty state that only describes the problem makes the visitor
+            // hunt for the tab it just named. The way out belongs in the empty
+            // state itself.
+            slots.appendChild(this.el('div', { class: 'empty-state full-width' }, [
+                this.el('p', {
+                    text: 'Belum ada laptop dipilih. Pilih sehingga '
+                        + this.COMPARE_MAX + ' laptop untuk dibandingkan sebelah menyebelah.'
+                }),
+                this.el('button', {
+                    class: 'btn-primary',
+                    type: 'button',
+                    'data-act': 'tab',
+                    'data-arg': 'explore',
+                    text: 'Pilih laptop di Teroka'
+                })
+            ]));
             table.classList.add('hidden');
             return;
         }
@@ -1508,11 +1873,17 @@ const app = {
 
         laptopsToCompare.forEach(laptop => {
             slots.appendChild(this.el('div', { class: 'compare-slot' }, [
+                // "×" alone is the entire accessible name on three buttons that
+                // do three different things, so a screen reader user hears
+                // "times, times, times" with no way to tell which laptop each
+                // one drops. The name has to say which.
                 this.el('button', {
                     class: 'btn-remove-compare',
                     type: 'button',
                     'data-act': 'uncompare',
                     'data-id': laptop.id,
+                    'aria-label': `Buang ${laptop.laptopBrand} ${laptop.laptopModel} dari perbandingan`,
+                    title: `Buang ${laptop.laptopBrand} ${laptop.laptopModel}`,
                     text: '×'
                 }),
                 this.el('strong', { text: laptop.laptopBrand }),
@@ -2287,9 +2658,24 @@ const app = {
         title.textContent = qa.questionTitle || '';
         item.appendChild(title);
 
+        // Anchor so a question can be linked to directly, and so focusQuestion()
+        // has something to scroll to after a deep link.
+        item.id = 'q-' + String(qa.id);
+
         const meta = document.createElement('div');
         meta.className = 'qa-meta';
         meta.textContent = 'Ditanya oleh ' + (qa.askedBy || 'Tanpa nama');
+
+        // The date was stored on every question and never shown, so a two-year-old
+        // answer about a discontinued laptop read exactly like today's.
+        const when = this.formatDateMs(qa.createdAt);
+        if (when) {
+            const time = document.createElement('time');
+            time.className = 'qa-date';
+            time.setAttribute('datetime', String(qa.createdAt));
+            time.textContent = ' · ' + when;
+            meta.appendChild(time);
+        }
         item.appendChild(meta);
 
         const body = document.createElement('p');
@@ -2307,10 +2693,95 @@ const app = {
         answers.appendChild(count);
 
         qa.answers.forEach(ans => answers.appendChild(this.buildAnswerItem(qa, ans)));
-        answers.appendChild(this.buildAnswerForm(qa));
+
+        // The answer form used to be rendered for EVERY question at once: six
+        // questions meant six live forms, ~30 extra focusable fields in the tab
+        // order, and a wall of inputs nobody asked for. Now it is a button that
+        // reveals one form on demand.
+        const actions = document.createElement('div');
+        actions.className = 'qa-actions';
+
+        const isOpen = this.state.openAnswerFor === qa.id;
+        if (isOpen) {
+            answers.appendChild(this.buildAnswerForm(qa));
+        } else {
+            const ansBtn = document.createElement('button');
+            ansBtn.type = 'button';
+            ansBtn.className = 'btn-secondary';
+            ansBtn.setAttribute('data-act', 'answer-open');
+            ansBtn.setAttribute('data-id', qa.id);
+            ansBtn.setAttribute('aria-expanded', 'false');
+            ansBtn.textContent = 'Jawab soalan ini';
+            actions.appendChild(ansBtn);
+        }
+
+        const linkBtn = document.createElement('button');
+        linkBtn.type = 'button';
+        linkBtn.className = 'btn-link';
+        linkBtn.setAttribute('data-act', 'qa-link');
+        linkBtn.setAttribute('data-id', qa.id);
+        linkBtn.textContent = 'Salin pautan soalan';
+        actions.appendChild(linkBtn);
+
+        answers.appendChild(actions);
         item.appendChild(answers);
 
         return item;
+    },
+
+    // Absolute date, not "3 hari lepas". A relative label has to be recomputed to
+    // stay true and reads as fresher than it is once the page has been open a
+    // while; for a buying decision the actual date is what matters.
+    formatDateMs: function(raw) {
+        const ts = raw ? Date.parse(raw) : NaN;
+        if (!Number.isFinite(ts)) return '';
+        return new Date(ts).toLocaleDateString('ms-MY', {
+            day: 'numeric', month: 'short', year: 'numeric'
+        });
+    },
+
+    openAnswerForm: function(id) {
+        // One open form at a time: two half-filled forms invite submitting the
+        // wrong one, and it keeps the tab order short.
+        this.state.openAnswerFor = this.state.openAnswerFor === id ? null : id;
+        this.renderQAView();
+
+        if (this.state.openAnswerFor) {
+            // Move focus INTO the revealed form. Without this the keyboard user
+            // presses the button and focus is destroyed by the re-render, landing
+            // them back at the top of the document.
+            const field = document.getElementById(`ans-answer-name-${id}`)
+                || document.querySelector(`#q-${id} .answer-form input`);
+            if (field) field.focus();
+        }
+    },
+
+    // Deep link target: #/qa/<id>. Scrolls the question into view and marks it,
+    // so a shared link lands on the question rather than the top of the list.
+    focusQuestion: function(id) {
+        const node = document.getElementById('q-' + String(id));
+        if (!node) {
+            this.showToast('Soalan itu tidak dijumpai.');
+            return;
+        }
+        document.querySelectorAll('.qa-item.qa-focused')
+            .forEach(el => el.classList.remove('qa-focused'));
+        node.classList.add('qa-focused');
+        node.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
+
+    copyQuestionLink: function(id) {
+        const url = window.location.origin + window.location.pathname
+            + this.buildHash('qa', id);
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(url).then(
+                () => this.showToast('Pautan soalan disalin.'),
+                () => this.showToast('Tidak dapat menyalin. Salin dari bar alamat.')
+            );
+        } else {
+            this.showToast('Tidak dapat menyalin. Salin dari bar alamat.');
+        }
+        this.switchTab('qa', id);
     },
 
     buildAnswerItem: function(qa, ans) {
