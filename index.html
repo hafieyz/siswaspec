@@ -4,6 +4,41 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SiswaSpecs - Portal Spesifikasi Laptop Graduan</title>
+
+    <!-- Discovery + share metadata. This site's whole distribution model is a
+         pasted link (WhatsApp, Threads, uni group chats), so an absent og:image
+         is not a cosmetic gap — it is the difference between a preview card and
+         a bare URL. og:url and canonical are the bare origin, not the hash
+         route: every view lives at index.html behind a `#/` fragment, and
+         crawlers drop fragments anyway, so pointing them at a route would claim
+         a URL that is not separately indexable. -->
+    <meta name="description" content="Bandingkan spesifikasi laptop berdasarkan ulasan sebenar graduan universiti Malaysia. Cari laptop yang sesuai dengan kursus dan bajet anda.">
+    <link rel="canonical" href="https://siswaspec.netlify.app/">
+
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="SiswaSpecs">
+    <meta property="og:locale" content="ms_MY">
+    <meta property="og:url" content="https://siswaspec.netlify.app/">
+    <meta property="og:title" content="SiswaSpecs — Portal Spesifikasi Laptop Graduan">
+    <meta property="og:description" content="Bandingkan spesifikasi laptop berdasarkan ulasan sebenar graduan universiti Malaysia. Cari laptop yang sesuai dengan kursus dan bajet anda.">
+    <meta property="og:image" content="https://siswaspec.netlify.app/assets/og-image.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="SiswaSpecs — portal spesifikasi laptop graduan universiti Malaysia">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="SiswaSpecs — Portal Spesifikasi Laptop Graduan">
+    <meta name="twitter:description" content="Bandingkan spesifikasi laptop berdasarkan ulasan sebenar graduan universiti Malaysia. Cari laptop yang sesuai dengan kursus dan bajet anda.">
+    <meta name="twitter:image" content="https://siswaspec.netlify.app/assets/og-image.png">
+    <meta name="twitter:image:alt" content="SiswaSpecs — portal spesifikasi laptop graduan universiti Malaysia">
+
+    <!-- theme-color matches --paper, so the browser chrome does not flash a
+         white bar above a warm-white page on mobile. -->
+    <meta name="theme-color" content="#fbf6ef">
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
@@ -14,6 +49,14 @@
          a wrong picture. -->
     <link rel="stylesheet" href="vendor/leaflet.css">
     <link rel="stylesheet" href="styles.css">
+
+    <!-- Synchronous, in <head>, BEFORE first paint. Not deferred and not moved
+         next to app.js at the end of <body>: both would let the light theme
+         paint first and flash white on every navigation for a dark-mode
+         visitor. It cannot be an inline snippet either -- the CSP in _headers is
+         `script-src 'self'` with no 'unsafe-inline', so inline would be blocked
+         and the flash would be permanent. -->
+    <script src="theme.js"></script>
 </head>
 <body>
     <!-- Navbar -->
@@ -33,6 +76,16 @@
                 <button class="nav-tab" id="tab-qa" data-act="tab" data-arg="qa">Q&A</button>
                 <button class="nav-tab" id="tab-leaderboard" data-act="tab" data-arg="leaderboard">🏆 Leaderboard</button>
             </div>
+            <!-- Theme toggle. aria-pressed (not aria-label alone) so screen
+                 readers announce the current state, and the accessible name
+                 stays stable instead of changing under the user mid-press.
+                 The glyph is aria-hidden: "sun" or "moon" announced next to a
+                 real label is noise. Sits outside #nav-tabs so it stays visible
+                 when the mobile menu is collapsed. -->
+            <button class="theme-toggle" id="theme-toggle" data-act="theme"
+                    aria-pressed="false" aria-label="Mod gelap">
+                <span class="theme-toggle-icon" id="theme-toggle-icon" aria-hidden="true">☾</span>
+            </button>
             <!-- aria-controls + aria-expanded: the button toggled a class only, so
                  assistive tech could not tell open from closed. -->
             <button class="menu-toggle" data-act="menu" aria-controls="nav-tabs" aria-expanded="false" aria-label="Buka menu">☰</button>
@@ -70,6 +123,12 @@
 
             <div class="dashboard-analytics">
                  <h2>Analisis Data Graduan</h2>
+                 <!-- Sample size sits next to the heading, not buried in the
+                      footer methodology note. Percentages over n=15 are not a
+                      survey, and the reader should know that before reading
+                      "67%", not after. Filled by renderAnalytics so it can
+                      never drift from the data actually charted. -->
+                 <p class="analytics-basis" id="analytics-basis"></p>
                  <div id="analytics-container" class="analytics-grid">
                     <!-- Bar charts injected by JS -->
                  </div>
