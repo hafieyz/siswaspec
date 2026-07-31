@@ -328,21 +328,54 @@ strong { font-weight: 600; }
 
 /* Theme toggle. 40px box: the audit found the nav tabs at 25-33px, under the
    44px comfort target, so a control added now starts at a real touch size
-   rather than inheriting that problem. */
+   rather than inheriting that problem.
+
+   The resting state carries a real border and fill. The first version used
+   `border: 1px solid transparent` with the frame appearing only on :hover,
+   which meant the control read as a stray ☾ character sitting in whitespace
+   until you happened to mouse over it -- and on touch, where there is no
+   hover, it never looked like a button at all. A control the visitor cannot
+   identify as a control is not discoverable, however correct its ARIA is.
+
+   margin-left is a fixed gap, not `auto`. Auto pushed it hard against the
+   right margin ~280px from the last tab, so it floated alone instead of
+   reading as part of the nav chrome. */
 .theme-toggle {
-    margin-left: auto;
+    margin-left: var(--space-lg);
     flex-shrink: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 40px;
     height: 40px;
-    background: none;
-    border: 1px solid transparent;
+    /* --paper-3, not --card. --card is 1.06:1 against the navbar, i.e. the same
+       tone, so the button face was invisible and the shape rested entirely on
+       its outline. --paper-3 is still subtle but gives an actual tonal step. */
+    background: var(--paper-3);
+    /* 2px --ink-2. Three passes to get here, and each failed for a different
+       reason worth recording:
+         1px --rule-strong  -> failed on COLOUR: 1.53:1 light / 2.39:1 dark,
+                               under the 3:1 WCAG 1.4.11 wants for a component
+                               boundary.
+         1px --muted        -> colour fixed (5.11:1 / 6.16:1) but still read as
+                               faint, because a hairline carries almost no
+                               visual MASS however well it contrasts. Contrast
+                               ratio measures colour difference, not stroke
+                               weight -- passing 1.4.11 does not make an edge
+                               look like an edge.
+         2px --ink-2        -> body-text tone at 7.6:1 light / 9.56:1 dark, with
+                               enough weight to read as a deliberate boundary.
+       --accent-deep also passes but is not used: a utility control in the
+       chrome should not spend the brand accent at rest. */
+    border: 2px solid var(--ink-2);
     border-radius: var(--radius-pill);
-    font-size: var(--text-md);
+    /* One step up from --text-md: a lone glyph with no adjacent text has
+       nothing to borrow scale from. */
+    font-size: var(--text-lg);
     line-height: 1;
-    color: var(--ink-2);
+    /* Full ink, not --ink-2. --ink-2 is sized for body copy that sits in a
+       block of surrounding text; on a single 20px symbol it reads as disabled. */
+    color: var(--ink);
     cursor: pointer;
     transition: background var(--dur-fast) var(--ease-out),
                 border-color var(--dur-fast) var(--ease-out),
@@ -350,9 +383,13 @@ strong { font-weight: 600; }
 }
 
 .theme-toggle:hover {
+    background: var(--accent-wash);
+    border-color: var(--accent-deep);
+    color: var(--accent-deep);
+}
+
+.theme-toggle:active {
     background: var(--paper-3);
-    border-color: var(--rule);
-    color: var(--ink);
 }
 
 /* The glyph swaps between ☾ and ☀, which have different metrics. A fixed
@@ -1722,6 +1759,15 @@ input[type="range"]::-moz-range-thumb {
 @media (max-width: 720px) {
     .nav-container { gap: var(--space-md); }
     .menu-toggle { display: block; }
+
+    /* .theme-toggle dropped `margin-left: auto` so it would sit beside the tab
+       strip instead of floating at the far right. Nothing else claimed auto
+       after that, so on mobile -- where .nav-tabs is absolutely positioned and
+       out of flow -- the wordmark, toggle and hamburger all bunched at the
+       left. The auto margin has to live on whichever control is last in the
+       flow, and at this width that is .theme-toggle, with the hamburger
+       immediately after it. */
+    .theme-toggle { margin-left: auto; }
 
     .nav-tabs {
         display: none;
