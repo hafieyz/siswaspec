@@ -171,6 +171,7 @@ const app = {
                 case 'filter-open': this.openFilterSheet(); break;
                 case 'filter-close': this.closeFilterSheet(); break;
                 case 'more-open': this.openMoreSheet(); break;
+                case 'read-more': this.toggleReadMore(el); break;
                 case 'sheet-close': this.closeSheet(); break;
                 case 'filter-reset': this.resetFilters(); break;
                 case 'filter-chip': this.removeFilter(el.getAttribute('data-arg')); break;
@@ -2114,6 +2115,8 @@ const app = {
                 this.el('h2', { class: 'laptop-model', text: s.laptopModel }),
                 this.el('div', { class: 'card-stars' }, this.renderStars(s.rating)),
 
+                // Phones show this one line instead of the list below (mobile round PR 5).
+                this.el('p', { class: 'specs-line', text: this.specsLine(s) }),
                 this.el('ul', { class: 'specs-list' }, [
                     this.el('li', null, [this.el('strong', { text: 'CPU:' }), ' ' + s.cpu]),
                     this.el('li', null, [this.el('strong', { text: 'GPU:' }), ' ' + (s.gpu || 'Integrated')]),
@@ -2123,7 +2126,12 @@ const app = {
                     ])
                 ]),
 
-                this.el('p', { class: 'card-review', text: '"' + s.reviewText + '"' }),
+                this.el('p', { class: 'card-review', id: 'review-text-' + s.id, text: '"' + s.reviewText + '"' }),
+                // Shown by updateReadMore only where the 2-line clamp cuts the quote.
+                this.el('button', {
+                    type: 'button', class: 'btn-link read-more hidden', 'data-act': 'read-more',
+                    'aria-expanded': 'false', 'aria-controls': 'review-text-' + s.id, text: 'Baca lagi'
+                }),
 
                 this.el('div', { class: 'card-user' }, [
                     this.el('div', { class: 'avatar', text: (s.name || '').charAt(0) }),
@@ -2139,6 +2147,46 @@ const app = {
                 ])
             ]));
         });
+        this.updateReadMore(grid);
+    },
+
+    // "16GB · 1TB · Ryzen 7 5800H · RTX 4060": RAM and storage first so a long
+    // chip name is what the ellipsis cuts, never the numbers students compare.
+    specsLine: function(s) {
+        const chip = (t) => String(t || '').replace(/\b(AMD|Intel|NVIDIA|GeForce|Core)\b\s*/gi, '').replace(/\s+/g, ' ').trim();
+        const storage = s.storageGb >= 1024 && s.storageGb % 1024 === 0 ? (s.storageGb / 1024) + 'TB' : s.storageGb + 'GB';
+        return [s.ramGb + 'GB', storage, chip(s.cpu), s.gpu ? chip(s.gpu) : 'Integrated'].join(' · ');
+    },
+
+    // ---- "Baca lagi" on clamped review quotes (mobile round spec, "Review cards") ----
+    // The button shows only where the 2-line clamp (phones) actually cuts the
+    // quote; an expanded quote keeps its button so it can be closed again.
+    updateReadMore: function(root) {
+        if (!this._readMoreBound) {
+            this._readMoreBound = true;
+            let t = null;
+            window.addEventListener('resize', () => {
+                clearTimeout(t);
+                t = setTimeout(() => this.updateReadMore(document.getElementById('explore-grid')), 150);
+            });
+        }
+        if (!root) return;
+        root.querySelectorAll('.read-more').forEach(btn => {
+            const quote = document.getElementById(btn.getAttribute('aria-controls'));
+            if (!quote) return;
+            const expanded = btn.getAttribute('aria-expanded') === 'true';
+            const cut = quote.scrollHeight > quote.clientHeight + 1;
+            btn.classList.toggle('hidden', !(expanded || cut));
+        });
+    },
+
+    toggleReadMore: function(btn) {
+        const quote = document.getElementById(btn.getAttribute('aria-controls'));
+        if (!quote) return;
+        const open = btn.getAttribute('aria-expanded') !== 'true';
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        btn.textContent = open ? 'Tutup' : 'Baca lagi';
+        quote.classList.toggle('is-expanded', open);
     },
 
     // Returns a fragment of badge elements, not an HTML string: this used to be

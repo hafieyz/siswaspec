@@ -1,0 +1,70 @@
+// Mobile round PR 5: on phones the Teroka tabs fit (Ulasan · Kedai · Model),
+// review specs are one line, and long quotes clamp to 2 lines with
+// "Baca lagi" / "Tutup". Desktop cards unchanged.
+const { chromium } = require('playwright');
+const SITE = process.env.SITE || 'http://127.0.0.1:8765';
+const failures = [];
+const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
+
+async function load(browser, width, height = 780) {
+  const ctx = await browser.newContext({ viewport: { width, height } });
+  await ctx.route(/railway\.app|shopee|susercontent|openstreetmap/, (r) => r.abort());
+  const p = await ctx.newPage();
+  await p.goto(SITE + '/index.html#explore'); await p.waitForTimeout(900);
+  return { ctx, p };
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  for (const width of [360, 320]) {
+    const { ctx, p } = await load(browser, width);
+    const tabs = await p.$$eval('.subtab-strip .subtab', (els) => els.map((e) => ({ t: e.innerText.trim(), cut: e.scrollWidth > e.clientWidth + 1 })));
+    check(tabs.map((t) => t.t).join('|') === 'Ulasan|Kedai|Model', `${width}px: tabs read ${tabs.map((t) => t.t).join(' · ')}`);
+    check(await p.$eval('.subtab-strip', (e) => e.scrollWidth <= e.clientWidth + 1) && tabs.every((t) => !t.cut), `${width}px: all three tabs fit, none clipped`);
+    const widths = await p.$$eval('.subtab-strip .subtab', (els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
+    check(Math.max(...widths) - Math.min(...widths) <= 2, `${width}px: tabs are equal width (${widths.join('/')})`);
+
+    const spec = await p.$eval('.laptop-card .specs-line', (e) => ({ text: e.textContent, lines: Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)) }));
+    check(spec.lines === 1 && /·/.test(spec.text), `${width}px: specs on one line ("${spec.text}")`);
+    // RAM and storage come first, so they're never the part the ellipsis hides.
+    const cutNumbers = await p.$$eval('.laptop-card .specs-line', (els) => els.filter((e) => {
+      const r = document.createRange(); const t = e.firstChild; const end = e.textContent.split(' · ').slice(0, 2).join(' · ').length;
+      r.setStart(t, 0); r.setEnd(t, end); return r.getBoundingClientRect().right > e.getBoundingClientRect().right + 0.5; }).length);
+    check(cutNumbers === 0, `${width}px: RAM and storage are never cut off`);
+    check(await p.$eval('.laptop-card .specs-list', (e) => getComputedStyle(e).display === 'none'), `${width}px: the long spec list is hidden`);
+
+    const quotes = await p.$$eval('.laptop-card', (cards) => cards.map((c) => {
+      const q = c.querySelector('.card-review'); const b = c.querySelector('.read-more');
+      return { clamped: q.scrollHeight > q.clientHeight + 1, button: b && b.offsetParent !== null, lines: Math.round(q.clientHeight / parseFloat(getComputedStyle(q).lineHeight)) };
+    }));
+    check(quotes.every((q) => q.lines <= 2), `${width}px: every quote shows at most 2 lines`);
+    check(quotes.every((q) => q.clamped === q.button), `${width}px: "Baca lagi" shows exactly where a quote is cut (${quotes.filter((q) => q.button).length} of ${quotes.length})`);
+    const i = quotes.findIndex((q) => q.button);
+    if (i >= 0) {
+      const btn = p.locator('.laptop-card').nth(i).locator('.read-more');
+      check((await btn.textContent()).trim() === 'Baca lagi' && (await btn.getAttribute('aria-expanded')) === 'false', `${width}px: button reads "Baca lagi", aria-expanded=false`);
+      await btn.click(); await p.waitForTimeout(100);
+      const open = await p.locator('.laptop-card').nth(i).evaluate((c) => { const q = c.querySelector('.card-review'); return { full: q.scrollHeight <= q.clientHeight + 1, label: c.querySelector('.read-more').textContent.trim(), exp: c.querySelector('.read-more').getAttribute('aria-expanded') }; });
+      check(open.full && open.label === 'Tutup' && open.exp === 'true', `${width}px: tapping shows the whole quote, button reads "Tutup", aria-expanded=true`);
+      await btn.click(); await p.waitForTimeout(100);
+      check((await btn.textContent()).trim() === 'Baca lagi', `${width}px: tapping again clamps it back`);
+    }
+    if (width === 360) {
+      const h = await p.$eval('#explore-grid, .explore-grid, #laptop-grid', (e) => e.getBoundingClientRect().height / 780).catch(() => null);
+      const n = await p.$$eval('.laptop-card', (e) => e.length);
+      console.log(`     (review list: ${n} cards, ${h && h.toFixed(2)} screens)`);
+    }
+    check(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${width}px: no sideways scroll`);
+    await ctx.close();
+  }
+  // Desktop unchanged: full tab labels, spec list, no clamp, no buttons.
+  const { ctx, p } = await load(browser, 1366, 900);
+  const tabs = await p.$$eval('.subtab-strip .subtab', (els) => els.map((e) => e.innerText.trim()).join('|'));
+  check(tabs === 'Ulasan Graduan|Kedai Berdekatan|Cari Model', 'desktop: full tab labels');
+  check(await p.$eval('.laptop-card .specs-list', (e) => getComputedStyle(e).display !== 'none'), 'desktop: spec list shows');
+  check(await p.$$eval('.read-more', (els) => els.every((e) => e.offsetParent === null)), 'desktop: no "Baca lagi" buttons');
+  await ctx.close();
+  await browser.close();
+  if (failures.length) { console.log(`\n${failures.length} failed`); process.exit(1); }
+  console.log('\nall passed');
+})();

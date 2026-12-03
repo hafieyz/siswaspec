@@ -3161,3 +3161,40 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     .tip-card summary h3 { display: inline; margin: 0; }
     .tip-card p { padding-bottom: var(--space-md); }
 }
+
+/* ---- Mobile round: Teroka (spec: "Teroka tabs", "Review cards") ----
+   Phones: short equal-width tab labels, specs on one line, quotes clamped to
+   2 lines with "Baca lagi". Checked by tests/browser/teroka-cards.cjs. */
+.subtab-short, .specs-line, .read-more { display: none; }
+@media (max-width: 640px) {
+    .subtab-strip { display: flex; }
+    .subtab-strip .subtab { flex: 1 1 0; min-width: 0; padding-inline: var(--space-2xs); }
+    .subtab-full { display: none; }
+    .subtab-short { display: inline; }
+
+    .laptop-card .specs-list { display: none; }
+    .specs-line {
+        display: block;
+        margin: var(--space-2xs) 0 var(--space-xs);
+        font-size: var(--text-sm);
+        color: var(--ink-2);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .card-review:not(.is-expanded) {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
+    }
+    /* A 44px tap target that takes one text line of space: the extra height
+       overlaps the gaps above and below instead of adding a row. */
+    .read-more:not(.hidden) {
+        display: inline-flex;
+        align-self: flex-start;
+        position: relative;
+        margin-block: -0.75rem -0.5rem;
+    }
+}
