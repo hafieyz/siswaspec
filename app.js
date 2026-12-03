@@ -36,6 +36,38 @@ const app = {
         dataSource: 'seed'
     },
 
+    // The 8 course categories, in display order, with their BM labels. The one
+    // list behind the Teroka filter, the Kongsi and Q&A selects and course tag
+    // labels (UI/UX spec, Phase 3b), so they can't drift apart. Keys match
+    // course_requirements in siswaspec-api and SEED_DATA.courseRequirements.
+    COURSE_CATEGORIES: [
+        ['CS', 'Sains Komputer'],
+        ['Data-Science-AI', 'Sains Data & AI'],
+        ['Engineering', 'Kejuruteraan'],
+        ['Architecture', 'Senibina'],
+        ['Art-Design', 'Seni & Reka Bentuk'],
+        ['Multimedia-Film', 'Multimedia & Filem'],
+        ['Health-Medicine', 'Kesihatan & Perubatan'],
+        ['Business-Humanities', 'Perniagaan & Kemanusiaan']
+    ],
+
+    categoryLabel: function(key) {
+        const hit = this.COURSE_CATEGORIES.find(c => c[0] === key);
+        return hit ? hit[1] : key;
+    },
+
+    // Each select keeps its first option ("Semua Kategori" / "Pilih
+    // Kategori...") from the HTML; the categories come from the list above.
+    fillCategorySelects: function() {
+        ['filter-category', 'share-category', 'qa-tag'].forEach(id => {
+            const sel = document.getElementById(id);
+            if (!sel) return;
+            const keep = sel.options[0];
+            sel.replaceChildren(keep);
+            this.COURSE_CATEGORIES.forEach(([value, label]) => sel.appendChild(new Option(label, value)));
+        });
+    },
+
     init: function() {
         // Paint first from seed/localStorage, THEN reconcile with the API.
         //
@@ -46,6 +78,7 @@ const app = {
         // real, and the API result upgrades it a moment later. Same end state,
         // no failure mode where the visitor stares at nothing.
         this.loadFromStorage();
+        this.fillCategorySelects();
         this.renderAll();
         this.initShareForm();
         this.initDelegatedEvents();
@@ -1719,6 +1752,24 @@ const app = {
         grid.innerHTML = '';
         
         if (filtered.length === 0) {
+            // A category with no reviews at all (the 4 added in Phase 3b start
+            // empty) says so and points to Kongsi and the AI, instead of
+            // looking like a filter that went wrong.
+            const noneInCat = category !== 'all'
+                && !this.state.allSubmissions.some(s => s.courseCategory === category);
+            if (noneInCat) {
+                const label = this.categoryLabel(category);
+                grid.appendChild(this.el('div', { class: 'full-width text-center empty-cat' }, [
+                    this.el('p', { text: `Belum ada ulasan graduan untuk ${label}.` }),
+                    this.el('p', { class: 'empty-cat-actions' }, [
+                        this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'tab', 'data-arg': 'share', text: 'Kongsi pengalaman anda' }),
+                        typeof advisor !== 'undefined' && advisor.enabled()
+                            ? this.el('button', { type: 'button', class: 'btn-link', 'data-act': 'ai-open', text: `Tanya AI tentang laptop untuk ${label}` })
+                            : null
+                    ])
+                ]));
+                return;
+            }
             grid.appendChild(this.el('p', {
                 class: 'full-width text-center',
                 text: 'Tiada laptop dijumpai untuk carian/tapisan ini.'
@@ -2788,18 +2839,11 @@ const app = {
 
     // --- Q&A ---
     // Course tags are stored as machine keys ('CS', 'Art-Design'). Everything
-    // else on the page is Malay, so the raw key was the one English string
-    // showing through. Same labels the Quick Match wizard and the ask form use.
-    COURSE_TAG_LABELS: {
-        'CS': 'Sains Komputer',
-        'Engineering': 'Kejuruteraan',
-        'Art-Design': 'Seni & Reka Bentuk',
-        'Business-Humanities': 'Perniagaan & Kemanusiaan'
-    },
-
+    // else on the page is Malay, so they're shown with the BM label from
+    // COURSE_CATEGORIES; an unknown tag shows as is.
     courseTagLabel: function(tag) {
         if (!tag) return 'Umum';
-        return this.COURSE_TAG_LABELS[tag] || tag;
+        return this.categoryLabel(tag);
     },
 
     // Answers longer than this get collapsed behind "Baca lagi". Long answers
