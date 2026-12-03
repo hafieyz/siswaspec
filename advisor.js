@@ -219,13 +219,21 @@ const advisor = {
         this.run();
     },
 
+    // True when the window is phone-width (the site's 640px phone layout).
+    // It's the viewport, not the device: a narrowed desktop window counts as
+    // phone, on purpose (mobile round spec, Measuring).
+    isPhone: function() {
+        try { return !!(window.matchMedia && window.matchMedia('(max-width: 640px)').matches); } catch (e) { return false; }
+    },
+
     // Cookieless usage count (UI/UX spec, Measurement): one allowlisted event
-    // name, sent with sendBeacon so it never delays the page and survives
-    // navigation to Shopee. The advisor keeps only a daily total per name.
-    // Failures are ignored: counting must never affect the student.
+    // name plus a true/false phone flag, sent with sendBeacon so it never
+    // delays the page and survives navigation to Shopee. The advisor keeps only
+    // a daily total per name and device. Failures are ignored: counting must
+    // never affect the student.
     track: function(name) {
         if (!ADVISOR_BASE || !navigator.sendBeacon) return;
-        try { navigator.sendBeacon(ADVISOR_BASE + '/event', JSON.stringify({ name: name })); } catch (e) { /* ignore */ }
+        try { navigator.sendBeacon(ADVISOR_BASE + '/event', JSON.stringify({ name: name, phone: this.isPhone() })); } catch (e) { /* ignore */ }
     },
 
     // Entry point for the homepage hero prompt and its example chips: open the
@@ -267,7 +275,7 @@ const advisor = {
         const timer = setTimeout(() => controller.abort(), this.RUN_TIMEOUT_MS);
         const body = {
             threadId: this.state.threadId, runId: this.uuid(), state: {},
-            messages: this.messages(), tools: [], context: [], forwardedProps: {}
+            messages: this.messages(), tools: [], context: [], forwardedProps: { phone: this.isPhone() }
         };
         const ctx = { text: null, args: {}, names: {}, finished: false };
 

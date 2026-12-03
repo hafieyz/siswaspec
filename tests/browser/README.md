@@ -1,0 +1,20 @@
+# Browser checks
+
+Playwright scripts that check the site in a real browser. They aren't part of
+the site: `_redirects` returns 404 for `/tests/*` on Netlify.
+
+Each script mocks the advisor and API hosts, so nothing leaves your machine,
+and exits non-zero on failure.
+
+```bash
+# from the repo root
+python3 -m http.server 8765 --bind 127.0.0.1 &
+node tests/browser/phone-split.cjs
+```
+
+Needs Node and `playwright` (with Chromium) installed where `require` finds it.
+Set `SITE=http://host:port` to test somewhere other than `127.0.0.1:8765`.
+
+| Script | Checks |
+|---|---|
+| `phone-split.cjs` | Events and chats carry the phone/desktop flag; Teroka Model listing clicks are counted |
