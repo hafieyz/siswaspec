@@ -201,9 +201,25 @@ const advisor = {
         input.value = '';
         this.updateCount();
         this.state.items.push({ kind: 'user', text: text });
+        // Lets the hero laptop show the question on its screen while the
+        // answer is being prepared (see announceTopPick for the answer).
+        document.dispatchEvent(new CustomEvent('siswaspecs:asking', { detail: { text: text.slice(0, 120) } }));
         this.save();
         this.renderLog();
         this.run();
+    },
+
+    // Entry point for the homepage hero prompt and its example chips: open the
+    // panel and send the text as if the student had typed it there. One chat,
+    // one code path (spec: Phase 2, hero prompt).
+    ask: function(text) {
+        if (typeof text !== 'string' || !text.trim()) return;
+        this.openPanel();
+        const input = document.getElementById('ai-input');
+        if (!input || input.disabled) return;
+        input.value = text.trim().slice(0, this.MAX_CHARS);
+        this.updateCount();
+        this.send();
     },
 
     retry: function() {
@@ -332,9 +348,23 @@ const advisor = {
             this.state.items.push({ kind: 'cards', payload: payload });
             this.save();
             this.renderLog();
+            this.announceTopPick(payload.listings[0]);
         } else if (name === 'add_to_compare' && payload && payload.listing) {
             app.addListingToCompare(payload.listing); // app.js shows the toast
         }
+    },
+
+    // Tell anything listening (the hero's 3D laptop) what the top pick is. A
+    // DOM event keeps this module free of any dependency on the 3D scene.
+    announceTopPick: function(l) {
+        if (!l || typeof l !== 'object' || typeof l.name !== 'string') return;
+        const price = Number(l.priceRm);
+        document.dispatchEvent(new CustomEvent('siswaspecs:recommendation', {
+            detail: {
+                name: (app.tidyModelName(l.name) || l.name).slice(0, 80),
+                priceRm: Number.isFinite(price) ? price : null
+            }
+        }));
     },
 
     compare: function(id) {
