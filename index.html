@@ -515,17 +515,9 @@
 
                 <div id="qm-step-1" class="qm-step active">
                     <h2>Pilih Kategori Kursus Anda</h2>
-                    <!-- These were <div data-act>: tabIndex -1, not focusable, no
-                         role. A keyboard user could not choose a category at all,
-                         which locked them out of Quick Match entirely. Real
-                         buttons get focus, Enter/Space, and an accessible role
-                         for free — no JS keyboard shim needed. -->
-                    <div class="qm-cards">
-                        <button type="button" class="qm-card" data-act="qm-cat" data-arg="CS">Sains Komputer</button>
-                        <button type="button" class="qm-card" data-act="qm-cat" data-arg="Engineering">Kejuruteraan</button>
-                        <button type="button" class="qm-card" data-act="qm-cat" data-arg="Art-Design">Seni &amp; Reka Bentuk</button>
-                        <button type="button" class="qm-card" data-act="qm-cat" data-arg="Business-Humanities">Perniagaan &amp; Kemanusiaan</button>
-                    </div>
+                    <!-- Real buttons (focus, Enter/Space and a role for free), one per
+                         category, rendered from app.COURSE_CATEGORIES. -->
+                    <div class="qm-cards qm-cat-cards" id="qm-cat-cards"></div>
                     <p class="qm-ai-link ai-only hidden">
                         <button type="button" class="btn-link" data-act="ai-open">Tak pasti? Tanya AI</button>
                     </p>

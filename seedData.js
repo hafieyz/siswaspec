@@ -420,8 +420,8 @@ const SEED_DATA = {
 
   // Mirrors the course_requirements table in siswaspec-api (v2, approved
   // 2026-12-03; sources in that repo's docs/course-requirements-v2.md). This
-  // copy is the offline fallback and what Quick Match reads. Quick Match only
-  // offers the original 4 categories; the other 4 are used by the AI advisor.
+  // copy is the offline fallback and what Quick Match reads for minimum specs
+  // and the typical-software hints on its category cards.
   courseRequirements: {
     'CS': { minRamGb: 16, needsDiscreteGpu: false, minStorageGb: 512, description: 'Memerlukan RAM tinggi untuk IDE, Docker, VM',
       typicalSoftware: ['VS Code', 'IntelliJ IDEA', 'Android Studio', 'Docker Desktop', 'Python'], supportedOs: ['windows', 'macos', 'linux'] },
