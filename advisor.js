@@ -204,7 +204,7 @@ const advisor = {
         // Re-run the conversation as it stands; the last user message is still there.
         const last = this.state.items[this.state.items.length - 1];
         if (!last) return;
-        if (last.kind === 'assistant' && last.partial) this.state.items.pop();
+        if (last.kind === 'assistant' && last.cut) this.state.items.pop();
         this.state.items = this.state.items.filter(it => it.kind !== 'notice');
         this.setStatus('ready');
         this.renderLog();
@@ -215,7 +215,7 @@ const advisor = {
     // ignores anything else anyway; sending less keeps requests small.
     messages: function() {
         return this.state.items
-            .filter(it => (it.kind === 'user' || (it.kind === 'assistant' && !it.greeting)) && it.text)
+            .filter(it => (it.kind === 'user' || (it.kind === 'assistant' && !it.greeting && !it.cut)) && it.text)
             .map((it, i) => ({ id: 'm' + i, role: it.kind, content: it.text }));
     },
 
@@ -244,7 +244,10 @@ const advisor = {
             this.fail(ctx.text ? 'interrupted' : 'unavailable');
         }).finally(() => {
             clearTimeout(timer);
-            if (ctx.text) delete ctx.text.partial;
+            // A reply still open here never got TEXT_MESSAGE_END: keep it on
+            // screen, but mark it so retry replaces it and it is never sent
+            // back to the model as if it were a complete answer.
+            if (ctx.text) { delete ctx.text.partial; ctx.text.cut = true; }
             this.save();
         });
     },
@@ -324,17 +327,13 @@ const advisor = {
             this.save();
             this.renderLog();
         } else if (name === 'add_to_compare' && payload && payload.listing) {
-            if (app.addListingToCompare(payload.listing)) {
-                this.notice('Ditambah ke Bandingkan.');
-            }
+            app.addListingToCompare(payload.listing); // app.js shows the toast
         }
     },
 
     compare: function(id) {
         const listing = this.findListing(id);
-        if (listing && app.addListingToCompare(listing)) {
-            this.notice('Ditambah ke Bandingkan.');
-        }
+        if (listing) app.addListingToCompare(listing); // app.js shows the toast
     },
 
     findListing: function(id) {
@@ -393,7 +392,7 @@ const advisor = {
         const info = this.ERRORS[code] || this.ERRORS.error;
         box.appendChild(app.el('p', { text: info.text }));
         const actions = [];
-        if (info.retry) actions.push(app.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'ai-retry', text: 'Cuba lagi' }));
+        if (info.retry && ADVISOR_BASE) actions.push(app.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'ai-retry', text: 'Cuba lagi' }));
         if (info.quickmatch) actions.push(app.el('button', { type: 'button', class: 'btn-primary', 'data-act': 'ai-quickmatch', text: 'Buka Quick Match' }));
         if (actions.length) box.appendChild(app.el('div', { class: 'ai-status-actions' }, actions));
     },

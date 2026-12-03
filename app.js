@@ -303,7 +303,7 @@ const app = {
         if (!clean) return false;
         if (this.state.compareList.includes(clean.id)) {
             this.showToast('Laptop ini sudah ada dalam perbandingan.');
-            return true;
+            return false;
         }
         if (this.state.compareList.length >= this.COMPARE_MAX) {
             this.showToast(`Maksimum ${this.COMPARE_MAX} laptop sahaja untuk perbandingan.`);
