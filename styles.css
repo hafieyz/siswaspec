@@ -564,6 +564,10 @@ strong { font-weight: 600; }
 .hero-still-dark { display: none; }
 :root[data-theme="dark"] .hero-still-light { display: none; }
 :root[data-theme="dark"] .hero-still-dark { display: block; }
+.hero-canvas { opacity: 0; transition: opacity var(--dur-mid) var(--ease-out); }
+/* The live scene's first frame matches the still, so this crossfade only
+   smooths over antialiasing differences; nothing visibly moves. */
+.hero-visual.is-live .hero-canvas { opacity: 1; }
 .hero-visual.is-live .hero-still { opacity: 0; }
 
 /* While the hero's question box is on screen it is the way into the chat, so

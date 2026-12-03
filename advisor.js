@@ -201,6 +201,9 @@ const advisor = {
         input.value = '';
         this.updateCount();
         this.state.items.push({ kind: 'user', text: text });
+        // Lets the hero laptop show the question on its screen while the
+        // answer is being prepared (see announceTopPick for the answer).
+        document.dispatchEvent(new CustomEvent('siswaspecs:asking', { detail: { text: text.slice(0, 120) } }));
         this.save();
         this.renderLog();
         this.run();
