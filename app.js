@@ -150,6 +150,10 @@ const app = {
                 case 'qa-link': this.copyQuestionLink(el.getAttribute('data-id')); break;
                 case 'share-next': this.shareGo(1); break;
                 case 'share-back': this.shareGo(-1); break;
+                case 'filter-open': this.openFilterSheet(); break;
+                case 'filter-close': this.closeFilterSheet(); break;
+                case 'filter-reset': this.resetFilters(); break;
+                case 'filter-chip': this.removeFilter(el.getAttribute('data-arg')); break;
                 default: break;
             }
         });
@@ -186,6 +190,10 @@ const app = {
         // expected exit on every platform, and clicking the dimmed backdrop is
         // the second. Both were missing.
         document.addEventListener('keydown', (e) => {
+            if (this._sheetOpen) {
+                if (e.key === 'Escape') { e.preventDefault(); this.closeFilterSheet(); return; }
+                if (e.key === 'Tab') { this.trapSheetFocus(e); return; }
+            }
             if (e.key === 'Escape') {
                 const modal = document.getElementById('uni-modal');
                 if (modal && !modal.classList.contains('hidden')) {
@@ -1347,6 +1355,7 @@ const app = {
     // Writes the URL, which triggers applyRoute via hashchange. Use this from UI
     // handlers; use showTab() only from applyRoute to avoid a navigation loop.
     switchTab: function(tabName, extra) {
+        if (this._sheetOpen) this.closeFilterSheet();
         const tab = this.ROUTES[tabName] ? tabName : this.DEFAULT_TAB;
         const next = this.buildHash(tab, extra);
         if (window.location.hash === next) {
@@ -1729,6 +1738,132 @@ const app = {
     },
     handleSort: function() { this.renderExploreView(); },
 
+    // ---- Teroka on phone (UI/UX spec, Phase 3c) -------------------------
+    // Below this width the filters live in a bottom sheet behind "Tapis".
+    SHEET_QUERY: '(max-width: 640px)',
+    BUDGET_MAX: 10000,
+
+    activeFilters: function() {
+        const out = [];
+        const cat = document.getElementById('filter-category').value;
+        const brand = document.getElementById('filter-brand').value;
+        const budget = parseInt(document.getElementById('filter-budget').value, 10);
+        if (cat !== 'all') out.push({ key: 'category', text: this.categoryLabel(cat) });
+        if (brand !== 'all') out.push({ key: 'brand', text: brand });
+        if (budget < this.BUDGET_MAX) out.push({ key: 'budget', text: `Bawah ${this.formatPrice(budget)}` });
+        return out;
+    },
+
+    // "Tapis (n)", the removable chips above the results, and the result count
+    // on "Tunjuk hasil". The chips are hidden on desktop by CSS, where the
+    // controls themselves are always in view.
+    updateFilterUi: function(count) {
+        const active = this.activeFilters();
+        const btn = document.getElementById('filter-open');
+        if (btn) {
+            btn.textContent = active.length ? `Tapis (${active.length})` : 'Tapis';
+            btn.classList.toggle('has-active', active.length > 0);
+        }
+        const show = document.getElementById('filter-show');
+        if (show) show.textContent = `Tunjuk ${count} hasil`;
+        const chips = document.getElementById('filter-chips');
+        if (chips) {
+            chips.replaceChildren(...active.map(f => this.el('button', {
+                type: 'button', class: 'filter-chip', 'data-act': 'filter-chip', 'data-arg': f.key,
+                'aria-label': `Buang penapis ${f.text}`
+            }, [f.text, this.el('span', { 'aria-hidden': 'true', text: ' ×' })])));
+        }
+    },
+
+    removeFilter: function(key) {
+        const chips = [...document.querySelectorAll('#filter-chips .filter-chip')];
+        const idx = chips.findIndex(c => c.getAttribute('data-arg') === key);
+        if (key === 'category') document.getElementById('filter-category').value = 'all';
+        else if (key === 'brand') document.getElementById('filter-brand').value = 'all';
+        else if (key === 'budget') document.getElementById('filter-budget').value = String(this.BUDGET_MAX);
+        else return;
+        this.handleFilter();
+        // The chip that had focus is gone: move to the next one, or to "Tapis".
+        const left = document.querySelectorAll('#filter-chips .filter-chip');
+        const next = left[Math.min(Math.max(idx, 0), left.length - 1)] || document.getElementById('filter-open');
+        if (next && next.offsetParent !== null) next.focus();
+    },
+
+    resetFilters: function() {
+        document.getElementById('filter-category').value = 'all';
+        document.getElementById('filter-brand').value = 'all';
+        document.getElementById('filter-budget').value = String(this.BUDGET_MAX);
+        this.handleFilter();
+    },
+
+    openFilterSheet: function() {
+        if (!window.matchMedia(this.SHEET_QUERY).matches || this._sheetOpen) return;
+        const sheet = document.getElementById('filter-sheet');
+        this._sheetOpen = true;
+        sheet.classList.add('is-open');
+        sheet.setAttribute('role', 'dialog');
+        sheet.setAttribute('aria-modal', 'true');
+        document.getElementById('filter-backdrop').classList.remove('hidden');
+        document.getElementById('filter-open').setAttribute('aria-expanded', 'true');
+        document.body.classList.add('sheet-open');
+        this.bindSheetGestures();
+        const first = document.getElementById('filter-category');
+        if (first) first.focus();
+    },
+
+    closeFilterSheet: function() {
+        if (!this._sheetOpen) return;
+        const sheet = document.getElementById('filter-sheet');
+        this._sheetOpen = false;
+        sheet.classList.remove('is-open');
+        sheet.style.transform = '';
+        sheet.removeAttribute('role');
+        sheet.removeAttribute('aria-modal');
+        document.getElementById('filter-backdrop').classList.add('hidden');
+        const btn = document.getElementById('filter-open');
+        btn.setAttribute('aria-expanded', 'false');
+        document.body.classList.remove('sheet-open');
+        if (btn.offsetParent !== null) btn.focus();
+    },
+
+    trapSheetFocus: function(e) {
+        const sheet = document.getElementById('filter-sheet');
+        const items = [...sheet.querySelectorAll('button, select, input, [tabindex]:not([tabindex="-1"])')]
+            .filter(n => !n.disabled && n.offsetParent !== null);
+        if (!items.length) return;
+        const first = items[0], last = items[items.length - 1];
+        if (!sheet.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+        else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    },
+
+    // Swipe down on the sheet's top bar to close it. Bound once; listeners
+    // are passive so scrolling the page is never delayed.
+    bindSheetGestures: function() {
+        if (this._sheetGestures) return;
+        this._sheetGestures = true;
+        const sheet = document.getElementById('filter-sheet');
+        const head = sheet.querySelector('.filter-sheet-head');
+        let startY = null, dy = 0;
+        head.addEventListener('touchstart', (e) => { startY = e.touches[0].clientY; dy = 0; sheet.classList.add('is-dragging'); }, { passive: true });
+        head.addEventListener('touchmove', (e) => {
+            if (startY === null) return;
+            dy = Math.max(0, e.touches[0].clientY - startY);
+            sheet.style.transform = `translateY(${dy}px)`;
+        }, { passive: true });
+        const end = () => {
+            if (startY === null) return;
+            sheet.classList.remove('is-dragging');
+            startY = null;
+            if (dy > 80) this.closeFilterSheet();
+            else sheet.style.transform = '';
+        };
+        head.addEventListener('touchend', end);
+        head.addEventListener('touchcancel', end);
+        // Rotating to a wide layout puts the controls back inline.
+        window.matchMedia(this.SHEET_QUERY).addEventListener('change', (m) => { if (!m.matches) this.closeFilterSheet(); });
+    },
+
     renderExploreView: function() {
         const search = document.getElementById('search-input').value.toLowerCase();
         const category = document.getElementById('filter-category').value;
@@ -1743,6 +1878,7 @@ const app = {
             const matchBudget = s.priceRm <= budget;
             return matchSearch && matchCat && matchBrand && matchBudget;
         });
+        this.updateFilterUi(filtered.length);
 
         if (sort === 'helpful') filtered.sort((a, b) => b.helpfulCount - a.helpfulCount);
         if (sort === 'newest') filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));

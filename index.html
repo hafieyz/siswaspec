@@ -197,42 +197,63 @@
             </div>
 
             <div id="pane-reviews" role="tabpanel" aria-labelledby="subtab-reviews">
+            <!-- Phase 3c: on desktop the filter controls sit inline in this bar as
+                 before (.filter-sheet is display: contents). Below 640px they move
+                 into a bottom sheet opened by the "Tapis" button, so laptops are
+                 on the first screen. One set of controls, two layouts. -->
             <div class="filter-bar glass-panel">
-                <input type="text" id="search-input" placeholder="Cari model, jenama, atau kursus..." data-act="search" autocomplete="off" spellcheck="false">
+                <input type="text" id="search-input" placeholder="Cari model, jenama, atau kursus..." data-act="search" autocomplete="off" spellcheck="false" aria-label="Cari ulasan">
+                <button type="button" id="filter-open" class="btn-secondary filter-open" data-act="filter-open"
+                        aria-haspopup="dialog" aria-controls="filter-sheet" aria-expanded="false">Tapis</button>
 
-                <select id="filter-category" data-act="filter" aria-label="Tapis mengikut kategori kursus">
-                    <option value="all">Semua Kategori</option>
-                    <!-- Categories are filled from app.COURSE_CATEGORIES. -->
-                </select>
+                <div id="filter-sheet" class="filter-sheet" aria-labelledby="filter-sheet-title">
+                    <div class="filter-sheet-head">
+                        <span class="filter-sheet-handle" aria-hidden="true"></span>
+                        <h2 id="filter-sheet-title">Tapis</h2>
+                        <button type="button" class="filter-sheet-close" data-act="filter-close" aria-label="Tutup penapis">&times;</button>
+                    </div>
+                    <div class="filter-sheet-body">
+                        <select id="filter-category" data-act="filter" aria-label="Tapis mengikut kategori kursus">
+                            <option value="all">Semua Kategori</option>
+                            <!-- Categories are filled from app.COURSE_CATEGORIES. -->
+                        </select>
 
-                <select id="filter-brand" data-act="filter" aria-label="Tapis mengikut jenama laptop">
-                    <option value="all">Semua Jenama</option>
-                    <option value="ASUS">ASUS</option>
-                    <option value="Apple">Apple</option>
-                    <option value="Lenovo">Lenovo</option>
-                    <option value="HP">HP</option>
-                    <option value="Dell">Dell</option>
-                    <option value="Acer">Acer</option>
-                    <option value="MSI">MSI</option>
-                </select>
+                        <select id="filter-brand" data-act="filter" aria-label="Tapis mengikut jenama laptop">
+                            <option value="all">Semua Jenama</option>
+                            <option value="ASUS">ASUS</option>
+                            <option value="Apple">Apple</option>
+                            <option value="Lenovo">Lenovo</option>
+                            <option value="HP">HP</option>
+                            <option value="Dell">Dell</option>
+                            <option value="Acer">Acer</option>
+                            <option value="MSI">MSI</option>
+                        </select>
 
-                <div class="budget-filter">
-                    <!-- Was hardcoded "RM8000" while the input below it defaults to
-                         10000, so the page loaded showing a budget cap RM2,000
-                         below the one actually being applied. The initial label
-                         must match the input's own value. -->
-                    <label for="filter-budget">Bajet Maks: <span id="budget-display">RM 10,000</span></label>
-                    <input type="range" id="filter-budget" min="1000" max="10000" step="500" value="10000" data-act="filter">
+                        <div class="budget-filter">
+                            <!-- Was hardcoded "RM8000" while the input below it defaults to
+                                 10000, so the page loaded showing a budget cap RM2,000
+                                 below the one actually being applied. The initial label
+                                 must match the input's own value. -->
+                            <label for="filter-budget">Bajet Maks: <span id="budget-display">RM 10,000</span></label>
+                            <input type="range" id="filter-budget" min="1000" max="10000" step="500" value="10000" data-act="filter">
+                        </div>
+
+                        <select id="sort-select" data-act="sort" aria-label="Susun keputusan">
+                            <option value="helpful">Paling Membantu (Helpful)</option>
+                            <option value="newest">Terbaru</option>
+                            <option value="rating">Rating Tertinggi</option>
+                            <option value="price-asc">Harga (Rendah - Tinggi)</option>
+                            <option value="price-desc">Harga (Tinggi - Rendah)</option>
+                        </select>
+                    </div>
+                    <div class="filter-sheet-foot">
+                        <button type="button" class="btn-secondary" data-act="filter-reset">Tetapkan semula</button>
+                        <button type="button" class="btn-primary" id="filter-show" data-act="filter-close">Tunjuk hasil</button>
+                    </div>
                 </div>
-
-                <select id="sort-select" data-act="sort" aria-label="Susun keputusan">
-                    <option value="helpful">Paling Membantu (Helpful)</option>
-                    <option value="newest">Terbaru</option>
-                    <option value="rating">Rating Tertinggi</option>
-                    <option value="price-asc">Harga (Rendah - Tinggi)</option>
-                    <option value="price-desc">Harga (Tinggi - Rendah)</option>
-                </select>
             </div>
+            <div id="filter-backdrop" class="filter-backdrop hidden" data-act="filter-close"></div>
+            <div id="filter-chips" class="filter-chips" role="group" aria-label="Penapis aktif"></div>
 
             <div class="explore-grid" id="explore-grid">
                 <!-- Cards injected by JS -->
