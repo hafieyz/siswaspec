@@ -1,0 +1,548 @@
+// "Tanya SiswaSpecs": the AI laptop advisor chat panel.
+//
+// Talks to the siswaspec-advisor service over AG-UI: POST the conversation,
+// read back a stream of events (text, laptop cards, errors). Kept in its own
+// file and its own object so the rest of the site works exactly as before when
+// the advisor is off, down or not yet deployed.
+//
+// Security rules this file must keep:
+//   - Every model-written string is rendered with textContent, never as HTML.
+//   - Cards are built from listing data the service sends, through the same
+//     URL and image allowlists the Teroka grid uses (app.safeShopeeUrl,
+//     app.modelImageUrl).
+//   - The conversation lives in sessionStorage only: it survives switching
+//     tabs and reloading, and is gone when the browser tab closes.
+//   - The panel makes no request until the student opens it.
+
+// Single place the advisor origin is declared. Like API_BASE in app.js, it
+// must stay in sync with connect-src in _headers, or the CSP blocks the fetch.
+// Empty until the Railway service exists: the panel then shows "unavailable".
+const ADVISOR_BASE = '';
+
+const advisor = {
+    MAX_CHARS: 500,
+    STORE_KEY: 'siswaSpecs_aiChat',
+    FLAG_KEY: 'siswaSpecs_ai',
+    RUN_TIMEOUT_MS: 90000,
+    MAX_ITEMS: 80,
+
+    state: {
+        open: false,
+        status: 'ready', // ready | streaming | error | unavailable | limited | capped
+        threadId: null,
+        items: [],       // {kind:'user'|'assistant'|'cards'|'notice', ...}
+        healthChecked: false
+    },
+
+    // ------------------------------------------------------------ gating --
+    // Soft launch (spec Q30): the advisor only appears for visitors who came in
+    // with ?ai=1, remembered for the rest of that browser-tab session.
+    enabled: function() {
+        try {
+            if (new URLSearchParams(window.location.search).get('ai') === '1') {
+                sessionStorage.setItem(this.FLAG_KEY, '1');
+            }
+            return sessionStorage.getItem(this.FLAG_KEY) === '1';
+        } catch (e) {
+            return new URLSearchParams(window.location.search).get('ai') === '1';
+        }
+    },
+
+    init: function() {
+        if (!this.enabled()) return;
+        document.querySelectorAll('.ai-only').forEach(n => n.classList.remove('hidden'));
+        this.load();
+        this.bindEvents();
+        this.renderLog();
+        this.updateCount();
+    },
+
+    // ----------------------------------------------------------- storage --
+    load: function() {
+        let raw = null;
+        try { raw = JSON.parse(sessionStorage.getItem(this.STORE_KEY) || 'null'); } catch (e) { raw = null; }
+        const ok = raw && typeof raw === 'object' && Array.isArray(raw.items);
+        this.state.threadId = ok && typeof raw.threadId === 'string' ? raw.threadId.slice(0, 64) : this.uuid();
+        // Stored items are untrusted like any storage: keep known shapes only.
+        this.state.items = ok ? raw.items.filter(it => it && (
+            ((it.kind === 'user' || it.kind === 'assistant') && typeof it.text === 'string')
+            || (it.kind === 'cards' && it.payload && Array.isArray(it.payload.listings))
+        )).slice(-this.MAX_ITEMS).map(it => (it.text ? { ...it, text: it.text.slice(0, 4000) } : it)) : [];
+    },
+
+    save: function() {
+        try {
+            sessionStorage.setItem(this.STORE_KEY, JSON.stringify({
+                threadId: this.state.threadId,
+                items: this.state.items.filter(it => it.kind !== 'notice').slice(-this.MAX_ITEMS)
+            }));
+        } catch (e) { /* private mode or full: the chat still works, it just won't survive a reload */ }
+    },
+
+    uuid: function() {
+        if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+        return 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2);
+    },
+
+    // ------------------------------------------------------------ events --
+    bindEvents: function() {
+        document.addEventListener('click', (e) => {
+            const el = e.target.closest('[data-act]');
+            if (!el) return;
+            switch (el.getAttribute('data-act')) {
+                case 'ai-open': this.openPanel(); break;
+                case 'ai-close': this.closePanel(); break;
+                case 'ai-retry': this.retry(); break;
+                case 'ai-new': this.newChat(); break;
+                case 'ai-why': this.toggleWhy(el); break;
+                case 'ai-compare': this.compare(el.getAttribute('data-id')); break;
+                case 'ai-quickmatch': this.closePanel(); app.switchTab('quickmatch'); break;
+                default: break;
+            }
+        });
+        document.addEventListener('submit', (e) => {
+            if (e.target.getAttribute('data-act') !== 'ai-send') return;
+            e.preventDefault();
+            this.send();
+        });
+        document.addEventListener('input', (e) => {
+            if (e.target.id === 'ai-input') this.updateCount();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && this.state.open) this.closePanel();
+            // Enter sends, Shift+Enter adds a line, as in every chat app.
+            if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'ai-input') {
+                e.preventDefault();
+                this.send();
+            }
+        });
+    },
+
+    openPanel: function() {
+        const panel = document.getElementById('ai-panel');
+        if (!panel) return;
+        this.state.open = true;
+        panel.classList.remove('hidden');
+        document.getElementById('ai-fab').setAttribute('aria-expanded', 'true');
+        if (!this.state.items.length) this.greet();
+        this.renderLog();
+        this.checkHealth();
+        const input = document.getElementById('ai-input');
+        if (input && !input.disabled) input.focus();
+    },
+
+    closePanel: function() {
+        const panel = document.getElementById('ai-panel');
+        if (!panel) return;
+        this.state.open = false;
+        panel.classList.add('hidden');
+        const fab = document.getElementById('ai-fab');
+        fab.setAttribute('aria-expanded', 'false');
+        fab.focus();
+    },
+
+    greet: function() {
+        this.state.items.push({
+            kind: 'assistant', greeting: true,
+            text: 'Hai! Beritahu saya kursus anda dan bajet (RM), saya cadangkan laptop yang sesuai.'
+        });
+    },
+
+    newChat: function() {
+        this.state.threadId = this.uuid();
+        this.state.items = [];
+        this.greet();
+        this.setStatus('ready');
+        this.save();
+        this.renderLog();
+    },
+
+    // Health is checked when the panel opens (never on page load), once per
+    // page view, so a down or capped advisor says so before the student types.
+    checkHealth: function() {
+        if (this.state.healthChecked) return;
+        this.state.healthChecked = true;
+        if (!ADVISOR_BASE) { this.setStatus('unavailable'); return; }
+        fetch(ADVISOR_BASE + '/health', { cache: 'no-store' })
+            .then(r => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+            .then(h => {
+                if (h && h.capped) this.setStatus('capped');
+                else if (!h || !h.ok) this.setStatus('unavailable');
+            })
+            .catch(() => this.setStatus('unavailable'));
+    },
+
+    // -------------------------------------------------------------- send --
+    updateCount: function() {
+        const input = document.getElementById('ai-input');
+        const out = document.getElementById('ai-count');
+        if (!input || !out) return;
+        const n = input.value.length;
+        out.textContent = `${n}/${this.MAX_CHARS}`;
+        out.classList.toggle('ai-count-over', n > this.MAX_CHARS);
+    },
+
+    send: function() {
+        const input = document.getElementById('ai-input');
+        if (!input || this.state.status === 'streaming') return;
+        const text = input.value.trim();
+        if (!text) return;
+        if (text.length > this.MAX_CHARS) {
+            this.notice(`Mesej terlalu panjang. Hadkan kepada ${this.MAX_CHARS} aksara.`);
+            return;
+        }
+        if (['unavailable', 'limited', 'capped'].includes(this.state.status)) return;
+        input.value = '';
+        this.updateCount();
+        this.state.items.push({ kind: 'user', text: text });
+        this.save();
+        this.renderLog();
+        this.run();
+    },
+
+    retry: function() {
+        // Re-run the conversation as it stands; the last user message is still there.
+        const last = this.state.items[this.state.items.length - 1];
+        if (!last) return;
+        if (last.kind === 'assistant' && last.partial) this.state.items.pop();
+        this.state.items = this.state.items.filter(it => it.kind !== 'notice');
+        this.setStatus('ready');
+        this.renderLog();
+        this.run();
+    },
+
+    // What the service receives: user and assistant text only. The service
+    // ignores anything else anyway; sending less keeps requests small.
+    messages: function() {
+        return this.state.items
+            .filter(it => (it.kind === 'user' || (it.kind === 'assistant' && !it.greeting)) && it.text)
+            .map((it, i) => ({ id: 'm' + i, role: it.kind, content: it.text }));
+    },
+
+    run: function() {
+        if (!ADVISOR_BASE) { this.setStatus('unavailable'); return; }
+        this.setStatus('streaming');
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), this.RUN_TIMEOUT_MS);
+        const body = {
+            threadId: this.state.threadId, runId: this.uuid(), state: {},
+            messages: this.messages(), tools: [], context: [], forwardedProps: {}
+        };
+        const ctx = { text: null, args: {}, names: {}, finished: false };
+
+        fetch(ADVISOR_BASE + '/agent', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream' },
+            body: JSON.stringify(body),
+            signal: controller.signal
+        }).then(res => {
+            if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
+            return this.readStream(res.body.getReader(), ctx);
+        }).then(() => {
+            if (!ctx.finished && this.state.status === 'streaming') this.fail('interrupted');
+        }).catch(() => {
+            this.fail(ctx.text ? 'interrupted' : 'unavailable');
+        }).finally(() => {
+            clearTimeout(timer);
+            if (ctx.text) delete ctx.text.partial;
+            this.save();
+        });
+    },
+
+    // Server-sent events arrive as "data: {json}\n\n" blocks, possibly split
+    // across network chunks, so whole blocks are cut out of a rolling buffer.
+    readStream: function(reader, ctx) {
+        const decoder = new TextDecoder();
+        let buf = '';
+        const pump = () => reader.read().then(({ done, value }) => {
+            if (value) buf += decoder.decode(value, { stream: true });
+            let cut;
+            while ((cut = buf.indexOf('\n\n')) !== -1) {
+                const block = buf.slice(0, cut);
+                buf = buf.slice(cut + 2);
+                block.split('\n').forEach(line => {
+                    if (!line.startsWith('data:')) return;
+                    let evt;
+                    try { evt = JSON.parse(line.slice(5).trim()); } catch (e) { return; }
+                    this.handleEvent(evt, ctx);
+                });
+            }
+            if (!done) return pump();
+            return undefined;
+        });
+        return pump();
+    },
+
+    handleEvent: function(evt, ctx) {
+        if (!evt || typeof evt.type !== 'string') return;
+        switch (evt.type) {
+            case 'TEXT_MESSAGE_START':
+                ctx.text = { kind: 'assistant', text: '', partial: true };
+                this.state.items.push(ctx.text);
+                this.renderLog();
+                break;
+            case 'TEXT_MESSAGE_CONTENT':
+                if (ctx.text && typeof evt.delta === 'string') {
+                    ctx.text.text = (ctx.text.text + evt.delta).slice(0, 4000);
+                    this.updateLastText(ctx.text.text);
+                }
+                break;
+            case 'TEXT_MESSAGE_END':
+                if (ctx.text) delete ctx.text.partial;
+                ctx.text = null;
+                break;
+            case 'TOOL_CALL_START':
+                ctx.names[evt.toolCallId] = evt.toolCallName;
+                ctx.args[evt.toolCallId] = '';
+                break;
+            case 'TOOL_CALL_ARGS':
+                if (typeof evt.delta === 'string' && evt.toolCallId in ctx.args) {
+                    ctx.args[evt.toolCallId] += evt.delta;
+                }
+                break;
+            case 'TOOL_CALL_END':
+                this.handleTool(ctx.names[evt.toolCallId], ctx.args[evt.toolCallId]);
+                break;
+            case 'RUN_ERROR':
+                ctx.finished = true;
+                this.fail(typeof evt.code === 'string' ? evt.code : 'error');
+                break;
+            case 'RUN_FINISHED':
+                ctx.finished = true;
+                this.setStatus('ready');
+                break;
+            default: break;
+        }
+    },
+
+    handleTool: function(name, rawArgs) {
+        let payload;
+        try { payload = JSON.parse(rawArgs || '{}'); } catch (e) { return; }
+        if (name === 'show_laptops' && payload && Array.isArray(payload.listings)) {
+            payload.listings = payload.listings.slice(0, 3);
+            this.state.items.push({ kind: 'cards', payload: payload });
+            this.save();
+            this.renderLog();
+        } else if (name === 'add_to_compare' && payload && payload.listing) {
+            if (app.addListingToCompare(payload.listing)) {
+                this.notice('Ditambah ke Bandingkan.');
+            }
+        }
+    },
+
+    compare: function(id) {
+        const listing = this.findListing(id);
+        if (listing && app.addListingToCompare(listing)) {
+            this.notice('Ditambah ke Bandingkan.');
+        }
+    },
+
+    findListing: function(id) {
+        for (let i = this.state.items.length - 1; i >= 0; i--) {
+            const it = this.state.items[i];
+            if (it.kind !== 'cards') continue;
+            const hit = it.payload.listings.find(l => l && l.id === id);
+            if (hit) return hit;
+        }
+        return null;
+    },
+
+    // ------------------------------------------------------------ status --
+    ERRORS: {
+        limited: { text: 'Anda telah guna semua mesej untuk hari ini. Cuba lagi esok, atau guna Quick Match.', quickmatch: true },
+        capped: { text: 'Had harian AI telah dicapai. Cuba lagi esok, atau guna Quick Match.', quickmatch: true },
+        unavailable: { text: 'AI sedang berehat. Cuba Quick Match dahulu.', quickmatch: true, retry: true },
+        too_long: { text: 'Mesej terlalu panjang. Hadkan kepada 500 aksara.' },
+        interrupted: { text: 'Jawapan terputus.', retry: true },
+        bad_request: { text: 'Mesej tidak dapat dihantar.', retry: true },
+        error: { text: 'Ada masalah teknikal.', retry: true }
+    },
+
+    fail: function(code) {
+        const known = this.ERRORS[code] ? code : 'error';
+        this._lastCode = known;
+        const status = ['limited', 'capped', 'unavailable'].includes(known) ? known : 'error';
+        this.setStatus(status);
+    },
+
+    setStatus: function(status) {
+        this.state.status = status;
+        const input = document.getElementById('ai-input');
+        const sendBtn = document.getElementById('ai-send');
+        const blocked = ['streaming', 'limited', 'capped', 'unavailable'].includes(status);
+        // While streaming the student can keep typing; only sending waits.
+        if (input) input.disabled = blocked && status !== 'streaming';
+        if (sendBtn) sendBtn.disabled = blocked;
+        const log = document.getElementById('ai-log');
+        if (log) log.setAttribute('aria-busy', status === 'streaming' ? 'true' : 'false');
+        this.renderStatus();
+    },
+
+    renderStatus: function() {
+        const box = document.getElementById('ai-status');
+        if (!box) return;
+        box.textContent = '';
+        const s = this.state.status;
+        if (s === 'ready') { box.classList.add('hidden'); return; }
+        box.classList.remove('hidden');
+        if (s === 'streaming') {
+            box.appendChild(app.el('p', { class: 'ai-typing', text: 'Sedang menaip…' }));
+            return;
+        }
+        const code = s === 'error' ? (this._lastCode || 'error') : s;
+        const info = this.ERRORS[code] || this.ERRORS.error;
+        box.appendChild(app.el('p', { text: info.text }));
+        const actions = [];
+        if (info.retry) actions.push(app.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'ai-retry', text: 'Cuba lagi' }));
+        if (info.quickmatch) actions.push(app.el('button', { type: 'button', class: 'btn-primary', 'data-act': 'ai-quickmatch', text: 'Buka Quick Match' }));
+        if (actions.length) box.appendChild(app.el('div', { class: 'ai-status-actions' }, actions));
+    },
+
+    notice: function(text) {
+        app.showToast(text);
+    },
+
+    // ------------------------------------------------------------ render --
+    renderLog: function() {
+        const log = document.getElementById('ai-log');
+        if (!log) return;
+        log.textContent = '';
+        this.state.items.forEach(it => {
+            if (it.kind === 'user' || it.kind === 'assistant') {
+                log.appendChild(app.el('div', { class: 'ai-msg ai-msg-' + it.kind }, [
+                    app.el('p', { text: it.text })
+                ]));
+            } else if (it.kind === 'cards') {
+                log.appendChild(this.buildCards(it.payload));
+            }
+        });
+        log.scrollTop = log.scrollHeight;
+    },
+
+    updateLastText: function(text) {
+        // Patch the streaming bubble in place instead of rebuilding the log
+        // on every token.
+        const log = document.getElementById('ai-log');
+        const tail = log ? log.lastElementChild : null;
+        if (tail && tail.classList.contains('ai-msg-assistant')) {
+            tail.querySelector('p').textContent = text;
+            log.scrollTop = log.scrollHeight;
+        } else {
+            this.renderLog();
+        }
+    },
+
+    OS_LABELS: { windows: 'Windows', macos: 'macOS', chromeos: 'ChromeOS', linux: 'Linux' },
+
+    SCORE_LABELS: {
+        headroom: 'Lebihan spesifikasi berbanding minimum kursus',
+        value: 'Nilai (spesifikasi setiap ringgit)',
+        shopee: 'Rating dan jualan Shopee',
+        reviews: 'Ulasan pelajar untuk model ini'
+    },
+
+    SCORE_MAX: { headroom: 40, value: 30, shopee: 15, reviews: 15 },
+
+    buildCards: function(payload) {
+        const wrap = app.el('div', { class: 'ai-cards' });
+        payload.listings.forEach(l => { if (l && typeof l === 'object') wrap.appendChild(this.buildCard(l)); });
+        const asOf = typeof payload.pricesAsOf === 'string' ? payload.pricesAsOf.slice(0, 10) : '';
+        wrap.appendChild(app.el('p', {
+            class: 'ai-cards-note',
+            text: 'Pautan afiliat Shopee.' + (asOf ? ` Harga pada ${asOf}.` : '')
+                + ' Sahkan spesifikasi dan harga di Shopee sebelum beli.'
+        }));
+        return wrap;
+    },
+
+    buildCard: function(l) {
+        const id = typeof l.id === 'string' ? l.id.slice(0, 120) : '';
+        const name = typeof l.name === 'string' ? l.name.slice(0, 300) : '';
+        const specs = l.specs && typeof l.specs === 'object' ? l.specs : {};
+        const card = app.el('article', { class: 'ai-card' });
+
+        // Image: only a Shopee CDN hash survives, via the grid's own allowlist.
+        let hash = null;
+        if (typeof l.imageUrl === 'string' && l.imageUrl.startsWith(app.MODEL_IMAGE_HOST)) {
+            hash = l.imageUrl.slice(app.MODEL_IMAGE_HOST.length);
+        }
+        const thumb = app.modelImageUrl(hash);
+        const href = app.safeShopeeUrl(l.url);
+        const head = app.el(href ? 'a' : 'div', {
+            class: 'ai-card-head',
+            href: href, target: href ? '_blank' : null,
+            rel: href ? 'noopener noreferrer nofollow sponsored' : null
+        });
+        if (thumb) {
+            const img = app.el('img', { src: thumb, alt: '', loading: 'lazy', decoding: 'async', width: 72, height: 72 });
+            img.addEventListener('error', () => img.remove());
+            head.appendChild(img);
+        }
+        const tidy = app.tidyModelName(name) || name;
+        head.appendChild(app.el('div', { class: 'ai-card-title' }, [
+            app.el('h3', { text: tidy, title: tidy !== name ? name : null }),
+            app.el('p', { class: 'ai-card-price' }, [
+                Number.isFinite(Number(l.priceRm)) ? app.formatPrice(Number(l.priceRm)) : 'Harga tidak tersedia',
+                l.overBudget === true ? app.el('span', { class: 'ai-badge-over', text: 'Melebihi bajet' }) : null
+            ])
+        ]));
+        card.appendChild(head);
+
+        const bits = [];
+        if (Number.isFinite(Number(specs.ramGb))) bits.push(`${Number(specs.ramGb)}GB RAM`);
+        if (Number.isFinite(Number(specs.storageGb))) {
+            const gb = Number(specs.storageGb);
+            bits.push(gb >= 1024 && gb % 1024 === 0 ? `${gb / 1024}TB` : `${gb}GB`);
+        }
+        if (typeof specs.cpu === 'string') bits.push(specs.cpu.slice(0, 60));
+        if (typeof specs.gpu === 'string') bits.push(specs.gpu.slice(0, 60));
+        if (this.OS_LABELS[specs.os]) bits.push(this.OS_LABELS[specs.os]);
+        if (bits.length) card.appendChild(app.el('p', { class: 'ai-card-specs', text: bits.join(' · ') }));
+        if (specs.multiVariant === true) {
+            card.appendChild(app.el('p', { class: 'ai-card-hint', text: 'Harga untuk varian termurah; spesifikasi di atas ialah varian itu.' }));
+        }
+        if (typeof l.reason === 'string' && l.reason.trim()) {
+            card.appendChild(app.el('p', { class: 'ai-card-reason', text: l.reason.slice(0, 200) }));
+        }
+        const reviews = Array.isArray(l.reviews) ? l.reviews.slice(0, 1) : [];
+        reviews.forEach(r => {
+            if (!r || typeof r.text !== 'string') return;
+            const who = typeof r.university === 'string' && r.university ? r.university.slice(0, 80) : 'Pelajar';
+            const stars = Number.isFinite(Number(r.rating)) ? `${'★'.repeat(Math.max(0, Math.min(5, Number(r.rating))))} ` : '';
+            card.appendChild(app.el('blockquote', { class: 'ai-card-review', text: `${stars}${who}: “${r.text.slice(0, 200)}”` }));
+        });
+
+        // "Kenapa ini?": the score breakdown, same idea as the Leaderboard formula.
+        const parts = l.scoreParts && typeof l.scoreParts === 'object' ? l.scoreParts : null;
+        const why = app.el('div', { class: 'ai-why hidden', id: 'ai-why-' + id.replace(/[^A-Za-z0-9_-]/g, '_') });
+        if (parts) {
+            const ul = app.el('ul');
+            Object.keys(this.SCORE_LABELS).forEach(k => {
+                if (!Number.isFinite(Number(parts[k]))) return;
+                ul.appendChild(app.el('li', { text: `${this.SCORE_LABELS[k]}: ${Number(parts[k]).toFixed(1)} / ${this.SCORE_MAX[k]}` }));
+            });
+            why.appendChild(app.el('p', { text: 'Disaring dahulu: dalam bajet, cukup spesifikasi minimum kursus, dan sistem operasi yang boleh jalankan perisian kursus. Kemudian diberi markah:' }));
+            why.appendChild(ul);
+            if (Number.isFinite(Number(l.score))) why.appendChild(app.el('p', { text: `Jumlah: ${Number(l.score).toFixed(1)} / 100. Kadar komisen afiliat tidak digunakan.` }));
+        }
+        const actions = app.el('div', { class: 'ai-card-actions' }, [
+            parts ? app.el('button', {
+                type: 'button', class: 'btn-link', 'data-act': 'ai-why',
+                'aria-expanded': 'false', 'aria-controls': why.id, text: 'Kenapa ini?'
+            }) : null,
+            id ? app.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'ai-compare', 'data-id': id, text: '+ Bandingkan' }) : null
+        ]);
+        card.appendChild(actions);
+        card.appendChild(why);
+        return card;
+    },
+
+    toggleWhy: function(btn) {
+        const box = document.getElementById(btn.getAttribute('aria-controls'));
+        if (!box) return;
+        const open = box.classList.toggle('hidden') === false;
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+};
+
+document.addEventListener('DOMContentLoaded', () => advisor.init());

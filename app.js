@@ -20,6 +20,10 @@ const app = {
         modelsShown: 60,
         userPos: null,
         compareList: [],
+        // Shopee listings added to Bandingkan from the AI advisor, keyed by
+        // their compare id ('shopee:<listing id>'). Community submissions stay
+        // in allSubmissions; this only holds the listings the advisor added.
+        compareListings: {},
         activeTab: 'dashboard',
         activeSubtab: 'reviews',
         // Which question has its answer form open. Only one at a time; null = none.
@@ -219,14 +223,96 @@ const app = {
             () => []
         ));
 
+        this.state.compareListings = this.readStored(
+            'siswaSpecs_compareListings',
+            raw => this.coerceCompareListings(raw),
+            () => ({})
+        );
+
         this.state.compareList = this.readStored(
             'siswaSpecs_compare',
             raw => (Array.isArray(raw) ? raw.filter(v => typeof v === 'string') : null),
             () => []
         )
-            // Drop ids that no longer exist in the current submission set
-            .filter(id => this.state.allSubmissions.some(s => s.id === id))
+            // Drop ids that no longer resolve to a submission or a stored listing
+            .filter(id => this.compareItem(id))
             .slice(0, 3);
+    },
+
+    // --- Shopee listings in Bandingkan (added by the AI advisor) ----------
+    COMPARE_LISTING_PREFIX: 'shopee:',
+
+    // Same rule as every other stored value: localStorage is untrusted, so
+    // each listing is rebuilt field by field with types and lengths enforced.
+    coerceCompareListing: function(raw) {
+        if (!raw || typeof raw !== 'object') return null;
+        const id = this.cleanStr(raw.id, 120);
+        const name = this.cleanStr(raw.name, 300);
+        const price = Number(raw.priceRm);
+        if (!id.startsWith(this.COMPARE_LISTING_PREFIX) || !name || !Number.isFinite(price) || price <= 0) return null;
+        const num = (v, max) => (Number.isFinite(Number(v)) && Number(v) > 0 && Number(v) <= max ? Number(v) : null);
+        return {
+            id: id,
+            name: name,
+            priceRm: price,
+            url: this.safeShopeeUrl(raw.url),
+            cpu: this.cleanStr(raw.cpu, 60) || null,
+            gpu: this.cleanStr(raw.gpu, 60) || null,
+            ramGb: num(raw.ramGb, 256),
+            storageGb: num(raw.storageGb, 8192)
+        };
+    },
+
+    coerceCompareListings: function(raw) {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+        const out = {};
+        Object.keys(raw).slice(0, this.COMPARE_MAX * 2).forEach(k => {
+            const v = this.coerceCompareListing(raw[k]);
+            if (v && v.id === k) out[k] = v;
+        });
+        return out;
+    },
+
+    // Resolves a compare id to a row the compare table can render, whether it
+    // is a community submission or a Shopee listing from the advisor.
+    compareItem: function(id) {
+        if (typeof id !== 'string') return null;
+        if (id.startsWith(this.COMPARE_LISTING_PREFIX)) {
+            const l = this.state.compareListings[id];
+            if (!l) return null;
+            const tidy = this.tidyModelName(l.name) || l.name;
+            return {
+                id: l.id, laptopBrand: 'Shopee', laptopModel: tidy,
+                cpu: l.cpu, gpu: l.gpu, ramGb: l.ramGb, storageGb: l.storageGb,
+                priceRm: l.priceRm, rating: null, url: l.url
+            };
+        }
+        return this.state.allSubmissions.find(s => s.id === id) || null;
+    },
+
+    // Called by the advisor's add_to_compare tool with card data from the
+    // advisor service. Returns true when the listing is now in Bandingkan.
+    addListingToCompare: function(listing) {
+        if (!listing || typeof listing !== 'object') return false;
+        const specs = listing.specs && typeof listing.specs === 'object' ? listing.specs : {};
+        const clean = this.coerceCompareListing({
+            id: this.COMPARE_LISTING_PREFIX + String(listing.id || ''),
+            name: listing.name, priceRm: listing.priceRm, url: listing.url,
+            cpu: specs.cpu, gpu: specs.gpu, ramGb: specs.ramGb, storageGb: specs.storageGb
+        });
+        if (!clean) return false;
+        if (this.state.compareList.includes(clean.id)) {
+            this.showToast('Laptop ini sudah ada dalam perbandingan.');
+            return true;
+        }
+        if (this.state.compareList.length >= this.COMPARE_MAX) {
+            this.showToast(`Maksimum ${this.COMPARE_MAX} laptop sahaja untuk perbandingan.`);
+            return false;
+        }
+        this.state.compareListings[clean.id] = clean;
+        this.toggleCompare(clean.id, true);
+        this.renderCompareView();
+        return true;
     },
 
     // --- One-time migration ----------------------------------------------
@@ -405,12 +491,23 @@ const app = {
     // setItem throws on quota exhaustion, and in Safari private mode it throws
     // for every write. An unguarded write would take down the whole handler
     // that called it, so failures are contained and surfaced to the user.
+    // Listings removed from Bandingkan are dropped instead of piling up.
+    compareListingsInUse: function() {
+        const out = {};
+        this.state.compareList.forEach(id => {
+            if (this.state.compareListings[id]) out[id] = this.state.compareListings[id];
+        });
+        this.state.compareListings = out;
+        return out;
+    },
+
     saveToStorage: function() {
         const writes = [
             ['siswaSpecs_submissions', this.state.allSubmissions],
             ['siswaSpecs_qa', this.state.qaData],
             ['siswaSpecs_helpful', Array.from(this.state.helpfulVotes)],
-            ['siswaSpecs_compare', this.state.compareList]
+            ['siswaSpecs_compare', this.state.compareList],
+            ['siswaSpecs_compareListings', this.compareListingsInUse()]
         ];
         try {
             writes.forEach(([key, value]) => {
@@ -488,7 +585,7 @@ const app = {
                 this.state.dataSource = 'api';
                 // Drop compare selections whose ids no longer exist server-side.
                 this.state.compareList = this.state.compareList
-                    .filter(id => this.state.allSubmissions.some(s => s.id === id));
+                    .filter(id => this.compareItem(id));
                 this.renderAll();
                 // A shared #/compare link may name submissions that only exist
                 // server-side. Now that the real data is in, resolve it.
@@ -1835,8 +1932,13 @@ const app = {
     // Shortlist as a URL token, so a student can send the comparison to whoever
     // is paying for the laptop. Ids only -- the recipient's own copy of the data
     // resolves them, so no review content travels in the link.
+    // Only community submissions travel in a shared link. A Shopee listing
+    // added by the advisor lives in this browser's storage alone, so a
+    // recipient couldn't resolve it.
     shortlistToken: function() {
-        return this.state.compareList.join('~');
+        return this.state.compareList
+            .filter(id => !id.startsWith(this.COMPARE_LISTING_PREFIX))
+            .join('~');
     },
 
     applyShortlistFromToken: function(token) {
@@ -1945,7 +2047,7 @@ const app = {
         table.classList.remove('hidden');
         
         // Render slots
-        const laptopsToCompare = this.state.compareList.map(id => this.state.allSubmissions.find(s => s.id === id)).filter(Boolean);
+        const laptopsToCompare = this.state.compareList.map(id => this.compareItem(id)).filter(Boolean);
         
         // Note: #compare-thead is the <tr> itself (index.html:400), not a
         // <thead>, so <th> cells are appended straight into it.
