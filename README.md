@@ -21,6 +21,7 @@ di bawah `data/`.
 | `index.html` | Semua 7 view dalam satu halaman |
 | `theme.js` | Resolusi tema (light/dark) sebelum paint pertama. Mesti dimuat sinkron dalam `<head>` |
 | `app.js` | Objek `app` global: state, render, handler |
+| `advisor.js` | Panel sembang "Tanya SiswaSpecs" (AI). Dimuat selepas `app.js` |
 | `seedData.js` | 15 submission, 5 Q&A, 6 tips, 4 `courseRequirements` |
 | `styles.css` | Minimalis flat: kertas putih hangat, garis 1px, aksen marigold |
 | `data/shops.json` | 84 kedai (5 kurasi + 79 OSM), dijana oleh `siswaspec-orchestra/shops/fetch_shops.py` — dijalankan manual, tiada cron |
@@ -38,6 +39,17 @@ di bawah `data/`.
 5. **Bandingkan** — sehingga 3 laptop side-by-side
 6. **Q&A** — soal jawab komuniti per kategori
 7. **Leaderboard** — ranking universiti, skor `(count x 3) + (helpful x 2) + (avgRating x 10)`. Formula didedah pada UI, dengan ambang sampel minimum 3 sumbangan
+
+## Tanya SiswaSpecs (AI)
+
+Panel sembang yang mencadangkan 3 laptop di Shopee ikut kursus dan bajet.
+Spesifikasi: `docs/specs/ai-advisor.md`. Servis: repo `siswaspec-advisor`.
+
+- **Soft launch:** hanya muncul bila laman dibuka dengan `?ai=1`, diingat dalam `sessionStorage` untuk tab itu.
+- **Sambungan:** `ADVISOR_BASE` di atas `advisor.js`. Kosong = panel tunjuk "AI sedang berehat". Bila servis Railway wujud, isi URLnya di situ **dan** tambah origin yang sama pada `connect-src` dalam `_headers`, kalau tidak CSP sekat fetch.
+- **Protokol:** AG-UI. `POST /agent` dengan perbualan (teks pengguna dan AI sahaja), balasan SSE. `GET /health` hanya bila panel dibuka, bukan semasa laman dimuat.
+- **Keselamatan:** semua teks AI dipapar dengan `textContent`. Kad dibina daripada data listing melalui `safeShopeeUrl` dan `modelImageUrl` yang sama dengan Teroka. Perbualan disimpan dalam `sessionStorage` sahaja.
+- **Bandingkan:** "+ Bandingkan" pada kad menambah listing Shopee ke tab Bandingkan (id `shopee:<itemid>`). Pautan kongsi shortlist hanya bawa submission komuniti.
 
 ## Deploy
 

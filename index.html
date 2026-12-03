@@ -428,6 +428,9 @@
                         <button type="button" class="qm-card" data-act="qm-cat" data-arg="Art-Design">Seni &amp; Reka Bentuk</button>
                         <button type="button" class="qm-card" data-act="qm-cat" data-arg="Business-Humanities">Perniagaan &amp; Kemanusiaan</button>
                     </div>
+                    <p class="qm-ai-link ai-only hidden">
+                        <button type="button" class="btn-link" data-act="ai-open">Tak pasti? Tanya AI</button>
+                    </p>
                 </div>
 
                 <div id="qm-step-2" class="qm-step hidden">
@@ -638,8 +641,33 @@
          feedback at all on whether their submission saved. WCAG 4.1.3. -->
     <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
+    <!-- Tanya SiswaSpecs (advisor.js). Hidden for everyone except visitors who
+         opened the site with ?ai=1 during the soft launch. -->
+    <button type="button" id="ai-fab" class="ai-fab ai-only hidden" data-act="ai-open"
+            aria-controls="ai-panel" aria-expanded="false">Tanya SiswaSpecs</button>
+    <section id="ai-panel" class="ai-panel hidden" role="dialog" aria-labelledby="ai-title">
+        <header class="ai-panel-head">
+            <h2 id="ai-title">Tanya SiswaSpecs</h2>
+            <button type="button" class="btn-link" data-act="ai-new">Sembang baru</button>
+            <button type="button" class="ai-close" data-act="ai-close" aria-label="Tutup">&times;</button>
+        </header>
+        <div id="ai-log" class="ai-log" role="log" aria-live="polite" aria-busy="false"></div>
+        <div id="ai-status" class="ai-status hidden" aria-live="polite"></div>
+        <form class="ai-form" data-act="ai-send" novalidate>
+            <label for="ai-input" class="sr-only">Mesej anda</label>
+            <textarea id="ai-input" rows="2" maxlength="500"
+                      placeholder="Cth: Saya pelajar senibina, bajet RM3500"></textarea>
+            <div class="ai-form-row">
+                <span id="ai-count" class="ai-count">0/500</span>
+                <button type="submit" id="ai-send" class="btn-primary">Hantar</button>
+            </div>
+        </form>
+        <p class="ai-disclaimer">AI boleh silap. Sahkan spesifikasi dan harga di Shopee sebelum beli.</p>
+    </section>
+
     <script src="vendor/leaflet.js"></script>
     <script src="seedData.js"></script>
     <script src="app.js"></script>
+    <script src="advisor.js"></script>
 </body>
 </html>
