@@ -599,9 +599,13 @@ const app = {
     },
 
     refreshFromApi: function() {
+        // apiFetch resolves for any HTTP response but REJECTS on network, CORS
+        // or timeout failure. Without a per-call catch, one rejected endpoint
+        // rejects Promise.all and discards the other endpoint's good response.
+        const settle = p => p.catch(() => ({ ok: false, status: 0, body: null }));
         return Promise.all([
-            this.apiFetch('/api/submissions'),
-            this.apiFetch('/api/qa')
+            settle(this.apiFetch('/api/submissions')),
+            settle(this.apiFetch('/api/qa'))
         ]).then(([subsRes, qaRes]) => {
             let changed = false;
 
