@@ -2185,9 +2185,13 @@ const app = {
             bar.classList.toggle('hidden', n === 0);
             const label = document.getElementById('shortlist-bar-label');
             if (label) {
-                label.textContent = n === 1
-                    ? '1 laptop dipilih'
-                    : `${n} laptop dipilih`;
+                // "2 laptop dipilih" on desktop, "2 dipilih" on phones, "2" on
+                // the narrowest (CSS hides the words; the last stays readable
+                // to screen readers).
+                label.replaceChildren(
+                    this.el('span', { class: 'sb-n', text: String(n) }),
+                    this.el('span', { class: 'sb-word', text: ' laptop' }),
+                    this.el('span', { class: 'sb-tail', text: ' dipilih' }));
             }
         }
     },

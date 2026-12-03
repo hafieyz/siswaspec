@@ -3051,3 +3051,51 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     .more-theme[aria-pressed="true"] .more-switch { background: var(--accent-deep); }
     .more-theme[aria-pressed="true"] .more-switch::after { transform: translateX(1rem); }
 }
+
+/* ---- Mobile round: compact compare bar (spec: "Compare bar") ----
+   Desktop shows words; phones get one row above the bottom bar:
+   "2 dipilih · [Bandingkan →] [share] [✕]". Checked by
+   tests/browser/shortlist-phone.cjs. */
+.sb-icon, .sb-arrow { display: none; }
+
+@media (max-width: 640px) {
+    :root { --shortlist-h: 3.75rem; }
+    .shortlist-bar {
+        bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px));
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: var(--space-xs);
+        min-height: var(--shortlist-h);
+        padding: var(--space-xs) var(--space-md);
+        box-shadow: none;
+    }
+    body.sheet-open .shortlist-bar,
+    body.ai-open .shortlist-bar { display: none; }
+    .shortlist-bar-label { white-space: nowrap; }
+    .sb-word { display: none; }
+    .shortlist-bar-actions { flex-wrap: nowrap; justify-content: flex-end; gap: var(--space-2xs); margin-left: auto; }
+    .shortlist-bar-actions > button { margin: 0; }
+    .sb-arrow { display: inline; }
+    .sb-compare { gap: 0.3em; }
+    .sb-icon { display: block; }
+    .sb-text { display: none; }
+    .sb-share, .sb-clear {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0;
+        justify-content: center;
+    }
+    .sb-clear { color: var(--ink-2); text-decoration: none; }
+    /* The page and the toast clear both bars while the compare bar is up. */
+    body:has(.shortlist-bar:not(.hidden)) { padding-bottom: calc(var(--bottom-nav-h) + var(--shortlist-h) + env(safe-area-inset-bottom, 0px)); }
+    body:has(.shortlist-bar:not(.hidden)) .main-content { padding-bottom: var(--space-2xl); }
+    body:has(.shortlist-bar:not(.hidden)) .toast { bottom: calc(var(--bottom-nav-h) + var(--shortlist-h) + env(safe-area-inset-bottom, 0px) + var(--space-sm)); }
+}
+/* Narrowest phones: the count alone ("2"); the word stays for screen readers. */
+@media (max-width: 340px) {
+    .sb-tail {
+        position: absolute; width: 1px; height: 1px; overflow: hidden;
+        clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+    }
+}

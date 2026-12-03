@@ -713,9 +713,11 @@
     <div id="shortlist-bar" class="shortlist-bar hidden" role="region" aria-label="Senarai pilihan">
         <span id="shortlist-bar-label" class="shortlist-bar-label"></span>
         <div class="shortlist-bar-actions">
-            <button type="button" class="btn-secondary" data-act="tab" data-arg="compare">Bandingkan</button>
-            <button type="button" class="btn-secondary" data-act="compare-share">Kongsi pautan</button>
-            <button type="button" class="btn-link" data-act="compare-clear">Kosongkan</button>
+            <!-- On phones the bar is one row: share and clear become icons
+                 (their aria-label matches the desktop words). -->
+            <button type="button" class="btn-secondary sb-compare" data-act="tab" data-arg="compare">Bandingkan<span class="sb-arrow" aria-hidden="true"> →</span></button>
+            <button type="button" class="btn-secondary sb-share" data-act="compare-share" aria-label="Kongsi pautan"><svg class="sb-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span class="sb-text">Kongsi pautan</span></button>
+            <button type="button" class="btn-link sb-clear" data-act="compare-clear" aria-label="Kosongkan"><svg class="sb-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg><span class="sb-text">Kosongkan</span></button>
         </div>
     </div>
 
