@@ -1,5 +1,5 @@
 {
- "note": "Hand-labelled real Shopee titles from data/models.json (2026-07-30) plus 2 synthetic cases. expect: null = must be null, 'any' = not checked, gpu true = a discrete GPU must be reported, false = must be null. Used by --eval against the real model.",
+ "note": "Hand-labelled real Shopee titles from data/models.json (2026-07-30) plus 2 synthetic cases. expect: null = must be null, 'any' = not checked, gpu true = a discrete GPU must be reported, false = must be null. Used by --eval against the real model. displayName: '~X' = must contain X (case-insensitive).",
  "items": [
   {
    "id": "m-157405:14608336567",
@@ -40,7 +40,8 @@
     "storageGb": 1024,
     "gpu": true,
     "os": "windows",
-    "multiVariant": false
+    "multiVariant": false,
+    "displayName": "~Sword 17"
    }
   },
   {
@@ -50,7 +51,8 @@
     "ramGb": 16,
     "storageGb": 512,
     "gpu": true,
-    "os": "windows"
+    "os": "windows",
+    "displayName": "~A16"
    }
   },
   {
@@ -60,7 +62,8 @@
     "ramGb": 16,
     "storageGb": 512,
     "gpu": false,
-    "os": "windows"
+    "os": "windows",
+    "displayName": "~Modern 14"
    }
   },
   {
@@ -70,7 +73,8 @@
     "ramGb": 16,
     "storageGb": 512,
     "gpu": false,
-    "os": "windows"
+    "os": "windows",
+    "displayName": "~HP 255"
    }
   },
   {
@@ -150,7 +154,8 @@
     "ramGb": 16,
     "storageGb": 512,
     "gpu": false,
-    "os": "macos"
+    "os": "macos",
+    "displayName": "~MacBook Air"
    }
   },
   {
@@ -161,7 +166,8 @@
     "ramGb": 8,
     "storageGb": 512,
     "gpu": false,
-    "os": "windows"
+    "os": "windows",
+    "displayName": "~IdeaPad"
    }
   }
  ]
