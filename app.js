@@ -208,8 +208,8 @@ const app = {
         // expected exit on every platform, and clicking the dimmed backdrop is
         // the second. Both were missing.
         document.addEventListener('keydown', (e) => {
-            if (this._sheetOpen) {
-                if (e.key === 'Escape') { e.preventDefault(); this.closeFilterSheet(); return; }
+            if (this._openSheet) {
+                if (e.key === 'Escape') { e.preventDefault(); this.closeSheet(); return; }
                 if (e.key === 'Tab') { this.trapSheetFocus(e); return; }
             }
             if (e.key === 'Escape') {
@@ -1384,7 +1384,7 @@ const app = {
     // Writes the URL, which triggers applyRoute via hashchange. Use this from UI
     // handlers; use showTab() only from applyRoute to avoid a navigation loop.
     switchTab: function(tabName, extra) {
-        if (this._sheetOpen) this.closeFilterSheet();
+        if (this._openSheet) this.closeSheet();
         const tab = this.ROUTES[tabName] ? tabName : this.DEFAULT_TAB;
         const next = this.buildHash(tab, extra);
         if (window.location.hash === next) {
@@ -1825,39 +1825,51 @@ const app = {
         this.handleFilter();
     },
 
-    openFilterSheet: function() {
-        if (!window.matchMedia(this.SHEET_QUERY).matches || this._sheetOpen) return;
-        const sheet = document.getElementById('filter-sheet');
-        this._sheetOpen = true;
+    // ---- Bottom sheets (phone only) -------------------------------------
+    // One helper for every sheet (filters, "Lagi"): dialog role while open,
+    // focus moves in and back to the opener, Tab is trapped, Escape and the
+    // backdrop close it, a swipe down on its head closes it, and widening past
+    // 640px closes it. Each sheet has .filter-sheet-head as its swipe target.
+    openSheet: function(sheet, opener, backdrop, firstFocus) {
+        if (!window.matchMedia(this.SHEET_QUERY).matches || this._openSheet) return;
+        this._openSheet = { sheet, opener, backdrop };
         sheet.classList.add('is-open');
         sheet.setAttribute('role', 'dialog');
         sheet.setAttribute('aria-modal', 'true');
-        document.getElementById('filter-backdrop').classList.remove('hidden');
-        document.getElementById('filter-open').setAttribute('aria-expanded', 'true');
+        backdrop.classList.remove('hidden');
+        if (opener) opener.setAttribute('aria-expanded', 'true');
         document.body.classList.add('sheet-open');
-        this.bindSheetGestures();
-        const first = document.getElementById('filter-category');
+        this.bindSheetGestures(sheet);
+        const first = firstFocus || sheet.querySelector('button, select, input, a[href]');
         if (first) first.focus();
     },
 
-    closeFilterSheet: function() {
-        if (!this._sheetOpen) return;
-        const sheet = document.getElementById('filter-sheet');
-        this._sheetOpen = false;
-        sheet.classList.remove('is-open');
-        sheet.style.transform = '';
-        sheet.removeAttribute('role');
-        sheet.removeAttribute('aria-modal');
-        document.getElementById('filter-backdrop').classList.add('hidden');
-        const btn = document.getElementById('filter-open');
-        btn.setAttribute('aria-expanded', 'false');
+    closeSheet: function() {
+        const open = this._openSheet;
+        if (!open) return;
+        this._openSheet = null;
+        open.sheet.classList.remove('is-open');
+        open.sheet.style.transform = '';
+        open.sheet.removeAttribute('role');
+        open.sheet.removeAttribute('aria-modal');
+        open.backdrop.classList.add('hidden');
         document.body.classList.remove('sheet-open');
-        if (btn.offsetParent !== null) btn.focus();
+        if (open.opener) {
+            open.opener.setAttribute('aria-expanded', 'false');
+            if (open.opener.offsetParent !== null) open.opener.focus();
+        }
     },
 
+    openFilterSheet: function() {
+        this.openSheet(document.getElementById('filter-sheet'), document.getElementById('filter-open'),
+            document.getElementById('filter-backdrop'), document.getElementById('filter-category'));
+    },
+    closeFilterSheet: function() { this.closeSheet(); },
+
     trapSheetFocus: function(e) {
-        const sheet = document.getElementById('filter-sheet');
-        const items = [...sheet.querySelectorAll('button, select, input, [tabindex]:not([tabindex="-1"])')]
+        const sheet = this._openSheet && this._openSheet.sheet;
+        if (!sheet) return;
+        const items = [...sheet.querySelectorAll('button, select, input, a[href], [tabindex]:not([tabindex="-1"])')]
             .filter(n => !n.disabled && n.offsetParent !== null);
         if (!items.length) return;
         const first = items[0], last = items[items.length - 1];
@@ -1866,12 +1878,16 @@ const app = {
         else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     },
 
-    // Swipe down on the sheet's top bar to close it. Bound once; listeners
-    // are passive so scrolling the page is never delayed.
-    bindSheetGestures: function() {
-        if (this._sheetGestures) return;
-        this._sheetGestures = true;
-        const sheet = document.getElementById('filter-sheet');
+    // Swipe down on a sheet's top bar to close it. Bound once per sheet;
+    // listeners are passive so scrolling the page is never delayed.
+    bindSheetGestures: function(sheet) {
+        if (!this._sheetQueryBound) {
+            this._sheetQueryBound = true;
+            // Rotating or resizing to a wide layout closes any open sheet.
+            window.matchMedia(this.SHEET_QUERY).addEventListener('change', (m) => { if (!m.matches) this.closeSheet(); });
+        }
+        if (sheet.dataset.gestures) return;
+        sheet.dataset.gestures = '1';
         const head = sheet.querySelector('.filter-sheet-head');
         let startY = null, dy = 0;
         head.addEventListener('touchstart', (e) => { startY = e.touches[0].clientY; dy = 0; sheet.classList.add('is-dragging'); }, { passive: true });
@@ -1884,13 +1900,11 @@ const app = {
             if (startY === null) return;
             sheet.classList.remove('is-dragging');
             startY = null;
-            if (dy > 80) this.closeFilterSheet();
+            if (dy > 80) this.closeSheet();
             else sheet.style.transform = '';
         };
         head.addEventListener('touchend', end);
         head.addEventListener('touchcancel', end);
-        // Rotating to a wide layout puts the controls back inline.
-        window.matchMedia(this.SHEET_QUERY).addEventListener('change', (m) => { if (!m.matches) this.closeFilterSheet(); });
     },
 
     renderExploreView: function() {
