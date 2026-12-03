@@ -1,0 +1,83 @@
+# Extract structured specs (RAM, storage, CPU, GPU, OS) from Shopee listing
+# titles in data/models.json into data/model-specs.json, for the AI advisor.
+#
+# Only new or changed titles are sent to the model, so a normal day costs a
+# fraction of a sen. Needs the repository secret SPEC_LLM_API_KEY.
+name: Extract laptop specs
+
+on:
+  push:
+    branches: [main]
+    paths: [data/models.json]
+  schedule:
+    - cron: '17 23 * * *' # 07:17 MYT daily, as a fallback to the push trigger
+  workflow_dispatch:
+  # Called by a refresh workflow in this repo (pushes made with GITHUB_TOKEN
+  # don't fire the push trigger above). See data/README.md.
+  workflow_call:
+    secrets:
+      SPEC_LLM_API_KEY:
+        required: true
+  # Fired by a refresh job running outside GitHub, after it pushes.
+  repository_dispatch:
+    types: [models-updated]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: extract-specs
+  cancel-in-progress: false
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main # always the latest data, whatever fired the run
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check models.json contract
+        run: node .github/scripts/check-models.mjs
+
+      - name: Unit tests
+        run: node --test .github/scripts/extract-specs.test.mjs .github/scripts/check-models.test.mjs
+
+      - name: Live eval (quality gate)
+        env:
+          SPEC_LLM_API_KEY: ${{ secrets.SPEC_LLM_API_KEY }}
+          SPEC_LLM_BASE_URL: ${{ vars.SPEC_LLM_BASE_URL }}
+          SPEC_LLM_MODEL: ${{ vars.SPEC_LLM_MODEL }}
+        run: node .github/scripts/eval-specs.mjs
+
+      - name: Extract specs
+        env:
+          SPEC_LLM_API_KEY: ${{ secrets.SPEC_LLM_API_KEY }}
+          SPEC_LLM_BASE_URL: ${{ vars.SPEC_LLM_BASE_URL }}
+          SPEC_LLM_MODEL: ${{ vars.SPEC_LLM_MODEL }}
+          SPEC_MAX_TITLES: '1000'
+        run: node .github/scripts/extract-specs.mjs
+
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- data/model-specs.json && git ls-files --error-unmatch data/model-specs.json >/dev/null 2>&1; then
+            echo "No spec changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/model-specs.json
+          git commit -m "Update extracted laptop specs"
+          # main may have moved (e.g. a newer models.json landed mid-run). This
+          # job only ever touches model-specs.json, so rebasing onto it is safe;
+          # the newer models.json will get its own run.
+          for attempt in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep $((attempt * 5))
+          done
+          exit 1

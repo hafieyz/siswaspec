@@ -1,0 +1,64 @@
+// Check that data/models.json matches the contract in data/README.md before
+// anything downstream uses it. Exits 1 with a readable list of problems, so a
+// broken refresh fails loudly in Actions instead of feeding the advisor junk.
+//   node .github/scripts/check-models.mjs [path]
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+
+const MAX_REPORTED = 20;
+
+// Returns a list of problem strings; empty means valid.
+export function checkModels(doc) {
+    const problems = [];
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
+        return ['top level must be a JSON object'];
+    }
+    if (typeof doc.generated_at !== 'string' || Number.isNaN(Date.parse(doc.generated_at))) {
+        problems.push('generated_at must be an ISO 8601 timestamp string');
+    }
+    if (!Array.isArray(doc.models)) {
+        problems.push('models must be an array');
+        return problems;
+    }
+    if (doc.models.length === 0) problems.push('models is empty');
+
+    const seen = new Set();
+    doc.models.forEach((m, i) => {
+        const where = `models[${i}]`;
+        if (!m || typeof m !== 'object') {
+            problems.push(`${where} is not an object`);
+            return;
+        }
+        if (typeof m.id !== 'string' || !m.id.trim()) problems.push(`${where}.id must be a non-empty string`);
+        else if (seen.has(m.id)) problems.push(`${where}.id "${m.id}" is a duplicate`);
+        else seen.add(m.id);
+        if (typeof m.name !== 'string' || !m.name.trim()) problems.push(`${where}.name must be a non-empty string`);
+        if (!Number.isFinite(m.priceRm) || m.priceRm <= 0) problems.push(`${where}.priceRm must be a positive number`);
+        if (m.url != null && (typeof m.url !== 'string' || !m.url.startsWith('https://'))) {
+            problems.push(`${where}.url must be an https:// string when present`);
+        }
+    });
+    return problems;
+}
+
+async function main() {
+    const path = process.argv[2]
+        || fileURLToPath(new URL('../../data/models.json', import.meta.url));
+    let doc;
+    try {
+        doc = JSON.parse(await readFile(path, 'utf8'));
+    } catch (err) {
+        console.error(`models.json unreadable: ${err.message}`);
+        process.exit(1);
+    }
+    const problems = checkModels(doc);
+    if (problems.length) {
+        console.error(`models.json fails the contract (${problems.length} problem(s)):`);
+        for (const p of problems.slice(0, MAX_REPORTED)) console.error(`  - ${p}`);
+        if (problems.length > MAX_REPORTED) console.error(`  ... and ${problems.length - MAX_REPORTED} more`);
+        process.exit(1);
+    }
+    console.log(`models.json OK: ${doc.models.length} listings, generated_at ${doc.generated_at}`);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) main();
