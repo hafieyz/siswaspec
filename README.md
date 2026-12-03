@@ -46,7 +46,7 @@ di bawah `data/`.
 Panel sembang yang mencadangkan 3 laptop di Shopee ikut kursus dan bajet.
 Spesifikasi: `docs/specs/ai-advisor.md`. Servis: repo `siswaspec-advisor`.
 
-- **Soft launch:** hanya muncul bila laman dibuka dengan `?ai=1`, diingat dalam `sessionStorage` untuk tab itu.
+- **Terbuka kepada semua.** `AI_PUBLIC` di atas `advisor.js`: tukar kepada `false` untuk kembali ke soft launch, di mana panel hanya muncul bila laman dibuka dengan `?ai=1`. Had per IP (30 mesej sehari) dan had belanja harian (`DAILY_CAP_USD`) dikawal oleh servis advisor.
 - **Sambungan:** `ADVISOR_BASE` di atas `advisor.js`. Kosong = panel tunjuk "AI sedang berehat". Bila servis Railway wujud, isi URLnya di situ **dan** tambah origin yang sama pada `connect-src` dalam `_headers`, kalau tidak CSP sekat fetch.
 - **Protokol:** AG-UI. `POST /agent` dengan perbualan (teks pengguna dan AI sahaja), balasan SSE. `GET /health` hanya bila panel dibuka, bukan semasa laman dimuat.
 - **Keselamatan:** semua teks AI dipapar dengan `textContent`. Kad dibina daripada data listing melalui `safeShopeeUrl` dan `modelImageUrl` yang sama dengan Teroka. Perbualan disimpan dalam `sessionStorage` sahaja.
