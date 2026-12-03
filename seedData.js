@@ -418,10 +418,26 @@ const SEED_DATA = {
     }
   ],
 
+  // Mirrors the course_requirements table in siswaspec-api (v2, approved
+  // 2026-12-03; sources in that repo's docs/course-requirements-v2.md). This
+  // copy is the offline fallback and what Quick Match reads. Quick Match only
+  // offers the original 4 categories; the other 4 are used by the AI advisor.
   courseRequirements: {
-    'CS': { minRamGb: 16, needsDiscreteGpu: false, minStorageGb: 512, description: 'Memerlukan RAM tinggi untuk IDE, Docker, VM' },
-    'Engineering': { minRamGb: 16, needsDiscreteGpu: true, minStorageGb: 512, description: 'GPU diskrit diperlukan untuk CAD/simulation' },
-    'Art-Design': { minRamGb: 16, needsDiscreteGpu: true, minStorageGb: 512, description: 'GPU dan skrin warna tepat untuk kerja kreatif' },
-    'Business-Humanities': { minRamGb: 8, needsDiscreteGpu: false, minStorageGb: 256, description: 'Laptop ringan dengan bateri tahan lama mencukupi' }
+    'CS': { minRamGb: 16, needsDiscreteGpu: false, minStorageGb: 512, description: 'Memerlukan RAM tinggi untuk IDE, Docker, VM',
+      typicalSoftware: ['VS Code', 'IntelliJ IDEA', 'Android Studio', 'Docker Desktop', 'Python'], supportedOs: ['windows', 'macos', 'linux'] },
+    'Engineering': { minRamGb: 16, needsDiscreteGpu: true, minStorageGb: 512, description: 'GPU diskrit diperlukan untuk CAD/simulation',
+      typicalSoftware: ['SOLIDWORKS', 'AutoCAD', 'MATLAB', 'ANSYS Student'], supportedOs: ['windows'] },
+    'Architecture': { minRamGb: 16, needsDiscreteGpu: true, minStorageGb: 512, description: 'Revit dan AutoCAD hanya untuk Windows; GPU diskrit dengan 4GB VRAM untuk model 3D',
+      typicalSoftware: ['Revit', 'AutoCAD', 'SketchUp', 'Enscape/Lumion'], supportedOs: ['windows'] },
+    'Art-Design': { minRamGb: 16, needsDiscreteGpu: false, minStorageGb: 512, description: 'RAM 16GB dan skrin warna tepat untuk kerja kreatif; grafik terbina atau Apple silicon mencukupi',
+      typicalSoftware: ['Photoshop', 'Illustrator', 'InDesign', 'Figma'], supportedOs: ['windows', 'macos'] },
+    'Multimedia-Film': { minRamGb: 16, needsDiscreteGpu: true, minStorageGb: 1024, description: 'Suntingan video dan 3D: GPU 4GB+ (atau Apple silicon) dan storan besar untuk projek video',
+      typicalSoftware: ['Premiere Pro', 'After Effects', 'DaVinci Resolve', 'Blender'], supportedOs: ['windows', 'macos'] },
+    'Health-Medicine': { minRamGb: 8, needsDiscreteGpu: false, minStorageGb: 256, description: 'Laptop ringan untuk nota, kuliah video dan aplikasi anatomi; semak perisian peperiksaan fakulti',
+      typicalSoftware: ['Microsoft 365', 'University LMS', 'Complete Anatomy', 'Online exam software'], supportedOs: ['windows', 'macos'] },
+    'Data-Science-AI': { minRamGb: 16, needsDiscreteGpu: false, minStorageGb: 512, description: 'RAM 16GB untuk data besar; latihan model berat biasanya di Google Colab. Power BI hanya Windows',
+      typicalSoftware: ['Python/Jupyter', 'RStudio', 'SPSS', 'Tableau', 'Power BI Desktop'], supportedOs: ['windows', 'macos', 'linux'] },
+    'Business-Humanities': { minRamGb: 8, needsDiscreteGpu: false, minStorageGb: 256, description: 'Laptop ringan dengan bateri tahan lama mencukupi',
+      typicalSoftware: ['Microsoft 365', 'SPSS', 'Zoom/Teams'], supportedOs: ['windows', 'macos'] }
   }
 };
