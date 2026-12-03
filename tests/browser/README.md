@@ -26,3 +26,4 @@ Set `SITE=http://host:port` to test somewhere other than `127.0.0.1:8765`.
 | `dash-hero.cjs` | Phone Dashboard hero: no laptop picture or 3D download, stats on the first screen, chip row snaps and fades |
 | `dash-charts.cjs` | Phone Dashboard charts as tabs (keyboard included), tips open on tap, page length, axe; desktop shows all four charts and open tips |
 | `teroka-cards.cjs` | Phone Teroka: short equal tabs, one-line specs with RAM/storage never cut, 2-line quotes with "Baca lagi"/"Tutup"; desktop unchanged |
+| `teroka-models.cjs` | Phone Teroka Model tab: compact rows (thumb, clean name, price, one spec line, shop cue), placeholder for missing photos, search matches clean names; no 3D-era overflow |

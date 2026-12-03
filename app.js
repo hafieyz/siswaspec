@@ -944,7 +944,26 @@ const app = {
         }, { timeout: 10000, maximumAge: 300000 });
     },
 
+    // Clean names ("Lenovo Legion Y9000P") from spec extraction, fetched the
+    // first time the Model tab opens (mobile round PR 5). Until they arrive,
+    // or for listings without one, rows show the tidied Shopee title.
+    loadModelSpecs: function() {
+        if (this._modelSpecsLoading) return;
+        this._modelSpecsLoading = true;
+        this.loadJson('data/model-specs.json').then(data => {
+            const specs = (data && data.specs && typeof data.specs === 'object') ? data.specs : {};
+            const names = {};
+            Object.keys(specs).forEach(id => {
+                const dn = specs[id] && specs[id].displayName;
+                if (typeof dn === 'string' && dn.trim()) names[id] = dn.trim().slice(0, 120);
+            });
+            this.state.modelDisplayNames = names;
+            if (this.state.activeSubtab === 'models') this.renderModels();
+        }).catch(() => { /* keep the tidied titles */ });
+    },
+
     loadModels: function() {
+        this.loadModelSpecs();
         if (this._modelsLoaded) { this.renderModels(); return; }
 
         this.loadJson('data/models.json').then(data => {
@@ -1129,8 +1148,10 @@ const app = {
         const q = ((document.getElementById('model-search') || {}).value || '').trim().toLowerCase();
         const sort = (document.getElementById('model-sort') || {}).value || 'price-asc';
 
+        const clean = this.state.modelDisplayNames || {};
         let rows = this.state.models.slice();
-        if (q) rows = rows.filter(m => m.name.toLowerCase().includes(q));
+        // The raw Shopee title and the clean name both match.
+        if (q) rows = rows.filter(m => m.name.toLowerCase().includes(q) || (clean[m.id] || '').toLowerCase().includes(q));
         rows.sort((a, b) => {
             if (sort === 'name') return a.name.localeCompare(b.name);
             const pa = a.priceRm === null || a.priceRm === undefined ? Infinity : a.priceRm;
@@ -1173,10 +1194,13 @@ const app = {
                 card.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
             }
 
+            // The photo slot always exists, so rows stay aligned: a missing or
+            // dead photo shows a neutral placeholder instead of collapsing.
             const thumbUrl = this.modelImageUrl(m.imageHash);
+            const fig = document.createElement('div');
+            fig.className = 'model-thumb' + (thumbUrl ? '' : ' is-placeholder');
+            card.appendChild(fig);
             if (thumbUrl) {
-                const fig = document.createElement('div');
-                fig.className = 'model-thumb';
                 const img = document.createElement('img');
                 img.src = thumbUrl;
                 // The photo is the seller's listing image and the name is right
@@ -1189,13 +1213,13 @@ const app = {
                 img.width = 300;
                 img.height = 300;
                 // A dead CDN hash must not leave a broken-image icon in the grid.
-                img.addEventListener('error', () => { fig.remove(); });
+                img.addEventListener('error', () => { img.remove(); fig.classList.add('is-placeholder'); });
                 fig.appendChild(img);
-                card.appendChild(fig);
             }
 
             const h = document.createElement('h2');
-            const tidy = this.tidyModelName(m.name);
+            const displayName = clean[m.id];
+            const tidy = displayName || this.tidyModelName(m.name);
             h.textContent = tidy || m.name;
             // Keep the seller's original wording reachable rather than throwing
             // it away: search still matches the raw string, and hovering shows
@@ -1209,7 +1233,9 @@ const app = {
                 ? 'Harga tidak tersedia' : this.formatPrice(m.priceRm);
             card.appendChild(price);
 
-            if (m.specNote) {
+            // A clean name already says what the laptop is; the note is for
+            // titles we couldn't name.
+            if (m.specNote && !displayName) {
                 const sp = document.createElement('p');
                 sp.className = 'model-spec';
                 sp.textContent = m.specNote;
@@ -1253,6 +1279,12 @@ const app = {
                 cta.setAttribute('aria-hidden', 'true');
                 cta.textContent = 'Lihat di Shopee →';
                 card.appendChild(cta);
+                // Phones show this small cue instead of the full-width button.
+                const cue = document.createElement('span');
+                cue.className = 'model-cue';
+                cue.setAttribute('aria-hidden', 'true');
+                cue.textContent = 'Shopee ↗';
+                card.appendChild(cue);
 
                 // The accessible name has to carry what the visual layout
                 // conveys: which product, and that this leaves the site.
