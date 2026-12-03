@@ -319,120 +319,165 @@
                 <h1 class="view-title">Kongsi Spesifikasi Anda</h1>
                 <p>Bantu pelajar baru dengan berkongsi pengalaman menggunakan laptop anda semasa belajar.</p>
 
-                <form id="share-form" data-act="share-submit">
+                <!-- Phase 3d: three steps, each checked before "Seterusnya". Fields
+                     are kept across steps (and in a sessionStorage draft) and the
+                     final submit uses the same path as before. -->
+                <form id="share-form" data-act="share-submit" novalidate>
                     <div class="hp-field" aria-hidden="true">
                         <label for="share-website">Website</label>
                         <input type="text" id="share-website" name="website" tabindex="-1" autocomplete="off">
                     </div>
-                    <div class="form-grid">
-                        <div class="form-group">
-                            <label for="share-name">Nama Anda</label>
-                            <input type="text" id="share-name" required maxlength="50" placeholder="Cth: Ali bin Abu" autocomplete="off" spellcheck="false">
-                        </div>
-                        <div class="form-group">
-                            <label for="share-university">Universiti</label>
-                            <select id="share-university" required data-act="uni-change">
-                                <option value="">Pilih Universiti...</option>
-                                <option value="Universiti Malaya">Universiti Malaya</option>
-                                <option value="Universiti Sains Malaysia">Universiti Sains Malaysia</option>
-                                <option value="Universiti Kebangsaan Malaysia">Universiti Kebangsaan Malaysia</option>
-                                <option value="Universiti Putra Malaysia">Universiti Putra Malaysia</option>
-                                <option value="Universiti Teknologi Malaysia">Universiti Teknologi Malaysia</option>
-                                <option value="Universiti Teknologi MARA">Universiti Teknologi MARA</option>
-                                <option value="Universiti Utara Malaysia">Universiti Utara Malaysia</option>
-                                <option value="Universiti Malaysia Sabah">Universiti Malaysia Sabah</option>
-                                <option value="Universiti Malaysia Sarawak">Universiti Malaysia Sarawak</option>
-                                <option value="Universiti Pendidikan Sultan Idris">Universiti Pendidikan Sultan Idris</option>
-                                <option value="Universiti Islam Antarabangsa Malaysia">Universiti Islam Antarabangsa Malaysia</option>
-                                <option value="Universiti Malaysia Perlis">Universiti Malaysia Perlis</option>
-                                <option value="Universiti Teknikal Malaysia Melaka">Universiti Teknikal Malaysia Melaka</option>
-                                <option value="Lain-lain">Lain-lain (Sila Nyatakan)</option>
-                            </select>
-                            <input type="text" id="share-university-custom" class="hidden mt-3" placeholder="Nama penuh universiti anda..." maxlength="100" autocomplete="off" spellcheck="false">
-                        </div>
-                        <div class="form-group">
-                            <label for="share-course">Nama Kursus Penuh</label>
-                            <input type="text" id="share-course" required maxlength="100" placeholder="Cth: Sarjana Muda Sains Komputer" autocomplete="off" spellcheck="false">
-                        </div>
-                        <div class="form-group">
-                            <label for="share-category">Kategori Kursus</label>
-                            <select id="share-category" required>
-                                <option value="">Pilih Kategori...</option>
-                    <!-- Categories are filled from app.COURSE_CATEGORIES. -->
-                            </select>
-                        </div>
-
-                        <h2 class="form-section-title">Spesifikasi Laptop</h2>
-
-                        <div class="form-group">
-                            <label for="share-brand">Jenama</label>
-                            <select id="share-brand" required>
-                                <option value="">Pilih Jenama...</option>
-                                <option value="ASUS">ASUS</option>
-                                <option value="Apple">Apple</option>
-                                <option value="Lenovo">Lenovo</option>
-                                <option value="HP">HP</option>
-                                <option value="Dell">Dell</option>
-                                <option value="Acer">Acer</option>
-                                <option value="MSI">MSI</option>
-                                <option value="Lain-lain">Lain-lain</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="share-model">Model</label>
-                            <input type="text" id="share-model" required maxlength="100" placeholder="Cth: ROG Zephyrus G14" autocomplete="off" spellcheck="false">
-                        </div>
-                        <div class="form-group">
-                            <label for="share-cpu">Pemproses (CPU)</label>
-                            <input type="text" id="share-cpu" required maxlength="100" placeholder="Cth: AMD Ryzen 7 5800H" autocomplete="off" spellcheck="false">
-                        </div>
-                        <div class="form-group">
-                            <label for="share-gpu">Kad Grafik (GPU) - Pilihan</label>
-                            <input type="text" id="share-gpu" maxlength="100" placeholder="Cth: NVIDIA RTX 3060 (Kosongkan jika tiada)" autocomplete="off" spellcheck="false">
-                        </div>
-                        <div class="form-group">
-                            <label for="share-ram">RAM (GB)</label>
-                            <select id="share-ram" required>
-                                <option value="4">4 GB</option>
-                                <option value="8">8 GB</option>
-                                <option value="12">12 GB</option>
-                                <option value="16">16 GB</option>
-                                <option value="32">32 GB</option>
-                                <option value="64">64 GB</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="share-storage">Storan (GB)</label>
-                            <select id="share-storage" required>
-                                <option value="128">128 GB</option>
-                                <option value="256">256 GB</option>
-                                <option value="512">512 GB</option>
-                                <option value="1024">1 TB</option>
-                                <option value="2048">2 TB</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="share-price">Harga Anggaran (RM)</label>
-                            <input type="number" id="share-price" required min="500" max="20000" placeholder="Cth: 3500" autocomplete="off">
-                        </div>
-                        <div class="form-group">
-                            <label>Rating Kesesuaian (1-5)</label>
-                            <div class="star-rating-input" id="share-rating-input" role="radiogroup" aria-label="Rating Kesesuaian (1-5)">
-                                <button type="button" class="star" data-val="1" aria-label="1 bintang">☆</button>
-                                <button type="button" class="star" data-val="2" aria-label="2 bintang">☆</button>
-                                <button type="button" class="star" data-val="3" aria-label="3 bintang">☆</button>
-                                <button type="button" class="star" data-val="4" aria-label="4 bintang">☆</button>
-                                <button type="button" class="star" data-val="5" aria-label="5 bintang">☆</button>
-                            </div>
-                            <input type="hidden" id="share-rating" value="0" required>
-                        </div>
-                        <div class="form-group full-width">
-                            <label for="share-review">Ulasan / Tips Jujur</label>
-                            <textarea id="share-review" required maxlength="500" placeholder="Kongsi pengalaman anda menggunakan laptop ini untuk kursus anda..." data-act="charcount" spellcheck="false"></textarea>
-                            <small id="char-count">0/500 aksara</small>
-                        </div>
+                    <div class="share-progress" aria-hidden="true">
+                        <ol class="share-progress-steps">
+                            <li class="is-current" data-step="1"><span>1</span> Tentang anda</li>
+                            <li data-step="2"><span>2</span> Laptop</li>
+                            <li data-step="3"><span>3</span> Pengalaman</li>
+                        </ol>
+                        <div class="share-progress-track"><span class="share-progress-fill" id="share-progress-fill"></span></div>
                     </div>
-                    <button type="submit" class="btn-primary btn-submit">Kongsi Sekarang</button>
+                    <p class="sr-only" id="share-step-status" aria-live="polite">Langkah 1 daripada 3: Tentang anda</p>
+                    <p class="share-error-summary" id="share-error-summary" role="alert" hidden></p>
+
+                    <fieldset class="share-step" id="share-step-1" data-step="1">
+                        <legend class="sr-only">Langkah 1: Tentang anda</legend>
+                        <h2 class="share-step-title" tabindex="-1">Tentang anda</h2>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="share-name">Nama Anda</label>
+                                <input type="text" id="share-name" required maxlength="50" placeholder="Cth: Ali bin Abu" autocomplete="off" spellcheck="false">
+                                <p class="field-error" id="err-share-name" hidden></p>
+                            </div>
+                            <div class="form-group">
+                                <label for="share-university">Universiti</label>
+                                <select id="share-university" required data-act="uni-change">
+                                    <option value="">Pilih Universiti...</option>
+                                    <option value="Universiti Malaya">Universiti Malaya</option>
+                                    <option value="Universiti Sains Malaysia">Universiti Sains Malaysia</option>
+                                    <option value="Universiti Kebangsaan Malaysia">Universiti Kebangsaan Malaysia</option>
+                                    <option value="Universiti Putra Malaysia">Universiti Putra Malaysia</option>
+                                    <option value="Universiti Teknologi Malaysia">Universiti Teknologi Malaysia</option>
+                                    <option value="Universiti Teknologi MARA">Universiti Teknologi MARA</option>
+                                    <option value="Universiti Utara Malaysia">Universiti Utara Malaysia</option>
+                                    <option value="Universiti Malaysia Sabah">Universiti Malaysia Sabah</option>
+                                    <option value="Universiti Malaysia Sarawak">Universiti Malaysia Sarawak</option>
+                                    <option value="Universiti Pendidikan Sultan Idris">Universiti Pendidikan Sultan Idris</option>
+                                    <option value="Universiti Islam Antarabangsa Malaysia">Universiti Islam Antarabangsa Malaysia</option>
+                                    <option value="Universiti Malaysia Perlis">Universiti Malaysia Perlis</option>
+                                    <option value="Universiti Teknikal Malaysia Melaka">Universiti Teknikal Malaysia Melaka</option>
+                                    <option value="Lain-lain">Lain-lain (Sila Nyatakan)</option>
+                                </select>
+                                <input type="text" id="share-university-custom" class="hidden mt-3" aria-label="Nama penuh universiti anda" placeholder="Nama penuh universiti anda..." maxlength="100" autocomplete="off" spellcheck="false">
+                                <p class="field-error" id="err-share-university" hidden></p>
+                            </div>
+                            <div class="form-group">
+                                <label for="share-course">Nama Kursus Penuh</label>
+                                <input type="text" id="share-course" required maxlength="100" placeholder="Cth: Sarjana Muda Sains Komputer" autocomplete="off" spellcheck="false">
+                                <p class="field-error" id="err-share-course" hidden></p>
+                            </div>
+                            <div class="form-group">
+                                <label for="share-category">Kategori Kursus</label>
+                                <select id="share-category" required>
+                                    <option value="">Pilih Kategori...</option>
+                        <!-- Categories are filled from app.COURSE_CATEGORIES. -->
+                                </select>
+                                <p class="field-error" id="err-share-category" hidden></p>
+                            </div>
+                        </div>
+                    </fieldset>
+                    <fieldset class="share-step hidden" id="share-step-2" data-step="2">
+                        <legend class="sr-only">Langkah 2: Laptop</legend>
+                        <h2 class="share-step-title" tabindex="-1">Laptop</h2>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="share-brand">Jenama</label>
+                                <select id="share-brand" required>
+                                    <option value="">Pilih Jenama...</option>
+                                    <option value="ASUS">ASUS</option>
+                                    <option value="Apple">Apple</option>
+                                    <option value="Lenovo">Lenovo</option>
+                                    <option value="HP">HP</option>
+                                    <option value="Dell">Dell</option>
+                                    <option value="Acer">Acer</option>
+                                    <option value="MSI">MSI</option>
+                                    <option value="Lain-lain">Lain-lain</option>
+                                </select>
+                                <p class="field-error" id="err-share-brand" hidden></p>
+                            </div>
+                            <div class="form-group">
+                                <label for="share-model">Model</label>
+                                <input type="text" id="share-model" required maxlength="100" placeholder="Cth: ROG Zephyrus G14" autocomplete="off" spellcheck="false">
+                                <p class="field-error" id="err-share-model" hidden></p>
+                            </div>
+                            <div class="form-group">
+                                <label for="share-cpu">Pemproses (CPU)</label>
+                                <input type="text" id="share-cpu" required maxlength="100" placeholder="Cth: AMD Ryzen 7 5800H" autocomplete="off" spellcheck="false">
+                                <p class="field-error" id="err-share-cpu" hidden></p>
+                            </div>
+                            <div class="form-group">
+                                <label for="share-gpu">Kad Grafik (GPU) - Pilihan</label>
+                                <input type="text" id="share-gpu" maxlength="100" placeholder="Cth: NVIDIA RTX 3060 (Kosongkan jika tiada)" autocomplete="off" spellcheck="false">
+                                <p class="field-error" id="err-share-gpu" hidden></p>
+                            </div>
+                            <div class="form-group">
+                                <label for="share-ram">RAM (GB)</label>
+                                <select id="share-ram" required>
+                                    <option value="4">4 GB</option>
+                                    <option value="8">8 GB</option>
+                                    <option value="12">12 GB</option>
+                                    <option value="16">16 GB</option>
+                                    <option value="32">32 GB</option>
+                                    <option value="64">64 GB</option>
+                                </select>
+                                <p class="field-error" id="err-share-ram" hidden></p>
+                            </div>
+                            <div class="form-group">
+                                <label for="share-storage">Storan (GB)</label>
+                                <select id="share-storage" required>
+                                    <option value="128">128 GB</option>
+                                    <option value="256">256 GB</option>
+                                    <option value="512">512 GB</option>
+                                    <option value="1024">1 TB</option>
+                                    <option value="2048">2 TB</option>
+                                </select>
+                                <p class="field-error" id="err-share-storage" hidden></p>
+                            </div>
+                            <div class="form-group">
+                                <label for="share-price">Harga Anggaran (RM)</label>
+                                <input type="number" id="share-price" required min="500" max="20000" placeholder="Cth: 3500" autocomplete="off">
+                                <p class="field-error" id="err-share-price" hidden></p>
+                            </div>
+                        </div>
+                    </fieldset>
+                    <fieldset class="share-step hidden" id="share-step-3" data-step="3">
+                        <legend class="sr-only">Langkah 3: Pengalaman</legend>
+                        <h2 class="share-step-title" tabindex="-1">Pengalaman</h2>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Rating Kesesuaian (1-5)</label>
+                                <div class="star-rating-input" id="share-rating-input" role="radiogroup" aria-label="Rating Kesesuaian (1-5)">
+                                    <button type="button" class="star" data-val="1" aria-label="1 bintang">☆</button>
+                                    <button type="button" class="star" data-val="2" aria-label="2 bintang">☆</button>
+                                    <button type="button" class="star" data-val="3" aria-label="3 bintang">☆</button>
+                                    <button type="button" class="star" data-val="4" aria-label="4 bintang">☆</button>
+                                    <button type="button" class="star" data-val="5" aria-label="5 bintang">☆</button>
+                                </div>
+                                <input type="hidden" id="share-rating" value="0" required>
+                                <p class="field-error" id="err-share-rating" hidden></p>
+                            </div>
+                            <div class="form-group full-width">
+                                <label for="share-review">Ulasan / Tips Jujur</label>
+                                <textarea id="share-review" required maxlength="500" placeholder="Kongsi pengalaman anda menggunakan laptop ini untuk kursus anda..." data-act="charcount" spellcheck="false"></textarea>
+                                <small id="char-count">0/500 aksara</small>
+                                <p class="field-error" id="err-share-review" hidden></p>
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <div class="share-nav">
+                        <button type="button" class="btn-secondary hidden" id="share-back" data-act="share-back">Kembali</button>
+                        <button type="button" class="btn-primary" id="share-next" data-act="share-next">Seterusnya</button>
+                        <button type="submit" class="btn-primary btn-submit hidden" id="share-submit">Kongsi Sekarang</button>
+                    </div>
                 </form>
             </div>
         </section>

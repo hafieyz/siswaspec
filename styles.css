@@ -2642,3 +2642,51 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     body:has(.shortlist-bar:not(.hidden)) .ai-fab { bottom: calc(var(--space-md) + 7.5rem); }
     .ai-panel { inset: 0; width: 100%; height: 100%; border-radius: 0; border: 0; }
 }
+
+/* ---- Kongsi in steps (Phase 3d) ---- */
+.share-step { border: 0; margin: 0; padding: 0; min-width: 0; }
+.share-step-title { margin: 0 0 var(--space-md); font-size: var(--text-lg, 1.125rem); }
+.share-step-title:focus { outline: none; }
+.share-step-title:focus-visible { outline: 2px solid var(--accent-deep); outline-offset: 4px; }
+
+.share-progress { margin: var(--space-md) 0 var(--space-lg); }
+.share-progress-steps {
+    list-style: none; margin: 0 0 0.5rem; padding: 0;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem;
+    font-size: var(--text-sm); color: var(--text-muted);
+}
+.share-progress-steps li { display: flex; align-items: center; gap: 0.5rem; }
+.share-progress-steps span {
+    flex: none; display: inline-flex; align-items: center; justify-content: center;
+    width: 1.5rem; height: 1.5rem; border-radius: 50%;
+    border: 1px solid var(--rule-strong); font-size: var(--text-xs); font-weight: 600;
+}
+.share-progress-steps li.is-current { color: var(--ink); font-weight: 600; }
+.share-progress-steps li.is-current span { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #1a1408); }
+.share-progress-steps li.is-done span { border-color: var(--accent-deep); color: var(--accent-deep); }
+.share-progress-track { height: 4px; border-radius: 2px; background: var(--rule); overflow: hidden; }
+.share-progress-fill { display: block; height: 100%; width: 33.3%; background: var(--accent); transition: width var(--dur-fast, 160ms) var(--ease-out, ease-out); }
+
+.field-error { margin: 0.375rem 0 0; font-size: var(--text-sm); color: var(--danger); font-weight: 500; }
+.field-error::before { content: '! '; font-weight: 700; }
+#share-form [aria-invalid="true"] { border-color: var(--danger); }
+#share-form .star-rating-input[aria-invalid="true"] { outline: 1px solid var(--danger); outline-offset: 4px; border-radius: var(--radius); }
+.share-error-summary {
+    margin: 0 0 var(--space-md); padding: 0.625rem 0.75rem;
+    border: 1px solid var(--danger); border-radius: var(--radius);
+    color: var(--danger); font-size: var(--text-sm); font-weight: 600;
+}
+
+.share-nav { display: flex; gap: var(--space-sm); justify-content: flex-end; margin-top: var(--space-lg); }
+.share-nav .btn-primary, .share-nav .btn-secondary { margin: 0; min-width: 8rem; }
+.share-nav .btn-submit { width: auto; margin: 0; }
+.share-nav #share-back { margin-right: auto; }
+
+@media (max-width: 640px) {
+    .share-progress-steps { font-size: var(--text-xs); }
+    .share-progress-steps li { flex-direction: column; gap: 0.25rem; text-align: center; }
+    .share-nav { flex-direction: column-reverse; }
+    .share-nav .btn-primary, .share-nav .btn-secondary, .share-nav .btn-submit { width: 100%; }
+    /* Keep the step buttons clear of the round chat button (story 48). */
+    #view-share .share-container { padding-bottom: 6rem; }
+}

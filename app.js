@@ -148,6 +148,8 @@ const app = {
                 case 'compare-share': this.shareShortlist(); break;
                 case 'answer-open': this.openAnswerForm(el.getAttribute('data-id')); break;
                 case 'qa-link': this.copyQuestionLink(el.getAttribute('data-id')); break;
+                case 'share-next': this.shareGo(1); break;
+                case 'share-back': this.shareGo(-1); break;
                 default: break;
             }
         });
@@ -2183,17 +2185,174 @@ const app = {
         
         stars.forEach(star => {
             star.addEventListener('click', (e) => {
-                const val = parseInt(e.target.getAttribute('data-val'));
-                hiddenRating.value = val;
-                stars.forEach(s => {
-                    if (parseInt(s.getAttribute('data-val')) <= val) {
-                        s.classList.add('active');
-                    } else {
-                        s.classList.remove('active');
-                    }
-                });
+                this.setShareRating(parseInt(e.currentTarget.getAttribute('data-val'), 10));
+                this.saveShareDraft();
             });
         });
+
+        const form = document.getElementById('share-form');
+        // Typing in a field clears its error and keeps the draft current.
+        const onEdit = (e) => {
+            if (!e.target.id || e.target.id === 'share-website') return;
+            this.clearFieldError(e.target.id === 'share-university-custom' ? 'share-university' : e.target.id);
+            this.saveShareDraft();
+        };
+        form.addEventListener('input', onEdit);
+        form.addEventListener('change', onEdit);
+        this.restoreShareDraft();
+        this.showShareStep(1, false);
+    },
+
+    setShareRating: function(val) {
+        const v = Number.isInteger(val) && val >= 1 && val <= 5 ? val : 0;
+        document.getElementById('share-rating').value = v;
+        document.querySelectorAll('#share-rating-input .star').forEach(s => {
+            const on = parseInt(s.getAttribute('data-val'), 10) <= v;
+            s.classList.toggle('active', on);
+            s.textContent = on ? '★' : '☆';
+            s.setAttribute('aria-pressed', parseInt(s.getAttribute('data-val'), 10) === v ? 'true' : 'false');
+        });
+        if (v) this.clearFieldError('share-rating');
+    },
+
+    // ---- Kongsi in steps (UI/UX spec, Phase 3d) --------------------------
+    SHARE_STEPS: ['Tentang anda', 'Laptop', 'Pengalaman'],
+    SHARE_DRAFT_KEY: 'siswaSpecs_shareDraft',
+    SHARE_DRAFT_FIELDS: ['share-name', 'share-university', 'share-university-custom', 'share-course', 'share-category',
+        'share-brand', 'share-model', 'share-cpu', 'share-gpu', 'share-ram', 'share-storage', 'share-price', 'share-review'],
+
+    // Returns [{id, msg}] for the given step; empty when it is complete.
+    validateShareStep: function(step) {
+        const v = id => (document.getElementById(id).value || '').trim();
+        const errs = [];
+        const need = (id, msg) => { if (!v(id)) errs.push({ id, msg }); };
+        if (step === 1) {
+            need('share-name', 'Masukkan nama anda.');
+            if (!v('share-university')) errs.push({ id: 'share-university', msg: 'Pilih universiti anda.' });
+            else if (v('share-university') === 'Lain-lain' && !v('share-university-custom')) {
+                errs.push({ id: 'share-university', focus: 'share-university-custom', msg: 'Tulis nama penuh universiti anda.' });
+            }
+            need('share-course', 'Masukkan nama kursus anda.');
+            if (!v('share-category')) errs.push({ id: 'share-category', msg: 'Pilih kategori kursus.' });
+        } else if (step === 2) {
+            if (!v('share-brand')) errs.push({ id: 'share-brand', msg: 'Pilih jenama laptop.' });
+            need('share-model', 'Masukkan model laptop.');
+            need('share-cpu', 'Masukkan pemproses (CPU).');
+            const price = Number(v('share-price'));
+            if (!v('share-price')) errs.push({ id: 'share-price', msg: 'Masukkan harga anggaran.' });
+            else if (!Number.isInteger(price) || price < 500 || price > 20000) {
+                errs.push({ id: 'share-price', msg: 'Harga mesti nombor bulat antara RM 500 dan RM 20,000.' });
+            }
+        } else if (step === 3) {
+            if (document.getElementById('share-rating').value === '0') {
+                errs.push({ id: 'share-rating', focus: 'share-rating-input', msg: 'Pilih rating 1 hingga 5 bintang.' });
+            }
+            need('share-review', 'Tulis ulasan atau tips anda.');
+        }
+        return errs;
+    },
+
+    fieldForError: function(id) {
+        return id === 'share-rating' ? document.querySelector('#share-rating-input .star') : document.getElementById(id);
+    },
+
+    showFieldErrors: function(errs) {
+        errs.forEach(e => {
+            const p = document.getElementById('err-' + e.id);
+            if (p) { p.textContent = e.msg; p.hidden = false; }
+            const field = e.id === 'share-rating' ? document.getElementById('share-rating-input') : document.getElementById(e.id);
+            if (field) {
+                field.setAttribute('aria-invalid', 'true');
+                const ids = new Set((field.getAttribute('aria-describedby') || '').split(' ').filter(Boolean));
+                ids.add('err-' + e.id);
+                field.setAttribute('aria-describedby', [...ids].join(' '));
+            }
+        });
+        const sum = document.getElementById('share-error-summary');
+        sum.textContent = errs.length === 1 ? errs[0].msg : `Sila betulkan ${errs.length} ruangan di bawah.`;
+        sum.hidden = false;
+        const first = errs[0];
+        const target = first.focus ? document.querySelector(first.focus === 'share-rating-input' ? '#share-rating-input .star' : '#' + first.focus)
+            : this.fieldForError(first.id);
+        if (target) target.focus();
+    },
+
+    clearFieldError: function(id) {
+        const p = document.getElementById('err-' + id);
+        if (!p || p.hidden) return;
+        p.hidden = true; p.textContent = '';
+        const field = id === 'share-rating' ? document.getElementById('share-rating-input') : document.getElementById(id);
+        if (field) field.removeAttribute('aria-invalid');
+        if (!document.querySelector('#share-form .field-error:not([hidden])')) {
+            document.getElementById('share-error-summary').hidden = true;
+        }
+    },
+
+    clearAllShareErrors: function() {
+        document.querySelectorAll('#share-form .field-error').forEach(p => { p.hidden = true; p.textContent = ''; });
+        document.querySelectorAll('#share-form [aria-invalid]').forEach(n => n.removeAttribute('aria-invalid'));
+        document.getElementById('share-error-summary').hidden = true;
+    },
+
+    // Forward checks the current step first; back never checks or clears.
+    shareGo: function(dir) {
+        const cur = this._shareStep || 1;
+        if (dir > 0) {
+            const errs = this.validateShareStep(cur);
+            if (errs.length) { this.showFieldErrors(errs); return; }
+        }
+        this.clearAllShareErrors();
+        this.showShareStep(Math.min(3, Math.max(1, cur + dir)), true);
+    },
+
+    showShareStep: function(n, moveFocus) {
+        this._shareStep = n;
+        for (let i = 1; i <= 3; i++) document.getElementById('share-step-' + i).classList.toggle('hidden', i !== n);
+        document.querySelectorAll('.share-progress-steps li').forEach(li => {
+            const k = parseInt(li.getAttribute('data-step'), 10);
+            li.classList.toggle('is-current', k === n);
+            li.classList.toggle('is-done', k < n);
+        });
+        document.getElementById('share-progress-fill').style.width = `${(n / 3) * 100}%`;
+        document.getElementById('share-step-status').textContent = `Langkah ${n} daripada 3: ${this.SHARE_STEPS[n - 1]}`;
+        document.getElementById('share-back').classList.toggle('hidden', n === 1);
+        document.getElementById('share-next').classList.toggle('hidden', n === 3);
+        document.getElementById('share-submit').classList.toggle('hidden', n !== 3);
+        if (moveFocus) {
+            const h = document.querySelector(`#share-step-${n} .share-step-title`);
+            if (h) h.focus();
+        }
+    },
+
+    // The draft lives in sessionStorage only: it survives a reload or a
+    // visit to another tab, and is gone when the browser tab closes.
+    saveShareDraft: function() {
+        try {
+            const d = { rating: parseInt(document.getElementById('share-rating').value, 10) || 0 };
+            this.SHARE_DRAFT_FIELDS.forEach(id => { d[id] = document.getElementById(id).value; });
+            sessionStorage.setItem(this.SHARE_DRAFT_KEY, JSON.stringify(d));
+        } catch (e) { /* storage blocked: the form still works, just without a draft */ }
+    },
+
+    restoreShareDraft: function() {
+        let d = null;
+        try { d = JSON.parse(sessionStorage.getItem(this.SHARE_DRAFT_KEY) || 'null'); } catch (e) { d = null; }
+        if (!d || typeof d !== 'object') return;
+        this.SHARE_DRAFT_FIELDS.forEach(id => {
+            const el = document.getElementById(id);
+            if (!el || typeof d[id] !== 'string') return;
+            if (el.tagName === 'SELECT' && ![...el.options].some(o => o.value === d[id])) return;
+            el.value = d[id].slice(0, 500);
+        });
+        const uni = document.getElementById('share-university');
+        if (uni.value === 'Lain-lain') this.handleUniversityChange(uni);
+        document.getElementById('share-university-custom').value = typeof d['share-university-custom'] === 'string' ? d['share-university-custom'].slice(0, 100) : '';
+        this.setShareRating(d.rating);
+        this.updateCharCount(document.getElementById('share-review'));
+    },
+
+    clearShareDraft: function() {
+        try { sessionStorage.removeItem(this.SHARE_DRAFT_KEY); } catch (e) { /* ignore */ }
     },
 
     updateCharCount: function(textarea) {
@@ -2203,11 +2362,19 @@ const app = {
 
     handleFormSubmit: function(e) {
         e.preventDefault();
-        const rating = document.getElementById('share-rating').value;
-        if (rating === '0') {
-            alert('Sila berikan rating bintang!');
-            return;
+        // Enter in a field of step 1 or 2 means "Seterusnya", not submit.
+        if ((this._shareStep || 1) < 3) { this.shareGo(1); return; }
+        // Re-check every step: a draft restored from an older page could have
+        // left an earlier step incomplete.
+        for (let st = 1; st <= 3; st++) {
+            const errs = this.validateShareStep(st);
+            if (errs.length) {
+                if (st !== 3) this.showShareStep(st, false);
+                this.showFieldErrors(errs);
+                return;
+            }
         }
+        const rating = document.getElementById('share-rating').value;
 
         let selectedUniversity = document.getElementById('share-university').value;
         if (selectedUniversity === 'Lain-lain') {
@@ -2291,9 +2458,12 @@ const app = {
             this.showToast('Spesifikasi anda berjaya dikongsi!');
 
             e.target.reset();
-            document.getElementById('share-rating').value = 0;
-            document.querySelectorAll('.star').forEach(s => s.classList.remove('active'));
+            this.setShareRating(0);
+            this.handleUniversityChange(document.getElementById('share-university'));
             document.getElementById('char-count').textContent = `0/500 aksara`;
+            this.clearShareDraft();
+            this.clearAllShareErrors();
+            this.showShareStep(1, false);
 
             this.renderAll();
             setTimeout(() => this.switchTab('explore'), 1000);
