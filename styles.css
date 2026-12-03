@@ -319,6 +319,46 @@ strong { font-weight: 600; }
     font-weight: 600;
 }
 
+/* Tanya AI: a permanent way into the chat. A marigold dot rather than a fill,
+   so it stands out without competing with the page's main action. */
+.nav-ai { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--ink); font-weight: 600; }
+.nav-ai::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--accent);
+}
+.nav-ai.hidden { display: none; }
+
+/* Komuniti menu */
+.nav-group { position: relative; }
+.nav-group-toggle { display: inline-flex; align-items: center; gap: 0.25rem; }
+.nav-caret { transition: transform var(--dur-fast) var(--ease-out); }
+.nav-group.open .nav-caret { transform: rotate(180deg); }
+.nav-group:has(.nav-group-menu .nav-tab.active) .nav-group-toggle {
+    color: var(--ink);
+    background: var(--accent-wash);
+    font-weight: 600;
+}
+.nav-group-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 0.375rem);
+    left: 0;
+    z-index: 120;
+    min-width: 11rem;
+    flex-direction: column;
+    gap: 0.125rem;
+    padding: 0.375rem;
+    background: var(--card);
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+}
+.nav-group.open .nav-group-menu { display: flex; }
+.nav-group-menu .nav-tab { text-align: left; border-radius: var(--radius); }
+
 /* margin-left:auto moved to .theme-toggle, which is now the first item after
    the tab strip. Two elements both claiming auto margin would split the free
    space between them and drift the pair apart. */
@@ -418,19 +458,140 @@ strong { font-weight: 600; }
 
 /* ---------- Hero ---------- */
 
+/* AI-first hero: the question box is the page's main action, the laptop on
+   the right is the one memorable visual. Copy left, visual right on desktop;
+   stacked with a small still image on phones. */
 .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-xl);
     padding: var(--space-md) 0 var(--space-xl);
     border-bottom: 1px solid var(--rule);
     margin-bottom: var(--space-lg);
 }
 
-/* 22ch keeps "Kursus Anda" together instead of orphaning "Anda". */
-.hero h1 { max-width: 22ch; margin-bottom: var(--space-xs); }
+.hero h1 { max-width: 20ch; margin-bottom: var(--space-sm); text-wrap: balance; }
 
-.hero p {
-    max-width: 56ch;
+.hero-lede {
+    max-width: 52ch;
     font-size: var(--text-base);
-    margin-bottom: var(--space-md);
+    margin-bottom: var(--space-lg);
+}
+
+.hero-ask {
+    display: flex;
+    gap: var(--space-2xs);
+    padding: 0.375rem;
+    background: var(--card);
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    transition: border-color var(--dur-fast) var(--ease-out);
+}
+/* The box, not the input, carries hover and focus: the same ring the site's
+   other inputs use, drawn once around the whole control. */
+.hero-ask:hover { border-color: var(--muted); }
+.hero-ask:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px var(--focus-ring); }
+
+/* Element+attribute+class, to outrank the global input[type="text"] rules
+   (border, background, focus ring) that would draw a second box inside. */
+.hero-ask input[type="text"],
+.hero-ask input[type="text"]:hover,
+.hero-ask input[type="text"]:focus {
+    border: 0;
+    box-shadow: none;
+    outline: none;
+}
+.hero-ask input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    padding: 0.625rem 0.75rem;
+    font: inherit;
+    font-size: var(--text-base);
+    color: var(--ink);
+}
+/* The container shows focus (focus-within); a second ring inside it would
+   double up. */
+.hero-ask input::placeholder { color: var(--muted); }
+.hero-ask-send { padding-inline: var(--space-lg); }
+
+.hero-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    margin-top: var(--space-sm);
+}
+.hero-chip {
+    min-height: 36px;
+    padding: 0.375rem 0.875rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: var(--text-sm);
+    cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease-out),
+                color var(--dur-fast) var(--ease-out),
+                background var(--dur-fast) var(--ease-out);
+}
+.hero-chip:hover { border-color: var(--accent-deep); color: var(--ink); background: var(--accent-wash); }
+
+.hero-alt {
+    margin-top: var(--space-md);
+    font-size: var(--text-sm);
+    color: var(--muted);
+}
+
+/* Fixed 4:3 box, so swapping the still image for the live canvas never moves
+   the layout. */
+.hero-visual {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    width: 100%;
+}
+.hero-still,
+.hero-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+.hero-still { object-fit: contain; transition: opacity var(--dur-mid) var(--ease-out); }
+.hero-still-dark { display: none; }
+:root[data-theme="dark"] .hero-still-light { display: none; }
+:root[data-theme="dark"] .hero-still-dark { display: block; }
+.hero-visual.is-live .hero-still { opacity: 0; }
+
+/* While the hero's question box is on screen it is the way into the chat, so
+   the floating button steps aside. hero.js sets the class. */
+body.hero-in-view .ai-fab { display: none; }
+
+@media (max-width: 899px) {
+    .hero { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
+    /* Phones: the question box comes first; the still image is a small accent
+       under it, not a block that pushes the stats off screen. */
+    .hero-visual { max-width: 300px; margin-inline: auto; }
+}
+
+/* Phones: the chips become one swipeable row instead of a four-line stack.
+   The row bleeds to the screen edges (negative margin = the page gutter) so
+   it reads as scrollable; the page itself never scrolls sideways. */
+@media (max-width: 640px) {
+    .hero-chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        margin-inline: calc(-1 * var(--space-md));
+        padding: 0.125rem var(--space-md);
+        scrollbar-width: none;
+        scroll-padding-inline: var(--space-md);
+    }
+    .hero-chips::-webkit-scrollbar { display: none; }
+    .hero-chip { flex-shrink: 0; white-space: nowrap; }
+    .hero-ask-send { padding-inline: var(--space-md); }
 }
 
 /* ---------- Buttons ---------- */
@@ -1785,6 +1946,27 @@ input[type="range"]::-moz-range-thumb {
     .nav-tabs.show { display: flex; }
 
     .nav-tab { text-align: left; padding: var(--space-xs) var(--space-sm); }
+
+    /* In the phone menu the Komuniti pages are listed inline under a plain
+       label (the menu's own aria-label, drawn by ::before); a menu inside a
+       menu would be one tap too many, so the toggle is not shown here. */
+    .nav-group-toggle { display: none; }
+    .nav-group-menu::before {
+        content: "Komuniti";
+        padding: var(--space-xs) var(--space-sm) 0;
+        color: var(--muted);
+        font-size: var(--text-xs);
+        font-weight: 600;
+    }
+    .nav-group-menu {
+        display: flex;
+        position: static;
+        min-width: 0;
+        padding: 0;
+        background: none;
+        border: 0;
+        box-shadow: none;
+    }
 
     .main-content { padding: var(--space-lg) var(--space-md) var(--space-2xl); }
 

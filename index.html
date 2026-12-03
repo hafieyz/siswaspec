@@ -66,15 +66,26 @@
             <div class="nav-tabs" id="nav-tabs">
                 <button class="nav-tab active" id="tab-dashboard" data-act="tab" data-arg="dashboard">Dashboard</button>
                 <button class="nav-tab" id="tab-explore" data-act="tab" data-arg="explore">Teroka</button>
-                <button class="nav-tab" id="tab-share" data-act="tab" data-arg="share">Kongsi</button>
                 <button class="nav-tab" id="tab-quickmatch" data-act="tab" data-arg="quickmatch">Quick Match</button>
                 <!-- The selection count lives in the nav because it is the only
                      place visible from every view. Before this, ticking Compare
                      produced a toast and then no lasting sign a shortlist
                      existed. -->
                 <button class="nav-tab" id="tab-compare" data-act="tab" data-arg="compare">Bandingkan<span class="nav-count hidden" id="compare-count" aria-hidden="true"></span></button>
-                <button class="nav-tab" id="tab-qa" data-act="tab" data-arg="qa">Q&A</button>
-                <button class="nav-tab" id="tab-leaderboard" data-act="tab" data-arg="leaderboard">🏆 Leaderboard</button>
+                <!-- Opens the chat panel; it is not a route. -->
+                <button class="nav-tab nav-ai ai-only hidden" type="button" data-act="ai-open">Tanya AI</button>
+                <!-- Komuniti groups the contributor pages. The group shows as
+                     active (CSS :has) when one of its pages is current. On
+                     phones the three items show inline under a label. -->
+                <div class="nav-group" id="nav-komuniti">
+                    <button class="nav-tab nav-group-toggle" type="button" id="nav-komuniti-toggle"
+                            data-act="nav-group" aria-expanded="false" aria-controls="nav-komuniti-menu">Komuniti<svg class="nav-caret" aria-hidden="true" focusable="false" viewBox="0 0 12 12" width="12" height="12"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                    <div class="nav-group-menu" id="nav-komuniti-menu" role="group" aria-label="Komuniti">
+                        <button class="nav-tab" id="tab-share" data-act="tab" data-arg="share">Kongsi</button>
+                        <button class="nav-tab" id="tab-qa" data-act="tab" data-arg="qa">Q&amp;A</button>
+                        <button class="nav-tab" id="tab-leaderboard" data-act="tab" data-arg="leaderboard">Leaderboard</button>
+                    </div>
+                </div>
             </div>
             <!-- Theme toggle. aria-pressed (not aria-label alone) so screen
                  readers announce the current state, and the accessible name
@@ -97,10 +108,36 @@
 
         <!-- Dashboard View -->
         <section id="view-dashboard" class="view-section active">
-            <div class="hero">
-                <h1>Cari Laptop Terbaik Untuk Kursus Anda</h1>
-                <p>Panduan spesifikasi berdasarkan maklum balas sebenar dari alumni universiti di seluruh Malaysia.</p>
-                <button class="btn-primary" data-act="tab" data-arg="quickmatch">Mula Pencarian</button>
+            <!-- AI-first hero (spec: docs/specs/ui-ux-redesign.md, Phase 2).
+                 The prompt hands its text to the existing chat panel
+                 (advisor.ask), so there is only one chat implementation. The
+                 laptop on the right is a still image; hero3d.js swaps in a live
+                 three.js scene on desktop when motion and WebGL allow. -->
+            <div class="hero" id="hero">
+                <div class="hero-copy">
+                    <h1>Laptop yang sesuai dengan kursus anda, dalam satu soalan</h1>
+                    <p class="hero-lede">Beritahu kursus dan bajet anda. Tanya SiswaSpecs semak keperluan perisian kursus, harga Shopee terkini dan ulasan graduan, kemudian cadangkan tiga laptop.</p>
+
+                    <form class="hero-ask ai-only hidden" id="hero-ask" data-act="hero-ask">
+                        <label for="hero-input" class="sr-only">Tanya tentang laptop untuk kursus anda</label>
+                        <input type="text" id="hero-input" maxlength="500" autocomplete="off"
+                               placeholder="Cth: Senibina, bajet RM3500">
+                        <button type="submit" class="btn-primary hero-ask-send">Tanya</button>
+                    </form>
+                    <div class="hero-chips ai-only hidden" role="group" aria-label="Contoh soalan">
+                        <button type="button" class="hero-chip" data-act="hero-chip" data-prompt="Saya pelajar Kejuruteraan, bajet RM3000.">Kejuruteraan, bajet RM3000</button>
+                        <button type="button" class="hero-chip" data-act="hero-chip" data-prompt="Saya pelajar Sains Komputer, bajet bawah RM2500.">Sains Komputer bawah RM2500</button>
+                        <button type="button" class="hero-chip" data-act="hero-chip" data-prompt="Boleh guna MacBook untuk kursus Senibina?">Boleh guna MacBook untuk Senibina?</button>
+                        <button type="button" class="hero-chip" data-act="hero-chip" data-prompt="Saya pelajar Perakaunan, nak laptop ringan dan bateri tahan lama.">Laptop ringan untuk Perakaunan</button>
+                    </div>
+
+                    <p class="hero-alt">Lebih suka soalan berpandu?
+                        <button type="button" class="btn-link" data-act="tab" data-arg="quickmatch">Cuba Quick Match</button></p>
+                </div>
+                <div class="hero-visual" id="hero-visual" aria-hidden="true">
+                    <img class="hero-still hero-still-light" src="assets/hero-laptop-light.webp" alt="" width="560" height="420" decoding="async">
+                    <img class="hero-still hero-still-dark" src="assets/hero-laptop-dark.webp" alt="" width="560" height="420" decoding="async">
+                </div>
             </div>
 
             <div class="stats-row">
@@ -670,5 +707,7 @@
     <script src="seedData.js"></script>
     <script src="app.js"></script>
     <script src="advisor.js"></script>
+    <script src="hero.js"></script>
+    <script type="module" src="hero3d.js"></script>
 </body>
 </html>

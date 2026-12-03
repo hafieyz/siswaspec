@@ -206,6 +206,19 @@ const advisor = {
         this.run();
     },
 
+    // Entry point for the homepage hero prompt and its example chips: open the
+    // panel and send the text as if the student had typed it there. One chat,
+    // one code path (spec: Phase 2, hero prompt).
+    ask: function(text) {
+        if (typeof text !== 'string' || !text.trim()) return;
+        this.openPanel();
+        const input = document.getElementById('ai-input');
+        if (!input || input.disabled) return;
+        input.value = text.trim().slice(0, this.MAX_CHARS);
+        this.updateCount();
+        this.send();
+    },
+
     retry: function() {
         // Re-run the conversation as it stands; the last user message is still there.
         const last = this.state.items[this.state.items.length - 1];
@@ -332,9 +345,23 @@ const advisor = {
             this.state.items.push({ kind: 'cards', payload: payload });
             this.save();
             this.renderLog();
+            this.announceTopPick(payload.listings[0]);
         } else if (name === 'add_to_compare' && payload && payload.listing) {
             app.addListingToCompare(payload.listing); // app.js shows the toast
         }
+    },
+
+    // Tell anything listening (the hero's 3D laptop) what the top pick is. A
+    // DOM event keeps this module free of any dependency on the 3D scene.
+    announceTopPick: function(l) {
+        if (!l || typeof l !== 'object' || typeof l.name !== 'string') return;
+        const price = Number(l.priceRm);
+        document.dispatchEvent(new CustomEvent('siswaspecs:recommendation', {
+            detail: {
+                name: (app.tidyModelName(l.name) || l.name).slice(0, 80),
+                priceRm: Number.isFinite(price) ? price : null
+            }
+        }));
     },
 
     compare: function(id) {
