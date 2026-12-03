@@ -112,7 +112,7 @@ const advisor = {
             this.send();
         });
         document.addEventListener('input', (e) => {
-            if (e.target.id === 'ai-input') this.updateCount();
+            if (e.target.id === 'ai-input') { this.updateCount(); this.autosize(); }
         });
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' && this.state.open) this.closePanel();
@@ -188,6 +188,15 @@ const advisor = {
         out.classList.toggle('ai-count-over', n > this.MAX_CHARS);
     },
 
+    // The box starts at one line and grows with the text up to the CSS
+    // max-height (about five lines), then scrolls.
+    autosize: function() {
+        const input = document.getElementById('ai-input');
+        if (!input) return;
+        input.style.height = 'auto';
+        input.style.height = input.scrollHeight + 'px';
+    },
+
     send: function() {
         const input = document.getElementById('ai-input');
         if (!input || this.state.status === 'streaming') return;
@@ -200,6 +209,7 @@ const advisor = {
         if (['unavailable', 'limited', 'capped'].includes(this.state.status)) return;
         input.value = '';
         this.updateCount();
+        this.autosize();
         this.state.items.push({ kind: 'user', text: text });
         // Lets the hero laptop show the question on its screen while the
         // answer is being prepared (see announceTopPick for the answer).
@@ -523,14 +533,18 @@ const advisor = {
             head.addEventListener('click', counted);
             head.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
         }
+        // A missing or broken photo keeps its 72px slot with a neutral laptop
+        // glyph, so the cards stay aligned (UI/UX spec, Phase 4).
         if (thumb) {
             const img = app.el('img', { src: thumb, alt: '', loading: 'lazy', decoding: 'async', width: 72, height: 72 });
-            img.addEventListener('error', () => img.remove());
+            img.addEventListener('error', () => img.replaceWith(this.thumbPlaceholder()));
             head.appendChild(img);
+        } else {
+            head.appendChild(this.thumbPlaceholder());
         }
-        const tidy = app.tidyModelName(name) || name;
+        const title = this.cardTitle(l.displayName, name);
         head.appendChild(app.el('div', { class: 'ai-card-title' }, [
-            app.el('h3', { text: tidy, title: tidy !== name ? name : null }),
+            app.el('h3', { text: title, title: title !== name ? name : null }),
             app.el('p', { class: 'ai-card-price' }, [
                 Number.isFinite(Number(l.priceRm)) ? app.formatPrice(Number(l.priceRm)) : 'Harga tidak tersedia',
                 l.overBudget === true ? app.el('span', { class: 'ai-badge-over', text: 'Melebihi bajet' }) : null
@@ -541,8 +555,7 @@ const advisor = {
         const bits = [];
         if (Number.isFinite(Number(specs.ramGb))) bits.push(`${Number(specs.ramGb)}GB RAM`);
         if (Number.isFinite(Number(specs.storageGb))) {
-            const gb = Number(specs.storageGb);
-            bits.push(gb >= 1024 && gb % 1024 === 0 ? `${gb / 1024}TB` : `${gb}GB`);
+            bits.push(this.formatGb(Number(specs.storageGb)));
         }
         if (typeof specs.cpu === 'string') bits.push(specs.cpu.slice(0, 60));
         if (typeof specs.gpu === 'string') bits.push(specs.gpu.slice(0, 60));
@@ -551,6 +564,8 @@ const advisor = {
         if (specs.multiVariant === true) {
             card.appendChild(app.el('p', { class: 'ai-card-hint', text: 'Harga untuk varian termurah; spesifikasi di atas ialah varian itu.' }));
         }
+        const summary = this.scoreSummary(l, specs);
+        if (summary) card.appendChild(summary);
         if (typeof l.reason === 'string' && l.reason.trim()) {
             card.appendChild(app.el('p', { class: 'ai-card-reason', text: l.reason.slice(0, 200) }));
         }
@@ -585,6 +600,94 @@ const advisor = {
         card.appendChild(actions);
         card.appendChild(why);
         return card;
+    },
+
+    // Card heading: the clean model name from spec extraction when there is
+    // one, else the Shopee title tidied and cut at a word boundary. The full
+    // title stays in the tooltip and on the Shopee link.
+    TITLE_MAX: 50,
+
+    cardTitle: function(displayName, name) {
+        if (typeof displayName === 'string') {
+            const d = displayName.replace(/\s+/g, ' ').trim();
+            if (d && d.length <= 80) return d;
+        }
+        const tidy = (app.tidyModelName(name) || name).replace(/\s+/g, ' ').trim();
+        if (tidy.length <= this.TITLE_MAX) return tidy;
+        const cut = tidy.slice(0, this.TITLE_MAX + 1);
+        const space = cut.lastIndexOf(' ');
+        return (space > 20 ? cut.slice(0, space) : cut.slice(0, this.TITLE_MAX)).replace(/[\s,;:|/-]+$/, '') + '…';
+    },
+
+    thumbPlaceholder: function() {
+        const ph = app.el('span', { class: 'ai-card-ph', 'aria-hidden': 'true' });
+        const NS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(NS, 'svg');
+        const attrs = { viewBox: '0 0 24 24', width: '32', height: '32', fill: 'none', stroke: 'currentColor',
+            'stroke-width': '1.5', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+        Object.keys(attrs).forEach(k => svg.setAttribute(k, attrs[k]));
+        const screen = document.createElementNS(NS, 'rect');
+        [['x', '4'], ['y', '5'], ['width', '16'], ['height', '11'], ['rx', '1.5']].forEach(([k, v]) => screen.setAttribute(k, v));
+        const base = document.createElementNS(NS, 'path');
+        base.setAttribute('d', 'M2 19h20');
+        svg.appendChild(screen);
+        svg.appendChild(base);
+        ph.appendChild(svg);
+        return ph;
+    },
+
+    formatGb: function(gb) {
+        return gb >= 1024 && gb % 1024 === 0 ? `${gb / 1024}TB` : `${gb}GB`;
+    },
+
+    // One score bar and up to three course checks. Failed checks come first
+    // so a compromise is never hidden; the full breakdown stays behind
+    // "Kenapa ini?".
+    scoreSummary: function(l, specs) {
+        const score = Number(l.score);
+        const hasScore = l.score !== null && l.score !== undefined && Number.isFinite(score);
+        const chips = this.checkChips(l.checks, specs, l.overBudget === true);
+        if (!hasScore && !chips.length) return null;
+        const box = app.el('div', { class: 'ai-score' });
+        if (hasScore) {
+            const pct = Math.max(0, Math.min(100, score));
+            const fill = app.el('span', { class: 'ai-score-fill' });
+            fill.style.width = pct + '%';
+            box.appendChild(app.el('div', { class: 'ai-score-row' }, [
+                app.el('span', { class: 'ai-score-label', text: 'Skor padanan' }),
+                app.el('span', { class: 'ai-score-bar', 'aria-hidden': 'true' }, [fill]),
+                app.el('span', { class: 'ai-score-num', text: `${Math.round(pct)}/100` })
+            ]));
+        }
+        if (chips.length) {
+            box.appendChild(app.el('ul', { class: 'ai-checks', 'aria-label': 'Semakan keperluan kursus' },
+                chips.map(c => app.el('li', { class: 'ai-check ' + (c.ok ? 'is-ok' : 'is-miss') }, [
+                    c.text + ' ',
+                    app.el('span', { 'aria-hidden': 'true', text: c.ok ? '✓' : '✗' }),
+                    app.el('span', { class: 'sr-only', text: c.ok ? ' (cukup)' : ' (tidak cukup)' })
+                ]))));
+        }
+        return box;
+    },
+
+    checkChips: function(checks, specs, overBudget) {
+        if (!checks || typeof checks !== 'object') return [];
+        const all = [];
+        const ram = Number(specs.ramGb);
+        if (typeof checks.ramOk === 'boolean' && Number.isFinite(ram)) {
+            all.push({ ok: checks.ramOk, text: `RAM ${ram}GB` });
+        }
+        if (checks.needsDiscreteGpu === true && typeof checks.gpuOk === 'boolean') {
+            all.push({ ok: checks.gpuOk, text: checks.gpuOk ? 'GPU diskrit' : 'Tiada GPU diskrit' });
+        } else if (typeof checks.storageOk === 'boolean' && Number.isFinite(Number(specs.storageGb))) {
+            all.push({ ok: checks.storageOk, text: `Storan ${this.formatGb(Number(specs.storageGb))}` });
+        }
+        if (checks.osOk === false) {
+            all.push({ ok: false, text: this.OS_LABELS[specs.os] || 'Sistem operasi' });
+        }
+        // Over budget is already a badge beside the price; don't say it twice.
+        if (checks.withinBudget === true && !overBudget) all.push({ ok: true, text: 'Dalam bajet' });
+        return all.filter(c => !c.ok).concat(all.filter(c => c.ok)).slice(0, 3);
     },
 
     toggleWhy: function(btn) {

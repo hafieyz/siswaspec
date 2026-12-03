@@ -2515,7 +2515,14 @@ body:has(.shortlist-bar:not(.hidden)) .ai-fab {
     background: var(--bg-primary);
 }
 .ai-card-head { display: flex; gap: 0.75rem; color: inherit; text-decoration: none; }
-.ai-card-head img { flex: none; width: 72px; height: 72px; object-fit: cover; border-radius: var(--radius); }
+.ai-card-head img, .ai-card-ph { flex: none; width: 72px; height: 72px; object-fit: cover; border-radius: var(--radius); }
+.ai-card-ph {
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    box-sizing: border-box;
+    color: var(--text-muted);
+}
 a.ai-card-head:hover h3 { text-decoration: underline; }
 .ai-card-title h3 {
     margin: 0 0 0.25rem;
@@ -2540,6 +2547,31 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
 .ai-card-specs { margin: 0.5rem 0 0; color: var(--text-secondary); }
 .ai-card-hint, .ai-cards-note { margin: 0.25rem 0 0; color: var(--text-muted); }
 .ai-card-reason { margin: 0.5rem 0 0; }
+.ai-score { margin-top: 0.625rem; }
+.ai-score-row { display: flex; align-items: center; gap: 0.5rem; font-size: var(--text-xs); }
+.ai-score-label { color: var(--text-secondary); white-space: nowrap; }
+.ai-score-bar {
+    flex: 1; min-width: 3rem; height: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-secondary);
+    box-shadow: inset 0 0 0 1px var(--border);
+    overflow: hidden;
+}
+.ai-score-fill { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+.ai-score-num { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.ai-checks { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.ai-check {
+    font-size: var(--text-xs);
+    line-height: 1.4;
+    padding: 0.125rem 0.5rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border);
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+}
+.ai-check.is-ok span[aria-hidden] { color: var(--success, var(--text-primary)); font-weight: 700; }
+.ai-check.is-miss { border-style: dashed; color: var(--text-muted); }
+.ai-check.is-miss span[aria-hidden] { color: var(--accent-deep); font-weight: 700; }
 .ai-card-review {
     margin: 0.5rem 0 0;
     padding-left: 0.625rem;
@@ -2568,6 +2600,11 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     border-radius: var(--radius);
     background: var(--bg-primary);
     color: var(--text-primary);
+    line-height: 1.5;
+    /* One line to start; advisor.autosize() grows it to about five, then it scrolls. */
+    min-height: calc(1.5em + 1rem + 2px);
+    max-height: calc(7.5em + 1rem + 2px);
+    overflow-y: auto;
 }
 .ai-form textarea:disabled { opacity: 0.6; }
 .ai-form-row { display: flex; justify-content: space-between; align-items: center; margin-top: 0.375rem; }

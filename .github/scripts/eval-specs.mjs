@@ -42,7 +42,10 @@ for (const item of fixtures.items) {
     for (const [field, want] of Object.entries(item.expect)) {
         if (want === 'any') continue;
         const have = s[field];
-        const ok = field === 'gpu' ? (want ? have !== null : have === null) : have === want;
+        const ok = field === 'gpu' ? (want ? have !== null : have === null)
+            : typeof want === 'string' && want.startsWith('~')
+                ? typeof have === 'string' && have.toLowerCase().includes(want.slice(1).toLowerCase())
+                : have === want;
         if (ok) {
             pass++;
             continue;
