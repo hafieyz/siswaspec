@@ -22,7 +22,7 @@
 //   SPEC_LLM_API_KEY   required (GitHub secret)
 //   SPEC_LLM_BASE_URL  default https://api.deepseek.com
 //   SPEC_LLM_MODEL     default deepseek-v4-flash
-//   SPEC_MAX_TITLES    default 400 (per-run cap, bounds cost)
+//   SPEC_MAX_TITLES    default 1000 (per-run cap, bounds cost)
 
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -196,7 +196,7 @@ async function main() {
     }
     const baseUrl = process.env.SPEC_LLM_BASE_URL || 'https://api.deepseek.com';
     const model = process.env.SPEC_LLM_MODEL || 'deepseek-v4-flash';
-    const maxTitles = Number(process.env.SPEC_MAX_TITLES || 400);
+    const maxTitles = Number(process.env.SPEC_MAX_TITLES || 1000);
 
     const source = await readJson(modelsPath, null);
     if (!Array.isArray(source?.models)) {

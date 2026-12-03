@@ -58,6 +58,8 @@ curl -X POST -H "Authorization: Bearer $NETLIFY_TOKEN" \
 
 Workflow `Extract laptop specs` berjalan bila `data/models.json` berubah di
 `main`, setiap hari 23:17 UTC, atau secara manual (Actions → Run workflow).
+Kontrak format `models.json` dan cara job refresh mencetuskan ekstrak: lihat
+`data/README.md`.
 Hanya tajuk baru atau berubah dihantar ke model. Penyenaraian berbilang varian
 dilaporkan pada konfigurasi paling rendah.
 

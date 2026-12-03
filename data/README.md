@@ -1,0 +1,67 @@
+# data/
+
+| File | Written by | Read by |
+|---|---|---|
+| `models.json` | **Your Shopee refresh job** (any tool, anywhere) | Site (Teroka), spec extraction, AI advisor |
+| `model-specs.json` | `.github/workflows/extract-specs.yml` only. Don't edit by hand | AI advisor |
+| `shops.json` | `siswaspec-orchestra/shops/fetch_shops.py` (manual) | Site (Teroka map) |
+
+## Contract for `models.json`
+
+Your refresh job only needs to replace `data/models.json` on `main` with a file
+in this shape. Everything downstream feeds itself.
+
+```json
+{
+  "generated_at": "2026-12-03T22:30:00+00:00",
+  "image_base": "https://down-my.img.susercontent.com/file/",
+  "has_product_links": true,
+  "models": [
+    {
+      "id": "m-157405:14608336567",
+      "name": "MSI Thin GF63 ... (i7-10750H, 512GB SSD, 8GB, RTX3050 ...)",
+      "priceRm": 2899,
+      "url": "https://shopee.com.my/product/157405/14608336567?...",
+      "imageHash": "my-11134207-...",
+      "ratingStar": 4.8,
+      "sold": 120,
+      "shopName": "MSI Official Store",
+      "specNote": "SSD 512GB · I7-10750"
+    }
+  ]
+}
+```
+
+**Required** (checked by `.github/scripts/check-models.mjs`, and a run fails if violated):
+- `generated_at`: ISO 8601 timestamp. The site shows it as "Harga dikemas kini".
+- `models`: non-empty array, where each listing has:
+  - `id`: unique, non-empty string. **Keep it stable across refreshes** for the same product (e.g. `m-<shopid>:<itemid>`), so its extracted specs are reused instead of re-extracted.
+  - `name`: the Shopee title. Specs are extracted from this text.
+  - `priceRm`: positive number.
+  - `url`: if present, must start with `https://`.
+
+**Optional, used by the site:** `image_base` (only the Shopee image host is
+accepted), `has_product_links`, `imageHash`, `ratingStar`, `sold`, `shopName`,
+`specNote`. Extra fields such as `commRate` or `query` are allowed and ignored by
+the advisor. The commission rate is never used in ranking.
+
+## How new data feeds in
+
+When a new `models.json` lands, the **Extract laptop specs** workflow:
+1. checks the contract
+2. runs the unit tests and the live AI eval (quality gate)
+3. extracts specs for **new or renamed listings only**
+4. drops specs for listings that disappeared
+5. commits `model-specs.json`
+
+It starts by itself in any of these ways:
+
+| How your job delivers `models.json` | What triggers extraction |
+|---|---|
+| Push or merged PR to `main`, made by you or with a personal access token | Automatic (push trigger) |
+| Push from a GitHub Actions workflow in **this repo** using the default `GITHUB_TOKEN` | GitHub doesn't fire push triggers for these. Add a job that calls the extraction workflow: `uses: ./.github/workflows/extract-specs.yml` with `secrets: inherit` |
+| Anything outside GitHub (a server, your PC, Railway) | After pushing, send `POST /repos/hafieyz/siswaspec/dispatches` with `{"event_type": "models-updated"}`, or simply wait |
+| Any of the above, if the trigger is missed | Daily safety run at 23:17 UTC |
+
+Up to 1000 listings are extracted per run. Anything beyond that is picked up by
+the next run.
