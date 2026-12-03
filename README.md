@@ -25,6 +25,7 @@ di bawah `data/`.
 | `styles.css` | Minimalis flat: kertas putih hangat, garis 1px, aksen marigold |
 | `data/shops.json` | 84 kedai (5 kurasi + 79 OSM), dijana oleh `siswaspec-orchestra/shops/fetch_shops.py` — dijalankan manual, tiada cron |
 | `data/models.json` | Model Teroka, direfresh cron `siswaspec-models-refresh` (22:30 UTC harian) |
+| `data/model-specs.json` | Spesifikasi (RAM, storan, CPU, GPU, OS) yang diekstrak AI daripada tajuk `models.json`, untuk AI advisor. Dijana workflow `.github/workflows/extract-specs.yml`; jangan sunting dengan tangan |
 | `assets/og-image.png` | Kad kongsi 1200x630 (og:image), dijana `siswaspec-deploy/make_og_image.py` |
 | `assets/favicon.svg` | Favicon SVG, motif sama dengan kad kongsi |
 | `assets/apple-touch-icon.png` | Ikon 180x180 opaque (iOS abai SVG dan isi hitam pada transparency) |
@@ -52,6 +53,24 @@ curl -X POST -H "Authorization: Bearer $NETLIFY_TOKEN" \
   --data-binary @siswaspec.zip \
   "https://api.netlify.com/api/v1/sites/$SITE_ID/deploys"
 ```
+
+## Ekstrak spesifikasi (AI advisor)
+
+Workflow `Extract laptop specs` berjalan bila `data/models.json` berubah di
+`main`, setiap hari 23:17 UTC, atau secara manual (Actions → Run workflow).
+Hanya tajuk baru atau berubah dihantar ke model. Penyenaraian berbilang varian
+dilaporkan pada konfigurasi paling rendah.
+
+Langkah: ujian unit → eval sebenar (`eval-specs.mjs`, gerbang kualiti: gagal =
+tiada spesifikasi baru ditulis) → ekstrak → commit `data/model-specs.json`.
+
+| Tetapan | Jenis | Guna |
+|---|---|---|
+| `SPEC_LLM_API_KEY` | secret (wajib) | Kunci API DeepSeek |
+| `SPEC_LLM_BASE_URL` | variable (pilihan) | Lalai `https://api.deepseek.com` |
+| `SPEC_LLM_MODEL` | variable (pilihan) | Lalai `deepseek-v4-flash` |
+
+Ujian unit tempatan: `node --test .github/scripts/extract-specs.test.mjs`
 
 ## Keselamatan
 
