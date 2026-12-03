@@ -59,6 +59,20 @@ const visiblePanels = (p) => p.$$eval('#analytics-container .chart-container', (
   await p.addScriptTag({ content: fs.readFileSync(axePath, 'utf8') });
   const v = await p.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] })).violations.map((x) => x.id));
   check(v.length === 0, 'axe: no violations ' + JSON.stringify(v));
+
+  // An API refresh re-renders the Dashboard: a tip the reader opened stays open.
+  await p.evaluate(() => app.renderDashboard()); await p.waitForTimeout(100);
+  check(await p.$eval('#tips-container .tip-card:first-child', (e) => e.open), 're-render keeps an opened tip open');
+
+  // Crossing 640px (turning a phone sideways): focus on a tab isn't lost, and
+  // the tips follow the width (desktop hides the marker, so closed = invisible).
+  await p.focus('#analytics-tabs [role=tab]:nth-child(4)');
+  await p.setViewportSize({ width: 1000, height: 780 }); await p.waitForTimeout(200);
+  const wide = await p.evaluate(() => ({ focus: document.activeElement.id, tips: [...document.querySelectorAll('#tips-container .tip-card')].map((d) => d.open) }));
+  check(wide.focus === 'analytics-panel-3', 'widening with a tab focused moves focus to its chart: ' + (wide.focus || 'body'));
+  check(wide.tips.every(Boolean), 'widening past 640px opens every tip');
+  await p.setViewportSize({ width: 390, height: 780 }); await p.waitForTimeout(200);
+  check(await p.$$eval('#tips-container .tip-card', (els) => els.every((e) => !e.open)), 'narrowing below 640px closes the tips again');
   await ctx.close();
 
   // Desktop: all four charts, every tip open, no tab strip, no tab roles.

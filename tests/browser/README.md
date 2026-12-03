@@ -13,6 +13,8 @@ node tests/browser/phone-split.cjs
 ```
 
 Needs Node and `playwright` (with Chromium) installed where `require` finds it.
+`dash-charts.cjs` also runs axe: install `axe-core` (`npm i --no-save axe-core`)
+or point `AXE` at a copy of `axe.min.js`.
 Set `SITE=http://host:port` to test somewhere other than `127.0.0.1:8765`.
 
 | Script | Checks |

@@ -1645,18 +1645,28 @@ const app = {
 
         // Render Survival Tips
         const tipsContainer = document.getElementById('tips-container');
-        tipsContainer.innerHTML = '';
         // <details> at every width: closed on phones (titles only, tap to
         // read), open on desktop, where it looks as before (mobile round PR 4).
+        // A re-render (API refresh) keeps whatever the reader opened.
+        const wasOpen = [...tipsContainer.querySelectorAll('.tip-card')].map(d => d.open);
+        tipsContainer.innerHTML = '';
         const tipsOpen = !window.matchMedia(this.SHEET_QUERY).matches;
-        SEED_DATA.survivalTips.forEach(tip => {
+        SEED_DATA.survivalTips.forEach((tip, i) => {
             const card = this.el('details', { class: 'tip-card' }, [
                 this.el('summary', null, [this.el('h3', null, [this.el('span', { text: tip.icon }), ' ', tip.title])]),
                 this.el('p', { text: tip.content })
             ]);
-            card.open = tipsOpen;
+            card.open = i < wasOpen.length ? wasOpen[i] : tipsOpen;
             tipsContainer.appendChild(card);
         });
+        // Crossing 640px resets them: desktop hides the marker, so a closed
+        // tip there would look like it has no text at all.
+        if (!this._tipsBound) {
+            this._tipsBound = true;
+            window.matchMedia(this.SHEET_QUERY).addEventListener('change', (m) => {
+                tipsContainer.querySelectorAll('.tip-card').forEach(d => { d.open = !m.matches; });
+            });
+        }
 
         this.renderAnalytics();
     },
@@ -1779,7 +1789,20 @@ const app = {
         });
         if (!this._analyticsBound) {
             this._analyticsBound = true;
-            window.matchMedia(this.SHEET_QUERY).addEventListener('change', () => this.applyAnalyticsMode());
+            window.matchMedia(this.SHEET_QUERY).addEventListener('change', () => {
+                // A focused tab (or a chart about to be hidden) would drop
+                // focus to <body>; hand it to the chart the reader was on.
+                const card = document.getElementById('analytics-container');
+                const active = document.activeElement;
+                const inside = active && (strip.contains(active) || (card && card.contains(active)));
+                this.applyAnalyticsMode();
+                if (!inside || (document.contains(active) && active.getClientRects().length)) return;
+                const i = strip.contains(active) ? tabs.indexOf(active.closest('button')) : -1;
+                const panel = document.getElementById('analytics-panel-' + (i >= 0 ? i : this._analyticsTab));
+                if (!panel) return;
+                if (!panel.hasAttribute('tabindex')) panel.setAttribute('tabindex', '-1');
+                panel.focus();
+            });
             strip.addEventListener('click', (e) => {
                 const tab = e.target.closest('button');
                 if (tab) this.selectAnalyticsTab(tabs.indexOf(tab));
