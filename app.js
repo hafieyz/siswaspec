@@ -1789,16 +1789,27 @@ const app = {
         });
         if (!this._analyticsBound) {
             this._analyticsBound = true;
+            // A focused tab (or a chart about to be hidden) would drop focus to
+            // <body> when 640px is crossed; hand it to the chart the reader
+            // was on. Tracked as it happens, because the browser can blur the
+            // hidden element before the media query's change event runs.
+            const card = document.getElementById('analytics-container');
+            let last = null;   // index of the focused tab, 'chart', or null
+            strip.addEventListener('focusin', (e) => { last = tabs.indexOf(e.target.closest('button')); });
+            if (card) card.addEventListener('focusin', () => { last = 'chart'; });
+            document.addEventListener('focusin', (e) => {
+                if (!strip.contains(e.target) && !(card && card.contains(e.target))) last = null;
+            });
+            document.addEventListener('pointerdown', (e) => {
+                if (!strip.contains(e.target) && !(card && card.contains(e.target))) last = null;
+            });
             window.matchMedia(this.SHEET_QUERY).addEventListener('change', () => {
-                // A focused tab (or a chart about to be hidden) would drop
-                // focus to <body>; hand it to the chart the reader was on.
-                const card = document.getElementById('analytics-container');
                 const active = document.activeElement;
-                const inside = active && (strip.contains(active) || (card && card.contains(active)));
                 this.applyAnalyticsMode();
-                if (!inside || (document.contains(active) && active.getClientRects().length)) return;
-                const i = strip.contains(active) ? tabs.indexOf(active.closest('button')) : -1;
-                const panel = document.getElementById('analytics-panel-' + (i >= 0 ? i : this._analyticsTab));
+                if (last === null) return;
+                if (active && active !== document.body && document.contains(active) && active.getClientRects().length) return;
+                const i = typeof last === 'number' && last >= 0 ? last : this._analyticsTab;
+                const panel = document.getElementById('analytics-panel-' + i);
                 if (!panel) return;
                 if (!panel.hasAttribute('tabindex')) panel.setAttribute('tabindex', '-1');
                 panel.focus();
