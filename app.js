@@ -2615,6 +2615,8 @@ const app = {
         grid.innerHTML = '';
 
         this.renderQmResultsHeading(best);
+        // advisor.js is a separate script; count only if it loaded.
+        if (typeof advisor !== 'undefined') advisor.track('quickmatch_completed');
         this.renderQmBudgetNote(budget, affordable.length, category);
         this.renderQmFormula(category, reqs, minStorage, priority, budget);
 

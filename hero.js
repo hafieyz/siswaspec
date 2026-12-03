@@ -19,13 +19,17 @@ const hero = {
             // An empty submit focuses the box instead of opening an empty chat.
             if (!text) { if (input) input.focus(); return; }
             input.value = '';
+            advisor.track('hero_prompt');
             advisor.ask(text);
         });
 
         document.addEventListener('click', (e) => {
             const el = e.target.closest('[data-act]');
             const act = el ? el.getAttribute('data-act') : null;
-            if (act === 'hero-chip') advisor.ask(el.getAttribute('data-prompt') || el.textContent);
+            if (act === 'hero-chip') {
+                advisor.track('hero_prompt');
+                advisor.ask(el.getAttribute('data-prompt') || el.textContent);
+            }
             if (act === 'nav-group') { this.setGroup(el.getAttribute('aria-expanded') !== 'true'); return; }
             // Choosing a page, or clicking anywhere outside, closes the menu.
             if (!e.target.closest('#nav-komuniti') || (act === 'tab' && el.closest('#nav-komuniti'))) this.setGroup(false);

@@ -209,6 +209,15 @@ const advisor = {
         this.run();
     },
 
+    // Cookieless usage count (UI/UX spec, Measurement): one allowlisted event
+    // name, sent with sendBeacon so it never delays the page and survives
+    // navigation to Shopee. The advisor keeps only a daily total per name.
+    // Failures are ignored: counting must never affect the student.
+    track: function(name) {
+        if (!ADVISOR_BASE || !navigator.sendBeacon) return;
+        try { navigator.sendBeacon(ADVISOR_BASE + '/event', JSON.stringify({ name: name })); } catch (e) { /* ignore */ }
+    },
+
     // Entry point for the homepage hero prompt and its example chips: open the
     // panel and send the text as if the student had typed it there. One chat,
     // one code path (spec: Phase 2, hero prompt).
@@ -508,6 +517,12 @@ const advisor = {
             href: href, target: href ? '_blank' : null,
             rel: href ? 'noopener noreferrer nofollow sponsored' : null
         });
+        if (href) {
+            // click covers left click and keyboard; auxclick covers middle click.
+            const counted = () => this.track('card_shopee_click');
+            head.addEventListener('click', counted);
+            head.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
+        }
         if (thumb) {
             const img = app.el('img', { src: thumb, alt: '', loading: 'lazy', decoding: 'async', width: 72, height: 72 });
             img.addEventListener('error', () => img.remove());
