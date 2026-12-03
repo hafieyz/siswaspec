@@ -1,6 +1,6 @@
 # Mobile round: SiswaSpecs on a phone
 
-Status: draft 2026-12-03. Two open questions (listing click counting, compare bar actions) are pending with the owner. Follows `docs/specs/ui-ux-redesign.md`, whose four
+Status: approved 2026-12-03. Follows `docs/specs/ui-ux-redesign.md`, whose four
 phases are all live.
 
 ## Problem Statement
@@ -120,8 +120,11 @@ and the theme switch moves into "Lagi". Desktop keeps today's header.
 
 **Compare bar.** The "Senarai pilihan" bar (`#shortlist-bar`), which appears
 once a laptop is ticked for Bandingkan, sits directly above the bottom bar on
-phones as one compact row: "2 dipilih · Bandingkan →". It still only appears
-when something is ticked.
+phones as one compact row: `2 dipilih · [Bandingkan →] [share] [✕]`. It keeps
+all three of today's actions: **Bandingkan**, **Kongsi pautan** (as a share
+icon button) and **Kosongkan** (as an ✕ icon button). Each is at least 44px,
+and the icon buttons have accessible names. At 320px the label shortens to the
+number alone. It still only appears when something is ticked.
 
 ### Dashboard (phones only)
 
@@ -188,7 +191,8 @@ Target: the Dashboard shrinks from about 5 screens to about 2.
      - The full Shopee title stays reachable through the link's `title` and
        accessible name, as today.
      - Search still matches the raw title.
-     - Clicks are still counted as they are today.
+     - Clicks are counted as a new event, `listing_shopee_click` (see
+       Measuring). Nothing counts them today.
 4. **Kedai** gets only the site-wide size fixes.
 
 ### Every page: touch and text sizes (phones)
@@ -209,6 +213,9 @@ Target: the Dashboard shrinks from about 5 screens to about 2.
   - `hero_prompt` for desktop, `hero_prompt@phone` for phone
   - the same for `card_shopee_click`, `quickmatch_completed` and
     `quickmatch_shopee_click`
+- **New event:** `listing_shopee_click`, sent when a Teroka Model listing is
+  opened, and split the same way. It is added to the advisor's allowlist in
+  PR 1, so the listing page has a "before" number before PR 5 changes it.
 
   The allowlist check runs on the base name, so no migration is needed: rows
   stay `name = 'event'` in `advisor_counters`.
@@ -232,7 +239,7 @@ Target: the Dashboard shrinks from about 5 screens to about 2.
 3. As a phone user, I want the bottom bar to stay still while I scroll, so that I don't tap the wrong thing.
 4. As a phone user, I want the bar out of the way while chatting or using a filter sheet, so that I have the whole screen.
 5. As a phone user, I want Bandingkan, Kongsi, Q&A, Leaderboard and the theme switch in "Lagi", so that every page is still reachable.
-6. As a phone user who ticked laptops to compare, I want a compact "2 dipilih · Bandingkan →" row above the bar, so that I don't forget what I picked.
+6. As a phone user who ticked laptops to compare, I want a compact "2 dipilih · Bandingkan →" row above the bar, with share and clear still there, so that I don't forget what I picked and can still send the link to whoever is paying.
 7. As a screen-reader user, I want the bar to announce the current page and the "Lagi" sheet to behave like a dialog, so that I can navigate it.
 8. As an iPhone user, I want the bar clear of the home indicator, so that I can tap every item.
 9. As a phone visitor to the Dashboard, I want the stats on the first screen instead of a 3D laptop, so that I see what the site knows straight away.
@@ -248,7 +255,8 @@ Target: the Dashboard shrinks from about 5 screens to about 2.
 19. As a user of a small phone (320px), I want nothing to scroll sideways or break, so that the site still works.
 20. As a dark-mode user, I want the bar and sheets to match the dark theme, so that nothing glares.
 21. As the site owner, I want event and chat-started totals split by phone and desktop, so that I can see whether this round helps phone users.
-22. As a visitor, I want that split to add nothing that identifies me, so that my privacy is unchanged.
+22. As the site owner, I want clicks from Teroka's Shopee listings counted, so that I can see whether the compact rows lead to more clicks.
+23. As a visitor, I want that split to add nothing that identifies me, so that my privacy is unchanged.
 
 ## Delivery
 
@@ -257,7 +265,7 @@ split goes first so there is a "before" number.
 
 | # | PR | Repos | Notes |
 |---|---|---|---|
-| 1 | Phone/desktop split in counts | advisor + site | Merge first, then wait about a week to collect a baseline |
+| 1 | Phone/desktop split in counts, plus the new `listing_shopee_click` event | advisor + site | Merge first, then wait about a week to collect a baseline |
 | 2 | Touch and text sizes | site | Site-wide |
 | 3 | Bottom bar, "Lagi" sheet, compare bar | site | Removes ☰ and the round chat button on phones |
 | 4 | Dashboard | site | 3D hidden, chips, tabbed charts, tips you tap to open |
@@ -294,6 +302,8 @@ PR 1 adds advisor tests at the `/event` and `/agent` endpoints:
 - a client can't inject arbitrary key text; only the exact `@phone` suffix or
   the `phone`/`desktop` keys are accepted
 - `chat_started` gets its key
+- `listing_shopee_click` is accepted, and other unknown names are still
+  refused
 
 ## Out of scope
 
