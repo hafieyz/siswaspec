@@ -202,10 +202,7 @@
 
                 <select id="filter-category" data-act="filter" aria-label="Tapis mengikut kategori kursus">
                     <option value="all">Semua Kategori</option>
-                    <option value="CS">Sains Komputer</option>
-                    <option value="Engineering">Kejuruteraan</option>
-                    <option value="Art-Design">Seni &amp; Reka Bentuk</option>
-                    <option value="Business-Humanities">Perniagaan &amp; Kemanusiaan</option>
+                    <!-- Categories are filled from app.COURSE_CATEGORIES. -->
                 </select>
 
                 <select id="filter-brand" data-act="filter" aria-label="Tapis mengikut jenama laptop">
@@ -361,10 +358,7 @@
                             <label for="share-category">Kategori Kursus</label>
                             <select id="share-category" required>
                                 <option value="">Pilih Kategori...</option>
-                                <option value="CS">Sains Komputer</option>
-                                <option value="Engineering">Kejuruteraan</option>
-                                <option value="Art-Design">Seni &amp; Reka Bentuk</option>
-                                <option value="Business-Humanities">Perniagaan &amp; Kemanusiaan</option>
+                    <!-- Categories are filled from app.COURSE_CATEGORIES. -->
                             </select>
                         </div>
 
@@ -549,10 +543,7 @@
                         <input type="text" id="qa-name" placeholder="Nama Anda" required maxlength="50" autocomplete="off" spellcheck="false">
                         <select id="qa-tag" required aria-label="Kategori kursus untuk soalan">
                             <option value="">Pilih Kategori...</option>
-                            <option value="CS">Sains Komputer</option>
-                            <option value="Engineering">Kejuruteraan</option>
-                            <option value="Art-Design">Seni &amp; Reka Bentuk</option>
-                            <option value="Business-Humanities">Perniagaan &amp; Kemanusiaan</option>
+                    <!-- Categories are filled from app.COURSE_CATEGORIES. -->
                         </select>
                         <input type="text" id="qa-title" placeholder="Ringkasan Soalan" required maxlength="100" autocomplete="off" spellcheck="false">
                         <textarea id="qa-body" placeholder="Huraikan soalan anda secara terperinci..." required maxlength="500" spellcheck="false"></textarea>
