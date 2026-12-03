@@ -2156,8 +2156,11 @@ const app = {
                     this.el('span', { class: 'brand-badge', text: s.laptopBrand }),
                     this.el('span', { class: 'card-price', text: this.formatPrice(s.priceRm) })
                 ]),
-                this.el('h2', { class: 'laptop-model', text: s.laptopModel }),
-                this.el('div', { class: 'card-stars' }, this.renderStars(s.rating)),
+                // One row on phones (stars right of the name), stacked as before wider.
+                this.el('div', { class: 'card-title-row' }, [
+                    this.el('h2', { class: 'laptop-model', text: s.laptopModel }),
+                    this.el('div', { class: 'card-stars' }, this.renderStars(s.rating))
+                ]),
 
                 // Phones show this one line instead of the list below (mobile round PR 5).
                 this.el('p', { class: 'specs-line', text: this.specsLine(s) }),
@@ -2181,7 +2184,12 @@ const app = {
                     this.el('div', { class: 'avatar', text: (s.name || '').charAt(0) }),
                     this.el('div', { class: 'user-info' }, [
                         this.el('p', { class: 'user-name' }, [s.name, ' ', this.getBadges(s.name)]),
-                        this.el('p', null, [s.university, ' • ', s.course])
+                        // Phones show "UiTM" for the university, on one line with the name.
+                        this.el('p', { class: 'user-meta' }, [
+                            this.el('span', { class: 'uni-full', text: s.university }),
+                            this.el('span', { class: 'uni-short', text: this.uniShort(s.university) }),
+                            ' • ', s.course
+                        ])
                     ])
                 ]),
 
@@ -2192,6 +2200,21 @@ const app = {
             ]));
         });
         this.updateReadMore(grid);
+    },
+
+    // The 13 universities the share form offers, by their usual short names.
+    // Anything else (older data, API rows) shows in full and the line ellipsizes.
+    UNI_SHORT: {
+        'Universiti Malaya': 'UM', 'Universiti Sains Malaysia': 'USM',
+        'Universiti Kebangsaan Malaysia': 'UKM', 'Universiti Putra Malaysia': 'UPM',
+        'Universiti Teknologi Malaysia': 'UTM', 'Universiti Teknologi MARA': 'UiTM',
+        'Universiti Utara Malaysia': 'UUM', 'Universiti Malaysia Sabah': 'UMS',
+        'Universiti Malaysia Sarawak': 'UNIMAS', 'Universiti Pendidikan Sultan Idris': 'UPSI',
+        'Universiti Islam Antarabangsa Malaysia': 'UIAM', 'Universiti Malaysia Perlis': 'UniMAP',
+        'Universiti Teknikal Malaysia Melaka': 'UTeM'
+    },
+    uniShort: function(name) {
+        return Object.prototype.hasOwnProperty.call(this.UNI_SHORT, name) ? this.UNI_SHORT[name] : String(name || '');
     },
 
     // "16GB · 1TB · Ryzen 7 5800H · RTX 4060": RAM and storage first so a long

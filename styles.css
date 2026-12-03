@@ -3165,7 +3165,9 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
 /* ---- Mobile round: Teroka (spec: "Teroka tabs", "Review cards") ----
    Phones: short equal-width tab labels, specs on one line, quotes clamped to
    2 lines with "Baca lagi". Checked by tests/browser/teroka-cards.cjs. */
-.subtab-short, .specs-line, .read-more { display: none; }
+.subtab-short, .specs-line, .read-more, .uni-short { display: none; }
+/* Wider than a phone the title row stacks exactly like the old separate rows. */
+.card-title-row { display: flex; flex-direction: column; gap: 0.625rem; }
 @media (max-width: 640px) {
     .subtab-strip { display: flex; }
     .subtab-strip .subtab { flex: 1 1 0; min-width: 0; padding-inline: var(--space-2xs); }
@@ -3173,6 +3175,20 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     .subtab-short { display: inline; }
 
     .laptop-card .specs-list { display: none; }
+
+    /* Model name left, stars right, one row; the name wraps, stars never do. */
+    .card-title-row { flex-direction: row; align-items: baseline; justify-content: space-between; gap: var(--space-xs); }
+    .card-title-row .card-stars { flex-shrink: 0; white-space: nowrap; font-size: var(--text-sm); }
+
+    /* Reviewer on one line: name, badge · UiTM • course (the course ellipsizes).
+       The initial avatar only repeated the name's first letter. */
+    .card-user .avatar { display: none; }
+    .card-user .user-info { display: flex; align-items: center; gap: var(--space-2xs); min-width: 0; flex: 1; }
+    .card-user .user-name { flex-wrap: nowrap; white-space: nowrap; flex-shrink: 0; max-width: 65%; overflow: hidden; }
+    .card-user .user-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .card-user .user-meta::before { content: "· "; }
+    .uni-full { display: none; }
+    .uni-short { display: inline; }
     .specs-line {
         display: block;
         margin: var(--space-2xs) 0 var(--space-xs);

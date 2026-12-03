@@ -54,6 +54,16 @@ async function load(browser, width, height = 780) {
       const n = await p.$$eval('.laptop-card', (e) => e.length);
       console.log(`     (review list: ${n} cards, ${h && h.toFixed(2)} screens)`);
     }
+    // Stars sit on the model name's row; the reviewer is one line with "UiTM".
+    const row = await p.$eval('.laptop-card', (c) => {
+      const h = c.querySelector('.laptop-model').getBoundingClientRect(), st = c.querySelector('.card-stars').getBoundingClientRect();
+      const meta = c.querySelector('.user-meta'), name = c.querySelector('.user-name').getBoundingClientRect();
+      return { sameRow: st.top < h.bottom && st.left > h.left, metaTop: meta.getBoundingClientRect().top, nameTop: name.top, nameH: name.height,
+        metaLines: Math.round(meta.getBoundingClientRect().height / parseFloat(getComputedStyle(meta).lineHeight)), meta: meta.innerText };
+    });
+    check(row.sameRow, `${width}px: stars are on the model name's row`);
+    check(row.metaLines === 1 && Math.abs(row.metaTop - row.nameTop) < row.nameH, `${width}px: reviewer on one line ("${row.meta}")`);
+    check(/^(UM|USM|UKM|UPM|UTM|UiTM|UUM|UMS|UNIMAS|UPSI|UIAM|UniMAP|UTeM) •/.test(row.meta), `${width}px: university shown by its short name`);
     check(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${width}px: no sideways scroll`);
     await ctx.close();
   }
@@ -74,6 +84,7 @@ async function load(browser, width, height = 780) {
   check(tabs === 'Ulasan Graduan|Kedai Berdekatan|Cari Model', 'desktop: full tab labels');
   check(await p.$eval('.laptop-card .specs-list', (e) => getComputedStyle(e).display !== 'none'), 'desktop: spec list shows');
   check(await p.$$eval('.read-more', (els) => els.every((e) => e.offsetParent === null)), 'desktop: no "Baca lagi" buttons');
+  check(await p.$eval('.user-meta', (e) => e.innerText.startsWith('Universiti')), 'desktop: university in full');
   await ctx.close();
   await browser.close();
   if (failures.length) { console.log(`\n${failures.length} failed`); process.exit(1); }
