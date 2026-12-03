@@ -108,6 +108,29 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
   await p.click('.hero-chip >> nth=0'); await p.waitForTimeout(300);
   await p.click('#ai-panel [data-act="ai-close"]'); await p.waitForTimeout(200);
   check((await p.evaluate(() => document.activeElement && document.activeElement.classList.contains('hero-chip'))), 'opened from a hero chip, focus returns to that chip');
+  // Back with a sheet open: the sheet closes and the page is usable (review finding).
+  await p.evaluate(() => app.switchTab('explore')); await p.waitForTimeout(300);
+  await p.click('#filter-open'); await p.waitForTimeout(250);
+  await p.goBack(); await p.waitForTimeout(400);
+  const back = await p.evaluate(() => ({ sheet: !!app._openSheet, locked: document.body.classList.contains('sheet-open') }));
+  check(!back.sheet && !back.locked, 'Back with the filter sheet open closes it and unlocks the page');
+  check(await shown(p, '#bottom-nav'), 'the bar is back after Back');
+
+  // The chat never opens under a sheet, and one Escape closes one layer.
+  await p.click('#bottom-nav-more'); await p.waitForTimeout(250);
+  await p.evaluate(() => advisor.ask('Kejuruteraan, bajet RM3000'));
+  await p.waitForTimeout(300);
+  check(await p.evaluate(() => !app._openSheet && !document.body.classList.contains('sheet-open')), 'opening the chat closes an open sheet first');
+  await p.click('#ai-panel [data-act="ai-close"]'); await p.waitForTimeout(200);
+  await p.evaluate(() => app.switchTab('explore')); await p.waitForTimeout(300);
+  await p.click('#bottom-nav-ai'); await p.waitForTimeout(250);
+  await p.evaluate(() => app.openFilterSheet());   // e.g. reached with Tab from the chat
+  await p.waitForTimeout(200);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  const esc = await p.evaluate(() => ({ sheet: !!app._openSheet, chat: advisor.state.open }));
+  check(!esc.sheet && esc.chat, 'with a sheet over the chat, Escape closes only the sheet');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+
   check(errors.length === 0, 'no page errors ' + JSON.stringify(errors));
   await p.context().close();
 

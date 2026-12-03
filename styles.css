@@ -2923,7 +2923,8 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
         align-items: center;
         justify-content: center;
     }
-    summary { min-height: 44px; display: flex; align-items: center; }
+    /* Stays display: list-item so the ▸ marker shows; padding makes the height. */
+    summary { min-height: 44px; padding-block: 0.6rem; box-sizing: border-box; }
     .uni-link { display: inline-flex; align-items: center; min-height: 44px; }
 
     /* Leaflet's map zoom buttons (30px by default). */
@@ -3090,7 +3091,7 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     /* The page and the toast clear both bars while the compare bar is up. */
     body:has(.shortlist-bar:not(.hidden)) { padding-bottom: calc(var(--bottom-nav-h) + var(--shortlist-h) + env(safe-area-inset-bottom, 0px)); }
     body:has(.shortlist-bar:not(.hidden)) .main-content { padding-bottom: var(--space-2xl); }
-    body:has(.shortlist-bar:not(.hidden)) .toast { bottom: calc(var(--bottom-nav-h) + var(--shortlist-h) + env(safe-area-inset-bottom, 0px) + var(--space-sm)); }
+    body:has(.shortlist-bar:not(.hidden)):not(.sheet-open):not(.ai-open) .toast { bottom: calc(var(--bottom-nav-h) + var(--shortlist-h) + env(safe-area-inset-bottom, 0px) + var(--space-sm)); }
 }
 /* Narrowest phones: the count alone ("2"); the word stays for screen readers. */
 @media (max-width: 340px) {

@@ -211,7 +211,9 @@ const app = {
         // the second. Both were missing.
         document.addEventListener('keydown', (e) => {
             if (this._openSheet) {
-                if (e.key === 'Escape') { e.preventDefault(); this.closeSheet(); return; }
+                // stopImmediatePropagation: the chat's own Escape handler must
+                // not also close the chat underneath on the same key press.
+                if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); this.closeSheet(); return; }
                 if (e.key === 'Tab') { this.trapSheetFocus(e); return; }
             }
             if (e.key === 'Escape') {
@@ -1399,6 +1401,9 @@ const app = {
     },
 
     showTab: function(tabName) {
+        // Every route change closes an open sheet, Back included: a sheet left
+        // open inside a hidden view would lock the page with no way out.
+        if (this._openSheet) this.closeSheet();
         const tab = this.ROUTES[tabName] ? tabName : this.DEFAULT_TAB;
         const view = document.getElementById(`view-${tab}`);
         const btn = document.getElementById(`tab-${tab}`);

@@ -126,7 +126,7 @@ const advisor = {
 
     // Every control that opens the chat (the round button, the phone bar's
     // Tanya AI, the Tanya AI nav tab).
-    TOGGLES: '#ai-fab, #bottom-nav-ai',
+    TOGGLES: '#ai-fab, #bottom-nav-ai, .nav-ai',
 
     // opener: the element focus returns to on close (the button or chip that
     // opened the chat). On phones the round button is hidden, so it can't be
@@ -134,6 +134,8 @@ const advisor = {
     openPanel: function(opener) {
         const panel = document.getElementById('ai-panel');
         if (!panel) return;
+        // The chat never opens under a sheet ("Lagi", filters).
+        if (typeof app !== 'undefined' && app._openSheet) app.closeSheet();
         this.state.open = true;
         this._opener = opener || null;
         panel.classList.remove('hidden');

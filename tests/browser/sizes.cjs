@@ -70,6 +70,10 @@ function audit() {
     if (fs < 12.95) add(`text ${name(el)}`, fs);
     else if (fs < 13.95 && el.matches('p, li, td, dd') && !el.matches(FINE_PRINT) && el.textContent.trim().length > 60) add(`body text ${name(el)}`, fs);
   }
+  // Expandable rows keep their disclosure triangle (display: list-item).
+  for (const sm of document.querySelectorAll('summary')) {
+    if (visible(sm) && getComputedStyle(sm).display !== 'list-item') add(`summary lost its marker ${name(sm.parentElement)}`, getComputedStyle(sm).display);
+  }
   return out;
 }
 
