@@ -1344,6 +1344,33 @@ input[type="range"]::-moz-range-thumb {
     background: var(--accent-wash);
 }
 
+/* Step 1: the 8 categories as large tappable cards (UI/UX spec, Phase 3a).
+   Two columns on phones, four on wide screens, every card the same height. */
+.qm-cat-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.qm-cat-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+    min-height: 5rem;
+}
+.qm-cat-name { font-size: var(--text-base); font-weight: 600; line-height: 1.25; }
+.qm-cat-hint { font-size: var(--text-xs); color: var(--text-secondary); line-height: 1.35; }
+@media (max-width: 900px) { .qm-cat-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Where a Quick Match result comes from. */
+.qm-source {
+    margin: 0 0 0.5rem;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--text-secondary);
+}
+.qm-source::before { content: '●'; margin-right: 0.375rem; }
+.qm-source-reviews::before { color: var(--success); }
+.qm-source-specs::before { color: var(--accent-deep); }
+.qm-spec-cards { grid-column: 1 / -1; max-width: 46rem; }
+
 .qm-card:focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
@@ -2047,6 +2074,9 @@ input[type="range"]::-moz-range-thumb {
     .filter-bar,
     .form-grid,
     .qm-cards { grid-template-columns: minmax(0, 1fr); }
+    /* Eight categories in one column is a long scroll; two fit a phone. */
+    .qm-cards.qm-cat-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .qm-cat-card { padding: 0.75rem; min-height: 4.5rem; }
 
     .card-header { flex-wrap: wrap; }
 }
@@ -2831,4 +2861,9 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
 @keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) {
     .filter-sheet.is-open { animation: none; transition: none; }
+}
+
+/* Very narrow phones: long category names like "Kemanusiaan" need the full width. */
+@media (max-width: 359px) {
+    .qm-cards.qm-cat-cards { grid-template-columns: minmax(0, 1fr); }
 }

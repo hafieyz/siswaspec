@@ -58,6 +58,21 @@ const app = {
 
     // Each select keeps its first option ("Semua Kategori" / "Pilih
     // Kategori...") from the HTML; the categories come from the list above.
+    // Quick Match step 1: one large card per category, with two typical
+    // programs as a hint for students unsure which category they're in.
+    renderQmCategoryCards: function() {
+        const box = document.getElementById('qm-cat-cards');
+        if (!box) return;
+        const reqs = (typeof SEED_DATA !== 'undefined' && SEED_DATA.courseRequirements) || {};
+        box.replaceChildren(...this.COURSE_CATEGORIES.map(([key, label]) => {
+            const sw = (reqs[key] && Array.isArray(reqs[key].typicalSoftware)) ? reqs[key].typicalSoftware.slice(0, 2).join(', ') : '';
+            return this.el('button', { type: 'button', class: 'qm-card qm-cat-card', 'data-act': 'qm-cat', 'data-arg': key }, [
+                this.el('span', { class: 'qm-cat-name', text: label }),
+                sw ? this.el('span', { class: 'qm-cat-hint', text: sw }) : null
+            ]);
+        }));
+    },
+
     fillCategorySelects: function() {
         ['filter-category', 'share-category', 'qa-tag'].forEach(id => {
             const sel = document.getElementById(id);
@@ -79,6 +94,7 @@ const app = {
         // no failure mode where the visitor stares at nothing.
         this.loadFromStorage();
         this.fillCategorySelects();
+        this.renderQmCategoryCards();
         this.renderAll();
         this.initShareForm();
         this.initDelegatedEvents();
@@ -134,6 +150,8 @@ const app = {
                 case 'qm-next': this.qmNextStep(); break;
                 case 'qm-prev': this.qmPrevStep(); break;
                 case 'qm-reset': this.qmReset(); break;
+                case 'qm-compare': this.qmCompare(el.getAttribute('data-id')); break;
+                case 'qm-why': if (typeof advisor !== 'undefined') advisor.toggleWhy(el); break;
                 case 'vote': this.handleHelpfulVote(el.getAttribute('data-id')); break;
                 case 'answer-vote':
                     this.handleAnswerVote(el.getAttribute('data-qid'), el.getAttribute('data-aid'));
@@ -2847,6 +2865,8 @@ const app = {
             const ind = document.getElementById(`step-${i}-ind`);
             if (i <= this.state.quickMatchStep) ind.classList.add('active');
             else ind.classList.remove('active');
+            if (i === this.state.quickMatchStep) ind.setAttribute('aria-current', 'step');
+            else ind.removeAttribute('aria-current');
         }
     },
     // "Mula Semula" used to reset only the visible step, leaving qmData holding
@@ -2857,6 +2877,7 @@ const app = {
     QM_DEFAULT_BUDGET: 4000,
 
     qmReset: function() {
+        this._qmRun = (this._qmRun || 0) + 1; // a late spec answer must not land after a reset
         document.getElementById('qm-results').classList.add('hidden');
         // Hide every step pane, not just the one quickMatchStep points at: the
         // pointer and the visible pane can disagree, and hiding the wrong one
@@ -2935,10 +2956,15 @@ const app = {
         return { cls: 'score-weak', word: 'Kurang sesuai' };
     },
 
+    // A category needs this many graduate reviews within budget before Quick
+    // Match trusts reviews; below it, results come from laptops on sale
+    // (UI/UX spec, Phase 3a).
+    QM_REVIEW_MIN: 3,
+    QM_MATCH_TIMEOUT_MS: 5000,
+
     calculateQuickMatch: function() {
         const { category, budget, priority } = this.state.qmData;
         const reqs = SEED_DATA.courseRequirements[category] || { minRamGb: 8, needsDiscreteGpu: false };
-
         const minStorage = reqs.minStorageGb || 256;
 
         // Budget is a hard constraint. It used to be a `+= 10` bonus, which
@@ -2946,35 +2972,159 @@ const app = {
         // "100% Sesuai" as long as the specs matched — a buying guide
         // recommending things the student cannot buy. Filter first, score after.
         const affordable = this.state.allSubmissions.filter(s => s.priceRm <= budget);
-
         const scored = affordable.map(s => {
             const r = this.qmScore(s, category, reqs, minStorage, priority);
             return { ...s, compatibilityScore: r.score, scoreParts: r.parts };
         });
-
         scored.sort((a, b) => b.compatibilityScore - a.compatibilityScore);
         const best = scored.slice(0, this.QM_RESULT_LIMIT);
+        const reviewsInCat = affordable.filter(s => s.courseCategory === category).length;
 
         document.getElementById('qm-step-3').classList.add('hidden');
         const resultsEl = document.getElementById('qm-results');
         resultsEl.classList.remove('hidden');
-
-        const grid = document.getElementById('qm-results-grid');
-        grid.innerHTML = '';
-
-        this.renderQmResultsHeading(best);
         // advisor.js is a separate script; count only if it loaded.
         if (typeof advisor !== 'undefined') advisor.track('quickmatch_completed');
-        this.renderQmBudgetNote(budget, affordable.length, category);
-        this.renderQmFormula(category, reqs, minStorage, priority, budget);
 
-        best.forEach(s => grid.appendChild(this.buildQmCard(s)));
+        const showReviews = (fallbackNote) => {
+            this.renderQmResultsHeading(best);
+            this.renderQmBudgetNote(budget, affordable.length, category);
+            if (fallbackNote) {
+                const note = document.getElementById('qm-budget-note');
+                note.textContent = fallbackNote + ' ' + note.textContent;
+            }
+            this.renderQmFormula(category, reqs, minStorage, priority, budget);
+            const grid = document.getElementById('qm-results-grid');
+            grid.textContent = '';
+            best.forEach(s => grid.appendChild(this.buildQmCard(s)));
+        };
 
-        // Same focus problem as the step transitions: the priority button that
-        // triggered this is now hidden, so focus falls to <body>. Send it to the
-        // results heading, which is also the element whose text just changed to
-        // report how good the matches are.
+        if (reviewsInCat >= this.QM_REVIEW_MIN) {
+            showReviews();
+            this.focusQmStep(resultsEl);
+            return;
+        }
+
+        // Not enough graduate reviews for this course: ask the advisor for
+        // laptops on sale, ranked the same way the AI ranks them.
+        const run = this._qmRun = (this._qmRun || 0) + 1;
+        this.renderQmLoading(category);
         this.focusQmStep(resultsEl);
+        this.fetchQmMatch(category, budget, priority).then(body => {
+            if (run !== this._qmRun) return;
+            if (body && (body.listings.length || body.cheapestMeetingMinimum)) {
+                this.renderQmSpecs(body, category, budget);
+            } else if (best.length) {
+                showReviews('Senarai laptop dijual tidak dapat dimuatkan sekarang, jadi ini berdasarkan ulasan graduan.');
+            } else {
+                this.renderQmEmpty(category, budget);
+            }
+        });
+    },
+
+    // Resolves to the advisor's /match body, or null when it is unreachable,
+    // slow (over QM_MATCH_TIMEOUT_MS) or malformed. Never rejects.
+    fetchQmMatch: function(category, budget, priority) {
+        if (typeof ADVISOR_BASE === 'undefined' || !ADVISOR_BASE || typeof fetch !== 'function') return Promise.resolve(null);
+        const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+        const timer = setTimeout(() => { if (ctrl) ctrl.abort(); }, this.QM_MATCH_TIMEOUT_MS);
+        const q = new URLSearchParams({ category: category, budget: String(budget), priority: priority || '' });
+        const timeout = new Promise(resolve => setTimeout(() => resolve(null), this.QM_MATCH_TIMEOUT_MS + 50));
+        const req = fetch(`${ADVISOR_BASE}/match?${q}`, { signal: ctrl ? ctrl.signal : undefined, credentials: 'omit' })
+            .then(r => (r.ok ? r.json() : null))
+            .then(b => {
+                if (!b || typeof b !== 'object' || !Array.isArray(b.listings)) return null;
+                const ok = l => l && typeof l === 'object' && typeof l.id === 'string';
+                return {
+                    listings: b.listings.filter(ok).slice(0, this.QM_RESULT_LIMIT),
+                    cheapestMeetingMinimum: ok(b.cheapestMeetingMinimum) ? b.cheapestMeetingMinimum : null,
+                    pricesAsOf: typeof b.pricesAsOf === 'string' ? b.pricesAsOf.slice(0, 10) : ''
+                };
+            })
+            .catch(() => null)
+            .finally(() => clearTimeout(timer));
+        return Promise.race([req, timeout]);
+    },
+
+    renderQmLoading: function(category) {
+        document.getElementById('qm-results-heading').textContent = 'Mencari laptop yang sepadan…';
+        const note = document.getElementById('qm-budget-note');
+        note.className = 'qm-note';
+        note.textContent = `Belum cukup ulasan graduan untuk ${this.categoryLabel(category)}, jadi kami semak laptop yang dijual di Shopee.`;
+        const grid = document.getElementById('qm-results-grid');
+        grid.textContent = '';
+        grid.appendChild(this.el('p', { class: 'muted-note qm-loading', text: 'Memuatkan…' }));
+        document.getElementById('qm-formula-body').textContent = '';
+    },
+
+    renderQmSpecs: function(body, category, budget) {
+        const label = this.categoryLabel(category);
+        const cards = body.listings.length ? body.listings : [body.cheapestMeetingMinimum];
+        const over = !body.listings.length;
+        this._qmListings = {};
+        cards.forEach(l => { this._qmListings[l.id] = l; });
+
+        document.getElementById('qm-results-heading').textContent = over
+            ? 'Tiada Laptop Dijual Dalam Bajet Anda'
+            : 'Laptop Dijual Yang Sepadan';
+        const note = document.getElementById('qm-budget-note');
+        note.className = 'qm-note' + (over ? ' qm-note-empty' : '');
+        note.textContent = over
+            ? `Tiada laptop yang memenuhi keperluan minimum ${label} dalam bajet ${this.formatPrice(budget)}. Yang paling murah yang memenuhinya ditunjukkan di bawah, di atas bajet. Cuba tunggu jualan, laptop terpakai yang diperbaharui, atau makmal komputer kampus.`
+            : `Belum cukup ulasan graduan untuk ${label} (perlu ${this.QM_REVIEW_MIN} dalam bajet), jadi ini laptop dijual di Shopee yang memenuhi keperluan minimum kursus dalam bajet ${this.formatPrice(budget)}, disusun sama seperti Tanya AI.`;
+
+        const grid = document.getElementById('qm-results-grid');
+        grid.textContent = '';
+        const wrap = this.el('div', { class: 'ai-cards qm-spec-cards' });
+        cards.forEach(l => {
+            const card = advisor.buildCard(l, { idPrefix: 'qm-why-', compareAct: 'qm-compare', whyAct: 'qm-why',
+                clickEvent: 'quickmatch_shopee_click' });
+            card.insertBefore(this.el('p', { class: 'qm-source qm-source-specs', text: 'Berdasarkan spesifikasi' }), card.firstChild);
+            wrap.appendChild(card);
+        });
+        wrap.appendChild(this.el('p', { class: 'ai-cards-note',
+            text: 'Pautan afiliat Shopee.' + (body.pricesAsOf ? ` Harga pada ${body.pricesAsOf}.` : '') + ' Sahkan spesifikasi dan harga di Shopee sebelum beli.' }));
+        grid.appendChild(wrap);
+        this.renderQmSpecFormula(category);
+    },
+
+    // Neither source has anything: point to where the student can go next
+    // instead of stopping at an error.
+    renderQmEmpty: function(category, budget) {
+        const label = this.categoryLabel(category);
+        document.getElementById('qm-results-heading').textContent = 'Tiada Padanan Buat Masa Ini';
+        const note = document.getElementById('qm-budget-note');
+        note.className = 'qm-note qm-note-empty';
+        note.textContent = `Belum ada ulasan graduan untuk ${label} dalam bajet ${this.formatPrice(budget)}, dan senarai laptop dijual tidak dapat dimuatkan sekarang.`;
+        const grid = document.getElementById('qm-results-grid');
+        grid.textContent = '';
+        grid.appendChild(this.el('div', { class: 'full-width text-center empty-cat' }, [
+            this.el('p', { class: 'empty-cat-actions' }, [
+                this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'tab', 'data-arg': 'explore', text: 'Lihat semua laptop di Teroka' }),
+                typeof advisor !== 'undefined' && advisor.enabled()
+                    ? this.el('button', { type: 'button', class: 'btn-link', 'data-act': 'ai-open', text: `Tanya AI tentang laptop untuk ${label}` })
+                    : null
+            ])
+        ]));
+        document.getElementById('qm-formula-body').textContent = '';
+    },
+
+    renderQmSpecFormula: function(category) {
+        const el = document.getElementById('qm-formula-body');
+        el.textContent = '';
+        el.appendChild(this.el('p', { text: `Ditapis dahulu: dalam bajet, cukup RAM, storan, pemproses (CPU) dan GPU minimum ${this.categoryLabel(category)}, dan sistem operasi yang boleh jalankan perisian kursus. Pemproses lemah seperti Celeron dan Intel N-series tidak dicadangkan. Setiap model laptop dipaparkan sekali sahaja. Kemudian diberi markah daripada 100:` }));
+        el.appendChild(this.el('ul', null, [
+            'Lebihan spesifikasi berbanding minimum kursus, terutamanya pemproses: hingga 40',
+            'Nilai (spesifikasi setiap ringgit): hingga 30',
+            'Rating dan jualan Shopee: hingga 15',
+            'Ulasan pelajar untuk model yang sama: hingga 15'
+        ].map(t => this.el('li', { text: t }))));
+        el.appendChild(this.el('p', { class: 'qm-caveat', text: 'Kaedah yang sama digunakan oleh Tanya AI, jadi kedua-duanya memberi cadangan yang sama. Kadar komisen afiliat tidak digunakan.' }));
+    },
+
+    qmCompare: function(id) {
+        const l = this._qmListings && this._qmListings[id];
+        if (l) this.addListingToCompare(l);
     },
 
     // "Cadangan Terbaik Untuk Anda" is a claim, and with budget now a hard
@@ -3072,6 +3222,8 @@ const app = {
     buildQmCard: function(s) {
         const div = document.createElement('div');
         div.className = 'laptop-card';
+
+        div.appendChild(this.el('p', { class: 'qm-source qm-source-reviews', text: 'Berdasarkan ulasan graduan' }));
 
         const tier = this.qmScoreTier(s.compatibilityScore);
         const pill = document.createElement('div');

@@ -509,7 +509,12 @@ const advisor = {
         return wrap;
     },
 
-    buildCard: function(l) {
+    // opts lets Quick Match reuse the card (UI/UX spec, Phase 3a) without
+    // clashing with the chat: its own element ids, its own button actions
+    // (the chat's handlers only exist when the AI is on) and its own count.
+    buildCard: function(l, opts) {
+        const o = Object.assign({ idPrefix: 'ai-why-', compareAct: 'ai-compare', whyAct: 'ai-why',
+            clickEvent: 'card_shopee_click' }, opts || {});
         const id = typeof l.id === 'string' ? l.id.slice(0, 120) : '';
         const name = typeof l.name === 'string' ? l.name.slice(0, 300) : '';
         const specs = l.specs && typeof l.specs === 'object' ? l.specs : {};
@@ -529,7 +534,7 @@ const advisor = {
         });
         if (href) {
             // click covers left click and keyboard; auxclick covers middle click.
-            const counted = () => this.track('card_shopee_click');
+            const counted = () => this.track(o.clickEvent);
             head.addEventListener('click', counted);
             head.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
         }
@@ -579,7 +584,7 @@ const advisor = {
 
         // "Kenapa ini?": the score breakdown, same idea as the Leaderboard formula.
         const parts = l.scoreParts && typeof l.scoreParts === 'object' ? l.scoreParts : null;
-        const why = app.el('div', { class: 'ai-why hidden', id: 'ai-why-' + id.replace(/[^A-Za-z0-9_-]/g, '_') });
+        const why = app.el('div', { class: 'ai-why hidden', id: o.idPrefix + id.replace(/[^A-Za-z0-9_-]/g, '_') });
         if (parts) {
             const ul = app.el('ul');
             Object.keys(this.SCORE_LABELS).forEach(k => {
@@ -592,10 +597,10 @@ const advisor = {
         }
         const actions = app.el('div', { class: 'ai-card-actions' }, [
             parts ? app.el('button', {
-                type: 'button', class: 'btn-link', 'data-act': 'ai-why',
+                type: 'button', class: 'btn-link', 'data-act': o.whyAct,
                 'aria-expanded': 'false', 'aria-controls': why.id, text: 'Kenapa ini?'
             }) : null,
-            id ? app.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'ai-compare', 'data-id': id, text: '+ Bandingkan' }) : null
+            id ? app.el('button', { type: 'button', class: 'btn-secondary', 'data-act': o.compareAct, 'data-id': id, text: '+ Bandingkan' }) : null
         ]);
         card.appendChild(actions);
         card.appendChild(why);
