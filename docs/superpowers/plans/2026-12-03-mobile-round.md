@@ -13,7 +13,7 @@ Desktop markup and behaviour stay unchanged throughout.
 **Tech Stack:**
 - Site: plain HTML/CSS/JS, no build step, deployed on Netlify.
 - Advisor: Python 3 / FastAPI / pytest, deployed on Railway after CI passes.
-- Browser checks: Playwright, using the scripts in the session scratchpad (`p1/`), not committed. The site repo has no test setup, which is the same as Phase 3.
+- Browser checks: Playwright scripts committed in `tests/browser/*.cjs`, run with `node tests/browser/<name>.cjs` against a local server (see `tests/browser/README.md`). `_redirects` keeps `tests/` and `docs/` off the live site. Wherever this plan says `p1/<name>.cjs`, the file is `tests/browser/<name>.cjs`; each PR commits the checks it adds or changes.
 
 **Spec:** `docs/specs/mobile-round.md` (site repo, branch `docs/mobile-round-spec`).
 
@@ -44,7 +44,9 @@ Desktop markup and behaviour stay unchanged throughout.
 - **Accessibility:** axe (WCAG 2.2 AA + best-practice) reports 0 violations on every view and every new state.
 - **Delivery:**
   - Each PR is opened and merged only when the owner says.
-  - Each PR comes with before/after screenshots at 360 and 390px in light and dark, the 320px check, axe, and the end-to-end chat check.
+  - Each PR comes with before/after screenshots at 360 and 390px in light and dark (sent in chat, not committed), the 320px check, axe, and the end-to-end chat check. The PR body lists what was checked and the measured numbers.
+  - PRs 2–5 are built on top of each other (2 → 3 → 4 → 5) and rebased after each merge.
+  - Execution: Native (built in-session, one whole-branch review per PR).
 
 ## Review Focus
 
@@ -130,6 +132,7 @@ Expected: all pass (141 + 6 new).
 - [ ] **Step 5: README.**
   - Update the `/event` section to describe the `phone` field, the three key forms, the new event, and that "phone" means a viewport of 640px or less (Review Focus 5).
   - Update the example queries in `README.md` and in the comment block of `migrations/2026-12-04_advisor_event_counts.sql` to show phone vs desktop vs unknown, e.g. `split_part(key, '@', 1) as event, coalesce(nullif(split_part(key, '@', 2), ''), 'unknown') as device`.
+  - State the advisor deploy date in the README and say to compare only days from that date on: before it, every event was unlabelled.
 
 - [ ] **Step 6: Commit** on branch `feat/phone-split` (advisor repo):
 
@@ -338,14 +341,14 @@ Merge order when the owner says: the advisor PR first and let it deploy, then th
   - the stats strip starts within the first screen (`getBoundingClientRect().top < 780`)
   - `.hero-chips` scrolls sideways and the page does not
   - at 1366px the 3D still renders
-- [ ] **Step 2: Fail. Step 3: Implement. Step 4: Pass, and run axe. Commit.**
+- [ ] **Step 2: Fail. Step 3: Implement. Step 4: Pass, and run axe. Commit.** (The 3D check runs once at load; a phone rotated past 640px gets no 3D until reload, by decision.)
 
 ### Task 9: Tabbed charts and tips you tap to open
 
 **Files:**
 - Modify: `siswaspec/app.js`:
   - `renderAnalytics()`: on phones, wrap the four chart blocks in `role="tablist"` tabs labelled exactly "RAM", "Harga", "Jenama", "GPU", with panels `role="tabpanel"`, arrow-key handling and one panel visible
-  - the survival-tips render (around line 1632): each tip becomes `<details class="tip"><summary>{title}</summary>{body}</details>` at all widths, open by default on desktop
+  - the survival-tips render (around line 1632): each tip becomes `<details class="tip"><summary>{title}</summary>{body}</details>` at all widths, open by default on desktop (decided: one markup at every width)
 - Modify: `siswaspec/styles.css`
 
 **Interfaces:**
@@ -404,7 +407,7 @@ Merge order when the owner says: the advisor PR first and let it deploy, then th
   - about 4 rows per 780px screen
   - clicking a row fires `listing_shopee_click` and opens Shopee
   - search still matches the raw title
-  - at 1366px the grid is unchanged apart from the clean names (desktop shows them too; that's harmless)
+  - at 1366px the grid is unchanged apart from the clean names (decided: desktop shows the clean names too)
 - [ ] **Step 2: Fail. Step 3: Implement. Step 4: Pass; run axe; take screenshots and the page-length numbers. Commit** on `feat/mobile-teroka`.
 
 ---
