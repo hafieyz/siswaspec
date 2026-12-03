@@ -16,8 +16,8 @@
 
 // Single place the advisor origin is declared. Like API_BASE in app.js, it
 // must stay in sync with connect-src in _headers, or the CSP blocks the fetch.
-// Empty until the Railway service exists: the panel then shows "unavailable".
-const ADVISOR_BASE = '';
+// The siswaspec-advisor service on Railway (project Siswaspec, service advisor).
+const ADVISOR_BASE = 'https://advisor-production-097c33e1.up.railway.app';
 
 const advisor = {
     MAX_CHARS: 500,
