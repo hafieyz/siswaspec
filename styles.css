@@ -3100,3 +3100,18 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
         clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
     }
 }
+
+/* ---- Mobile round: Dashboard (spec: "Dashboard") ----
+   Phones: no laptop picture (a 1px <picture> source stops the download), so
+   the stats reach the first screen; the example chips snap and fade at the
+   edge they continue past. Checked by tests/browser/dash-hero.cjs. */
+@media (max-width: 640px) {
+    .hero-visual { display: none; }
+    .hero-chips {
+        scroll-snap-type: x mandatory;
+        -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+        mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+    }
+    .hero-chips.at-end { -webkit-mask-image: none; mask-image: none; }
+    .hero-chip { scroll-snap-align: start; }
+}

@@ -21,3 +21,4 @@ Set `SITE=http://host:port` to test somewhere other than `127.0.0.1:8765`.
 | `sizes.cjs` | On phones (360px): tap targets at least 44px, text at least 13px (body copy 14px); no sideways scroll at 320px |
 | `bottom-nav.cjs` | Phone bottom bar, the "Lagi" sheet, chat focus returning to its opener, bar with AI off, desktop unchanged |
 | `shortlist-phone.cjs` | Compact compare bar on phones: one row above the bottom bar, 44px actions, share/compare/clear work; desktop keeps the words |
+| `dash-hero.cjs` | Phone Dashboard hero: no laptop picture or 3D download, stats on the first screen, chip row snaps and fades |

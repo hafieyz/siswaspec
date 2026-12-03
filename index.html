@@ -135,8 +135,9 @@
                         <button type="button" class="btn-link" data-act="tab" data-arg="quickmatch">Cuba Quick Match</button></p>
                 </div>
                 <div class="hero-visual" id="hero-visual" aria-hidden="true">
-                    <img class="hero-still hero-still-light" src="assets/hero-laptop-light.webp" alt="" width="560" height="420" decoding="async">
-                    <img class="hero-still hero-still-dark" src="assets/hero-laptop-dark.webp" alt="" width="560" height="420" decoding="async">
+                    <!-- Phones hide the picture; the 1px source stops them downloading it. -->
+                    <picture><source media="(max-width: 640px)" srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"><img class="hero-still hero-still-light" src="assets/hero-laptop-light.webp" alt="" width="560" height="420" decoding="async"></picture>
+                    <picture><source media="(max-width: 640px)" srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"><img class="hero-still hero-still-dark" src="assets/hero-laptop-dark.webp" alt="" width="560" height="420" decoding="async"></picture>
                 </div>
             </div>
 
@@ -803,6 +804,5 @@
     <script src="app.js"></script>
     <script src="advisor.js"></script>
     <script src="hero.js"></script>
-    <script type="module" src="hero3d.js"></script>
 </body>
 </html>
