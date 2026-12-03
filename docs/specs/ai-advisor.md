@@ -114,8 +114,8 @@ The work touches four components. Only the first is new.
 3. **`siswaspec-api` (existing).**
    - Extends `course_requirements` and its GET endpoint (see schema below).
    - Gets the advisor's own tables, accessed through a separate Postgres role that can only touch those tables.
-4. **Daily models refresh (`siswaspec-models-refresh`, 22:30 UTC).**
-   - Gains an AI spec-extraction step that writes structured fields into `models.json`.
+4. **Daily models refresh (`siswaspec-models-refresh`, 22:30 UTC) and spec extraction.**
+   - A separate GitHub Actions workflow in this repo extracts structured fields into `data/model-specs.json` whenever `models.json` changes, plus once a day.
    - Where this job runs today is unknown. If it can't be located, it is recreated as a GitHub Actions scheduled workflow, and the old job is switched off once the new one produces matching output.
 
 ### Advisor tools
@@ -166,7 +166,10 @@ Two tools run on the server and two run in the browser.
      - `sourceUrls`: links to the official vendor system requirements behind the numbers
    - The GET endpoint stays backward compatible: existing fields are unchanged and new fields are added. Quick Match's existing behavior must not change until it is deliberately updated to the new categories.
    - `seedData.js` `courseRequirements` stays as the offline fallback and is updated to the same content.
-2. **`models.json` listings:** each listing gains an optional `specs` object: `ramGb`, `storageGb`, `cpu`, `gpu` (null when integrated), `os`, `extractedBy` and `confidence`. Listings whose extraction lacks RAM or CPU keep `specs` null and are excluded from advisor recommendations. They stay visible in Teroka as today.
+2. **Extracted listing specs** live in a separate file, `data/model-specs.json`, keyed by listing ID. Each entry has `ramGb`, `storageGb`, `cpu`, `gpu` (null when integrated), `os`, `multiVariant`, `confidence` and a title hash. It's written by the spec-extraction workflow, not the refresh job.
+   - They're kept out of `models.json` so the two jobs never overwrite each other and a refresh doesn't wipe the specs.
+   - Multi-variant listings report their lowest configuration, because the advertised price usually buys the cheapest variant.
+   - Listings without extracted RAM or CPU are excluded from advisor recommendations. They stay visible in Teroka as today.
 3. **Advisor tables** (same Railway Postgres, advisor-only role):
    - per-IP daily message counts (IP stored as a salted hash, rows expire after a few days)
    - daily spend total in USD, computed from token usage
