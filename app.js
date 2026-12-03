@@ -1117,7 +1117,7 @@ const app = {
                 card.appendChild(fig);
             }
 
-            const h = document.createElement('h3');
+            const h = document.createElement('h2');
             const tidy = this.tidyModelName(m.name);
             h.textContent = tidy || m.name;
             // Keep the seller's original wording reachable rather than throwing
@@ -1565,7 +1565,7 @@ const app = {
         tipsContainer.innerHTML = '';
         SEED_DATA.survivalTips.forEach(tip => {
             tipsContainer.appendChild(this.el('div', { class: 'tip-card' }, [
-                this.el('h4', null, [this.el('span', { text: tip.icon }), ' ', tip.title]),
+                this.el('h3', null, [this.el('span', { text: tip.icon }), ' ', tip.title]),
                 this.el('p', { text: tip.content })
             ]));
         });
@@ -1749,7 +1749,7 @@ const app = {
                     this.el('span', { class: 'brand-badge', text: s.laptopBrand }),
                     this.el('span', { class: 'card-price', text: this.formatPrice(s.priceRm) })
                 ]),
-                this.el('h3', { class: 'laptop-model', text: s.laptopModel }),
+                this.el('h2', { class: 'laptop-model', text: s.laptopModel }),
                 this.el('div', { class: 'card-stars' }, this.renderStars(s.rating)),
 
                 this.el('ul', { class: 'specs-list' }, [
@@ -1766,7 +1766,7 @@ const app = {
                 this.el('div', { class: 'card-user' }, [
                     this.el('div', { class: 'avatar', text: (s.name || '').charAt(0) }),
                     this.el('div', { class: 'user-info' }, [
-                        this.el('h5', null, [s.name, ' ', this.getBadges(s.name)]),
+                        this.el('p', { class: 'user-name' }, [s.name, ' ', this.getBadges(s.name)]),
                         this.el('p', null, [s.university, ' • ', s.course])
                     ])
                 ]),
@@ -2422,7 +2422,7 @@ const app = {
         const subs = this.state.allSubmissions.filter(s => s.university === uniName);
 
         body.innerHTML = '';
-        body.appendChild(this.el('h4', { text: 'Senarai Sumbangan (' + subs.length + ')' }));
+        body.appendChild(this.el('h3', { text: 'Senarai Sumbangan (' + subs.length + ')' }));
         body.appendChild(this.el('ul', { class: 'modal-sub-list' }, subs.map(s =>
             this.el('li', { class: 'modal-sub-item' }, [
                 this.el('strong', { text: s.laptopBrand + ' ' + s.laptopModel }),
@@ -2469,7 +2469,7 @@ const app = {
     // next Tab right before that step's controls.
     focusQmStep: function(stepEl) {
         if (!stepEl) return;
-        const target = stepEl.querySelector('h3') || stepEl;
+        const target = stepEl.querySelector('h2') || stepEl;
         if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
         target.focus();
     },
@@ -2741,7 +2741,7 @@ const app = {
         header.appendChild(price);
         div.appendChild(header);
 
-        const model = document.createElement('h3');
+        const model = document.createElement('h2');
         model.className = 'laptop-model';
         model.textContent = s.laptopModel || '';
         div.appendChild(model);
@@ -2836,7 +2836,7 @@ const app = {
         tag.textContent = this.courseTagLabel(qa.courseTag);
         item.appendChild(tag);
 
-        const title = document.createElement('h3');
+        const title = document.createElement('h2');
         title.className = 'qa-title';
         title.textContent = qa.questionTitle || '';
         item.appendChild(title);
@@ -2868,7 +2868,7 @@ const app = {
         const answers = document.createElement('div');
         answers.className = 'qa-answers';
 
-        const count = document.createElement('h4');
+        const count = document.createElement('h3');
         count.className = 'qa-answer-count';
         count.textContent = qa.answers.length
             ? `${qa.answers.length} jawapan`
