@@ -65,3 +65,20 @@ It starts by itself in any of these ways:
 
 Up to 1000 listings are extracted per run. Anything beyond that is picked up by
 the next run.
+
+## Lazada Affiliate API (in progress)
+
+The old Shopee refresh job has stopped, and Shopee's Open API is only for
+network partners. The replacement source is the Lazada Affiliate Open API
+(adsense.lazada.com.my → Integration → Open API).
+
+- `.github/scripts/lazada.mjs`: signed requests to `https://api.lazada.com.my/rest`
+  (Lazada's HMAC-SHA256 signature), with masking for anything printed.
+  Tests: `node --test .github/scripts/lazada.test.mjs`
+- **Lazada API probe** workflow (Actions, manual): calls one API path with the
+  repo secrets and shows field names and a few masked rows in the job summary.
+- Secrets: `LAZADA_APP_KEY`, `LAZADA_APP_SECRET`, `LAZADA_USER_TOKEN`. Never
+  paste them anywhere else.
+
+The daily refresh that writes `models.json` from Lazada comes after the probe
+shows which endpoints and fields the account gets.
