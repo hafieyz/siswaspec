@@ -19,6 +19,10 @@
 // The siswaspec-advisor service on Railway (project Siswaspec, service advisor).
 const ADVISOR_BASE = 'https://advisor-production-097c33e1.up.railway.app';
 
+// true: every visitor sees Tanya SiswaSpecs. false: back to the soft launch,
+// where it only appears for visitors who open the site with ?ai=1.
+const AI_PUBLIC = true;
+
 const advisor = {
     MAX_CHARS: 500,
     STORE_KEY: 'siswaSpecs_aiChat',
@@ -35,9 +39,11 @@ const advisor = {
     },
 
     // ------------------------------------------------------------ gating --
-    // Soft launch (spec Q30): the advisor only appears for visitors who came in
-    // with ?ai=1, remembered for the rest of that browser-tab session.
+    // Public unless AI_PUBLIC is switched off. Then it is the soft launch again
+    // (spec Q30): only visitors who came in with ?ai=1 see it, remembered for
+    // the rest of that browser-tab session.
     enabled: function() {
+        if (AI_PUBLIC) return true;
         try {
             if (new URLSearchParams(window.location.search).get('ai') === '1') {
                 sessionStorage.setItem(this.FLAG_KEY, '1');

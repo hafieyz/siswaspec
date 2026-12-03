@@ -641,8 +641,8 @@
          feedback at all on whether their submission saved. WCAG 4.1.3. -->
     <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
-    <!-- Tanya SiswaSpecs (advisor.js). Hidden for everyone except visitors who
-         opened the site with ?ai=1 during the soft launch. -->
+    <!-- Tanya SiswaSpecs (advisor.js). Starts hidden; advisor.js reveals it
+         (for everyone while AI_PUBLIC is true, otherwise only with ?ai=1). -->
     <button type="button" id="ai-fab" class="ai-fab ai-only hidden" data-act="ai-open"
             aria-controls="ai-panel" aria-expanded="false">Tanya SiswaSpecs</button>
     <section id="ai-panel" class="ai-panel hidden" role="dialog" aria-labelledby="ai-title">
