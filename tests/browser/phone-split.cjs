@@ -23,7 +23,7 @@ async function page(browser, width) {
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
   await p.goto(SITE + '/index.html');
-  await p.waitForFunction(() => window.advisor && advisor.enabled && advisor.enabled(), null, { timeout: 5000 }).catch(() => {});
+  await p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 5000 }).catch(() => {});
   return { ctx, p, sent, errors };
 }
 

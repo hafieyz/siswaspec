@@ -1160,9 +1160,12 @@ const app = {
                 // is the correct disclosure for a paid affiliate link.
                 card.rel = 'noopener noreferrer nofollow sponsored';
                 // Counted for the mobile round (phone vs desktop listing clicks).
-                card.addEventListener('click', () => {
+                // auxclick catches middle-click (new tab), like the chat cards.
+                const counted = () => {
                     if (typeof advisor !== 'undefined' && advisor.track) advisor.track('listing_shopee_click');
-                });
+                };
+                card.addEventListener('click', counted);
+                card.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
             }
 
             const thumbUrl = this.modelImageUrl(m.imageHash);
