@@ -3108,9 +3108,9 @@ const app = {
     renderQmSpecFormula: function(category) {
         const el = document.getElementById('qm-formula-body');
         el.textContent = '';
-        el.appendChild(this.el('p', { text: `Ditapis dahulu: dalam bajet, cukup RAM, storan dan GPU minimum ${this.categoryLabel(category)}, dan sistem operasi yang boleh jalankan perisian kursus. Kemudian diberi markah daripada 100:` }));
+        el.appendChild(this.el('p', { text: `Ditapis dahulu: dalam bajet, cukup RAM, storan, pemproses (CPU) dan GPU minimum ${this.categoryLabel(category)}, dan sistem operasi yang boleh jalankan perisian kursus. Pemproses lemah seperti Celeron dan Intel N-series tidak dicadangkan. Setiap model laptop dipaparkan sekali sahaja. Kemudian diberi markah daripada 100:` }));
         el.appendChild(this.el('ul', null, [
-            'Lebihan spesifikasi berbanding minimum kursus: hingga 40',
+            'Lebihan spesifikasi berbanding minimum kursus, terutamanya pemproses: hingga 40',
             'Nilai (spesifikasi setiap ringgit): hingga 30',
             'Rating dan jualan Shopee: hingga 15',
             'Ulasan pelajar untuk model yang sama: hingga 15'
