@@ -57,6 +57,17 @@ async function load(browser, width, height = 780) {
     check(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${width}px: no sideways scroll`);
     await ctx.close();
   }
+  // The list re-rendering while its pane is hidden (an API refresh on a
+  // #/explore/models deep link) still gets its buttons once Ulasan shows.
+  {
+    const { ctx, p } = await load(browser, 390);
+    await p.click('#subtab-models'); await p.waitForTimeout(300);
+    await p.evaluate(() => app.renderExploreView()); await p.waitForTimeout(200);
+    await p.click('#subtab-reviews'); await p.waitForTimeout(400);
+    const q = await p.$$eval('.laptop-card .card-review', (els) => els.map((e) => ({ clamped: e.scrollHeight > e.clientHeight + 1, button: !!e.nextElementSibling && e.nextElementSibling.matches('.read-more') && !e.nextElementSibling.classList.contains('hidden') })));
+    check(q.some((x) => x.clamped) && q.every((x) => x.clamped === x.button), `re-rendered while hidden: "Baca lagi" still shows where quotes are cut (${q.filter((x) => x.button).length} of ${q.length})`);
+    await ctx.close();
+  }
   // Desktop unchanged: full tab labels, spec list, no clamp, no buttons.
   const { ctx, p } = await load(browser, 1366, 900);
   const tabs = await p.$$eval('.subtab-strip .subtab', (els) => els.map((e) => e.innerText.trim()).join('|'));

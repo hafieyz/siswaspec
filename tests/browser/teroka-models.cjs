@@ -61,6 +61,19 @@ async function load(browser, width) {
   check(await p.$$eval('#model-grid .model-card', (e) => e.length) > 0, `search still matches words from the raw title ("${word}")`);
   await p.fill('#model-search', ''); await p.waitForTimeout(300);
 
+  // A keyboard user on a card stays on it when the grid rebuilds (the clean
+  // names arriving after the first render do exactly this).
+  await p.focus('#model-grid .model-card-link >> nth=2');
+  const before = await p.evaluate(() => document.activeElement.getAttribute('data-id'));
+  await p.evaluate(() => app.renderModels()); await p.waitForTimeout(100);
+  check(await p.evaluate(() => document.activeElement.getAttribute('data-id')) === before && before, 'focus stays on the same card when the grid rebuilds');
+
+  // "Nama Model" sorts by the name you see, not the hidden Shopee title.
+  await p.selectOption('#model-sort', 'name'); await p.waitForTimeout(300);
+  const names = await p.$$eval('#model-grid .model-card h2', (els) => els.map((e) => e.textContent));
+  check(names.every((n, i) => i === 0 || names[i - 1].localeCompare(n) <= 0), 'Nama Model sort follows the shown names');
+  await p.selectOption('#model-sort', 'price-asc'); await p.waitForTimeout(300);
+
   // A row click counts and opens Shopee.
   const beacons = [];
   await ctx.route(/railway\.app\/event/, (r) => { beacons.push(r.request().postData()); r.fulfill({ status: 204 }); });
@@ -69,6 +82,17 @@ async function load(browser, width) {
   check(!!popup && beacons.some((b) => /listing_shopee_click/.test(b)), 'tapping a row counts listing_shopee_click and opens Shopee');
   check(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'no sideways scroll');
   await ctx.close();
+
+  // If the clean names fail to load, the next Model-tab visit tries again.
+  {
+    const r = await load(browser, 360);
+    let n = 0;
+    await r.ctx.route(/model-specs\.json/, (rt) => (++n === 1 ? rt.fulfill({ status: 500, body: 'x' }) : rt.continue()));
+    await r.p.click('#subtab-models'); await r.p.waitForTimeout(600);
+    await r.p.click('#subtab-reviews'); await r.p.click('#subtab-models'); await r.p.waitForTimeout(800);
+    check(n === 2 && await r.p.evaluate(() => Object.keys(app.state.modelDisplayNames || {}).length > 0), 'a failed clean-name download is retried on the next visit');
+    await r.ctx.close();
+  }
 
   // Desktop: grid of cards with the big button, clean names too.
   const d = await load(browser, 1366);

@@ -959,7 +959,7 @@ const app = {
             });
             this.state.modelDisplayNames = names;
             if (this.state.activeSubtab === 'models') this.renderModels();
-        }).catch(() => { /* keep the tidied titles */ });
+        }).catch(() => { this._modelSpecsLoading = false; /* keep the tidied titles; retry next open */ });
     },
 
     loadModels: function() {
@@ -1152,12 +1152,19 @@ const app = {
         let rows = this.state.models.slice();
         // The raw Shopee title and the clean name both match.
         if (q) rows = rows.filter(m => m.name.toLowerCase().includes(q) || (clean[m.id] || '').toLowerCase().includes(q));
+        const shownName = (m) => clean[m.id] || this.tidyModelName(m.name) || m.name;
         rows.sort((a, b) => {
-            if (sort === 'name') return a.name.localeCompare(b.name);
+            if (sort === 'name') return shownName(a).localeCompare(shownName(b));
             const pa = a.priceRm === null || a.priceRm === undefined ? Infinity : a.priceRm;
             const pb = b.priceRm === null || b.priceRm === undefined ? Infinity : b.priceRm;
             return sort === 'price-desc' ? pb - pa : pa - pb;
         });
+
+        // The clean names arrive after the first render and rebuild the grid;
+        // a keyboard user on a card stays on it instead of falling to <body>.
+        const focused = document.activeElement && grid.contains(document.activeElement)
+            ? document.activeElement.closest('.model-card') : null;
+        const refocusId = focused ? focused.getAttribute('data-id') : null;
 
         grid.textContent = '';
         if (!rows.length) {
@@ -1178,6 +1185,7 @@ const app = {
             const href = this.safeShopeeUrl(m.url);
             const card = document.createElement(href ? 'a' : 'div');
             card.className = 'model-card' + (href ? ' model-card-link' : '');
+            if (m.id !== undefined && m.id !== null) card.setAttribute('data-id', String(m.id));
             if (href) {
                 card.href = href;
                 card.target = '_blank';
@@ -1293,6 +1301,10 @@ const app = {
             }
             grid.appendChild(card);
         });
+        if (refocusId !== null) {
+            const again = [...grid.querySelectorAll('.model-card')].find(c => c.getAttribute('data-id') === refocusId);
+            if (again) again.focus();
+        }
 
         this.renderModelMore(rows.length, shown);
     },
@@ -2194,18 +2206,21 @@ const app = {
     // The button shows only where the 2-line clamp (phones) actually cuts the
     // quote; an expanded quote keeps its button so it can be closed again.
     updateReadMore: function(root) {
-        if (!this._readMoreBound) {
+        // Re-measured whenever the list changes size: a resize, the web font
+        // swapping in, or the Ulasan pane being shown after rendering hidden.
+        if (!this._readMoreBound && root && 'ResizeObserver' in window) {
             this._readMoreBound = true;
             let t = null;
-            window.addEventListener('resize', () => {
+            new ResizeObserver(() => {
                 clearTimeout(t);
-                t = setTimeout(() => this.updateReadMore(document.getElementById('explore-grid')), 150);
-            });
+                t = setTimeout(() => this.updateReadMore(root), 100);
+            }).observe(root);
         }
         if (!root) return;
         root.querySelectorAll('.read-more').forEach(btn => {
             const quote = document.getElementById(btn.getAttribute('aria-controls'));
-            if (!quote) return;
+            // A hidden pane has no box to measure; leave it for when it shows.
+            if (!quote || !quote.clientHeight) return;
             const expanded = btn.getAttribute('aria-expanded') === 'true';
             const cut = quote.scrollHeight > quote.clientHeight + 1;
             btn.classList.toggle('hidden', !(expanded || cut));
