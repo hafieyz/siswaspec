@@ -167,6 +167,14 @@
                       "67%", not after. Filled by renderAnalytics so it can
                       never drift from the data actually charted. -->
                  <p class="analytics-basis" id="analytics-basis"></p>
+                 <!-- Phones: the four charts become tabs (app.applyAnalyticsMode).
+                      Hidden, and without tab roles, on wider screens. -->
+                 <div id="analytics-tabs" class="analytics-tabs" aria-label="Carta">
+                     <button type="button" id="analytics-tab-0" aria-controls="analytics-panel-0">RAM</button>
+                     <button type="button" id="analytics-tab-1" aria-controls="analytics-panel-1">Harga</button>
+                     <button type="button" id="analytics-tab-2" aria-controls="analytics-panel-2">Jenama</button>
+                     <button type="button" id="analytics-tab-3" aria-controls="analytics-panel-3">GPU</button>
+                 </div>
                  <div id="analytics-container" class="analytics-grid">
                     <!-- Bar charts injected by JS -->
                  </div>

@@ -1646,11 +1646,16 @@ const app = {
         // Render Survival Tips
         const tipsContainer = document.getElementById('tips-container');
         tipsContainer.innerHTML = '';
+        // <details> at every width: closed on phones (titles only, tap to
+        // read), open on desktop, where it looks as before (mobile round PR 4).
+        const tipsOpen = !window.matchMedia(this.SHEET_QUERY).matches;
         SEED_DATA.survivalTips.forEach(tip => {
-            tipsContainer.appendChild(this.el('div', { class: 'tip-card' }, [
-                this.el('h3', null, [this.el('span', { text: tip.icon }), ' ', tip.title]),
+            const card = this.el('details', { class: 'tip-card' }, [
+                this.el('summary', null, [this.el('h3', null, [this.el('span', { text: tip.icon }), ' ', tip.title])]),
                 this.el('p', { text: tip.content })
-            ]));
+            ]);
+            card.open = tipsOpen;
+            tipsContainer.appendChild(card);
         });
 
         this.renderAnalytics();
@@ -1729,9 +1734,72 @@ const app = {
             { title: 'Julat Harga Dibeli', data: budgetCounts },
             { title: 'Jenama Paling Popular', data: brandCounts },
             { title: 'Penggunaan GPU Diskrit', data: gpuCounts }
-        ].forEach(chart => {
-            container.appendChild(this.renderBarChart(chart.title, chart.data, total));
+        ].forEach((chart, i) => {
+            const card = this.renderBarChart(chart.title, chart.data, total);
+            card.id = 'analytics-panel-' + i;
+            container.appendChild(card);
         });
+        this.applyAnalyticsMode();
+    },
+
+    // ---- Dashboard charts as tabs on phones (mobile round spec, "Dashboard") ----
+    // One markup: on phones the strip is a tablist and each chart a tabpanel,
+    // one shown at a time; wider, the strip is hidden and the charts lose
+    // their tab roles, so a screen reader doesn't hear tabs that aren't there.
+    _analyticsTab: 0,
+
+    applyAnalyticsMode: function() {
+        const strip = document.getElementById('analytics-tabs');
+        if (!strip) return;
+        const tabs = [...strip.querySelectorAll('button')];
+        const phone = window.matchMedia(this.SHEET_QUERY).matches;
+        strip.toggleAttribute('role', false);
+        if (phone) strip.setAttribute('role', 'tablist');
+        tabs.forEach((tab, i) => {
+            const panel = document.getElementById('analytics-panel-' + i);
+            const on = i === this._analyticsTab;
+            if (phone) {
+                tab.setAttribute('role', 'tab');
+                tab.setAttribute('aria-selected', on ? 'true' : 'false');
+                tab.tabIndex = on ? 0 : -1;
+            } else {
+                ['role', 'aria-selected'].forEach(a => tab.removeAttribute(a));
+                tab.removeAttribute('tabindex');
+            }
+            if (!panel) return;
+            if (phone) {
+                panel.setAttribute('role', 'tabpanel');
+                panel.setAttribute('aria-labelledby', tab.id);
+                panel.tabIndex = 0;
+                panel.hidden = !on;
+            } else {
+                ['role', 'aria-labelledby', 'tabindex'].forEach(a => panel.removeAttribute(a));
+                panel.hidden = false;
+            }
+        });
+        if (!this._analyticsBound) {
+            this._analyticsBound = true;
+            window.matchMedia(this.SHEET_QUERY).addEventListener('change', () => this.applyAnalyticsMode());
+            strip.addEventListener('click', (e) => {
+                const tab = e.target.closest('button');
+                if (tab) this.selectAnalyticsTab(tabs.indexOf(tab));
+            });
+            strip.addEventListener('keydown', (e) => {
+                const keys = { ArrowRight: 1, ArrowLeft: -1, Home: 'first', End: 'last' };
+                if (!(e.key in keys) || !window.matchMedia(this.SHEET_QUERY).matches) return;
+                e.preventDefault();
+                const n = tabs.length, k = keys[e.key];
+                const next = k === 'first' ? 0 : k === 'last' ? n - 1 : (this._analyticsTab + k + n) % n;
+                this.selectAnalyticsTab(next);
+                tabs[next].focus();
+            });
+        }
+    },
+
+    selectAnalyticsTab: function(index) {
+        if (index < 0) return;
+        this._analyticsTab = index;
+        this.applyAnalyticsMode();
     },
 
     // Below this, a percentage is a headline number resting on single digits of
