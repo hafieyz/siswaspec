@@ -146,6 +146,7 @@
                  review grid untouched instead of cramming a map and a product
                  list into the same scroll. role="tablist" so the panes are
                  navigable, not just clickable. -->
+            <h1 class="sr-only">Teroka laptop dan ulasan graduan</h1>
             <div class="subtab-strip" role="tablist" aria-label="Mod teroka">
                 <button class="subtab active" role="tab" aria-selected="true"
                         aria-controls="pane-reviews" id="subtab-reviews"
@@ -281,7 +282,7 @@
         <!-- Share View -->
         <section id="view-share" class="view-section hidden">
             <div class="share-container glass-panel">
-                <h2>Kongsi Spesifikasi Anda</h2>
+                <h1 class="view-title">Kongsi Spesifikasi Anda</h1>
                 <p>Bantu pelajar baru dengan berkongsi pengalaman menggunakan laptop anda semasa belajar.</p>
 
                 <form id="share-form" data-act="share-submit">
@@ -330,7 +331,7 @@
                             </select>
                         </div>
 
-                        <h3 class="form-section-title">Spesifikasi Laptop</h3>
+                        <h2 class="form-section-title">Spesifikasi Laptop</h2>
 
                         <div class="form-group">
                             <label for="share-brand">Jenama</label>
@@ -408,7 +409,7 @@
         <!-- Quick Match View -->
         <section id="view-quickmatch" class="view-section hidden">
              <div class="wizard-container glass-panel">
-                <h2>Wizard Padanan Pantas</h2>
+                <h1 class="view-title">Wizard Padanan Pantas</h1>
                 <div class="wizard-steps">
                     <div class="step active" id="step-1-ind">1. Kursus</div>
                     <div class="step" id="step-2-ind">2. Bajet</div>
@@ -416,7 +417,7 @@
                 </div>
 
                 <div id="qm-step-1" class="qm-step active">
-                    <h3>Pilih Kategori Kursus Anda</h3>
+                    <h2>Pilih Kategori Kursus Anda</h2>
                     <!-- These were <div data-act>: tabIndex -1, not focusable, no
                          role. A keyboard user could not choose a category at all,
                          which locked them out of Quick Match entirely. Real
@@ -434,9 +435,9 @@
                 </div>
 
                 <div id="qm-step-2" class="qm-step hidden">
-                    <h3>Tetapkan Bajet Maksimum Anda</h3>
+                    <h2>Tetapkan Bajet Maksimum Anda</h2>
                     <div class="qm-budget-wrapper">
-                        <h2 class="qm-budget-display" id="qm-budget-val">RM 4,000</h2>
+                        <p class="qm-budget-display" id="qm-budget-val">RM 4,000</p>
                         <input type="range" id="qm-budget-slider" min="1000" max="10000" step="100" value="4000" data-act="qm-budget" aria-label="Bajet maksimum dalam Ringgit Malaysia" aria-describedby="qm-budget-val">
                     </div>
                     <button class="btn-primary mt-4" data-act="qm-next">Seterusnya</button>
@@ -444,7 +445,7 @@
                 </div>
 
                 <div id="qm-step-3" class="qm-step hidden">
-                    <h3>Pilih Keutamaan Utama Anda</h3>
+                    <h2>Pilih Keutamaan Utama Anda</h2>
                     <!-- "Ringan & Bateri Tahan Lama" was removed, not fixed. The
                          submission data has no weight or battery field, so the
                          option promised a filter the data cannot support; its
@@ -459,7 +460,7 @@
                 </div>
 
                 <div id="qm-results" class="qm-results hidden">
-                    <h3 id="qm-results-heading">Cadangan Terbaik Untuk Anda</h3>
+                    <h2 id="qm-results-heading">Cadangan Terbaik Untuk Anda</h2>
                     <p id="qm-budget-note" class="qm-note" role="status"></p>
                     <button class="btn-secondary mb-3" data-act="qm-reset">Mula Semula</button>
                     <div id="qm-results-grid" class="explore-grid">
@@ -476,7 +477,7 @@
         <!-- Compare View -->
         <section id="view-compare" class="view-section hidden">
             <div class="compare-container glass-panel">
-                <h2>Bandingkan Laptop</h2>
+                <h1 class="view-title">Bandingkan Laptop</h1>
                 <p>Pilih sehingga 3 laptop dari ruangan Teroka untuk membuat perbandingan sebelah menyebelah.</p>
 
                 <div id="compare-slots" class="compare-slots">
@@ -502,7 +503,7 @@
         <section id="view-qa" class="view-section hidden">
             <div class="qa-container">
                 <div class="qa-form-panel glass-panel">
-                    <h2>Tanya Komuniti</h2>
+                    <h1 class="view-title">Tanya Komuniti</h1>
                     <form id="ask-form" data-act="ask-submit">
                         <div class="hp-field" aria-hidden="true">
                             <label for="qa-website">Website</label>
@@ -534,7 +535,7 @@
                  bare div, so its first readable content was the 🥈 emoji. That
                  breaks the document outline and gives screen reader users no
                  landmark to orient on. -->
-            <h2>Leaderboard Universiti</h2>
+            <h1 class="view-title">Leaderboard Universiti</h1>
             <!-- The heading used to say "ulasan paling banyak", but the score is
                  not a review count: it also weights helpful votes and average
                  rating. A title that names only one of three inputs misleads
@@ -550,7 +551,7 @@
                 </div>
 
                 <div class="ranking-table-container glass-panel">
-                    <h3>Ranking Keseluruhan Universiti</h3>
+                    <h2>Ranking Keseluruhan Universiti</h2>
                     <div class="table-responsive">
                         <table class="ranking-table">
                             <thead>
@@ -644,7 +645,7 @@
     <!-- Tanya SiswaSpecs (advisor.js). Starts hidden; advisor.js reveals it
          (for everyone while AI_PUBLIC is true, otherwise only with ?ai=1). -->
     <button type="button" id="ai-fab" class="ai-fab ai-only hidden" data-act="ai-open"
-            aria-controls="ai-panel" aria-expanded="false">Tanya SiswaSpecs</button>
+            aria-controls="ai-panel" aria-expanded="false"><svg class="ai-fab-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/></svg><span class="ai-fab-label">Tanya SiswaSpecs</span></button>
     <section id="ai-panel" class="ai-panel hidden" role="dialog" aria-labelledby="ai-title">
         <header class="ai-panel-head">
             <h2 id="ai-title">Tanya SiswaSpecs</h2>

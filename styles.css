@@ -232,6 +232,11 @@ h3 { font-size: var(--text-md); }
 h4 { font-size: var(--text-base); font-weight: 600; }
 h5 { font-size: var(--text-sm); font-weight: 600; }
 
+/* Each tab's title is its page h1 (one per view, so screen-reader users can
+   jump to it), but it keeps the section-heading size it had as an h2. Only the
+   Dashboard hero uses the display size. */
+h1.view-title { font-size: var(--text-lg); }
+
 p { color: var(--ink-2); }
 
 a { color: inherit; text-decoration: none; }
@@ -346,45 +351,27 @@ strong { font-weight: 600; }
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
-    /* --paper-3, not --card. --card is 1.06:1 against the navbar, i.e. the same
-       tone, so the button face was invisible and the shape rested entirely on
-       its outline. --paper-3 is still subtle but gives an actual tonal step. */
-    background: var(--paper-3);
-    /* 2px --ink-2. Three passes to get here, and each failed for a different
-       reason worth recording:
-         1px --rule-strong  -> failed on COLOUR: 1.53:1 light / 2.39:1 dark,
-                               under the 3:1 WCAG 1.4.11 wants for a component
-                               boundary.
-         1px --muted        -> colour fixed (5.11:1 / 6.16:1) but still read as
-                               faint, because a hairline carries almost no
-                               visual MASS however well it contrasts. Contrast
-                               ratio measures colour difference, not stroke
-                               weight -- passing 1.4.11 does not make an edge
-                               look like an edge.
-         2px --ink-2        -> body-text tone at 7.6:1 light / 9.56:1 dark, with
-                               enough weight to read as a deliberate boundary.
-       --accent-deep also passes but is not used: a utility control in the
-       chrome should not spend the brand accent at rest. */
-    border: 2px solid var(--ink-2);
+    /* A ghost icon button: 44px touch target, no resting fill or ring. The old
+       40px button with a 2px --ink-2 ring was the heaviest object in the
+       header and competed with the logo. A lone icon button doesn't need a
+       drawn boundary (WCAG 1.4.11 asks for the glyph to contrast, and full
+       --ink does); the hover and focus states show its extent. */
+    width: 44px;
+    height: 44px;
+    background: transparent;
+    border: 0;
     border-radius: var(--radius-pill);
-    /* One step up from --text-md: a lone glyph with no adjacent text has
-       nothing to borrow scale from. */
     font-size: var(--text-lg);
     line-height: 1;
-    /* Full ink, not --ink-2. --ink-2 is sized for body copy that sits in a
-       block of surrounding text; on a single 20px symbol it reads as disabled. */
+    /* Full ink, not --ink-2: on a single symbol --ink-2 reads as disabled. */
     color: var(--ink);
     cursor: pointer;
     transition: background var(--dur-fast) var(--ease-out),
-                border-color var(--dur-fast) var(--ease-out),
                 color var(--dur-fast) var(--ease-out);
 }
 
 .theme-toggle:hover {
     background: var(--accent-wash);
-    border-color: var(--accent-deep);
     color: var(--accent-deep);
 }
 
@@ -620,6 +607,15 @@ body:has(.shortlist-bar:not(.hidden)) .main-content {
     margin-top: 0.125rem;
 }
 
+/* There are three stats. auto-fit gave two columns on phones, leaving an empty
+   grey cell under the third; one row of three fits at 320px and up. */
+@media (max-width: 640px) {
+    .stats-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .stat-card { padding: var(--space-sm); }
+    .stat-value { font-size: var(--text-lg); }
+    .stat-label { font-size: var(--text-xs); }
+}
+
 /* ---------- Analytics ---------- */
 
 .dashboard-analytics { margin-top: var(--space-xl); }
@@ -764,7 +760,9 @@ body:has(.shortlist-bar:not(.hidden)) .main-content {
     padding: var(--space-md);
 }
 
-.tip-card h4 {
+.tip-card h3 {
+    font-size: var(--text-base);
+    font-weight: 600;
     margin-bottom: var(--space-2xs);
     display: flex;
     gap: var(--space-xs);
@@ -993,7 +991,9 @@ input[type="range"]::-moz-range-thumb {
     flex-shrink: 0;
 }
 
-.user-info h5 {
+.user-info .user-name {
+    margin: 0;
+    color: var(--ink);
     font-size: var(--text-sm);
     font-weight: 600;
     display: flex;
@@ -1147,7 +1147,7 @@ input[type="range"]::-moz-range-thumb {
     font-weight: 600;
 }
 
-.qm-step h3 { margin-bottom: var(--space-md); font-size: var(--text-md); }
+.qm-step h2 { margin-bottom: var(--space-md); font-size: var(--text-md); }
 
 .qm-cards {
     display: grid;
@@ -1195,7 +1195,7 @@ input[type="range"]::-moz-range-thumb {
     font-variant-numeric: tabular-nums;
 }
 
-.qm-results h3 { margin-bottom: var(--space-sm); font-size: var(--text-md); }
+.qm-results h2 { margin-bottom: var(--space-sm); font-size: var(--text-md); }
 
 /* align-items:start, because the score breakdown is collapsible. With the
    default stretch, opening one card's <details> stretches its whole grid row
@@ -1416,7 +1416,7 @@ input[type="range"]::-moz-range-thumb {
 
 .qa-form-panel { position: sticky; top: 78px; }
 
-.qa-form-panel h2 { margin-bottom: var(--space-md); }
+.qa-form-panel h1 { margin-bottom: var(--space-md); }
 
 .qa-form-panel form { display: flex; flex-direction: column; gap: var(--space-sm); }
 
@@ -1631,7 +1631,7 @@ input[type="range"]::-moz-range-thumb {
 
 .uni-link:hover { border-bottom-color: var(--accent-deep); color: var(--accent-deep); }
 
-.ranking-table-container h3 { margin-bottom: var(--space-md); }
+.ranking-table-container h2 { margin-bottom: var(--space-md); font-size: var(--text-md); }
 
 .ranking-table td { color: var(--ink-2); }
 .ranking-table td strong { color: var(--ink); font-weight: 600; }
@@ -1659,7 +1659,7 @@ input[type="range"]::-moz-range-thumb {
 
 .modal-content h2 { margin-bottom: var(--space-md); padding-right: var(--space-xl); }
 
-.modal-body h4 { font-size: var(--text-sm); color: var(--ink-2); font-weight: 600; }
+.modal-body h3 { font-size: var(--text-sm); color: var(--ink-2); font-weight: 600; }
 
 .modal-sub-list {
     margin-top: var(--space-sm);
@@ -2000,7 +2000,7 @@ input[type="range"]::-moz-range-thumb {
     gap: 0.375rem;
 }
 
-.model-card h3 { font-size: var(--text-base); margin: 0; }
+.model-card h2 { font-size: var(--text-base); margin: 0; }
 .model-price { font-weight: 600; color: var(--text-primary); margin: 0; }
 .model-spec { font-size: var(--text-sm); color: var(--text-muted); margin: 0; }
 .model-meta { font-size: var(--text-sm); color: var(--text-secondary); margin: 0; }
@@ -2141,7 +2141,9 @@ input[type="range"]::-moz-range-thumb {
 
 .footer-col ul { padding-left: 1.1rem; margin-bottom: var(--space-xs); }
 
-.footer-col a { color: var(--accent-deep); text-underline-offset: 2px; }
+/* Underlined, not colour alone: against the footer's body text the link
+   colour is only 1.0-1.4:1, so the underline is what marks it as a link. */
+.footer-col a { color: var(--accent-deep); text-decoration: underline; text-underline-offset: 2px; }
 
 .footer-note {
     max-width: 1080px;
@@ -2230,15 +2232,34 @@ input[type="range"]::-moz-range-thumb {
     right: var(--space-lg);
     bottom: var(--space-lg);
     z-index: 150;
-    padding: 0.75rem 1.125rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.5rem 1rem 0.5rem 0.875rem;
     border: 1px solid var(--accent-deep);
     border-radius: var(--radius-pill);
     background: var(--accent);
-    color: var(--ink);
+    /* --on-accent, not --ink: --ink turns light in dark mode while the yellow
+       stays yellow, which left the label at 1.89:1. --on-accent stays dark in
+       both themes. */
+    color: var(--on-accent);
     font: inherit;
+    font-size: var(--text-sm);
     font-weight: 600;
     box-shadow: var(--shadow-card);
     cursor: pointer;
+}
+.ai-fab-icon { flex-shrink: 0; }
+
+/* The button is fixed over the page, so give the end of every page room to
+   scroll clear of it: without this the footer's last lines sat underneath. */
+body:has(#ai-fab:not(.hidden)) .site-footer {
+    padding-bottom: calc(var(--space-xl) + 4.5rem);
+}
+/* Sit above the shortlist bar instead of on top of it. */
+body:has(.shortlist-bar:not(.hidden)) .ai-fab {
+    bottom: calc(var(--space-lg) + 4rem);
 }
 .ai-fab:hover { background: var(--accent-hover); }
 .ai-fab[aria-expanded="true"] { display: none; }
@@ -2370,6 +2391,28 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
 .qm-ai-link { margin-top: var(--space-md); text-align: center; }
 
 @media (max-width: 640px) {
-    .ai-fab { right: var(--space-md); bottom: var(--space-md); }
+    /* On phones the button is a 56px round icon: the labelled pill was about
+       60px tall and 250px wide and covered headings and form fields. The label
+       stays in the accessibility tree (clipped, like .sr-only), so the button
+       is still announced as "Tanya SiswaSpecs". */
+    .ai-fab {
+        right: var(--space-md);
+        bottom: var(--space-md);
+        width: 56px;
+        height: 56px;
+        padding: 0;
+        justify-content: center;
+    }
+    .ai-fab-icon { width: 24px; height: 24px; }
+    .ai-fab-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+    }
+    body:has(.shortlist-bar:not(.hidden)) .ai-fab { bottom: calc(var(--space-md) + 7.5rem); }
     .ai-panel { inset: 0; width: 100%; height: 100%; border-radius: 0; border: 0; }
 }
