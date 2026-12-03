@@ -210,7 +210,9 @@ Target: the Dashboard shrinks from about 5 screens to about 2.
 - **Events:** the site sends a phone flag with each event (`window.matchMedia(
   '(max-width: 640px)')` at send time). The advisor stores it in the event's key
   as a suffix:
-  - `hero_prompt` for desktop, `hero_prompt@phone` for phone
+  - `hero_prompt@phone` for phone, `hero_prompt@desktop` for desktop
+  - a request with no flag (or a flag that isn't true/false) keeps today's
+    unsuffixed `hero_prompt`, so it can be told apart as "unknown"
   - the same for `card_shopee_click`, `quickmatch_completed` and
     `quickmatch_shopee_click`
 - **New event:** `listing_shopee_click`, sent when a Teroka Model listing is
@@ -225,7 +227,9 @@ Target: the Dashboard shrinks from about 5 screens to about 2.
 - **No flag:** requests without the flag (for example from a browser still
   running the old cached `advisor.js`) are counted exactly as today: unsuffixed
   event keys and an empty `chat_started` key. They are never rejected and never
-  counted as desktop. The README queries show this group as "unknown".
+  counted as desktop. The README queries show this group as "unknown". Because
+  the key comes only from a true/false value, a client can't put any other text
+  into it.
   *(Builder's call.)*
 - **What is sent:** one true/false value. Nothing else is added to the request
   or stored.
