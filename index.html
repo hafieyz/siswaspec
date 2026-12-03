@@ -619,22 +619,26 @@
                 <div id="leaderboard-formula-body"></div>
             </details>
             <div class="leaderboard-container">
+                <div class="leaderboard-insufficient glass-panel hidden" id="leaderboard-insufficient">
+                    <!-- Filled by JS when fewer than 3 universities qualify -->
+                </div>
+
                 <div class="podium-section" id="podium">
                     <!-- Podium injected by JS -->
                 </div>
 
-                <div class="ranking-table-container glass-panel">
+                <div class="ranking-table-container glass-panel" id="ranking-table-wrap">
                     <h2>Ranking Keseluruhan Universiti</h2>
                     <div class="table-responsive">
                         <table class="ranking-table">
                             <thead>
                                 <tr>
-                                    <th>Kedudukan</th>
-                                    <th>Universiti</th>
-                                    <th>Sumbangan</th>
-                                    <th>Undi Helpful</th>
-                                    <th>Purata Rating</th>
-                                    <th>Skor</th>
+                                    <th scope="col">Kedudukan</th>
+                                    <th scope="col">Universiti</th>
+                                    <th scope="col">Sumbangan</th>
+                                    <th scope="col">Undi Helpful</th>
+                                    <th scope="col">Purata Rating</th>
+                                    <th scope="col">Skor</th>
                                 </tr>
                             </thead>
                             <tbody id="ranking-tbody">
@@ -642,6 +646,14 @@
                             </tbody>
                         </table>
                     </div>
+                </div>
+
+                <div class="unranked-container glass-panel" id="unranked-wrap">
+                    <h2>Belum disenaraikan</h2>
+                    <p class="unranked-intro">Universiti di bawah belum cukup sumbangan untuk diberi kedudukan.</p>
+                    <ul class="unranked-list" id="unranked-list">
+                        <!-- Unranked universities injected by JS -->
+                    </ul>
                 </div>
             </div>
         </section>
