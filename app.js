@@ -2510,94 +2510,99 @@ const app = {
             uniStats[s.university].ratingSum += s.rating;
         });
 
-        const ranking = Object.keys(uniStats).map(name => {
+        const all = Object.keys(uniStats).map(name => {
             const stats = uniStats[name];
             const avg = stats.ratingSum / stats.count;
-            const score = (stats.count * 3) + (stats.helpful * 2) + (avg * 10);
             return {
                 name,
                 count: stats.count,
                 helpful: stats.helpful,
                 avg: avg.toFixed(1),
-                score: score,
-                // The score is dominated by helpful votes and contribution count,
-                // so a university with a single submission can outrank one with
-                // ten. Below this threshold the average rating is not a reading
-                // of anything, and the row says so instead of implying rigour.
-                lowSample: stats.count < this.LEADERBOARD_MIN_SAMPLE
+                score: (stats.count * 3) + (stats.helpful * 2) + (avg * 10)
             };
-        }).sort((a, b) => b.score - a.score);
+        });
 
-        // With the current dataset every university is below the threshold, so
-        // tagging all 13 rows says nothing a single sentence cannot. Per-row
-        // flags only earn their place once they distinguish some rows from
-        // others; until then the caveat belongs to the whole table.
-        const allLowSample = ranking.length > 0 && ranking.every(r => r.lowSample);
-        if (allLowSample) ranking.forEach(r => { r.showFlag = false; });
-        else ranking.forEach(r => { r.showFlag = r.lowSample; });
+        // Only universities with enough submissions are ranked at all. Below
+        // the threshold the average rating is one person's opinion, so those
+        // universities go in a separate unranked list, not at the bottom of
+        // the ranking where their position would still imply a comparison.
+        const min = this.LEADERBOARD_MIN_SAMPLE;
+        const ranking = all.filter(r => r.count >= min).sort((a, b) => b.score - a.score);
+        const unranked = all.filter(r => r.count < min)
+            .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ms'));
 
-        this.renderLeaderboardFormula(ranking, allLowSample);
+        this.renderLeaderboardFormula(ranking.length, unranked.length);
 
-        // Render Podium
+        const uniLink = name => this.el('a', {
+            class: 'uni-link', role: 'button', tabindex: '0', 'data-uni': name, text: name
+        });
+
+        // Podium only when there is a real top 3; otherwise explain why not.
         const podium = document.getElementById('podium');
         podium.innerHTML = '';
-        
+        podium.classList.toggle('hidden', ranking.length < 3);
         if (ranking.length >= 3) {
-            // order: 2, 1, 3 for visual layout
+            // DOM order 1, 2, 3 so screen readers and the stacked phone layout
+            // read the winner first; CSS places them 2-1-3 on wider screens.
             const places = [
-                { data: ranking[1], class: 'silver', icon: '🥈' },
-                { data: ranking[0], class: 'gold', icon: '🥇' },
-                { data: ranking[2], class: 'bronze', icon: '🥉' }
+                { data: ranking[0], class: 'gold', icon: '🥇', label: 'Tempat pertama' },
+                { data: ranking[1], class: 'silver', icon: '🥈', label: 'Tempat kedua' },
+                { data: ranking[2], class: 'bronze', icon: '🥉', label: 'Tempat ketiga' }
             ];
-            
             places.forEach(p => {
                 podium.appendChild(this.el('div', { class: 'podium-bar ' + p.class }, [
-                    this.el('div', { class: 'trophy', text: p.icon }),
-                    this.el('div', { class: 'podium-uni' }, [
-                        this.el('a', {
-                            class: 'uni-link',
-                            role: 'button',
-                            tabindex: '0',
-                            'data-uni': p.data.name,
-                            text: p.data.name
-                        })
-                    ]),
+                    this.el('div', { class: 'trophy', role: 'img', 'aria-label': p.label, text: p.icon }),
+                    this.el('div', { class: 'podium-uni' }, [uniLink(p.data.name)]),
                     this.el('div', { class: 'podium-score', text: Math.round(p.data.score) })
                 ]));
             });
         }
 
-        // Render Table
+        const note = document.getElementById('leaderboard-insufficient');
+        note.innerHTML = '';
+        note.classList.toggle('hidden', ranking.length >= 3);
+        if (ranking.length < 3) {
+            note.appendChild(this.el('h2', { text: 'Data belum mencukupi' }));
+            note.appendChild(this.el('p', {
+                text: ranking.length === 0
+                    ? `Belum ada universiti yang mempunyai sekurang-kurangnya ${min} sumbangan, jadi belum ada ranking. Kongsi laptop anda untuk membantu universiti anda disenaraikan.`
+                    : `Hanya ${ranking.length} universiti mempunyai sekurang-kurangnya ${min} sumbangan, belum cukup untuk podium. Kongsi laptop anda untuk membantu universiti anda disenaraikan.`
+            }));
+            note.appendChild(this.el('button', {
+                type: 'button', class: 'btn-primary', 'data-act': 'tab', 'data-arg': 'share',
+                text: 'Kongsi spesifikasi anda'
+            }));
+        }
+
+        // Ranking table: ranked universities only.
+        const tableWrap = document.getElementById('ranking-table-wrap');
+        tableWrap.classList.toggle('hidden', ranking.length === 0);
         const tbody = document.getElementById('ranking-tbody');
         tbody.innerHTML = '';
         ranking.forEach((r, idx) => {
             tbody.appendChild(this.el('tr', null, [
                 this.el('td', { text: '#' + (idx + 1) }),
-                this.el('td', null, [
-                    this.el('a', {
-                        class: 'uni-link',
-                        role: 'button',
-                        tabindex: '0',
-                        'data-uni': r.name,
-                        text: r.name
-                    })
-                ]),
-                this.el('td', null, [
-                    String(r.count),
-                    // Ternary, not `cond && node`: append() skips null but NOT
-                    // the number 0, so a falsy-but-not-false condition would
-                    // print a literal "0" into the cell. showFlag is boolean
-                    // today; the ternary makes that not matter.
-                    r.showFlag ? ' ' : null,
-                    r.showFlag ? this.el('span', {
-                        class: 'low-sample-flag',
-                        title: 'Kurang dari ' + this.LEADERBOARD_MIN_SAMPLE + ' sumbangan',
-                        text: 'sampel kecil'
-                    }) : null
-                ]),
+                this.el('td', null, [uniLink(r.name)]),
+                this.el('td', { text: r.count }),
                 this.el('td', { text: r.helpful }),
                 this.el('td', { text: '⭐ ' + r.avg }),
                 this.el('td', null, [this.el('strong', { text: Math.round(r.score) })])
+            ]));
+        });
+
+        // Unranked list: no position, no score, just how far from the bar.
+        const unWrap = document.getElementById('unranked-wrap');
+        unWrap.classList.toggle('hidden', unranked.length === 0);
+        const list = document.getElementById('unranked-list');
+        list.innerHTML = '';
+        unranked.forEach(r => {
+            const need = min - r.count;
+            list.appendChild(this.el('li', null, [
+                uniLink(r.name),
+                this.el('span', {
+                    class: 'unranked-count',
+                    text: `${r.count} sumbangan · perlu ${need} lagi`
+                })
             ]));
         });
     },
@@ -2605,35 +2610,17 @@ const app = {
     // The leaderboard published a bare "Skor" column with no definition, which
     // reads as an authoritative ranking of universities. It is a ranking of
     // contribution activity on this site. State the formula and the limits.
-    renderLeaderboardFormula: function(ranking, allLowSample) {
+    renderLeaderboardFormula: function(rankedCount, unrankedCount) {
         const el = document.getElementById('leaderboard-formula-body');
         if (!el) return;
         el.textContent = '';
-        const rows = ranking || [];
+        const min = this.LEADERBOARD_MIN_SAMPLE;
+        const para = (text, cls) => el.appendChild(this.el('p', cls ? { class: cls, text } : { text }));
 
-        const p1 = document.createElement('p');
-        p1.textContent = 'Skor = (bilangan sumbangan × 3) + (undi "helpful" × 2) + (purata rating × 10).';
-        el.appendChild(p1);
-
-        const p2 = document.createElement('p');
-        p2.textContent = 'Ini mengukur aktiviti penyumbang di laman ini, bukan kualiti universiti. Universiti dengan lebih ramai pengguna aktif akan naik lebih tinggi walaupun ratingnya sama.';
-        el.appendChild(p2);
-
-        const low = rows.filter(r => r.lowSample).length;
-        const p3 = document.createElement('p');
-        p3.className = 'qm-caveat';
-
-        if (allLowSample) {
-            // Blunt version: when nothing clears the bar, saying "13 of 13 are
-            // below it" while also badging all 13 rows is the same fact three
-            // times. Say it once, plainly, and drop the badges.
-            p3.textContent = `Semua ${rows.length} universiti di sini mempunyai kurang dari ${this.LEADERBOARD_MIN_SAMPLE} sumbangan. Pada saiz sampel ini kedudukan hanya mencerminkan siapa yang sempat mengisi borang, bukan perbandingan yang boleh dipercayai — baca ia sebagai senarai sumbangan, bukan ranking.`;
-        } else if (low) {
-            p3.textContent = `${low} daripada ${rows.length} universiti mempunyai kurang dari ${this.LEADERBOARD_MIN_SAMPLE} sumbangan dan ditanda "sampel kecil". Purata rating baris itu datang dari terlalu sedikit orang untuk bermakna.`;
-        } else {
-            p3.textContent = `Setiap universiti di sini mempunyai sekurang-kurangnya ${this.LEADERBOARD_MIN_SAMPLE} sumbangan.`;
-        }
-        el.appendChild(p3);
+        para('Skor = (bilangan sumbangan × 3) + (undi "helpful" × 2) + (purata rating × 10).');
+        para('Ini mengukur aktiviti penyumbang di laman ini, bukan kualiti universiti. Universiti dengan lebih ramai pengguna aktif akan naik lebih tinggi walaupun ratingnya sama.');
+        para(`Universiti hanya disenaraikan selepas mendapat sekurang-kurangnya ${min} sumbangan. Di bawah itu purata rating datang dari terlalu sedikit orang untuk dibandingkan. `
+            + `Sekarang: ${rankedCount} disenaraikan, ${unrankedCount} belum.`, 'qm-caveat');
     },
 
     openUniModal: function(uniName) {
