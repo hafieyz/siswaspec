@@ -170,6 +170,8 @@ const app = {
                 case 'share-back': this.shareGo(-1); break;
                 case 'filter-open': this.openFilterSheet(); break;
                 case 'filter-close': this.closeFilterSheet(); break;
+                case 'more-open': this.openMoreSheet(); break;
+                case 'sheet-close': this.closeSheet(); break;
                 case 'filter-reset': this.resetFilters(); break;
                 case 'filter-chip': this.removeFilter(el.getAttribute('data-arg')); break;
                 default: break;
@@ -1416,6 +1418,7 @@ const app = {
             btn.setAttribute('aria-current', 'page');
         }
 
+        this.setBottomNavCurrent(tab);
         this.state.activeTab = tab;
         window.scrollTo({ top: 0, behavior: 'smooth' });
 
@@ -1482,6 +1485,8 @@ const app = {
         // aria-pressed carries the state; the accessible name stays fixed at
         // "Mod gelap" so it does not mutate under a screen reader mid-press.
         btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+        const more = document.getElementById('more-theme');
+        if (more) more.setAttribute('aria-pressed', isDark ? 'true' : 'false');
 
         const icon = document.getElementById('theme-toggle-icon');
         // Show the destination, not the current state: in dark mode the button
@@ -1860,6 +1865,24 @@ const app = {
         }
     },
 
+    // Pages reached from "Lagi" on phones; Lagi is marked while one is showing.
+    MORE_TABS: ['compare', 'share', 'qa', 'leaderboard'],
+
+    setBottomNavCurrent: function(tab) {
+        document.querySelectorAll('#bottom-nav [data-act="tab"]').forEach(b => {
+            const on = b.getAttribute('data-arg') === tab;
+            b.classList.toggle('active', on);
+            if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+        });
+        const more = document.getElementById('bottom-nav-more');
+        if (more) more.classList.toggle('active', this.MORE_TABS.includes(tab));
+    },
+
+    openMoreSheet: function() {
+        this.openSheet(document.getElementById('more-sheet'), document.getElementById('bottom-nav-more'),
+            document.getElementById('more-backdrop'));
+    },
+
     openFilterSheet: function() {
         this.openSheet(document.getElementById('filter-sheet'), document.getElementById('filter-open'),
             document.getElementById('filter-backdrop'), document.getElementById('filter-category'));
@@ -2145,6 +2168,14 @@ const app = {
             tab.setAttribute('aria-label', n
                 ? `Bandingkan (${n} daripada ${this.COMPARE_MAX} dipilih)`
                 : 'Bandingkan');
+        }
+
+        const moreCount = document.getElementById('more-compare-count');
+        if (moreCount) {
+            moreCount.textContent = n ? String(n) : '';
+            moreCount.classList.toggle('hidden', n === 0);
+            document.getElementById('more-compare').setAttribute('aria-label', n
+                ? `Bandingkan (${n} daripada ${this.COMPARE_MAX} dipilih)` : 'Bandingkan');
         }
 
         const bar = document.getElementById('shortlist-bar');

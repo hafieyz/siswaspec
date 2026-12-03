@@ -1,0 +1,136 @@
+// Mobile round PR 3: the phone bottom bar, the "Lagi" sheet, and the chat
+// panel working with them (focus returns to whatever opened it).
+const { chromium } = require('playwright');
+const SITE = process.env.SITE || 'http://127.0.0.1:8765';
+const failures = [];
+const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
+
+async function open(browser, { width = 360, ai = true } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height: 780 } });
+  await ctx.route(/railway\.app/, (r) => {
+    const url = r.request().url();
+    if (url.endsWith('/health')) return ai
+      ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"ok":true}' })
+      : r.abort();
+    if (url.endsWith('/event')) return r.fulfill({ status: 204 });
+    return r.abort();
+  });
+  await ctx.route(/shopee|susercontent|openstreetmap/, (r) => r.abort());
+  // AI off: serve advisor.js with its public switch turned off and no ?ai=1,
+  // which is how the site hides every AI entry point.
+  if (!ai) await ctx.route(/\/advisor\.js/, async (r) => {
+    const res = await r.fetch();
+    const body = (await res.text()).replace(/AI_PUBLIC\s*=\s*true/, 'AI_PUBLIC = false');
+    return r.fulfill({ response: res, body });
+  });
+  const p = await ctx.newPage();
+  const errors = [];
+  p.on('pageerror', (e) => errors.push(e.message));
+  await p.goto(SITE + '/index.html');
+  await p.waitForTimeout(700);
+  return { ctx, p, errors };
+}
+const shown = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; }, sel);
+const focused = (p) => p.evaluate(() => { const a = document.activeElement; return a ? (a.id || a.getAttribute('data-arg') || a.className) : null; });
+
+(async () => {
+  const browser = await chromium.launch();
+
+  // ---- Phone, AI on
+  const { p, errors } = await open(browser);
+  check(await shown(p, '#bottom-nav'), 'bar is visible on a phone');
+  const items = await p.$$eval('#bottom-nav .bottom-nav-item', (els) => els.filter((e) => e.offsetParent !== null).map((e) => e.textContent.trim()));
+  check(items.join('|') === 'Utama|Teroka|Tanya AI|Quick Match|Lagi', 'five items in order: ' + items.join(' · '));
+  for (const sel of ['.menu-toggle', '#theme-toggle', '#ai-fab', '#nav-tabs']) check(!(await shown(p, sel)), `${sel} hidden on a phone`);
+  const bar = await p.$eval('#bottom-nav', (e) => { const r = e.getBoundingClientRect(); return { bottom: r.bottom, h: r.height }; });
+  check(Math.abs(bar.bottom - 780) < 1 && bar.h >= 44, `bar sits at the bottom edge, ${bar.h}px tall`);
+
+  await p.click('#bottom-nav [data-arg="explore"]');
+  await p.waitForTimeout(300);
+  check(await p.$eval('#bottom-nav [data-arg="explore"]', (e) => e.getAttribute('aria-current')) === 'page', 'Teroka gets aria-current after tapping it');
+  check(await p.$eval('#bottom-nav [data-arg="dashboard"]', (e) => !e.hasAttribute('aria-current')), 'Utama loses aria-current');
+  check(await shown(p, '#view-explore'), 'Teroka view shows');
+
+  // Last item on the page is not hidden behind the bar.
+  const covered = await p.evaluate(() => { scrollTo(0, document.documentElement.scrollHeight); const f = document.querySelector('footer') || document.querySelector('main').lastElementChild; return f.getBoundingClientRect().bottom > document.getElementById('bottom-nav').getBoundingClientRect().top + 1; });
+  check(!covered, 'the end of the page scrolls clear of the bar');
+  await p.evaluate(() => scrollTo(0, 0));
+
+  // ---- Lagi sheet
+  await p.click('#bottom-nav-more');
+  await p.waitForTimeout(300);
+  const sheet = await p.$eval('#more-sheet', (e) => ({ role: e.getAttribute('role'), modal: e.getAttribute('aria-modal') }));
+  check(sheet.role === 'dialog' && sheet.modal === 'true', 'Lagi opens a modal dialog');
+  check(await p.evaluate(() => document.getElementById('more-sheet').contains(document.activeElement)), 'focus moves into the sheet');
+  check(await p.$eval('#bottom-nav-more', (e) => e.getAttribute('aria-expanded')) === 'true', 'Lagi has aria-expanded=true');
+  check(!(await shown(p, '#bottom-nav')), 'bar hides while the sheet is open');
+  const rows = await p.$$eval('#more-sheet .more-item', (els) => els.map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
+  check(['Bandingkan', 'Kongsi', 'Q&A', 'Leaderboard', 'Mod gelap'].every((t) => rows.some((r) => r.startsWith(t))), 'sheet lists ' + rows.join(' · '));
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(200);
+  check(await focused(p) === 'bottom-nav-more', 'Escape closes it and focus returns to Lagi');
+
+  await p.click('#bottom-nav-more'); await p.waitForTimeout(250);
+  await p.click('#more-sheet [data-arg="qa"]'); await p.waitForTimeout(300);
+  check(await shown(p, '#view-qa') && !(await shown(p, '#more-sheet')), 'choosing Q&A closes the sheet and shows Q&A');
+  check(await p.$eval('#bottom-nav-more', (e) => e.classList.contains('active')), 'Lagi is marked while a Lagi page is showing');
+
+  await p.click('#bottom-nav-more'); await p.waitForTimeout(250);
+  const before = await p.evaluate(() => document.documentElement.getAttribute('data-theme'));
+  await p.click('#more-theme'); await p.waitForTimeout(200);
+  const after = await p.evaluate(() => document.documentElement.getAttribute('data-theme'));
+  const pressed = await p.$eval('#more-theme', (e) => e.getAttribute('aria-pressed'));
+  check(before !== after && pressed === String(after === 'dark'), `theme switch in Lagi toggles (${before} -> ${after}, aria-pressed ${pressed})`);
+
+  // Compare count reaches the sheet.
+  await p.keyboard.press('Escape');
+  await p.evaluate(() => { app.toggleCompare(app.state.allSubmissions[0].id, true); app.toggleCompare(app.state.allSubmissions[1].id, true); });
+  check((await p.$eval('#more-compare-count', (e) => e.textContent.trim())) === '2', 'Bandingkan row shows the count (2)');
+
+  // lagi-resize-closes
+  await p.click('#bottom-nav-more'); await p.waitForTimeout(250);
+  await p.setViewportSize({ width: 1024, height: 780 }); await p.waitForTimeout(300);
+  const after1024 = await p.evaluate(() => ({ open: document.getElementById('more-sheet').classList.contains('is-open'), locked: document.body.classList.contains('sheet-open') }));
+  check(!after1024.open && !after1024.locked, 'widening past 640px closes the sheet and unlocks the page');
+  await p.setViewportSize({ width: 360, height: 780 }); await p.waitForTimeout(200);
+
+  // ---- Chat panel and the bar
+  await p.click('#bottom-nav-ai'); await p.waitForTimeout(300);
+  check(await shown(p, '#ai-panel'), 'Tanya AI opens the chat');
+  check(await p.$eval('#bottom-nav-ai', (e) => e.getAttribute('aria-expanded')) === 'true', 'Tanya AI has aria-expanded=true while open');
+  check(!(await shown(p, '#bottom-nav')), 'bar hides while the chat is open');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  if (await shown(p, '#ai-panel')) { await p.click('#ai-panel [data-act="ai-close"]'); await p.waitForTimeout(200); }
+  check(await focused(p) === 'bottom-nav-ai', 'closing the chat returns focus to Tanya AI (chat-close-returns-focus-to-opener)');
+
+  await p.evaluate(() => app.switchTab('dashboard')); await p.waitForTimeout(300);
+  await p.evaluate(() => { advisor.state.items = [{ kind: 'assistant', greeting: true, text: 'Hai' }]; });
+  await p.click('.hero-chip >> nth=0'); await p.waitForTimeout(300);
+  await p.click('#ai-panel [data-act="ai-close"]'); await p.waitForTimeout(200);
+  check((await p.evaluate(() => document.activeElement && document.activeElement.classList.contains('hero-chip'))), 'opened from a hero chip, focus returns to that chip');
+  check(errors.length === 0, 'no page errors ' + JSON.stringify(errors));
+  await p.context().close();
+
+  // ---- bar-without-ai
+  const off = await open(browser, { ai: false });
+  const offItems = await off.p.$$eval('#bottom-nav .bottom-nav-item', (els) => els.filter((e) => e.offsetParent !== null).map((e) => ({ t: e.textContent.trim(), w: e.getBoundingClientRect().width })));
+  check(offItems.map((i) => i.t).join('|') === 'Utama|Teroka|Quick Match|Lagi', 'AI off: four items, no Tanya AI');
+  const total = offItems.reduce((a, i) => a + i.w, 0);
+  check(Math.abs(total - 360) < 2, `AI off: the four items fill the width (${Math.round(total)}px)`);
+  await off.ctx.close();
+
+  // ---- Desktop unchanged
+  const desk = await open(browser, { width: 1366 });
+  check(!(await shown(desk.p, '#bottom-nav')) && !(await shown(desk.p, '#more-sheet')), 'desktop: no bar, no sheet');
+  // (The round chat button hides on the homepage while the hero prompt is in view, so check on Teroka.)
+  await desk.p.evaluate(() => app.switchTab('explore')); await desk.p.waitForTimeout(400);
+  check(await shown(desk.p, '#nav-tabs') && await shown(desk.p, '#theme-toggle') && await shown(desk.p, '#ai-fab'), 'desktop: nav tabs, theme toggle and chat button still there');
+  await desk.p.click('#ai-fab'); await desk.p.waitForTimeout(250);
+  await desk.p.click('#ai-panel [data-act="ai-close"]'); await desk.p.waitForTimeout(200);
+  check(await focused(desk.p) === 'ai-fab', 'desktop: closing the chat returns focus to the chat button');
+  await desk.ctx.close();
+
+  await browser.close();
+  if (failures.length) { console.log(`\n${failures.length} failed`); process.exit(1); }
+  console.log('\nall passed');
+})();

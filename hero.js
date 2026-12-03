@@ -20,7 +20,7 @@ const hero = {
             if (!text) { if (input) input.focus(); return; }
             input.value = '';
             advisor.track('hero_prompt');
-            advisor.ask(text);
+            advisor.ask(text, input);
         });
 
         document.addEventListener('click', (e) => {
@@ -28,7 +28,7 @@ const hero = {
             const act = el ? el.getAttribute('data-act') : null;
             if (act === 'hero-chip') {
                 advisor.track('hero_prompt');
-                advisor.ask(el.getAttribute('data-prompt') || el.textContent);
+                advisor.ask(el.getAttribute('data-prompt') || el.textContent, el);
             }
             if (act === 'nav-group') { this.setGroup(el.getAttribute('aria-expanded') !== 'true'); return; }
             // Choosing a page, or clicking anywhere outside, closes the menu.

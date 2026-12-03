@@ -2933,3 +2933,121 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
         line-height: 44px;
     }
 }
+
+/* ---- Mobile round: bottom bar and "Lagi" sheet (spec: "Bottom bar", "Lagi sheet") ----
+   Phone only. The bar replaces the menu, the theme button and the round chat
+   button; the header keeps only the logo. The bar stays put on scroll and
+   hides while a sheet or the chat is open. Checked by tests/browser/bottom-nav.cjs. */
+.bottom-nav, .more-sheet { display: none; }
+
+@media (max-width: 640px) {
+    :root { --bottom-nav-h: 3.5rem; }
+
+    .navbar .menu-toggle,
+    .navbar .theme-toggle,
+    .navbar .nav-tabs,
+    .ai-fab { display: none !important; }
+
+    body { padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px)); }
+
+    .bottom-nav {
+        display: flex;
+        position: fixed;
+        left: 0; right: 0; bottom: 0;
+        z-index: 150;
+        height: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px));
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        background: var(--card);
+        border-top: 1px solid var(--rule-strong);
+    }
+    body.sheet-open .bottom-nav,
+    body.ai-open .bottom-nav { display: none; }
+    /* Toasts sit above the bar instead of behind it. */
+    .toast { bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + var(--space-sm)); }
+
+    .bottom-nav-item {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        padding: 0.25rem 0.125rem;
+        border: 0;
+        background: none;
+        color: var(--ink-2);
+        font: inherit;
+        font-size: var(--text-xs);
+        line-height: 1.15;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .bottom-nav-item.hidden { display: none; }
+    /* "Quick Match" is the longest label: a bigger share keeps it whole at 360px. */
+    .bottom-nav-item[data-arg="quickmatch"] { flex-grow: 1.4; }
+    .bottom-nav-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bottom-nav-item[aria-current="page"],
+    .bottom-nav-item.active { color: var(--accent-deep); font-weight: 600; }
+    .bottom-nav-item[aria-current="page"] svg,
+    .bottom-nav-item.active svg { stroke-width: 2.4; }
+    .bottom-nav-item:focus-visible { outline: 2px solid var(--accent-deep); outline-offset: -4px; border-radius: var(--radius-md, 8px); }
+    /* The chat is the main action: a filled circle behind its icon. */
+    .bottom-nav-ai svg {
+        box-sizing: content-box;
+        padding: 5px;
+        margin-block: -5px;   /* the circle grows outward; the label stays in line */
+        border-radius: 50%;
+        background: var(--accent);
+        color: var(--on-accent);
+    }
+
+    .more-sheet-body { gap: 0 !important; padding-top: 0 !important; }
+    .more-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-sm);
+        min-height: 52px;
+        padding: 0 var(--space-2xs);
+        border: 0;
+        border-bottom: 1px solid var(--rule);
+        background: none;
+        color: var(--ink);
+        font: inherit;
+        font-size: var(--text-base);
+        text-align: left;
+        cursor: pointer;
+    }
+    .more-item:last-child { border-bottom: 0; }
+    .more-count {
+        min-width: 1.5rem;
+        padding: 0 0.4rem;
+        border-radius: var(--radius-pill);
+        background: var(--accent);
+        color: var(--on-accent);
+        font-size: var(--text-xs);
+        font-weight: 600;
+        text-align: center;
+    }
+    .more-count.hidden { display: none; }
+    /* A switch drawing; the state itself is aria-pressed on the button. */
+    .more-switch {
+        position: relative;
+        flex: none;
+        width: 2.5rem; height: 1.5rem;
+        border-radius: var(--radius-pill);
+        background: var(--rule-strong);
+        transition: background var(--dur-fast) var(--ease-out);
+    }
+    .more-switch::after {
+        content: "";
+        position: absolute; top: 3px; left: 3px;
+        width: calc(1.5rem - 6px); height: calc(1.5rem - 6px);
+        border-radius: 50%;
+        background: var(--card);
+        transition: transform var(--dur-fast) var(--ease-out);
+    }
+    .more-theme[aria-pressed="true"] .more-switch { background: var(--accent-deep); }
+    .more-theme[aria-pressed="true"] .more-switch::after { transform: translateX(1rem); }
+}
