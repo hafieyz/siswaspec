@@ -386,6 +386,53 @@ const app = {
         return true;
     },
 
+    // The chat's "Bandingkan N ini" chip (motion round spec, A1; owner's
+    // choice (a)): Bandingkan shows exactly these laptops. If it held others,
+    // a Batal button in the toast puts the previous list back as it was.
+    replaceCompareWithListings: function(listings) {
+        if (!Array.isArray(listings)) return false;
+        const before = { list: this.state.compareList.slice(), listings: Object.assign({}, this.state.compareListings) };
+        const next = [];
+        const nextListings = {};
+        listings.forEach(listing => {
+            if (!listing || typeof listing !== 'object' || next.length >= this.COMPARE_MAX) return;
+            const specs = listing.specs && typeof listing.specs === 'object' ? listing.specs : {};
+            const clean = this.coerceCompareListing({
+                id: this.COMPARE_LISTING_PREFIX + String(listing.id || ''),
+                name: listing.name, priceRm: listing.priceRm, url: listing.url,
+                cpu: specs.cpu, gpu: specs.gpu, ramGb: specs.ramGb, storageGb: specs.storageGb
+            });
+            if (!clean || next.includes(clean.id)) return;
+            next.push(clean.id);
+            nextListings[clean.id] = clean;
+        });
+        if (!next.length) return false;
+        const same = before.list.length === next.length && before.list.every((id, i) => id === next[i]);
+        if (same) return false;
+        this.state.compareListings = Object.assign({}, this.state.compareListings, nextListings);
+        this.state.compareList = next;
+        this.afterCompareChange();
+        if (before.list.length) {
+            this.showToast(`Bandingkan kini menunjukkan ${next.length} laptop ini`, {
+                label: 'Batal',
+                onClick: () => {
+                    this.state.compareListings = before.listings;
+                    this.state.compareList = before.list;
+                    this.afterCompareChange();
+                    this.showToast('Bandingkan dipulihkan.');
+                }
+            });
+        }
+        return true;
+    },
+
+    afterCompareChange: function() {
+        this.saveToStorage();
+        this.renderCompareCounter();
+        this.renderExploreView();
+        this.renderCompareView();
+    },
+
     // --- One-time migration ----------------------------------------------
     // The previous build HTML-escaped text before storing it. This build stores
     // raw text, so that old data would otherwise render as visible entities.
@@ -1729,7 +1776,9 @@ const app = {
         return parent;
     },
 
-    showToast: function(message) {
+    // `action` ({label, onClick}) adds one button, e.g. Batal (undo), and keeps
+    // the toast up longer so there's time to press it.
+    showToast: function(message, action) {
         const toast = document.getElementById('toast');
         if (!toast) return;
 
@@ -1743,8 +1792,19 @@ const app = {
         // matters most here ("Tiada sambungan" on retry after retry).
         toast.textContent = '';
         toast.textContent = message;
+        if (action && action.label && typeof action.onClick === 'function') {
+            const btn = this.el('button', { type: 'button', class: 'toast-action', text: action.label });
+            btn.addEventListener('click', () => {
+                if (this._toastTimer) clearTimeout(this._toastTimer);
+                toast.classList.remove('show');
+                btn.remove();
+                action.onClick();
+            }, { once: true });
+            toast.appendChild(document.createTextNode(' '));
+            toast.appendChild(btn);
+        }
         toast.classList.add('show');
-        this._toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
+        this._toastTimer = setTimeout(() => toast.classList.remove('show'), action ? 6000 : 3000);
     },
 
     _toastTimer: null,

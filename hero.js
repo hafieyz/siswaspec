@@ -55,6 +55,34 @@ const hero = {
         });
 
         this.watchHero();
+        this.initMotion();
+    },
+
+    // Example questions that cycle in the empty hero box (motion round, A4).
+    EXAMPLES: [
+        'Cth: Senibina, bajet RM3500',
+        'Cth: Kejuruteraan, bajet RM3000',
+        'Cth: Sains Komputer, bawah RM2500',
+        'Cth: Perakaunan, laptop ringan',
+        'Cth: Multimedia, edit video, RM4500',
+        'Cth: Perubatan, bajet RM2000'
+    ],
+
+    // The hero box glows slowly while it waits for a question (motion round,
+    // A3): empty, unfocused and on screen. Typing or focus stops it; leaving
+    // the screen or the tab pauses it.
+    initMotion: function() {
+        const box = document.getElementById('hero-ask');
+        const input = document.getElementById('hero-input');
+        if (!box || !input || typeof Motion === 'undefined' || box.classList.contains('hidden')) return;
+        box.classList.add('beam', 'motion-anim');
+        const idle = () => box.classList.toggle('is-idle', !input.value && document.activeElement !== input);
+        box.addEventListener('focusin', idle);
+        box.addEventListener('focusout', () => setTimeout(idle, 0));
+        input.addEventListener('input', idle);
+        idle();
+        Motion.onVisible(box, (visible) => box.classList.toggle('is-paused', !visible));
+        Motion.rotatePlaceholder(input, this.EXAMPLES);
     },
 
     setGroup: function(open) {
