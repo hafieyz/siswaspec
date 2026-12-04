@@ -16,6 +16,9 @@
     --rule: oklch(89% 0.014 78);
     --rule-2: oklch(93% 0.012 78);
     --rule-strong: oklch(84% 0.016 78);
+    /* Edges of inputs and chips: WCAG 1.4.11 asks 3:1 against paper and card
+       (--rule-strong is 1.5:1). Hairline rules and dividers keep --rule. */
+    --control-border: oklch(62% 0.016 78);
 
     /* ---- ink ---- */
     --ink: oklch(24.5% 0.020 68);      /* 15.13:1 on paper */
@@ -145,6 +148,7 @@
     --rule: oklch(35% 0.012 78);
     --rule-2: oklch(30% 0.010 78);
     --rule-strong: oklch(45% 0.014 78);
+    --control-border: var(--rule-strong); /* dark mode keeps its borders */
 
     /* ---- ink: warm off-white, never pure white ---- */
     --ink: oklch(95% 0.008 78);
@@ -484,7 +488,7 @@ strong { font-weight: 600; }
     gap: var(--space-2xs);
     padding: 0.375rem;
     background: var(--card);
-    border: 1px solid var(--rule-strong);
+    border: 1px solid var(--control-border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-card);
     transition: border-color var(--dur-fast) var(--ease-out);
@@ -517,6 +521,10 @@ strong { font-weight: 600; }
    double up. */
 .hero-ask input::placeholder { color: var(--muted); }
 .hero-ask-send { padding-inline: var(--space-lg); }
+/* Empty "Tanya": the box border and a line under it say what to write. */
+.hero-ask.is-empty { border-color: var(--accent-deep); }
+.hero-ask-hint { margin-top: var(--space-2xs); font-size: var(--text-sm); color: var(--accent-deep); }
+.hero-ask-hint[hidden] { display: none; }
 
 .hero-chips {
     display: flex;
@@ -527,7 +535,7 @@ strong { font-weight: 600; }
 .hero-chip {
     min-height: 36px;
     padding: 0.375rem 0.875rem;
-    border: 1px solid var(--rule-strong);
+    border: 1px solid var(--control-border);
     border-radius: var(--radius-pill);
     background: transparent;
     color: var(--ink-2);
@@ -572,7 +580,6 @@ strong { font-weight: 600; }
 
 /* While the hero's question box is on screen it is the way into the chat, so
    the floating button steps aside. hero.js sets the class. */
-body.hero-in-view .ai-fab { display: none; }
 
 @media (max-width: 899px) {
     .hero { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
@@ -781,129 +788,6 @@ body:has(.shortlist-bar:not(.hidden)) .main-content {
     .stat-label { font-size: var(--text-xs); }
 }
 
-/* ---------- Analytics ---------- */
-
-.dashboard-analytics { margin-top: var(--space-xl); }
-
-/* Sample basis line. Sits between the h2 and the grid so the reader meets the
-   sample size before the first percentage. */
-.analytics-basis {
-    font-size: var(--text-sm);
-    color: var(--muted);
-    margin-top: var(--space-xs);
-    max-width: 62ch;
-}
-
-/* The paragraph stays muted body ink even when flagged. Only .basis-flag below
-   carries the accent -- colouring the whole two-line disclaimer amber turned
-   ordinary prose into accent text and spent the accent on nothing. */
-.basis-flag {
-    color: var(--accent-deep);
-    font-weight: 600;
-}
-
-/* Two columns so the 4 charts form an even 2x2 instead of leaving an orphan on
-   a third row. */
-.analytics-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    /* stretch, not start: charts hold 2-5 rows each, so `start` left an 88px
-       ragged gap beside the shortest card that read as a layout bug rather
-       than a deliberate size difference. */
-    align-items: stretch;
-    gap: var(--space-md);
-    margin-top: var(--space-md);
-}
-
-@media (max-width: 720px) {
-    .analytics-grid { grid-template-columns: minmax(0, 1fr); }
-}
-
-.chart-container {
-    background: var(--card);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-lg);
-    padding: var(--space-md);
-}
-
-.chart-container h3 {
-    font-size: var(--text-sm);
-    font-weight: 600;
-    color: var(--ink-2);
-    letter-spacing: 0;
-}
-
-.chart-row {
-    display: grid;
-    /* Third column stays 2.5rem even though it now carries "67%" over "n=10":
-       the count is STACKED under the percentage, so the column needs
-       max(width) of the two, not their sum. Canvas-measured worst case is 33px
-       ("100%" at 13px) against 40px available. Do not size this from
-       .chart-val.scrollWidth — on a flex column that saturates to the
-       container width and will tell you any column is exactly full. */
-    grid-template-columns: 8.5rem minmax(0, 1fr) 2.5rem;
-    align-items: center;
-    gap: var(--space-sm);
-    margin-bottom: var(--space-xs);
-}
-
-.chart-label {
-    font-size: var(--text-sm);
-    color: var(--ink-2);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.chart-bar-wrap {
-    height: 6px;
-    background: var(--paper-3);
-    border-radius: var(--radius-pill);
-    overflow: hidden;
-}
-
-.chart-bar {
-    height: 100%;
-    background: var(--accent);
-    border-radius: var(--radius-pill);
-    transition: width 0.3s var(--ease-out);
-}
-
-.chart-val {
-    font-size: var(--text-sm);
-    /* was --text-muted: lowest-contrast text on a warm bg. */
-    color: var(--ink-2);
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-    /* Percentage over count, right-aligned as a block. Flex column rather than
-       two inline spans so the count always sits under its own percentage
-       instead of wrapping unpredictably at narrow widths. */
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    line-height: 1.25;
-}
-
-/* The raw n. Deliberately quieter than the percentage: it is the check on the
-   headline number, not the headline. */
-.chart-count {
-    font-size: var(--text-xs);
-    color: var(--muted);
-}
-
-/* A 0% bar renders as an empty track, which reads as a render failure.
-   Give the track a visible baseline stub instead. */
-.chart-bar-wrap::before {
-    content: '';
-    display: block;
-    width: 2px;
-    height: 100%;
-    background: var(--rule-strong);
-    border-radius: var(--radius-pill);
-}
-
-.chart-bar { margin-top: -6px; position: relative; }
-
 /* ---------- Tips ---------- */
 
 /* 6 tips. minmax(240px) auto-fits to 4 columns at 1080px, which leaves two
@@ -985,7 +869,7 @@ select,
 textarea {
     width: 100%;
     background: var(--card);
-    border: 1px solid var(--rule-strong);
+    border: 1px solid var(--control-border);
     border-radius: var(--radius);
     padding: 0.5rem 0.625rem;
     font-family: inherit;
@@ -1842,7 +1726,7 @@ input[type="range"]::-moz-range-thumb {
 
 .uni-link:hover { border-bottom-color: var(--accent-deep); color: var(--accent-deep); }
 
-.ranking-table-container h2 { margin-bottom: var(--space-md); font-size: var(--text-md); }
+.ranking-table-container h3 { margin-bottom: var(--space-md); font-size: var(--text-md); }
 
 .leaderboard-insufficient {
     max-width: 640px;
@@ -1855,11 +1739,11 @@ input[type="range"]::-moz-range-thumb {
     gap: var(--space-sm);
 }
 
-.leaderboard-insufficient h2 { font-size: var(--text-md); }
+.leaderboard-insufficient h3 { font-size: var(--text-md); }
 
 .leaderboard-insufficient p { color: var(--muted); max-width: 46ch; }
 
-.unranked-container h2 { font-size: var(--text-md); margin-bottom: var(--space-2xs); }
+.unranked-container h3 { font-size: var(--text-md); margin-bottom: var(--space-2xs); }
 
 .unranked-intro { color: var(--muted); font-size: var(--text-sm); margin-bottom: var(--space-md); }
 
@@ -2073,22 +1957,6 @@ input[type="range"]::-moz-range-thumb {
     .podium-section { grid-template-columns: minmax(0, 1fr); }
     .podium-bar.silver, .podium-bar.gold, .podium-bar.bronze { order: 0; }
 
-    /* Label column 7.5rem, not the 7rem this file carried before.
-       An earlier comment here claimed 7rem was safe and that narrowing it
-       would truncate "Bawah RM3000" and "Integrated sahaja". Measured in a
-       real 375px iframe, that was wrong twice: those two labels fit with room
-       to spare, while the two that DO clip were never named --
-         "RM3000 - RM4499"  118px content in a 112px cell  -> 6px clipped
-         "RM4500 - RM5999"  117px content in a 112px cell  -> 5px clipped
-       Both rendered as "RM3000 - RM449…", i.e. an ellipsised price. This is
-       pre-existing on main and identical there; it is fixed here because this
-       pane now carries the sample-basis line and per-row n= counts, so it is
-       read more closely than before. 7.5rem = 120px clears the 118px worst
-       case; the 8px comes out of the bar, which is elastic (55px still at a
-       320px viewport, verified no horizontal overflow).
-       Value column 2.25rem -> 2.5rem: 2.25rem left only 3px over a 33px
-       "100%", and 100% is reachable whenever one option takes every review. */
-    .chart-row { grid-template-columns: 7.5rem minmax(0, 1fr) 2.5rem; }
 
     .btn-secondary { margin-left: 0; margin-top: var(--space-xs); }
 }
@@ -2506,104 +2374,9 @@ input[type="range"]::-moz-range-thumb {
 }
 
 /* ---------------------------------------------------------------------------
-   Tanya SiswaSpecs: AI advisor chat panel (advisor.js)
-   Floating button bottom-right; on phones the panel takes the full screen so
-   the keyboard and the cards both fit.
+   Tanya SiswaSpecs (advisor.js): laptop cards, follow-ups and status, shown
+   in the Dashboard answer area under the hero box.
    --------------------------------------------------------------------------- */
-.ai-fab {
-    position: fixed;
-    right: var(--space-lg);
-    bottom: var(--space-lg);
-    z-index: 150;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 44px;
-    padding: 0.5rem 1rem 0.5rem 0.875rem;
-    border: 1px solid var(--accent-deep);
-    border-radius: var(--radius-pill);
-    background: var(--accent);
-    /* --on-accent, not --ink: --ink turns light in dark mode while the yellow
-       stays yellow, which left the label at 1.89:1. --on-accent stays dark in
-       both themes. */
-    color: var(--on-accent);
-    font: inherit;
-    font-size: var(--text-sm);
-    font-weight: 600;
-    box-shadow: var(--shadow-card);
-    cursor: pointer;
-}
-.ai-fab-icon { flex-shrink: 0; }
-
-/* The button is fixed over the page, so give the end of every page room to
-   scroll clear of it: without this the footer's last lines sat underneath. */
-body:has(#ai-fab:not(.hidden)) .site-footer {
-    padding-bottom: calc(var(--space-xl) + 4.5rem);
-}
-/* Sit above the shortlist bar instead of on top of it. */
-body:has(.shortlist-bar:not(.hidden)) .ai-fab {
-    bottom: calc(var(--space-lg) + 4rem);
-}
-.ai-fab:hover { background: var(--accent-hover); }
-.ai-fab[aria-expanded="true"] { display: none; }
-
-.ai-panel {
-    position: fixed;
-    right: var(--space-lg);
-    bottom: var(--space-lg);
-    z-index: 160;
-    width: min(26rem, calc(100vw - 2 * var(--space-lg)));
-    height: min(40rem, calc(100vh - 2 * var(--space-lg)));
-    display: flex;
-    flex-direction: column;
-    background: var(--bg-card);
-    color: var(--text-primary);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-card);
-    overflow: hidden;
-}
-.ai-panel-head {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    padding: 0.75rem var(--space-md);
-    border-bottom: 1px solid var(--border);
-}
-.ai-panel-head h2 { flex: 1; margin: 0; font-size: var(--text-md); }
-.ai-close {
-    border: 0;
-    background: none;
-    color: var(--text-secondary);
-    font-size: 1.5rem;
-    line-height: 1;
-    padding: 0.25rem 0.5rem;
-    cursor: pointer;
-}
-.ai-close:hover { color: var(--text-primary); }
-
-.ai-log {
-    flex: 1;
-    overflow-y: auto;
-    padding: var(--space-md);
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-}
-.ai-msg { max-width: 88%; }
-.ai-msg p {
-    margin: 0;
-    padding: 0.625rem 0.75rem;
-    border-radius: var(--radius-lg);
-    font-size: var(--text-base);
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-.ai-msg-user { align-self: flex-end; }
-.ai-msg-user p { background: var(--accent-wash); border: 1px solid var(--accent-deep); }
-.ai-msg-assistant { align-self: flex-start; }
-.ai-msg-assistant p { background: var(--bg-secondary); border: 1px solid var(--border); }
-
 .ai-cards { display: flex; flex-direction: column; gap: 0.625rem; }
 .ai-card {
     border: 1px solid var(--border);
@@ -2690,55 +2463,9 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
 .ai-status-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
 .ai-typing { color: var(--text-muted); }
 
-.ai-form { padding: 0.625rem var(--space-md) 0; border-top: 1px solid var(--border); }
-.ai-form textarea {
-    width: 100%;
-    box-sizing: border-box;
-    resize: none;
-    font: inherit;
-    padding: 0.5rem 0.625rem;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
-    background: var(--bg-primary);
-    color: var(--text-primary);
-    line-height: 1.5;
-    /* One line to start; advisor.autosize() grows it to about five, then it scrolls. */
-    min-height: calc(1.5em + 1rem + 2px);
-    max-height: calc(7.5em + 1rem + 2px);
-    overflow-y: auto;
-}
-.ai-form textarea:disabled { opacity: 0.6; }
-.ai-form-row { display: flex; justify-content: space-between; align-items: center; margin-top: 0.375rem; }
-.ai-count { font-size: var(--text-xs); color: var(--text-muted); }
-.ai-count-over { color: var(--accent-deep); font-weight: 600; }
 .ai-disclaimer { margin: 0; padding: 0.375rem var(--space-md) 0.625rem; font-size: var(--text-xs); color: var(--text-muted); }
 .qm-ai-link { margin-top: var(--space-md); text-align: center; }
 
-@media (max-width: 640px) {
-    /* On phones the button is a 56px round icon: the labelled pill was about
-       60px tall and 250px wide and covered headings and form fields. The label
-       stays in the accessibility tree (clipped, like .sr-only), so the button
-       is still announced as "Tanya SiswaSpecs". */
-    .ai-fab {
-        right: var(--space-md);
-        bottom: var(--space-md);
-        width: 56px;
-        height: 56px;
-        padding: 0;
-        justify-content: center;
-    }
-    .ai-fab-icon { width: 24px; height: 24px; }
-    .ai-fab-label {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        margin: -1px;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-        white-space: nowrap;
-    }
-    body:has(.shortlist-bar:not(.hidden)) .ai-fab { bottom: calc(var(--space-md) + 7.5rem); }
-    .ai-panel { inset: 0; width: 100%; height: 100%; border-radius: 0; border: 0; }
 }
 
 /* ---- Kongsi in steps (Phase 3d) ---- */
@@ -2970,8 +2697,7 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
 
     .navbar .menu-toggle,
     .navbar .theme-toggle,
-    .navbar .nav-tabs,
-    .ai-fab { display: none !important; }
+    .navbar .nav-tabs { display: none !important; }
 
     body { padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px)); }
 
@@ -2985,8 +2711,7 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
         background: var(--card);
         border-top: 1px solid var(--rule-strong);
     }
-    body.sheet-open .bottom-nav,
-    body.ai-open .bottom-nav { display: none; }
+    body.sheet-open .bottom-nav { display: none; }
     /* Toasts sit above the bar instead of behind it. */
     .toast { bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + var(--space-sm)); }
 
@@ -3096,7 +2821,6 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
         box-shadow: none;
     }
     body.sheet-open .shortlist-bar,
-    body.ai-open .shortlist-bar { display: none; }
     .shortlist-bar-label { white-space: nowrap; }
     .sb-word { display: none; }
     .shortlist-bar-actions { flex-wrap: nowrap; justify-content: flex-end; gap: var(--space-2xs); margin-left: auto; }
@@ -3115,7 +2839,7 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     /* The page and the toast clear both bars while the compare bar is up. */
     body:has(.shortlist-bar:not(.hidden)) { padding-bottom: calc(var(--bottom-nav-h) + var(--shortlist-h) + env(safe-area-inset-bottom, 0px)); }
     body:has(.shortlist-bar:not(.hidden)) .main-content { padding-bottom: var(--space-2xl); }
-    body:has(.shortlist-bar:not(.hidden)):not(.sheet-open):not(.ai-open) .toast { bottom: calc(var(--bottom-nav-h) + var(--shortlist-h) + env(safe-area-inset-bottom, 0px) + var(--space-sm)); }
+    body:has(.shortlist-bar:not(.hidden)):not(.sheet-open) .toast { bottom: calc(var(--bottom-nav-h) + var(--shortlist-h) + env(safe-area-inset-bottom, 0px) + var(--space-sm)); }
 }
 /* Narrowest phones: the count alone ("2"); the word stays for screen readers. */
 @media (max-width: 340px) {
@@ -3140,48 +2864,22 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     .hero-chip { scroll-snap-align: start; }
 }
 
-/* Dashboard charts: a tab strip on phones only (app.applyAnalyticsMode). */
-.analytics-tabs { display: none; }
-.chart-container[hidden] { display: none; }
 /* Tips are <details>: open and marker-less on desktop, so they look as before. */
 @media (min-width: 641px) {
     .tip-card summary { list-style: none; cursor: default; }
     .tip-card summary::-webkit-details-marker { display: none; }
 }
+/* Three across: every title takes two lines' height, so the text under a
+   one-line title starts level with the text under a two-line one. */
+@media (min-width: 721px) {
+    .tip-card h3 { min-height: 2.6em; min-height: 2lh; }
+}
+/* Phones: the native marker hangs outside the title, so a wrapped title's
+   second line sits under its first, not under the marker. */
 @media (max-width: 640px) {
-    .analytics-tabs {
-        display: flex;
-        margin-top: var(--space-md);
-        border: 1px solid var(--rule);
-        border-bottom: 0;
-        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-        background: var(--card);
-        overflow: hidden;
-    }
-    .analytics-tabs button {
-        flex: 1 1 0;
-        min-height: 44px;
-        border: 0;
-        border-bottom: 2px solid var(--rule);
-        background: none;
-        color: var(--ink-2);
-        font: inherit;
-        font-size: var(--text-sm);
-        cursor: pointer;
-    }
-    .analytics-tabs button[aria-selected="true"] {
-        color: var(--ink);
-        font-weight: 600;
-        border-bottom-color: var(--accent-deep);
-    }
-    .analytics-tabs button:focus-visible { outline: 2px solid var(--accent-deep); outline-offset: -3px; }
-    /* The strip and the one visible chart read as a single card. */
-    .analytics-grid { margin-top: 0; gap: 0; }
-    .analytics-grid .chart-container { border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
-
     .tips-container { gap: var(--space-xs); }
     .tip-card { padding: 0 var(--space-md); }
-    .tip-card summary { cursor: pointer; }
+    .tip-card summary { cursor: pointer; list-style-position: outside; margin-left: 1.1em; }
     .tip-card summary h3 { display: inline; margin: 0; }
     .tip-card p { padding-bottom: var(--space-md); }
 }
@@ -3284,4 +2982,420 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
         color: var(--accent-deep);
         white-space: nowrap;
     }
+}
+
+/* ===================================================================   Motion round (docs/specs/motion-round.md): "calm with life".
+   Only transform and opacity animate (plus the --beam-angle custom property).
+   Every animated element carries .motion-anim; reduced motion stops them all.
+   ========================================================================== */
+:root {
+    --motion-fast: 150ms;
+    --motion-base: 300ms;
+    --motion-slow: 600ms;
+    /* --ease-out already exists above (the site's easing); reused here. */
+    --beam-loop: 6s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .motion-anim, .motion-anim::before, .motion-anim::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* Follow-up chips under the latest chat reply (A1) */
+.ai-followups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    margin: 0.25rem 0 0.5rem;
+}
+.ai-chip {
+    font: inherit;
+    font-size: var(--text-sm);
+    color: var(--ink);
+    background: var(--card);
+    border: 1px solid var(--rule-strong);
+    border-radius: 999px;
+    padding: 0.4rem 0.8rem;
+    min-height: 36px;
+    cursor: pointer;
+    animation: chip-in var(--motion-base) var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+    transition: border-color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out);
+}
+.ai-chip:hover { border-color: var(--accent-deep); background: var(--accent-wash); }
+.ai-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@keyframes chip-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+@media (max-width: 640px) {
+    .ai-chip { min-height: 44px; font-size: 0.875rem; }
+}
+
+/* A button inside the toast (Batal) */
+.toast-action {
+    font: inherit;
+    font-weight: 600;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid currentColor;
+    padding: 0 0.125rem;
+    margin-left: 0.5rem;
+    cursor: pointer;
+}
+.toast-action:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* The toast itself stays click-through (it must never block what's beneath
+   it); only its button takes clicks, and only while the toast is showing. */
+.toast.show .toast-action { pointer-events: auto; }
+
+/* Travelling glow on an input's border (A3): a conic-gradient ring masked to
+   the border. Off until a trigger applies: the chat input while the AI works
+   here, and the idle hero box (see below). Reduced motion: a static ring. */
+@property --beam-angle {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
+}
+.beam { position: relative; }
+.beam::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    padding: 1px;
+    border-radius: inherit;
+    background: conic-gradient(from var(--beam-angle),
+        transparent 0deg 250deg,
+        var(--accent) 300deg,
+        var(--accent-deep) 330deg,
+        transparent 360deg);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--motion-base) var(--ease-out);
+}
+/* The hero box glows slowly while it waits for a question (empty, unfocused,
+   on screen). hero.js toggles is-idle and is-paused. */
+.beam.is-idle::after {
+    opacity: 0.55;
+    animation: beam-spin var(--beam-loop) linear infinite;
+}
+.beam.is-idle.is-paused::after { animation-play-state: paused; }
+/* Busy: the hero box glows faster while an answer is on its way
+   (advisor.setStatus toggles is-working). After is-idle so it wins. */
+.beam.is-working::after {
+    opacity: 0.55;
+    animation: beam-spin 2.4s linear infinite;
+}
+:root[data-theme="dark"] .beam.is-working::after,
+:root[data-theme="dark"] .beam.is-idle::after { opacity: 0.9; padding: 1.5px; inset: -1.5px; }
+@keyframes beam-spin { to { --beam-angle: 360deg; } }
+@media (prefers-reduced-motion: reduce) {
+    .beam.is-working::after,
+    .beam.is-idle::after { background: var(--accent-deep); opacity: 1; animation: none; }
+}
+
+/* Rotating example text over an empty input (A4). Visual only (aria-hidden);
+   the input keeps its own label. */
+.ph-rotator {
+    position: absolute;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--muted);
+    pointer-events: none;
+    transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+.ph-rotator.is-swapping { opacity: 0; transform: translateY(-4px); }
+
+/* Thinking orb (A2): marigold dots on a disc, slowly turning, label beside. */
+.ai-thinking {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    color: var(--muted);
+    font-size: var(--text-sm);
+}
+.ai-orb {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background:
+        radial-gradient(circle at 35% 30%, transparent 0 30%, var(--card) 85%),
+        radial-gradient(circle, var(--accent-deep) 0 1.1px, transparent 1.5px) 0 0 / 4px 4px;
+    -webkit-mask: radial-gradient(circle, #000 62%, transparent 70%);
+    mask: radial-gradient(circle, #000 62%, transparent 70%);
+    animation: orb-turn 3.2s linear infinite;
+}
+@keyframes orb-turn {
+    0%   { transform: rotate(0deg) scale(1); }
+    50%  { transform: rotate(180deg) scale(0.92); }
+    100% { transform: rotate(360deg) scale(1); }
+}
+
+/* ---- Site-wide motion (C) ---- */
+
+/* C1. Primary buttons: a light sweep on hover/focus (desktop), once when
+   first seen (phones), and every button presses down slightly. */
+.btn-primary { position: relative; overflow: hidden; isolation: isolate; }
+.btn-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 30%, oklch(100% 0 0 / 0.42) 50%, transparent 70%);
+    transform: translateX(-110%);
+    pointer-events: none;
+    z-index: -1;
+}
+@media (hover: hover) {
+    .btn-primary:hover::after,
+    .btn-primary:focus-visible::after { animation: shimmer var(--motion-slow) var(--ease-out); }
+}
+.btn-primary.shimmer-once::after { animation: shimmer var(--motion-slow) var(--ease-out) 200ms; }
+@keyframes shimmer {
+    from { transform: translateX(-110%); }
+    to { transform: translateX(110%); }
+}
+.btn-primary, .btn-secondary, .hero-chip, .ai-chip {
+    transition-property: background, border-color, color, transform;
+    transition-duration: var(--dur-fast);
+    transition-timing-function: var(--ease-out);
+}
+.btn-primary:active, .btn-secondary:active, .hero-chip:active, .ai-chip:active { transform: scale(0.97); }
+
+/* C3/C6. Rise-in (scroll) and stagger-in (Quick Match). The animation only
+   fills backwards, so once it ends a card's own hover transform works. */
+.reveal:not(.is-revealed) { opacity: 0; }
+.reveal.is-revealed,
+.stagger-in {
+    animation: rise-in var(--motion-base) var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * 60ms);
+}
+.stagger-in { animation-delay: calc(var(--i, 0) * 100ms); }
+@keyframes rise-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* C4. Cards lift on hover (desktop) and press on tap (phones). Model cards
+   already lift (.model-card-link). */
+.laptop-card, .tip-card, .ai-card {
+    transition: border-color var(--dur-fast) var(--ease-out),
+                transform var(--motion-fast) var(--ease-out),
+                box-shadow var(--motion-fast) var(--ease-out);
+}
+@media (hover: hover) {
+    .laptop-card:hover, .tip-card:hover, .ai-card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-card);
+    }
+}
+@media (hover: none) {
+    .laptop-card:active, .tip-card:active, .ai-card:active, .model-card-link:active { transform: scale(0.98); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn-primary::after, .reveal, .stagger-in { animation: none !important; }
+    .reveal:not(.is-revealed) { opacity: 1; }
+    .btn-primary:active, .btn-secondary:active, .hero-chip:active, .ai-chip:active,
+    .laptop-card:hover, .tip-card:hover, .ai-card:hover { transform: none; }
+}
+
+/* Tab cross-fade (motion round): opacity only, 200ms. app.applyRoute skips
+   the transition under reduced motion; this is the second line of defence. */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 200ms;
+    animation-timing-function: var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) { animation: none; }
+}
+
+/* Leaderboard on the Dashboard (Dashboard AI spec, PR A). */
+.dash-leaderboard { margin-top: var(--space-xl); scroll-margin-top: 5rem; }
+.dash-leaderboard > h2 { margin-bottom: var(--space-2xs); }
+.dash-leaderboard > p { color: var(--ink-2); margin-bottom: var(--space-sm); }
+/* The podium sits in a flex column with auto margins, which shrink-wraps it; keep its 640px track. */
+.dash-leaderboard .podium-section { width: 100%; }
+.leaderboard-more > .glass-panel { margin-top: var(--space-sm); }
+.leaderboard-more > summary {
+    /* list-item keeps the disclosure triangle; padding gives the 44px target. */
+    cursor: pointer;
+    display: list-item;
+    min-height: 44px;
+    padding: 0.625rem 0;
+    line-height: 1.5;
+    font-weight: 600;
+    color: var(--accent-deep);
+}
+.leaderboard-more[open] > summary { margin-bottom: var(--space-md); }
+.leaderboard-more > summary:focus-visible { outline: 2px solid var(--accent-deep); outline-offset: 2px; }
+.leaderboard-more > .glass-panel + .glass-panel { margin-top: var(--space-lg); }
+@media (max-width: 640px) {
+    /* Phones: the podium is three one-line rows, and the table keeps rank,
+       university and score so it fits without scrolling sideways (the other
+       columns feed the score, explained in "Bagaimana skor ini dikira"). */
+    .dash-leaderboard .podium-section { gap: var(--space-2xs); padding: var(--space-sm) 0; max-width: none; width: 100%; justify-items: stretch; }
+    .dash-leaderboard .podium-bar {
+        width: 100%;
+        flex-direction: row;
+        align-items: center;
+        text-align: left;
+        padding: var(--space-2xs) var(--space-sm);
+        min-height: 44px;
+    }
+    .dash-leaderboard .trophy { font-size: var(--text-md); }
+    .dash-leaderboard .podium-uni { flex: 1 1 auto; min-width: 0; }
+    .dash-leaderboard .podium-score { margin-top: 0; font-size: var(--text-base); }
+    .dash-leaderboard .ranking-table { min-width: 0; }
+    .dash-leaderboard .ranking-table th:nth-child(3), .dash-leaderboard .ranking-table td:nth-child(3),
+    .dash-leaderboard .ranking-table th:nth-child(4), .dash-leaderboard .ranking-table td:nth-child(4),
+    .dash-leaderboard .ranking-table th:nth-child(5), .dash-leaderboard .ranking-table td:nth-child(5) { display: none; }
+    .dash-leaderboard .ranking-table td .uni-link { white-space: normal; }
+    .dash-leaderboard .ranking-table th { padding: 0.5rem var(--space-xs); }
+    /* The 44px university link is the tap target; cell padding would only add height. */
+    .dash-leaderboard .ranking-table td { padding: 0 var(--space-xs); }
+    .dash-leaderboard .leaderboard-container { gap: var(--space-sm); }
+    .dash-leaderboard { margin-top: var(--space-lg); }
+    .dash-leaderboard > p { font-size: var(--text-sm); }
+    .dash-leaderboard .leaderboard-insufficient { padding: var(--space-sm) var(--space-md); text-align: left; align-items: flex-start; gap: var(--space-2xs); }
+    .dash-leaderboard .leaderboard-insufficient p { max-width: none; }
+    .dash-leaderboard .leaderboard-insufficient h3 { font-size: var(--text-base); margin-bottom: var(--space-2xs); }
+    .dash-leaderboard .leaderboard-insufficient p { font-size: var(--text-sm); margin-bottom: var(--space-sm); }
+}
+
+/* ---------------------------------------------------------------------------
+   Dashboard answer area (Dashboard AI spec, PR B): the latest turn under the
+   hero box, as page text rather than chat bubbles.
+   --------------------------------------------------------------------------- */
+.ai-answer {
+    margin: var(--space-lg) 0 var(--space-xl);
+    padding: var(--space-lg);
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-lg);
+}
+.ai-answer-head { display: flex; justify-content: flex-end; gap: var(--space-md); flex-wrap: wrap; }
+.ai-answer-head .btn-link { min-height: 44px; }
+.ai-answer-head #ai-history-toggle { margin-right: auto; }
+.ai-question {
+    margin: 0 0 var(--space-sm);
+    font-size: var(--text-sm);
+    color: var(--ink-2);
+}
+.ai-question::before { content: "Anda: "; font-weight: 600; color: var(--ink); }
+.ai-log { display: flex; flex-direction: column; gap: var(--space-md); }
+.ai-reply { margin: 0; white-space: pre-line; line-height: 1.6; }
+.ai-status { padding: var(--space-xs) 0; font-size: var(--text-sm); }
+.ai-status p { margin: 0; }
+.ai-status-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+.ai-disclaimer { margin: var(--space-md) 0 0; padding: 0; font-size: var(--text-xs); color: var(--text-muted); }
+.ai-history {
+    margin: 0 0 var(--space-md);
+    padding: 0 0 var(--space-md);
+    border-bottom: 1px solid var(--rule);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+}
+.ai-turn { display: flex; flex-direction: column; gap: var(--space-2xs); }
+.ai-turn .ai-question { margin: 0; }
+.ai-turn .ai-reply { font-size: var(--text-sm); color: var(--ink-2); }
+.ai-history-cards { margin: 0; font-size: var(--text-xs); color: var(--text-muted); }
+/* Wide: the three laptops side by side; phones keep them stacked. */
+@media (min-width: 641px) {
+    .ai-answer .ai-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: stretch; }
+    .ai-answer .ai-cards-note { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+    .ai-answer { padding: var(--space-md); margin: var(--space-md) 0 var(--space-lg); }
+}
+
+/* "Tanya lagi" (Dashboard AI spec): phones only, above the bottom bar, once
+   the student has asked and scrolled past the box. advisor.watchAsk toggles
+   is-shown. */
+.ai-again { display: none; }
+@media (max-width: 640px) {
+    .ai-again.is-shown {
+        display: inline-flex;
+        align-items: center;
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + var(--space-sm));
+        z-index: 40;
+        min-height: 44px;
+        padding: 0 var(--space-md);
+        border: 1px solid var(--accent);
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--on-accent);
+        font: inherit;
+        font-weight: 600;
+        box-shadow: var(--shadow-card);
+        animation: again-in var(--motion-base) var(--ease-out);
+    }
+    body:has(.shortlist-bar:not(.hidden)) .ai-again.is-shown {
+        bottom: calc(var(--bottom-nav-h) + var(--shortlist-h) + env(safe-area-inset-bottom, 0px) + var(--space-sm));
+    }
+    body.sheet-open .ai-again.is-shown { display: none; }
+}
+@keyframes again-in { from { opacity: 0; transform: translate(-50%, 8px); } }
+@media (prefers-reduced-motion: reduce) { .ai-again.is-shown { animation: none; } }
+
+/* Skip link (design critique): off-screen until focused, then the first thing
+   on the page. */
+.skip-link {
+    position: absolute;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    left: var(--space-sm);
+    top: -100px;
+    z-index: 1000;
+    padding: var(--space-xs) var(--space-sm);
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: var(--radius);
+    font-weight: 600;
+    text-decoration: none;
+}
+.skip-link:focus { top: var(--space-sm); outline: 2px solid var(--focus); outline-offset: 2px; }
+#main-content:focus { outline: none; }
+
+/* Desktop and touch laptops (design critique): nav tabs and the hero's
+   "Cuba Quick Match" link are 40px targets. Phones keep their own sizes
+   (bottom bar, sheet). */
+@media (min-width: 721px) {
+    .nav-tab { min-height: 40px; display: inline-flex; align-items: center; }
+    .hero-alt .btn-link { min-height: 40px; display: inline-flex; align-items: center; }
+}
+
+/* Desktop: the theme toggle sits at the right edge of the header instead of
+   floating after the last tab (design critique). */
+@media (min-width: 721px) {
+    .theme-toggle { margin-left: auto; }
+}
+
+/* Under the stat cards: the review count and a way to add to it. */
+.stats-note { margin: var(--space-xs) 0 0; font-size: var(--text-sm); color: var(--muted); }
+@media (max-width: 640px) {
+    .stats-note .btn-link { min-height: 44px; display: inline-flex; align-items: center; }
+    /* One line at 360px: "15 ulasan graduan · Kongsi ulasan anda". */
+    .stats-note-long { display: none; }
+    .stats-note { margin-top: 0; }
+}
+
+/* Desktop: the three stat cards end above the fold of a 1280x720 screen
+   (design critique), by trimming the space around the hero. */
+@media (min-width: 721px) {
+    #view-dashboard .hero { padding-top: 0; padding-bottom: var(--space-md); margin-bottom: var(--space-md); }
+    #view-dashboard .hero-alt { margin-top: var(--space-xs); }
 }
