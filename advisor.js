@@ -96,7 +96,7 @@ const advisor = {
             const el = e.target.closest('[data-act]');
             if (!el) return;
             switch (el.getAttribute('data-act')) {
-                case 'ai-open': this.openPanel(); break;
+                case 'ai-open': this.openPanel(el); break;
                 case 'ai-close': this.closePanel(); break;
                 case 'ai-retry': this.retry(); break;
                 case 'ai-new': this.newChat(); break;
@@ -124,12 +124,23 @@ const advisor = {
         });
     },
 
-    openPanel: function() {
+    // Every control that opens the chat (the round button, the phone bar's
+    // Tanya AI, the Tanya AI nav tab).
+    TOGGLES: '#ai-fab, #bottom-nav-ai, .nav-ai',
+
+    // opener: the element focus returns to on close (the button or chip that
+    // opened the chat). On phones the round button is hidden, so it can't be
+    // the default (mobile round spec, Review Focus 3).
+    openPanel: function(opener) {
         const panel = document.getElementById('ai-panel');
         if (!panel) return;
+        // The chat never opens under a sheet ("Lagi", filters).
+        if (typeof app !== 'undefined' && app._openSheet) app.closeSheet();
         this.state.open = true;
+        this._opener = opener || null;
         panel.classList.remove('hidden');
-        document.getElementById('ai-fab').setAttribute('aria-expanded', 'true');
+        document.body.classList.add('ai-open');
+        document.querySelectorAll(this.TOGGLES).forEach(b => b.setAttribute('aria-expanded', 'true'));
         if (!this.state.items.length) this.greet();
         this.renderLog();
         this.checkHealth();
@@ -142,9 +153,16 @@ const advisor = {
         if (!panel) return;
         this.state.open = false;
         panel.classList.add('hidden');
-        const fab = document.getElementById('ai-fab');
-        fab.setAttribute('aria-expanded', 'false');
-        fab.focus();
+        document.body.classList.remove('ai-open');
+        document.querySelectorAll(this.TOGGLES).forEach(b => b.setAttribute('aria-expanded', 'false'));
+        // Back to whatever opened the chat if it's still on screen, else to
+        // whichever chat button is (the round one on desktop, the bar's on phones).
+        // getClientRects, not offsetParent: the round button is position:fixed,
+        // whose offsetParent is always null.
+        const visible = (n) => n && n.isConnected && n.getClientRects().length > 0;
+        const target = [this._opener, document.getElementById('ai-fab'), document.getElementById('bottom-nav-ai')].find(visible);
+        this._opener = null;
+        if (target) target.focus();
     },
 
     greet: function() {
@@ -239,9 +257,9 @@ const advisor = {
     // Entry point for the homepage hero prompt and its example chips: open the
     // panel and send the text as if the student had typed it there. One chat,
     // one code path (spec: Phase 2, hero prompt).
-    ask: function(text) {
+    ask: function(text, opener) {
         if (typeof text !== 'string' || !text.trim()) return;
-        this.openPanel();
+        this.openPanel(opener);
         const input = document.getElementById('ai-input');
         if (!input || input.disabled) return;
         input.value = text.trim().slice(0, this.MAX_CHARS);

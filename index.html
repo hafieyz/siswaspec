@@ -678,6 +678,38 @@
 
     </main>
 
+    <!-- Mobile round (spec: docs/specs/mobile-round.md, "Bottom bar"). Phone
+         only (hidden above 640px by CSS); replaces the menu, theme button and
+         round chat button there. Tanya AI is .ai-only, so with the advisor
+         off the other four share the width. -->
+    <nav id="bottom-nav" class="bottom-nav" aria-label="Navigasi utama">
+        <button type="button" class="bottom-nav-item" data-act="tab" data-arg="dashboard"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span>Utama</span></button>
+        <button type="button" class="bottom-nav-item" data-act="tab" data-arg="explore"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Teroka</span></button>
+        <button type="button" class="bottom-nav-item bottom-nav-ai ai-only hidden" id="bottom-nav-ai" data-act="ai-open"
+                aria-controls="ai-panel" aria-expanded="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/></svg><span>Tanya AI</span></button>
+        <button type="button" class="bottom-nav-item" data-act="tab" data-arg="quickmatch"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.5"/></svg><span>Quick Match</span></button>
+        <button type="button" class="bottom-nav-item" id="bottom-nav-more" data-act="more-open"
+                aria-haspopup="dialog" aria-controls="more-sheet" aria-expanded="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.25"/><circle cx="12" cy="12" r="1.25"/><circle cx="19" cy="12" r="1.25"/></svg><span>Lagi</span></button>
+    </nav>
+
+    <!-- "Lagi": the rest of the site on phones. Same bottom-sheet pattern as
+         the Teroka filters (app.openSheet). -->
+    <div id="more-sheet" class="filter-sheet more-sheet" aria-labelledby="more-sheet-title">
+        <div class="filter-sheet-head">
+            <span class="filter-sheet-handle" aria-hidden="true"></span>
+            <h2 id="more-sheet-title">Lagi</h2>
+            <button type="button" class="filter-sheet-close" data-act="sheet-close" aria-label="Tutup">&times;</button>
+        </div>
+        <div class="filter-sheet-body more-sheet-body">
+            <button type="button" class="more-item" data-act="tab" data-arg="compare" id="more-compare">Bandingkan<span class="more-count hidden" id="more-compare-count"></span></button>
+            <button type="button" class="more-item" data-act="tab" data-arg="share">Kongsi pengalaman</button>
+            <button type="button" class="more-item" data-act="tab" data-arg="qa">Q&amp;A komuniti</button>
+            <button type="button" class="more-item" data-act="tab" data-arg="leaderboard">Leaderboard universiti</button>
+            <button type="button" class="more-item more-theme" id="more-theme" data-act="theme" aria-pressed="false">Mod gelap<span class="more-switch" aria-hidden="true"></span></button>
+        </div>
+    </div>
+    <div id="more-backdrop" class="filter-backdrop hidden" data-act="sheet-close"></div>
+
     <!-- Sticky shortlist bar. Docked rather than a nav-only badge because the
          decision this site exists for happens with someone else in the room:
          the student needs a one-tap way to send the comparison to whoever is
@@ -686,9 +718,11 @@
     <div id="shortlist-bar" class="shortlist-bar hidden" role="region" aria-label="Senarai pilihan">
         <span id="shortlist-bar-label" class="shortlist-bar-label"></span>
         <div class="shortlist-bar-actions">
-            <button type="button" class="btn-secondary" data-act="tab" data-arg="compare">Bandingkan</button>
-            <button type="button" class="btn-secondary" data-act="compare-share">Kongsi pautan</button>
-            <button type="button" class="btn-link" data-act="compare-clear">Kosongkan</button>
+            <!-- On phones the bar is one row: share and clear become icons
+                 (their aria-label matches the desktop words). -->
+            <button type="button" class="btn-secondary sb-compare" data-act="tab" data-arg="compare">Bandingkan<span class="sb-arrow" aria-hidden="true"> →</span></button>
+            <button type="button" class="btn-secondary sb-share" data-act="compare-share" aria-label="Kongsi pautan"><svg class="sb-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span class="sb-text">Kongsi pautan</span></button>
+            <button type="button" class="btn-link sb-clear" data-act="compare-clear" aria-label="Kosongkan"><svg class="sb-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg><span class="sb-text">Kosongkan</span></button>
         </div>
     </div>
 

@@ -19,4 +19,6 @@ Set `SITE=http://host:port` to test somewhere other than `127.0.0.1:8765`.
 |---|---|
 | `phone-split.cjs` | Events and chats carry the phone/desktop flag; Teroka Model listing clicks are counted |
 | `sizes.cjs` | On phones (360px): tap targets at least 44px, text at least 13px (body copy 14px); no sideways scroll at 320px |
+| `bottom-nav.cjs` | Phone bottom bar, the "Lagi" sheet, chat focus returning to its opener, bar with AI off, desktop unchanged |
+| `shortlist-phone.cjs` | Compact compare bar on phones: one row above the bottom bar, 44px actions, share/compare/clear work; desktop keeps the words |
 | `shop-cards.cjs` | Lazada: Teroka Model lists Shopee and Lazada together ("Lihat di Lazada →", no rating line, tracking link, `listing_lazada_click`); rows without `shop` stay Shopee; Lazada photos load under the real CSP, photos on other hosts are never requested; Semua / Shopee / Lazada filter (44px on phones); AI and Quick Match cards labelled by shop with `card_lazada_click` / `quickmatch_lazada_click`; a Lazada listing in Bandingkan keeps its shop and link; new disclaimer and copy |
