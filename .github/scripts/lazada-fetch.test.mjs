@@ -35,3 +35,54 @@ test('guard stops when the new count is under half the previous', () => {
     assert.match(guard(100, 49), /49.*100/);
     assert.equal(guard(100, 50), null);
 });
+
+// ---- refresh(): the whole run against a fake Lazada API ----
+import { refresh } from './lazada-fetch.mjs';
+
+const laptop = (id, o = {}) => ({ productId: id, productName: `ASUS Vivobook ${id} Laptop i5`, brandName: 'ASUS', discountPrice: 2499,
+    sales7d: 1, totalCommissionRate: 0.02, sellerName: 'ASUS Official', pictures: ['https://my-live-01.slatic.net/p/a.jpg'], ...o });
+
+function fakeLazada({ feed = [], noLinkFor = [], feedFails = false } = {}) {
+    return async (url) => {
+        const u = new URL(url);
+        const q = u.searchParams;
+        let body;
+        if (u.pathname.endsWith('/marketing/product/feed')) {
+            body = feedFails ? { code: 'ServiceError', message: 'down' }
+                : { code: '0', result: { data: q.get('page') === '1' ? feed : [] } };
+        } else {
+            const ids = q.get('inputValue').split(',').filter(id => !noLinkFor.includes(id));
+            body = { code: '0', result: { data: { productBatchGetLinkInfoList: ids.map(id => ({ productId: id, regularPromotionLink: `https://s.lazada.com.my/s.${id}` })) } } };
+        }
+        return { status: 200, text: async () => JSON.stringify(body) };
+    };
+}
+const run = (prev, fake) => refresh(prev, { userToken: 't', appKey: 'k', secret: 's', fetchImpl: fake, now: new Date('2026-12-20T01:00:00Z') });
+const shopeeOnly = { generated_at: '2026-07-30T00:00:00+00:00', models: [shopeeA, shopeeB] };
+
+test('refresh writes only linked, kept Lazada rows and keeps Shopee rows', async () => {
+    const feed = [laptop(1), laptop(2), laptop(3, { productName: 'Laptop Bag 15.6', discountPrice: 900 }), laptop(4, { discountPrice: 500 })];
+    const out = await run(shopeeOnly, fakeLazada({ feed, noLinkFor: ['2'] }));
+    assert.equal(out.stop, null);
+    assert.deepEqual(out.doc.models.map(m => m.id), ['m-1:2', 'm-3:4', 'lz-1']);
+    assert.equal(out.doc.models[2].url, 'https://s.lazada.com.my/s.1');
+    assert.equal(out.report.linked, 1);
+    assert.equal(out.report.noLink, 1);
+});
+
+test('refresh stops on a feed failure and on a bad day', async () => {
+    const failed = await run(shopeeOnly, fakeLazada({ feedFails: true }));
+    assert.equal(failed.doc, null);
+    assert.match(failed.stop, /failed/);
+    const bad = await run(previous, fakeLazada({ feed: [laptop(1)] }));
+    assert.equal(bad.doc, null);
+    assert.match(bad.stop, /under half/);
+});
+
+test('refresh reports unchanged when the Lazada rows are the same', async () => {
+    const first = await run(shopeeOnly, fakeLazada({ feed: [laptop(1)] }));
+    const again = await run(first.doc, fakeLazada({ feed: [laptop(1)] }));
+    assert.equal(again.stop, null);
+    assert.equal(again.doc, null);
+    assert.equal(again.unchanged, true);
+});
