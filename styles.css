@@ -3383,3 +3383,12 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
 @media (min-width: 721px) {
     .theme-toggle { margin-left: auto; }
 }
+
+/* Under the stat cards: the review count and a way to add to it. */
+.stats-note { margin: var(--space-xs) 0 0; font-size: var(--text-sm); color: var(--muted); }
+@media (max-width: 640px) {
+    .stats-note .btn-link { min-height: 44px; display: inline-flex; align-items: center; }
+    /* One line at 360px: "15 ulasan graduan · Kongsi ulasan anda". */
+    .stats-note-long { display: none; }
+    .stats-note { margin-top: 0; }
+}

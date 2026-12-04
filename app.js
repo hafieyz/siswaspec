@@ -1845,6 +1845,8 @@ const app = {
             el.textContent = value;
         };
         setStat('stat-reviews', reviewsCount);
+        const noteCount = document.getElementById('stats-note-count');
+        if (noteCount) noteCount.textContent = reviewsCount;
         setStat('stat-universities', unis);
         setStat('stat-rating', avgRating);
         if (typeof Motion !== 'undefined') {

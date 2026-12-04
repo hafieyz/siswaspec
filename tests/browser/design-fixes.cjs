@@ -100,7 +100,7 @@ async function axe(p) {
     check(await p.evaluate(() => document.activeElement && document.activeElement.id === 'main-content'), 'the skip link moves focus to the main content');
 
     // Stats line with Kongsi, and the stat cards above a 720px fold.
-    const note = await p.evaluate(() => { const n = document.querySelector('.stats-note'); return n && { text: n.textContent.replace(/\s+/g, ' ').trim(), reviews: document.getElementById('stat-reviews').textContent.trim() }; });
+    const note = await p.evaluate(() => { const n = document.querySelector('.stats-note'); return n && { text: n.textContent.replace(/\s+/g, ' ').trim(), reviews: String(app.state.allSubmissions.length) }; });
     check(note && note.text.startsWith(`Berdasarkan ${note.reviews} ulasan graduan`) && /Kongsi ulasan anda/.test(note.text), `stats line names the review count and Kongsi (${note && note.text})`);
     const statsBottom = await p.$eval('.stats-row', (e) => e.getBoundingClientRect().bottom + window.scrollY);
     check(statsBottom <= 720, `1280×720: the stat cards end above the fold (${Math.round(statsBottom)}px)`);
