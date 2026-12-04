@@ -3261,3 +3261,23 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
         white-space: nowrap;
     }
 }
+
+/* ==========================================================================
+   Motion round (docs/specs/motion-round.md): "calm with life".
+   Only transform and opacity animate (plus the --beam-angle custom property).
+   Every animated element carries .motion-anim; reduced motion stops them all.
+   ========================================================================== */
+:root {
+    --motion-fast: 150ms;
+    --motion-base: 300ms;
+    --motion-slow: 600ms;
+    --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --beam-loop: 6s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .motion-anim, .motion-anim::before, .motion-anim::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
