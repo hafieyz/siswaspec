@@ -106,8 +106,8 @@ async function axe(p) {
     check(statsBottom <= 720, `1280×720: the stat cards end above the fold (${Math.round(statsBottom)}px)`);
 
     // Tips: desktop titles take the same height, so the text lines up.
-    const tipTops = await p.$$eval('.tip-card p', (ps) => ps.slice(0, 3).map((x) => Math.round(x.getBoundingClientRect().top)));
-    check(new Set(tipTops).size === 1, `desktop: tip text starts at the same height in a row (${tipTops.join(', ')})`);
+    const rows = await p.$$eval('.tip-card', (cs) => { const by = {}; cs.forEach((c) => { const k = Math.round(c.getBoundingClientRect().top); (by[k] = by[k] || []).push(Math.round(c.querySelector('p').getBoundingClientRect().top)); }); return Object.values(by); });
+    check(rows.length >= 2 && rows.every((r) => new Set(r).size === 1), `desktop: tip text starts at the same height in each row (${JSON.stringify(rows)})`);
 
     const v = await axe(p);
     check(v.length === 0, `desktop light: axe finds nothing (${v.join(', ')})`);

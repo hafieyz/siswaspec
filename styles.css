@@ -2869,10 +2869,17 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     .tip-card summary { list-style: none; cursor: default; }
     .tip-card summary::-webkit-details-marker { display: none; }
 }
+/* Three across: every title takes two lines' height, so the text under a
+   one-line title starts level with the text under a two-line one. */
+@media (min-width: 721px) {
+    .tip-card h3 { min-height: 2.6em; min-height: 2lh; }
+}
+/* Phones: the native marker hangs outside the title, so a wrapped title's
+   second line sits under its first, not under the marker. */
 @media (max-width: 640px) {
     .tips-container { gap: var(--space-xs); }
     .tip-card { padding: 0 var(--space-md); }
-    .tip-card summary { cursor: pointer; }
+    .tip-card summary { cursor: pointer; list-style-position: outside; margin-left: 1.1em; }
     .tip-card summary h3 { display: inline; margin: 0; }
     .tip-card p { padding-bottom: var(--space-md); }
 }
