@@ -62,7 +62,21 @@ const advisor = {
         this.bindEvents();
         this.renderLog();
         this.updateCount();
+        // Example questions cycle in the empty chat input until the first
+        // message (motion round, A4).
+        if (typeof Motion !== 'undefined' && !this.state.items.some(it => it.kind === 'user')) {
+            this._rotator = Motion.rotatePlaceholder(document.getElementById('ai-input'), this.CHAT_EXAMPLES, { stopOnFocus: false });
+        }
     },
+
+    CHAT_EXAMPLES: [
+        'Cth: Saya pelajar senibina, bajet RM3500',
+        'Cth: Saya pelajar kejuruteraan, bajet RM3000',
+        'Cth: Saya pelajar sains komputer, bawah RM2500',
+        'Cth: Saya pelajar perakaunan, nak laptop ringan',
+        'Cth: Saya pelajar multimedia, edit video, RM4500',
+        'Cth: Saya pelajar perubatan, bajet RM2000'
+    ],
 
     // ----------------------------------------------------------- storage --
     load: function() {
@@ -229,6 +243,7 @@ const advisor = {
         }
         if (['unavailable', 'limited', 'capped'].includes(this.state.status)) return;
         this.clearFollowups();
+        if (this._rotator) { this._rotator.stop(); this._rotator = null; }
         input.value = '';
         this.updateCount();
         this.autosize();

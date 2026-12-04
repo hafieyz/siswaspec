@@ -41,12 +41,16 @@ const Motion = {
     // Cycles example questions over an empty input as a visual overlay. The
     // overlay is aria-hidden, so screen readers keep hearing the input's own
     // label rather than a new placeholder every few seconds. Stops for good on
-    // focus or once the input holds text, and puts the real placeholder back.
+    // focus (unless opts.stopOnFocus is false) or once the input holds text,
+    // and puts the real placeholder back.
     rotatePlaceholder: function(input, examples, opts) {
         const noop = { stop: function() {} };
         if (!input || !Array.isArray(examples) || examples.length < 2 || this.reduced()) return noop;
         if (input.value) return noop;
         const intervalMs = (opts && opts.intervalMs) || 3000;
+        // The chat panel focuses its input as it opens, so there the examples
+        // stop on typing rather than on focus (stopOnFocus: false).
+        const stopOnFocus = !(opts && opts.stopOnFocus === false);
         const original = input.getAttribute('placeholder');
         const parent = input.parentElement;
         if (!parent) return noop;
@@ -70,6 +74,10 @@ const Motion = {
         input.setAttribute('placeholder', '');
         input.insertAdjacentElement('afterend', overlay);
         place();
+        // An input inside a hidden view or a closed panel has no size yet:
+        // place the overlay again whenever it gets one.
+        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null;
+        if (ro) ro.observe(input);
 
         let timer = null;
         let stopped = false;
@@ -94,9 +102,10 @@ const Motion = {
             input.removeEventListener('focus', stop);
             input.removeEventListener('input', onInput);
             window.removeEventListener('resize', place);
+            if (ro) ro.disconnect();
         };
         const onInput = () => { if (input.value) stop(); };
-        input.addEventListener('focus', stop);
+        if (stopOnFocus) input.addEventListener('focus', stop);
         input.addEventListener('input', onInput);
         window.addEventListener('resize', place);
         return { stop: stop };

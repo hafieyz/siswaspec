@@ -3338,7 +3338,8 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     inherits: false;
     initial-value: 0deg;
 }
-.beam { position: relative; border-radius: var(--radius); }
+.beam { position: relative; }
+.ai-input-wrap { border-radius: var(--radius); }
 .beam::after {
     content: '';
     position: absolute;
@@ -3361,11 +3362,33 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     opacity: 0.55;
     animation: beam-spin 2.4s linear infinite;
 }
-:root[data-theme="dark"] .ai-form.is-working .beam::after { opacity: 0.9; padding: 1.5px; inset: -1.5px; }
+/* The hero box glows slowly while it waits for a question (empty, unfocused,
+   on screen). hero.js toggles is-idle and is-paused. */
+.beam.is-idle::after {
+    opacity: 0.55;
+    animation: beam-spin var(--beam-loop) linear infinite;
+}
+.beam.is-idle.is-paused::after { animation-play-state: paused; }
+:root[data-theme="dark"] .ai-form.is-working .beam::after,
+:root[data-theme="dark"] .beam.is-idle::after { opacity: 0.9; padding: 1.5px; inset: -1.5px; }
 @keyframes beam-spin { to { --beam-angle: 360deg; } }
 @media (prefers-reduced-motion: reduce) {
-    .ai-form.is-working .beam::after { background: var(--accent-deep); opacity: 1; }
+    .ai-form.is-working .beam::after,
+    .beam.is-idle::after { background: var(--accent-deep); opacity: 1; }
 }
+
+/* Rotating example text over an empty input (A4). Visual only (aria-hidden);
+   the input keeps its own label. */
+.ph-rotator {
+    position: absolute;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--muted);
+    pointer-events: none;
+    transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+.ph-rotator.is-swapping { opacity: 0; transform: translateY(-4px); }
 
 /* Thinking orb (A2): marigold dots on a disc, slowly turning, label beside. */
 .ai-thinking {
