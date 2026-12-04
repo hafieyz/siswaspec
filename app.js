@@ -313,11 +313,15 @@ const app = {
         const price = Number(raw.priceRm);
         if (!id.startsWith(this.COMPARE_LISTING_PREFIX) || !name || !Number.isFinite(price) || price <= 0) return null;
         const num = (v, max) => (Number.isFinite(Number(v)) && Number(v) > 0 && Number(v) <= max ? Number(v) : null);
+        // The id prefix stays "shopee:" for every advisor listing (saved
+        // shortlists use it); shop says which shop it really is.
+        const shop = this.shopOf(raw);
         return {
             id: id,
+            shop: shop,
             name: name,
             priceRm: price,
-            url: this.safeShopeeUrl(raw.url),
+            url: this.safeShopUrl(raw.url, shop),
             cpu: this.cleanStr(raw.cpu, 60) || null,
             gpu: this.cleanStr(raw.gpu, 60) || null,
             ramGb: num(raw.ramGb, 256),
@@ -344,7 +348,7 @@ const app = {
             if (!l) return null;
             const tidy = this.tidyModelName(l.name) || l.name;
             return {
-                id: l.id, laptopBrand: 'Shopee', laptopModel: tidy,
+                id: l.id, laptopBrand: this.shopOf(l) === 'lazada' ? 'Lazada' : 'Shopee', laptopModel: tidy,
                 cpu: l.cpu, gpu: l.gpu, ramGb: l.ramGb, storageGb: l.storageGb,
                 priceRm: l.priceRm, rating: null, url: l.url
             };
@@ -359,7 +363,7 @@ const app = {
         const specs = listing.specs && typeof listing.specs === 'object' ? listing.specs : {};
         const clean = this.coerceCompareListing({
             id: this.COMPARE_LISTING_PREFIX + String(listing.id || ''),
-            name: listing.name, priceRm: listing.priceRm, url: listing.url,
+            name: listing.name, priceRm: listing.priceRm, url: listing.url, shop: listing.shop,
             cpu: specs.cpu, gpu: specs.gpu, ramGb: specs.ramGb, storageGb: specs.storageGb
         });
         if (!clean) return false;
@@ -1079,14 +1083,10 @@ const app = {
     },
 
     // A url out of a JSON file becomes an href, so it is untrusted input. Parse
-    // it and demand https + a real Shopee host: a string like
-    // "javascript:..." or a lookalike host such as "shopee.com.my.evil.test"
-    // must never survive into the DOM.
-    safeShopeeUrl: function(raw) {
-        return this.safeShopUrl(raw, 'shopee');
-    },
-
-    // The same rule per shop: https and a real host of that shop, nothing else.
+    // it and demand https + a real host of that shop (any *.shopee.com.my, or
+    // exactly a Lazada tracking-link host): a string like "javascript:..." or a
+    // lookalike host such as "shopee.com.my.evil.test" must never survive into
+    // the DOM.
     safeShopUrl: function(raw, shop) {
         if (typeof raw !== 'string' || !raw) return null;
         let u;
@@ -3122,19 +3122,18 @@ const app = {
         note.className = 'qm-note' + (over ? ' qm-note-empty' : '');
         note.textContent = over
             ? `Tiada laptop yang memenuhi keperluan minimum ${label} dalam bajet ${this.formatPrice(budget)}. Yang paling murah yang memenuhinya ditunjukkan di bawah, di atas bajet. Cuba tunggu jualan, laptop terpakai yang diperbaharui, atau makmal komputer kampus.`
-            : `Belum cukup ulasan graduan untuk ${label} (perlu ${this.QM_REVIEW_MIN} dalam bajet), jadi ini laptop dijual di Shopee yang memenuhi keperluan minimum kursus dalam bajet ${this.formatPrice(budget)}, disusun sama seperti Tanya AI.`;
+            : `Belum cukup ulasan graduan untuk ${label} (perlu ${this.QM_REVIEW_MIN} dalam bajet), jadi ini laptop dijual di Shopee dan Lazada yang memenuhi keperluan minimum kursus dalam bajet ${this.formatPrice(budget)}, disusun sama seperti Tanya AI.`;
 
         const grid = document.getElementById('qm-results-grid');
         grid.textContent = '';
         const wrap = this.el('div', { class: 'ai-cards qm-spec-cards' });
         cards.forEach(l => {
             const card = advisor.buildCard(l, { idPrefix: 'qm-why-', compareAct: 'qm-compare', whyAct: 'qm-why',
-                clickEvent: 'quickmatch_shopee_click' });
+                clickSource: 'quickmatch' });
             card.insertBefore(this.el('p', { class: 'qm-source qm-source-specs', text: 'Berdasarkan spesifikasi' }), card.firstChild);
             wrap.appendChild(card);
         });
-        wrap.appendChild(this.el('p', { class: 'ai-cards-note',
-            text: 'Pautan afiliat Shopee.' + (body.pricesAsOf ? ` Harga pada ${body.pricesAsOf}.` : '') + ' Sahkan spesifikasi dan harga di Shopee sebelum beli.' }));
+        wrap.appendChild(this.el('p', { class: 'ai-cards-note', text: advisor.cardsNote(cards, body.pricesAsOf) }));
         grid.appendChild(wrap);
         this.renderQmSpecFormula(category);
     },

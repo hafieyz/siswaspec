@@ -2629,6 +2629,7 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
+.ai-card-shop { margin: 0; font-size: var(--text-sm); color: var(--ink-2); }
 .ai-card-price { margin: 0; font-weight: 600; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .ai-badge-over {
     font-size: var(--text-xs);

@@ -93,6 +93,41 @@ const fixture = {
   const notice = await p.textContent('#model-disclosure');
   check(notice.includes('program afiliat Shopee dan Lazada'), 'the Model notice names both programs');
 
+  // Dashboard answer cards and Quick Match (advisor card fields: shop, imageUrl).
+  const lzCard = { id: 'lz-3', shop: 'lazada', name: 'Lenovo IdeaPad Slim 3 Lazada', priceRm: 2300, url: 'https://s.lazada.com.my/s.AAA',
+    imageUrl: 'https://my-live-01.slatic.net/p/a.jpg', score: 80, scoreParts: { headroom: 30, value: 20, shopee: 10, reviews: 20 } };
+  const spCard = { id: 'm-1:1', name: 'ASUS Vivobook 14 i5 Shopee', priceRm: 2100, url: 'https://shopee.com.my/a',
+    imageUrl: 'https://down-my.img.susercontent.com/file/abcdefgh1234', score: 79, scoreParts: { headroom: 30, value: 20, shopee: 9, reviews: 20 } };
+  await p.setViewportSize({ width: 1200, height: 900 });
+  const dash = await p.evaluate(([a, b]) => {
+    const box = advisor.buildCards({ listings: [a, b], pricesAsOf: '2026-12-20T01:00:00Z' });
+    box.id = 'test-cards'; document.body.prepend(box);
+    const cards = [...box.querySelectorAll('.ai-card')].map((c) => ({
+      href: (c.querySelector('.ai-card-head') || {}).href || null, img: (c.querySelector('.ai-card-head img') || {}).src || null,
+      shop: (c.querySelector('.ai-card-shop') || {}).textContent || '', why: c.querySelector('.ai-why').textContent,
+      label: (c.querySelector('.ai-card-head') || {}).getAttribute('aria-label') || '',
+    }));
+    return { cards, note: box.querySelector('.ai-cards-note').textContent };
+  }, [lzCard, spCard]);
+  const [dl, ds] = dash.cards;
+  check(dl.shop === 'Lazada' && ds.shop === 'Shopee', `answer cards are labelled by shop (${dl.shop} / ${ds.shop})`);
+  check(dl.href === 'https://s.lazada.com.my/s.AAA' && /buka di Lazada/.test(dl.label), 'a Lazada answer card links to Lazada');
+  check(dl.img === 'https://my-live-01.slatic.net/p/a.jpg', 'a Lazada answer card shows its photo');
+  check(ds.img && ds.img.startsWith('https://down-my.img.susercontent.com/file/abcdefgh1234'), 'a Shopee answer card shows its photo as before');
+  check(!dl.why.includes('Rating dan jualan Shopee') && ds.why.includes('Rating dan jualan Shopee'), 'the Shopee rating line is only on Shopee cards');
+  check(dash.note === 'Pautan afiliat Lazada dan Shopee. Harga pada 2026-12-20. Sahkan spesifikasi dan harga di kedai sebelum beli.', `card note: "${dash.note}"`);
+  await p.click('#test-cards .ai-card:first-child .ai-card-head'); await p.waitForTimeout(400);
+  check(events.includes('card_lazada_click'), 'clicking a Lazada answer card counts card_lazada_click');
+
+  await p.evaluate((a) => { document.getElementById('test-cards').remove(); app.renderQmSpecs({ listings: [a], pricesAsOf: '2026-12-20' }, 'engineering', 3000); }, lzCard);
+  const qmNote = await p.textContent('#qm-results-grid .ai-cards-note');
+  check(qmNote === 'Pautan afiliat Lazada. Harga pada 2026-12-20. Sahkan spesifikasi dan harga di kedai sebelum beli.', `Quick Match note: "${qmNote}"`);
+  await p.evaluate(() => document.querySelector('#qm-results-grid .ai-card-head').click()); await p.waitForTimeout(400);
+  check(events.includes('quickmatch_lazada_click'), 'clicking a Quick Match Lazada card counts quickmatch_lazada_click');
+
+  const cmp = await p.evaluate((a) => { app.addListingToCompare(a); const it = app.compareItem(app.COMPARE_LISTING_PREFIX + a.id); app.clearCompare && app.clearCompare(); return it; }, lzCard);
+  check(cmp && cmp.laptopBrand === 'Lazada' && cmp.url === 'https://s.lazada.com.my/s.AAA', `a Lazada listing in Bandingkan keeps its shop and link (${cmp && cmp.laptopBrand}, ${cmp && cmp.url})`);
+
   // Phone: the filter buttons are 44px tap targets.
   await p.setViewportSize({ width: 360, height: 780 }); await p.waitForTimeout(300);
   const hs = await p.$$eval('[data-act="shop-filter"]', (els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
