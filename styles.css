@@ -16,6 +16,9 @@
     --rule: oklch(89% 0.014 78);
     --rule-2: oklch(93% 0.012 78);
     --rule-strong: oklch(84% 0.016 78);
+    /* Edges of inputs and chips: WCAG 1.4.11 asks 3:1 against paper and card
+       (--rule-strong is 1.5:1). Hairline rules and dividers keep --rule. */
+    --control-border: oklch(62% 0.016 78);
 
     /* ---- ink ---- */
     --ink: oklch(24.5% 0.020 68);      /* 15.13:1 on paper */
@@ -145,6 +148,7 @@
     --rule: oklch(35% 0.012 78);
     --rule-2: oklch(30% 0.010 78);
     --rule-strong: oklch(45% 0.014 78);
+    --control-border: var(--rule-strong); /* dark mode keeps its borders */
 
     /* ---- ink: warm off-white, never pure white ---- */
     --ink: oklch(95% 0.008 78);
@@ -484,7 +488,7 @@ strong { font-weight: 600; }
     gap: var(--space-2xs);
     padding: 0.375rem;
     background: var(--card);
-    border: 1px solid var(--rule-strong);
+    border: 1px solid var(--control-border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-card);
     transition: border-color var(--dur-fast) var(--ease-out);
@@ -527,7 +531,7 @@ strong { font-weight: 600; }
 .hero-chip {
     min-height: 36px;
     padding: 0.375rem 0.875rem;
-    border: 1px solid var(--rule-strong);
+    border: 1px solid var(--control-border);
     border-radius: var(--radius-pill);
     background: transparent;
     color: var(--ink-2);
@@ -861,7 +865,7 @@ select,
 textarea {
     width: 100%;
     background: var(--card);
-    border: 1px solid var(--rule-strong);
+    border: 1px solid var(--control-border);
     border-radius: var(--radius);
     padding: 0.5rem 0.625rem;
     font-family: inherit;
