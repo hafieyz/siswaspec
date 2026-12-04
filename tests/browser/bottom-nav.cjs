@@ -65,7 +65,7 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
   check(await p.$eval('#bottom-nav-more', (e) => e.getAttribute('aria-expanded')) === 'true', 'Lagi has aria-expanded=true');
   check(!(await shown(p, '#bottom-nav')), 'bar hides while the sheet is open');
   const rows = await p.$$eval('#more-sheet .more-item', (els) => els.map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
-  check(['Bandingkan', 'Kongsi', 'Q&A', 'Leaderboard', 'Mod gelap'].every((t) => rows.some((r) => r.startsWith(t))), 'sheet lists ' + rows.join(' · '));
+  check(['Bandingkan', 'Kongsi', 'Q&A', 'Mod gelap'].every((t) => rows.some((r) => r.startsWith(t))), 'sheet lists ' + rows.join(' · '));
   await p.keyboard.press('Escape');
   await p.waitForTimeout(200);
   check(await focused(p) === 'bottom-nav-more', 'Escape closes it and focus returns to Lagi');

@@ -33,13 +33,12 @@ di bawah `data/`.
 
 ## Tab
 
-1. **Dashboard** — statistik, carta RAM, survival tips
+1. **Dashboard** — statistik, Leaderboard universiti, survival tips. Leaderboard: skor `(count x 3) + (helpful x 2) + (avgRating x 10)`, formula didedah pada UI, ambang sampel minimum 3 sumbangan; kedudukan 1–10 dipapar, selebihnya di bawah "Lihat semua universiti". Pautan lama `#/leaderboard` dibawa ke bahagian ini
 2. **Teroka** — grid card, carian, tapis kategori/jenama/bajet, 5 mod sort
 3. **Kongsi** — borang submit spesifikasi, star rating
 4. **Quick Match** — wizard 3 langkah, keluar top 3 dengan skor kesesuaian. Bajet ialah **tapisan keras**, bukan pemberat: apa-apa di atas bajet dikeluarkan sebelum pemarkahan
 5. **Bandingkan** — sehingga 3 laptop side-by-side
 6. **Q&A** — soal jawab komuniti per kategori
-7. **Leaderboard** — ranking universiti, skor `(count x 3) + (helpful x 2) + (avgRating x 10)`. Formula didedah pada UI, dengan ambang sampel minimum 3 sumbangan
 
 ## Tanya SiswaSpecs (AI)
 
@@ -127,8 +126,6 @@ melalui atribut `style` semasa runtime.
 - Kad Quick Match dan senarai Q&A dibina dengan `createElement`/`textContent`, bukan `innerHTML`. Q&A menerima teks orang awam, jadi ia guna corak paling selamat yang ada dalam fail ini.
 - Tag kursus disimpan sebagai kunci mesin (`CS`, `Art-Design`) dan diterjemah pada masa render melalui `COURSE_TAG_LABELS`. Kunci tak dikenali jatuh balik kepada dirinya sendiri, bukan kosong.
 - Jawapan melebihi `ANSWER_CLAMP_CHARS` (180) dikuncup dalam `<details>`.
-- Carta dashboard menunjukkan `n=` mentah di bawah setiap peratus, dan satu baris asas sampel di atas grid. Ambangnya `ANALYTICS_MIN_SAMPLE` (30), sengaja lebih tinggi daripada `LEADERBOARD_MIN_SAMPLE` (3): meranking satu universiti perlukan bukti lebih sedikit daripada mendakwa apa graduan biasanya beli.
-- Lajur nilai carta ialah `2.5rem` walaupun ia memuat "67%" atas "n=10" — kiraan itu **bertindan**, jadi lajur perlu `max()` kedua-duanya (33px kes terburuk), bukan jumlahnya. Jangan saiz lajur ini dari `.chart-val.scrollWidth`: pada flex column ia jenuh ke lebar bekas dan akan lapor mana-mana lajur sebagai penuh tepat.
 - Kad kategori/keutamaan Quick Match ialah `<button>` sebenar, bukan `<div data-act>`. Selepas setiap peralihan langkah, fokus dialihkan ke heading langkah baru (`focusQmStep`) kerana butang yang ditekan menjadi tersembunyi dan fokus akan jatuh ke `<body>`. `handleAnswerVote` buat perkara sama selepas `renderQAView` membina semula senarai.
 - `og:url` dan `canonical` menuding ke origin kosong, bukan route hash: semua view duduk di `index.html` di belakang `#/`, dan crawler buang fragment.
 - `theme-color` ikut tema: `#fbf6ef` (light) dan `#1a1712` (dark), ditukar oleh `theme.js`. Kedua-duanya resolusi sRGB bagi token `--paper` oklch masing-masing. Kalau paletnya berubah hue, nilai ini kena dikira semula melalui matriks Oklab, bukan diteka.

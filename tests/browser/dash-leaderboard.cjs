@@ -63,7 +63,37 @@ const ok = (cond, what) => { if (!cond) failures.push(what); check(cond, what); 
     await t.ctx.close();
   }
 
-  // @@TASK3@@
+  // ---- Task 3: the Leaderboard page is retired; old links still work
+  {
+    const t = await page(browser, { width: 360 });
+    ok(!(await t.p.$('#tab-leaderboard')), 'no Leaderboard header tab');
+    ok(!(await t.p.$('#view-leaderboard')), 'no Leaderboard page');
+    const rows = await t.p.$$eval('.more-item', (els) => els.map((e) => e.textContent.trim()));
+    ok(rows.length > 0 && !rows.some((r) => /^Leaderboard/.test(r)), '"Lagi" sheet has no Leaderboard row: ' + rows.join(' · '));
+    const SITE = process.env.SITE || 'http://127.0.0.1:8765';
+    const lands = async (hash, what) => {
+      await t.p.goto(SITE + '/index.html' + hash);
+      await t.p.waitForTimeout(1200);
+      const st = await t.p.evaluate(() => {
+        const r = document.getElementById('dash-leaderboard').getBoundingClientRect();
+        return { hash: location.hash, shown: !document.getElementById('view-dashboard').classList.contains('hidden'), top: Math.round(r.top), vh: innerHeight };
+      });
+      ok(st.hash === '#/dashboard' && st.shown && st.top >= 0 && st.top < st.vh, `${what} lands on the Dashboard at the Leaderboard ${JSON.stringify(st)}`);
+    };
+    await lands('#/leaderboard', '#/leaderboard');
+    await lands('#/leaderboard/x', '#/leaderboard/x');
+    // From another tab.
+    await t.p.evaluate(() => app.switchTab('explore')); await t.p.waitForTimeout(500);
+    await t.p.evaluate(() => { location.hash = '#/leaderboard'; }); await t.p.waitForTimeout(1200);
+    const st = await t.p.evaluate(() => ({ hash: location.hash, top: Math.round(document.getElementById('dash-leaderboard').getBoundingClientRect().top), vh: innerHeight }));
+    ok(st.hash === '#/dashboard' && st.top >= 0 && st.top < st.vh, 'from Teroka, #/leaderboard lands on the Leaderboard section ' + JSON.stringify(st));
+    // One Back press from a #/leaderboard landing leaves the site.
+    await t.p.goto('about:blank');
+    await t.p.goto(SITE + '/index.html#/leaderboard'); await t.p.waitForTimeout(1000);
+    await t.p.goBack(); await t.p.waitForTimeout(500);
+    ok(t.p.url() === 'about:blank', 'one Back press leaves the site: ' + t.p.url());
+    await t.ctx.close();
+  }
 
   await browser.close();
   if (failures.length) { console.log(failures.length + ' failure(s)'); process.exit(1); }

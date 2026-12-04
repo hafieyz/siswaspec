@@ -3327,17 +3327,19 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
 }
 
 /* Leaderboard on the Dashboard (Dashboard AI spec, PR A). */
-.dash-leaderboard { margin-top: var(--space-xl); }
+.dash-leaderboard { margin-top: var(--space-xl); scroll-margin-top: 5rem; }
 .dash-leaderboard > h2 { margin-bottom: var(--space-2xs); }
 .dash-leaderboard > p { color: var(--ink-2); margin-bottom: var(--space-sm); }
 /* The podium sits in a flex column with auto margins, which shrink-wraps it; keep its 640px track. */
 .dash-leaderboard .podium-section { width: 100%; }
-.leaderboard-more { display: flex; flex-direction: column; gap: var(--space-lg); }
+.leaderboard-more > .glass-panel { margin-top: var(--space-sm); }
 .leaderboard-more > summary {
+    /* list-item keeps the disclosure triangle; padding gives the 44px target. */
     cursor: pointer;
+    display: list-item;
     min-height: 44px;
-    display: flex;
-    align-items: center;
+    padding: 0.625rem 0;
+    line-height: 1.5;
     font-weight: 600;
     color: var(--accent-deep);
 }

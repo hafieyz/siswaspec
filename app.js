@@ -1414,8 +1414,7 @@ const app = {
         share: 'share',
         quickmatch: 'quickmatch',
         compare: 'compare',
-        qa: 'qa',
-        leaderboard: 'leaderboard'
+        qa: 'qa'
     },
 
     DEFAULT_TAB: 'dashboard',
@@ -1437,6 +1436,9 @@ const app = {
                 return p;
             }
         });
+        // The Leaderboard page was retired (Dashboard AI spec, PR A): old
+        // links, whatever follows, land on its section of the Dashboard.
+        if (parts[0] === 'leaderboard') return { tab: 'dashboard', sub: null, id: null, anchor: 'leaderboard' };
         const tab = this.ROUTES[parts[0]] ? parts[0] : this.DEFAULT_TAB;
         let sub = null;
         let id = null;
@@ -1466,7 +1468,14 @@ const app = {
             if (r.tab === 'explore' && r.sub) this.switchSubtab(r.sub, { silent: true });
             if (r.tab === 'compare' && r.id) this.applyShortlistFromToken(r.id);
             if (r.tab === 'qa' && r.id) this.focusQuestion(r.id);
+            if (r.anchor === 'leaderboard') {
+                const sec = document.getElementById('dash-leaderboard');
+                if (sec) sec.scrollIntoView({ block: 'start', behavior: (typeof Motion !== 'undefined' && Motion.reduced()) ? 'auto' : 'smooth' });
+            }
         };
+        // Rewrite the alias in place: no extra history entry, and no
+        // hashchange (replaceState never fires one).
+        if (r.anchor) history.replaceState(null, '', this.buildHash(r.tab));
         // Changing tab cross-fades (motion round). Not on the first route,
         // where there is nothing to fade from, and not under reduced motion.
         // The whole route runs inside the transition so the sub-steps above
@@ -1537,7 +1546,6 @@ const app = {
         // Specific tab renders
         if (tab === 'explore') this.renderExploreView();
         if (tab === 'compare') this.renderCompareView();
-        if (tab === 'leaderboard') this.renderLeaderboard();
         if (tab === 'dashboard') this.renderDashboard();
     },
 
@@ -1906,7 +1914,7 @@ const app = {
     },
 
     // Pages reached from "Lagi" on phones; Lagi is marked while one is showing.
-    MORE_TABS: ['compare', 'share', 'qa', 'leaderboard'],
+    MORE_TABS: ['compare', 'share', 'qa'],
 
     setBottomNavCurrent: function(tab) {
         document.querySelectorAll('#bottom-nav [data-act="tab"]').forEach(b => {
