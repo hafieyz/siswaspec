@@ -1,0 +1,23 @@
+# Architecture decision records
+
+One file per decision, numbered in order. An ADR is never edited to change its
+decision: a later ADR supersedes it and says so. Status is one of Accepted,
+Superseded by NNNN.
+
+| # | Decision |
+|---|----------|
+| [0001](0001-gradual-react-islands.md) | Move to React gradually, as islands inside the current page |
+| [0002](0002-typescript-for-new-code.md) | TypeScript for new React code |
+| [0003](0003-vite-build-and-layout.md) | Vite build into `dist/`, file layout, pinned toolchain |
+| [0004](0004-tailwind-v4-on-site-tokens.md) | Tailwind v4 on the site's own CSS variables, no prefix |
+| [0005](0005-shadcn-and-motion.md) | shadcn components as owned source; Motion allowed under rules |
+| [0006](0006-bridge-between-islands-and-old-code.md) | Islands and old code talk only through a typed bridge |
+| [0007](0007-island-mounting-and-fallback.md) | Placeholder mounting, lazy loading, old markup as fallback |
+| [0008](0008-csp-stays-strict.md) | The security policy does not loosen for components |
+| [0009](0009-tests-and-ci-gate.md) | Tests pass every round; CI blocks merges |
+| [0010](0010-phone-speed-budget.md) | Phone speed budget enforced in CI |
+| [0011](0011-licences-and-dependencies.md) | Free licences only; dependency hygiene |
+| [0012](0012-rounds-and-rollback.md) | Small rounds, preview before merge, rollback by revert |
+
+The full plan, guard rails and round list are in
+[docs/specs/react-tailwind.md](../specs/react-tailwind.md).
