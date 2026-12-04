@@ -1,6 +1,6 @@
 # 0009 Tests pass every round; CI blocks merges
 
-Status: Accepted (2026-12-04)
+Status: Accepted (2026-12-04); enforcement amended by [0013](0013-merge-gate-is-a-working-rule.md)
 
 ## Decision
 - Every round keeps all tests green: the 15 browser test files in
@@ -15,8 +15,8 @@ Status: Accepted (2026-12-04)
 - A GitHub Actions workflow on every PR runs: `npm ci`, `tsc --noEmit`,
   `npm run build`, Vitest, the script tests, every browser test against
   `dist/`, the speed budget (ADR 0010), the CSP check (ADR 0008) and
-  `npm audit` (ADR 0011). Any failure blocks the merge (branch protection on
-  `main`).
+  `npm audit` (ADR 0011). Any failure blocks the merge (as a working rule;
+  see ADR 0013).
 
 ## Consequences
 - Tests that reach into old globals are rewritten only when that code moves.

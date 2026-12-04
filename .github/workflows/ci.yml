@@ -1,6 +1,6 @@
 # Every PR and every push to main: build, all tests, axe, speed budget, CSP
-# check and audit (docs/adr/0009, 0010, 0008, 0011). A failure blocks the merge
-# once "CI / checks" and "CI / lighthouse" are required in branch protection.
+# check and audit (docs/adr/0009, 0010, 0008, 0011). No PR is merged unless
+# both jobs are green (a working rule: docs/adr/0013).
 name: CI
 
 on:
