@@ -162,6 +162,7 @@ const app = {
                     this.renderExploreView();
                     break;
                 case 'models-more': this.showMoreModels(); break;
+                case 'shop-filter': this.setShopFilter(arg); break;
                 case 'compare-clear': this.clearCompare(); break;
                 case 'compare-share': this.shareShortlist(); break;
                 case 'answer-open': this.openAnswerForm(el.getAttribute('data-id')); break;
@@ -317,11 +318,15 @@ const app = {
         const price = Number(raw.priceRm);
         if (!id.startsWith(this.COMPARE_LISTING_PREFIX) || !name || !Number.isFinite(price) || price <= 0) return null;
         const num = (v, max) => (Number.isFinite(Number(v)) && Number(v) > 0 && Number(v) <= max ? Number(v) : null);
+        // The id prefix stays "shopee:" for every advisor listing (saved
+        // shortlists use it); shop says which shop it really is.
+        const shop = this.shopOf(raw);
         return {
             id: id,
+            shop: shop,
             name: name,
             priceRm: price,
-            url: this.safeShopeeUrl(raw.url),
+            url: this.safeShopUrl(raw.url, shop),
             cpu: this.cleanStr(raw.cpu, 60) || null,
             gpu: this.cleanStr(raw.gpu, 60) || null,
             ramGb: num(raw.ramGb, 256),
@@ -348,7 +353,7 @@ const app = {
             if (!l) return null;
             const tidy = this.tidyModelName(l.name) || l.name;
             return {
-                id: l.id, laptopBrand: 'Shopee', laptopModel: tidy,
+                id: l.id, laptopBrand: this.shopOf(l) === 'lazada' ? 'Lazada' : 'Shopee', laptopModel: tidy,
                 cpu: l.cpu, gpu: l.gpu, ramGb: l.ramGb, storageGb: l.storageGb,
                 priceRm: l.priceRm, rating: null, url: l.url
             };
@@ -363,7 +368,7 @@ const app = {
         const specs = listing.specs && typeof listing.specs === 'object' ? listing.specs : {};
         const clean = this.coerceCompareListing({
             id: this.COMPARE_LISTING_PREFIX + String(listing.id || ''),
-            name: listing.name, priceRm: listing.priceRm, url: listing.url,
+            name: listing.name, priceRm: listing.priceRm, url: listing.url, shop: listing.shop,
             cpu: specs.cpu, gpu: specs.gpu, ramGb: specs.ramGb, storageGb: specs.storageGb
         });
         if (!clean) return false;
@@ -1029,20 +1034,28 @@ const app = {
             // Say where the data came from. Links now exist, so what needs
             // stating is that they are affiliate links and that the price is a
             // snapshot, not a promise.
+            // Shopee and Lazada rows are fetched on different days. When both are
+            // listed, each shop's prices get their own date.
+            const hasShop = (shop) => this.state.models.some(m => this.shopOf(m) === shop);
+            const dates = data && typeof data.shopee_generated_at === 'string' && typeof data.lazada_generated_at === 'string'
+                && hasShop('shopee') && hasShop('lazada')
+                ? { shopee: data.shopee_generated_at, lazada: data.lazada_generated_at } : null;
             const attrib = document.getElementById('model-attrib');
             if (attrib) {
                 const parts = [];
-                if (data && data.generated_at) {
+                if (dates) {
+                    parts.push(`Harga dikemas kini: Shopee ${dates.shopee.slice(0, 10)}, Lazada ${dates.lazada.slice(0, 10)}.`);
+                } else if (data && data.generated_at) {
                     parts.push(`Harga dikemas kini ${String(data.generated_at).slice(0, 10)}.`);
                 }
                 if (data && data.source) parts.push(`Sumber: ${data.source}.`);
-                parts.push('Harga di Shopee boleh berubah.');
+                parts.push('Harga di kedai boleh berubah.');
                 if (data && data.has_product_links === false) {
                     parts.push('Link terus ke produk belum tersedia, cari nama model di Shopee.');
                 }
                 attrib.textContent = parts.join(' ');
             }
-            this.renderModelFreshness(data && data.generated_at);
+            this.renderModelFreshness(data && data.generated_at, dates);
             this.renderModels();
         }).catch(() => {
             const grid = document.getElementById('model-grid');
@@ -1063,15 +1076,36 @@ const app = {
     // stated and liftable rather than silent and final.
     MODEL_PAGE: 60,
 
-    renderModelFreshness: function(generatedAt) {
+    // dates: { shopee, lazada } when both shops are listed (each fetched on its
+    // own day), else null and generatedAt covers every price.
+    renderModelFreshness: function(generatedAt, dates) {
         const el = document.getElementById('model-freshness');
         if (!el) return;
 
-        const ts = generatedAt ? Date.parse(generatedAt) : NaN;
-        if (!Number.isFinite(ts)) {
-            el.textContent = 'Tarikh harga tidak diketahui. Semak harga di Shopee sebelum membeli.';
+        if (dates) {
+            const sp = this.priceAge(dates.shopee);
+            const lz = this.priceAge(dates.lazada);
+            if (sp && lz) {
+                const staleNote = (a) => (a.days >= this.MODEL_STALE_DAYS ? ' — mungkin sudah berubah' : '');
+                el.textContent = `Harga Shopee diambil ${sp.text}${staleNote(sp)}. Harga Lazada diambil ${lz.text}${staleNote(lz)}.`
+                    + (sp.days >= this.MODEL_STALE_DAYS || lz.days >= this.MODEL_STALE_DAYS ? ' Semak di kedai sebelum membuat keputusan.' : '');
+                return;
+            }
+        }
+        const one = this.priceAge(generatedAt);
+        if (!one) {
+            el.textContent = 'Tarikh harga tidak diketahui. Semak harga di kedai sebelum membeli.';
             return;
         }
+        el.textContent = one.days >= this.MODEL_STALE_DAYS
+            ? `Harga diambil ${one.text} — mungkin sudah berubah. Semak di kedai sebelum membuat keputusan.`
+            : `Harga diambil ${one.text}.`;
+    },
+
+    // "3 hari lepas (1 Dis 2026)" and the day count, or null for no date.
+    priceAge: function(iso) {
+        const ts = iso ? Date.parse(iso) : NaN;
+        if (!Number.isFinite(ts)) return null;
 
         // CALENDAR days, not elapsed milliseconds. Elapsed-ms floor division
         // reported "hari ini (30 Jul 2026)" while the reader's own clock said 31
@@ -1095,9 +1129,7 @@ const app = {
             day: 'numeric', month: 'short', year: 'numeric'
         });
 
-        el.textContent = days >= this.MODEL_STALE_DAYS
-            ? `Harga diambil ${age} (${stamp}) — mungkin sudah berubah. Semak di Shopee sebelum membuat keputusan.`
-            : `Harga diambil ${age} (${stamp}).`;
+        return { days: days, text: `${age} (${stamp})` };
     },
 
     // Shopee listing titles are keyword soup written for their search engine,
@@ -1116,19 +1148,44 @@ const app = {
     // be widened by whatever data/models.json happens to contain.
     MODEL_IMAGE_HOST: 'https://down-my.img.susercontent.com/file/',
 
-    // The API returns a bare image hash. '_tn' is Shopee's thumbnail variant
-    // (~40KB vs ~150KB for the full file) which is the right size for a card.
-    modelImageUrl: function(hash) {
+    // Lazada rows carry a full image URL. Only these hosts are accepted; they
+    // match the CSP img-src entries and the fetch script's allow-list.
+    LAZADA_IMAGE_HOSTS: ['my-live-01.slatic.net', 'filebroker-cdn.lazada.com.my'],
+    // Lazada tracking links (the getlink call answers on s.lazada.com.my).
+    LAZADA_LINK_HOSTS: ['c.lazada.com.my', 's.lazada.com.my', 'www.lazada.com.my'],
+
+    // A row without a shop field is a Shopee row: that is every row written
+    // before Lazada arrived, and any cached copy of them.
+    shopOf: function(m) {
+        return m && m.shop === 'lazada' ? 'lazada' : 'shopee';
+    },
+
+    // Shopee rows: a bare image hash, where '_tn' is Shopee's thumbnail variant
+    // (~40KB vs ~150KB for the full file). Lazada rows: imageUrl, only on an
+    // allowed host, so a hostile models.json can't point a card anywhere else.
+    // A bare string is still read as a Shopee hash (advisor cards pass one).
+    modelImageUrl: function(m) {
+        if (m && typeof m === 'object' && this.shopOf(m) === 'lazada') {
+            if (typeof m.imageUrl !== 'string') return null;
+            try {
+                const u = new URL(m.imageUrl);
+                return u.protocol === 'https:' && this.LAZADA_IMAGE_HOSTS.includes(u.hostname) ? u.href : null;
+            } catch (e) {
+                return null;
+            }
+        }
+        const hash = m && typeof m === 'object' ? m.imageHash : m;
         if (typeof hash !== 'string' || !/^[A-Za-z0-9._-]{8,80}$/.test(hash)) return null;
         const base = this.state.modelImageBase || this.MODEL_IMAGE_HOST;
         return base + hash + '_tn';
     },
 
     // A url out of a JSON file becomes an href, so it is untrusted input. Parse
-    // it and demand https + a real Shopee host: a string like
-    // "javascript:..." or a lookalike host such as "shopee.com.my.evil.test"
-    // must never survive into the DOM.
-    safeShopeeUrl: function(raw) {
+    // it and demand https + a real host of that shop (any *.shopee.com.my, or
+    // exactly a Lazada tracking-link host): a string like "javascript:..." or a
+    // lookalike host such as "shopee.com.my.evil.test" must never survive into
+    // the DOM.
+    safeShopUrl: function(raw, shop) {
         if (typeof raw !== 'string' || !raw) return null;
         let u;
         try {
@@ -1138,6 +1195,7 @@ const app = {
         }
         if (u.protocol !== 'https:') return null;
         const host = u.hostname.toLowerCase();
+        if (shop === 'lazada') return this.LAZADA_LINK_HOSTS.includes(host) ? u.href : null;
         if (host !== 'shopee.com.my' && !host.endsWith('.shopee.com.my')) return null;
         return u.href;
     },
@@ -1199,6 +1257,8 @@ const app = {
         let rows = this.state.models.slice();
         // The raw Shopee title and the clean name both match.
         if (q) rows = rows.filter(m => m.name.toLowerCase().includes(q) || (clean[m.id] || '').toLowerCase().includes(q));
+        const shopFilter = this.state.shopFilter || 'all';
+        if (shopFilter !== 'all') rows = rows.filter(m => this.shopOf(m) === shopFilter);
         const shownName = (m) => clean[m.id] || this.tidyModelName(m.name) || m.name;
         rows.sort((a, b) => {
             if (sort === 'name') return shownName(a).localeCompare(shownName(b));
@@ -1229,7 +1289,9 @@ const app = {
             // The whole card is the affiliate link when we have one: a shopper
             // aiming at the photo expects to land on the product, not to
             // discover only a small button underneath was clickable.
-            const href = this.safeShopeeUrl(m.url);
+            const shop = this.shopOf(m);
+            const shopLabel = shop === 'lazada' ? 'Lazada' : 'Shopee';
+            const href = this.safeShopUrl(m.url, shop);
             const card = document.createElement(href ? 'a' : 'div');
             card.className = 'model-card' + (href ? ' model-card-link' : '');
             if (m.id !== undefined && m.id !== null) card.setAttribute('data-id', String(m.id));
@@ -1243,7 +1305,7 @@ const app = {
                 // Counted for the mobile round (phone vs desktop listing clicks).
                 // auxclick catches middle-click (new tab), like the chat cards.
                 const counted = () => {
-                    if (typeof advisor !== 'undefined' && advisor.track) advisor.track('listing_shopee_click');
+                    if (typeof advisor !== 'undefined' && advisor.track) advisor.track(shop === 'lazada' ? 'listing_lazada_click' : 'listing_shopee_click');
                 };
                 card.addEventListener('click', counted);
                 card.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
@@ -1251,7 +1313,7 @@ const app = {
 
             // The photo slot always exists, so rows stay aligned: a missing or
             // dead photo shows a neutral placeholder instead of collapsing.
-            const thumbUrl = this.modelImageUrl(m.imageHash);
+            const thumbUrl = this.modelImageUrl(m);
             const fig = document.createElement('div');
             fig.className = 'model-thumb' + (thumbUrl ? '' : ' is-placeholder');
             card.appendChild(fig);
@@ -1304,10 +1366,11 @@ const app = {
             // Clamped, not just checked for >0. A rating is on a 0-5 scale, so a
             // stored 99 is corrupt data, and rendering "⭐ 99.0" would present
             // that corruption to the reader as if it were a real score.
-            if (typeof m.ratingStar === 'number' && m.ratingStar > 0) {
+            // Lazada's feed has no rating or sales count to show.
+            if (shop === 'shopee' && typeof m.ratingStar === 'number' && m.ratingStar > 0) {
                 bits.push(`⭐ ${Math.min(5, m.ratingStar).toFixed(1)}`);
             }
-            if (typeof m.sold === 'number' && m.sold > 0) {
+            if (shop === 'shopee' && typeof m.sold === 'number' && m.sold > 0) {
                 bits.push(`${this.formatSold(m.sold)} terjual`);
             }
             if (bits.length) {
@@ -1332,19 +1395,19 @@ const app = {
                 const cta = document.createElement('span');
                 cta.className = 'btn-secondary model-cta';
                 cta.setAttribute('aria-hidden', 'true');
-                cta.textContent = 'Lihat di Shopee →';
+                cta.textContent = `Lihat di ${shopLabel} →`;
                 card.appendChild(cta);
                 // Phones show this small cue instead of the full-width button.
                 const cue = document.createElement('span');
                 cue.className = 'model-cue';
                 cue.setAttribute('aria-hidden', 'true');
-                cue.textContent = 'Shopee ↗';
+                cue.textContent = `${shopLabel} ↗`;
                 card.appendChild(cue);
 
                 // The accessible name has to carry what the visual layout
                 // conveys: which product, and that this leaves the site.
                 card.setAttribute('aria-label',
-                    `${tidy || m.name} — buka di Shopee (pautan afiliat)`);
+                    `${tidy || m.name} — buka di ${shopLabel} (pautan afiliat)`);
             }
             grid.appendChild(card);
         });
@@ -1377,6 +1440,14 @@ const app = {
             'data-act': 'models-more',
             text: `Papar ${Math.min(this.MODEL_PAGE, total - shown)} lagi`
         }));
+    },
+
+    // Semua / Shopee / Lazada. A new filter is a new list, so paging resets.
+    setShopFilter: function(shop) {
+        this.state.shopFilter = shop === 'shopee' || shop === 'lazada' ? shop : 'all';
+        document.querySelectorAll('[data-act="shop-filter"]').forEach(b =>
+            b.setAttribute('aria-pressed', b.getAttribute('data-arg') === this.state.shopFilter ? 'true' : 'false'));
+        this.renderModelsFromInput();
     },
 
     showMoreModels: function() {
@@ -3412,19 +3483,18 @@ const app = {
         note.className = 'qm-note' + (over ? ' qm-note-empty' : '');
         note.textContent = over
             ? `Tiada laptop yang memenuhi keperluan minimum ${label} dalam bajet ${this.formatPrice(budget)}. Yang paling murah yang memenuhinya ditunjukkan di bawah, di atas bajet. Cuba tunggu jualan, laptop terpakai yang diperbaharui, atau makmal komputer kampus.`
-            : `Belum cukup ulasan graduan untuk ${label} (perlu ${this.QM_REVIEW_MIN} dalam bajet), jadi ini laptop dijual di Shopee yang memenuhi keperluan minimum kursus dalam bajet ${this.formatPrice(budget)}, disusun sama seperti Tanya AI.`;
+            : `Belum cukup ulasan graduan untuk ${label} (perlu ${this.QM_REVIEW_MIN} dalam bajet), jadi ini laptop dijual di Shopee dan Lazada yang memenuhi keperluan minimum kursus dalam bajet ${this.formatPrice(budget)}, disusun sama seperti Tanya AI.`;
 
         const grid = document.getElementById('qm-results-grid');
         grid.textContent = '';
         const wrap = this.el('div', { class: 'ai-cards qm-spec-cards' });
         cards.forEach(l => {
             const card = advisor.buildCard(l, { idPrefix: 'qm-why-', compareAct: 'qm-compare', whyAct: 'qm-why',
-                clickEvent: 'quickmatch_shopee_click' });
+                clickSource: 'quickmatch' });
             card.insertBefore(this.el('p', { class: 'qm-source qm-source-specs', text: 'Berdasarkan spesifikasi' }), card.firstChild);
             wrap.appendChild(card);
         });
-        wrap.appendChild(this.el('p', { class: 'ai-cards-note',
-            text: 'Pautan afiliat Shopee.' + (body.pricesAsOf ? ` Harga pada ${body.pricesAsOf}.` : '') + ' Sahkan spesifikasi dan harga di Shopee sebelum beli.' }));
+        wrap.appendChild(this.el('p', { class: 'ai-cards-note', text: advisor.cardsNote(cards, body.pricesAsOf) }));
         grid.appendChild(wrap);
         this.renderQmSpecFormula(category);
     },
