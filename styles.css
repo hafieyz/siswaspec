@@ -2665,7 +2665,7 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
 
     .navbar .menu-toggle,
     .navbar .theme-toggle,
-    .navbar .nav-tabs,
+    .navbar .nav-tabs { display: none !important; }
 
     body { padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px)); }
 
@@ -2679,7 +2679,7 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
         background: var(--card);
         border-top: 1px solid var(--rule-strong);
     }
-    body.sheet-open .bottom-nav,
+    body.sheet-open .bottom-nav { display: none; }
     /* Toasts sit above the bar instead of behind it. */
     .toast { bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + var(--space-sm)); }
 
