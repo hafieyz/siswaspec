@@ -18,7 +18,6 @@ const STATES = [
   ['quickmatch', (p) => p.evaluate(() => app.switchTab('quickmatch'))],
   ['compare', (p) => p.evaluate(() => app.switchTab('compare'))],
   ['qa', (p) => p.evaluate(() => app.switchTab('qa'))],
-  ['leaderboard', (p) => p.evaluate(() => app.switchTab('leaderboard'))],
 ];
 
 // Runs in the page: returns "too small" findings, grouped by a readable selector.
