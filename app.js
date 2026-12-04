@@ -2346,7 +2346,6 @@ const app = {
     initShareForm: function() {
         const ratingInput = document.getElementById('share-rating-input');
         const stars = ratingInput.querySelectorAll('.star');
-        const hiddenRating = document.getElementById('share-rating');
         
         stars.forEach(star => {
             star.addEventListener('click', (e) => {

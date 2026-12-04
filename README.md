@@ -22,10 +22,10 @@ di bawah `data/`.
 | `theme.js` | Resolusi tema (light/dark) sebelum paint pertama. Mesti dimuat sinkron dalam `<head>` |
 | `app.js` | Objek `app` global: state, render, handler |
 | `advisor.js` | Panel sembang "Tanya SiswaSpecs" (AI). Dimuat selepas `app.js` |
-| `seedData.js` | 15 submission, 5 Q&A, 6 tips, 4 `courseRequirements` |
+| `seedData.js` | 15 submission, 5 Q&A, 6 tips, 8 `courseRequirements` (fallback bila API tiada) |
 | `styles.css` | Minimalis flat: kertas putih hangat, garis 1px, aksen marigold |
 | `data/shops.json` | 84 kedai (5 kurasi + 79 OSM), dijana oleh `siswaspec-orchestra/shops/fetch_shops.py` — dijalankan manual, tiada cron |
-| `data/models.json` | Model Teroka, direfresh cron `siswaspec-models-refresh` (22:30 UTC harian) |
+| `data/models.json` | Model Teroka. Harga semasa bertarikh 2026-07-30; job refresh Shopee lama sudah dihentikan dan tidak akan dibina semula. Sumber baru: Lazada Affiliate API (dalam proses) |
 | `data/model-specs.json` | Spesifikasi (RAM, storan, CPU, GPU, OS) yang diekstrak AI daripada tajuk `models.json`, untuk AI advisor. Dijana workflow `.github/workflows/extract-specs.yml`; jangan sunting dengan tangan |
 | `assets/og-image.png` | Kad kongsi 1200x630 (og:image), dijana `siswaspec-deploy/make_og_image.py` |
 | `assets/favicon.svg` | Favicon SVG, motif sama dengan kad kongsi |
