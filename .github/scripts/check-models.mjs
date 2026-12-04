@@ -5,6 +5,8 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
+import { LAZADA_IMAGE_HOSTS, LAZADA_LINK_HOSTS, onHost } from './lazada-listings.mjs';
+
 const MAX_REPORTED = 20;
 
 // Returns a list of problem strings; empty means valid.
@@ -36,6 +38,15 @@ export function checkModels(doc) {
         if (!Number.isFinite(m.priceRm) || m.priceRm <= 0) problems.push(`${where}.priceRm must be a positive number`);
         if (m.url != null && (typeof m.url !== 'string' || !m.url.startsWith('https://'))) {
             problems.push(`${where}.url must be an https:// string when present`);
+        }
+        if (m.shop != null && m.shop !== 'shopee' && m.shop !== 'lazada') {
+            problems.push(`${where}.shop must be "shopee" or "lazada" when present`);
+        }
+        if (m.shop === 'lazada' && !onHost(m.url, LAZADA_LINK_HOSTS)) {
+            problems.push(`${where}.url must be a Lazada tracking link (${LAZADA_LINK_HOSTS.join(', ')})`);
+        }
+        if (m.imageUrl != null && !onHost(m.imageUrl, LAZADA_IMAGE_HOSTS)) {
+            problems.push(`${where}.imageUrl must be on ${LAZADA_IMAGE_HOSTS.join(' or ')} when present`);
         }
     });
     return problems;

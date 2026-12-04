@@ -1,0 +1,72 @@
+# Refresh the Lazada rows in data/models.json from the Lazada Affiliate API,
+# then start spec extraction. Shopee rows are kept as they are.
+# Spec: docs/specs/lazada-listings.md
+#
+# Manual only for now: Actions → Lazada fetch → Run. The daily schedule is
+# added after 2026-12-18 (nothing changes production 2026-12-11 to 12-18).
+#
+# Stops without committing (job fails, summary says why) when the feed fails,
+# or when it yields under half the previous Lazada listings.
+# Needs LAZADA_APP_KEY, LAZADA_APP_SECRET and LAZADA_USER_TOKEN.
+name: Lazada fetch
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: lazada-fetch
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Unit tests
+        run: node --test .github/scripts/*.test.mjs
+
+      - name: Fetch Lazada listings
+        env:
+          LAZADA_APP_KEY: ${{ secrets.LAZADA_APP_KEY }}
+          LAZADA_APP_SECRET: ${{ secrets.LAZADA_APP_SECRET }}
+          LAZADA_USER_TOKEN: ${{ secrets.LAZADA_USER_TOKEN }}
+        run: node .github/scripts/lazada-fetch.mjs
+
+      - name: Commit if changed
+        id: commit
+        run: |
+          if git diff --quiet -- data/models.json; then
+            echo "No listing changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/models.json
+          git commit -m "Update Lazada listings"
+          for attempt in 1 2 3; do
+            if git pull --rebase origin main && git push origin HEAD:main; then
+              echo "pushed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep $((attempt * 5))
+          done
+          exit 1
+
+      # A push made with GITHUB_TOKEN doesn't fire extract-specs' push trigger.
+      - name: Start spec extraction
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run extract-specs.yml --ref main
