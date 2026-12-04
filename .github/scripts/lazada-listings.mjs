@@ -1,6 +1,6 @@
 // Which Lazada feed rows become site listings, and the row shape models.json gets.
 // Spec: docs/specs/lazada-listings.md
-import { laptopRows, rowPrice } from './lazada.mjs';
+import { callApi, laptopRows, rowPrice } from './lazada.mjs';
 
 export const PRICE_MIN = 800;
 export const PRICE_MAX = 12000;
@@ -70,4 +70,35 @@ export function toModelRow(feedRow, url) {
         shopName: str(feedRow.sellerName).trim() || null,
         brand: str(feedRow.brandName).trim() || null,
     };
+}
+
+// ---- Tracking links: /marketing/getlink (found by probe, 2026-12-04) ----
+// Answer: result.data.productBatchGetLinkInfoList[] of { productId, regularPromotionLink }.
+export const LINK_PATH = '/marketing/getlink';
+export const LINK_BATCH = 20;
+export const TRACKING_TAG = 'siswaspec';
+
+// productId -> tracking link on an allowed host. A failed batch or an off-host
+// link is left out, never thrown: those products are simply not written.
+export async function makeTrackingLinks(productIds, { userToken, appKey, secret, gateway, fetchImpl = fetch }) {
+    const links = new Map();
+    const ids = [...new Set(productIds.map(String))];
+    for (let i = 0; i < ids.length; i += LINK_BATCH) {
+        const batch = ids.slice(i, i + LINK_BATCH);
+        const params = { inputType: 'productId', inputValue: batch.join(','), subIdObject: { subId1: TRACKING_TAG } };
+        if (userToken) params.userToken = userToken;
+        let json;
+        try {
+            json = await callApi({ apiPath: LINK_PATH, params, appKey, secret, ...(gateway ? { gateway } : {}) }, { fetchImpl });
+        } catch {
+            continue;
+        }
+        const list = json?.result?.data?.productBatchGetLinkInfoList;
+        if (!Array.isArray(list)) continue;
+        for (const item of list) {
+            const id = String(item?.productId ?? '');
+            if (batch.includes(id) && onHost(item.regularPromotionLink, LAZADA_LINK_HOSTS)) links.set(id, item.regularPromotionLink);
+        }
+    }
+    return links;
 }

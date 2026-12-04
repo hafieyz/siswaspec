@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isAccessory, isUsed, PRICE_MIN, PRICE_MAX, LAZADA_IMAGE_HOSTS, selectListings, toModelRow } from './lazada-listings.mjs';
+import { isAccessory, isUsed, PRICE_MIN, PRICE_MAX, LAZADA_IMAGE_HOSTS, selectListings, toModelRow, makeTrackingLinks, LINK_BATCH } from './lazada-listings.mjs';
 
 test('isAccessory flags accessories that mention laptops', () => {
     for (const name of ['Laptop Bag 15.6', 'Lenovo | Laptop & Desktop RAM Module 16GB DDR5 5600MHz', 'USB-C Charger for Laptop 65W']) {
@@ -70,4 +70,57 @@ test('toModelRow keeps only images on the Lazada hosts', () => {
     assert.equal(toModelRow({ ...feed, pictures: ['http://my-live-01.slatic.net/a.jpg'] }, 'u').imageUrl, null);
     assert.equal(toModelRow({ ...feed, pictures: [] }, 'u').imageUrl, null);
     assert.equal(toModelRow({ ...feed, pictures: undefined, sellerName: '', brandName: undefined }, 'u').shopName, null);
+});
+
+// Fake /marketing/getlink answering in the shape the probe saw.
+function fakeGetLink({ failWhen = () => false, linkFor = (id) => `https://s.lazada.com.my/s.${id}?t=x` } = {}) {
+    const calls = [];
+    const fetchImpl = async (url) => {
+        const q = new URL(url).searchParams;
+        calls.push({ path: new URL(url).pathname, inputType: q.get('inputType'), ids: q.get('inputValue').split(','), subIdObject: q.get('subIdObject'), userToken: q.get('userToken') });
+        const ids = q.get('inputValue').split(',');
+        const body = failWhen(ids)
+            ? { code: 'ServiceError', message: 'boom' }
+            : { code: '0', result: { data: { productBatchGetLinkInfoList: ids.map(id => ({ productId: id, regularPromotionLink: linkFor(id), productName: 'x' })) } } };
+        return { status: 200, text: async () => JSON.stringify(body) };
+    };
+    return { calls, fetchImpl };
+}
+const keys = { userToken: 'tok', appKey: 'k', secret: 's' };
+
+test('makeTrackingLinks links every id, tagged siswaspec, in batches', async () => {
+    const ids = Array.from({ length: LINK_BATCH + 3 }, (_, i) => 1000 + i);
+    const { calls, fetchImpl } = fakeGetLink();
+    const links = await makeTrackingLinks(ids, { ...keys, fetchImpl });
+    assert.equal(links.size, ids.length);
+    assert.equal(links.get('1000'), 'https://s.lazada.com.my/s.1000?t=x');
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].path, '/rest/marketing/getlink');
+    assert.equal(calls[0].inputType, 'productId');
+    assert.equal(calls[0].ids.length, LINK_BATCH);
+    assert.deepEqual(JSON.parse(calls[0].subIdObject), { subId1: 'siswaspec' });
+    assert.equal(calls[0].userToken, 'tok');
+});
+
+test('makeTrackingLinks leaves out only the ids of a failed batch', async () => {
+    const ids = Array.from({ length: LINK_BATCH * 2 }, (_, i) => 1000 + i);
+    const { fetchImpl } = fakeGetLink({ failWhen: (got) => got.includes('1000') });
+    const links = await makeTrackingLinks(ids, { ...keys, fetchImpl });
+    assert.equal(links.size, LINK_BATCH);
+    assert.equal(links.has('1000'), false);
+    assert.equal(links.has(String(1000 + LINK_BATCH)), true);
+});
+
+test('makeTrackingLinks leaves out a network error and a link on another host', async () => {
+    const { fetchImpl } = fakeGetLink({ linkFor: (id) => (id === '2' ? 'https://evil.example/s.2' : `https://s.lazada.com.my/s.${id}`) });
+    const links = await makeTrackingLinks([1, 2], { ...keys, fetchImpl });
+    assert.deepEqual([...links.keys()], ['1']);
+    const down = await makeTrackingLinks([1], { ...keys, fetchImpl: async () => { throw new Error('ECONNRESET'); } });
+    assert.equal(down.size, 0);
+});
+
+test('makeTrackingLinks makes no calls for no ids', async () => {
+    const { calls, fetchImpl } = fakeGetLink();
+    assert.equal((await makeTrackingLinks([], { ...keys, fetchImpl })).size, 0);
+    assert.equal(calls.length, 0);
 });
