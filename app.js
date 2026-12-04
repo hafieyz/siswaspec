@@ -1553,6 +1553,12 @@ const app = {
         const view = document.getElementById(`view-${tab}`);
         const btn = document.getElementById(`tab-${tab}`);
         if (!view) return;
+        // One hero_view per page load, the first time the Dashboard shows, so
+        // the redesign can compare questions per view (hero redesign spec).
+        if (tab === 'dashboard' && !this._heroViewCounted && typeof advisor !== 'undefined' && advisor.enabled()) {
+            this._heroViewCounted = true;
+            advisor.track('hero_view');
+        }
 
         document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
         document.querySelectorAll('.nav-tab').forEach(el => {
