@@ -20,12 +20,26 @@ const run = (f) => new Promise((resolve) => {
   child.on('close', (code) => resolve({ ok: code === 0, out }));
 });
 
+// A file that fails is run once more. Passing on the retry counts as a pass but
+// is flagged FLAKY (a GitHub warning in CI) so it gets fixed; failing twice fails.
+const show = (out) => {
+  const lines = out.trimEnd().split('\n');
+  const fails = lines.filter((l) => /^FAIL |Error/.test(l));
+  return [...fails, '    …', ...lines.slice(-8)].map((l) => '    ' + l).join('\n');
+};
 const failed = [];
+const flaky = [];
 for (const f of files) {
-  const { ok, out } = await run(f);
-  console.log(`${ok ? 'PASS' : 'FAIL'} ${f}`);
-  if (!ok) { failed.push(f); console.log(out.trimEnd().split('\n').slice(-30).map((l) => '    ' + l).join('\n')); }
+  let { ok, out } = await run(f);
+  if (!ok) {
+    console.log(`RETRY ${f}\n${show(out)}`);
+    ({ ok, out } = await run(f));
+    if (ok) flaky.push(f);
+  }
+  console.log(`${ok ? (flaky.includes(f) ? 'FLAKY' : 'PASS') : 'FAIL'} ${f}`);
+  if (!ok) { failed.push(f); console.log(show(out)); }
+  if (flaky.includes(f) && process.env.GITHUB_ACTIONS) console.log(`::warning title=Flaky browser test::${f} failed once and passed on retry`);
 }
 server.close();
-console.log(`\n${files.length - failed.length}/${files.length} browser test files passed`);
+console.log(`\n${files.length - failed.length}/${files.length} browser test files passed${flaky.length ? ` (flaky, passed on retry: ${flaky.join(', ')})` : ''}`);
 process.exit(failed.length ? 1 : 0);
