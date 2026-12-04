@@ -5,7 +5,7 @@ const { L, tool, say, run, page, check } = require('./motion-chat.cjs');
 const failures = [];
 const ok = (cond, what) => { if (!cond) failures.push(what); check(cond, what); };
 const settle = async (t) => {
-  await t.p.waitForFunction(() => advisor.state.status !== 'streaming', null, { timeout: 5000 }).catch(() => {});
+  await t.p.waitForFunction(() => advisor.state.status !== 'streaming', null, { timeout: 15000 }).catch(() => {});
   await t.p.waitForTimeout(150);
 };
 const askBox = async (t, text) => {
@@ -98,7 +98,7 @@ const cards3 = () => tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('
       navigator.sendBeacon = (url, body) => { if (/\/event$/.test(url)) { try { window.__beacons.push(JSON.parse(body).name); } catch (e) { /* ignore */ } } return orig(url, body); };
     });
     await t.p.reload();
-    await t.p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 5000 }).catch(() => {});
+    await t.p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 15000 }).catch(() => {});
   };
   const beacons = (t) => t.p.evaluate(() => window.__beacons.filter((n) => /^(hero_prompt|ask_from_|followup_chip_click)/.test(n)));
   const resetBeacons = (t) => t.p.evaluate(() => { window.__beacons = []; });
@@ -187,7 +187,7 @@ const cards3 = () => tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('
       });
     });
     await t.p.reload();
-    await t.p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 5000 }).catch(() => {});
+    await t.p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 15000 }).catch(() => {});
     await slowAgent(t, run(cards3(), say('Ini tiga pilihan.')));
     await t.p.fill('#hero-input', 'Kejuruteraan RM3000');
     await t.p.press('#hero-input', 'Enter');

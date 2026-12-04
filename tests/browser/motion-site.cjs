@@ -130,7 +130,7 @@ const running = (p, sel) => p.evaluate((s) => {
     const t = await page(browser, { width: 1366 });
     await spy(t.ctx);
     await t.p.reload();
-    await t.p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 5000 }).catch(() => {});
+    await t.p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 15000 }).catch(() => {});
     await t.p.waitForTimeout(300);
     ok(await t.p.evaluate(() => window.__vt) === 0, 'first load does not cross-fade');
     await t.p.evaluate(() => app.switchTab('explore'));
@@ -150,7 +150,7 @@ const running = (p, sel) => p.evaluate((s) => {
     const t = await page(browser, { width: 1366, bodies: [require('./motion-chat.cjs').run(require('./motion-chat.cjs').tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('3')] }), require('./motion-chat.cjs').say('Ini dia.'))] });
     await spy(t.ctx);
     await t.p.evaluate(() => advisor.ask('Kejuruteraan RM3000'));
-    await t.p.waitForFunction(() => advisor.state.status !== 'streaming', null, { timeout: 5000 }).catch(() => {});
+    await t.p.waitForFunction(() => advisor.state.status !== 'streaming', null, { timeout: 15000 }).catch(() => {});
     await t.p.waitForTimeout(200);
     await t.p.click('.ai-followups .ai-chip:has-text("Bandingkan 3 ini")');
     await t.p.waitForTimeout(1000);

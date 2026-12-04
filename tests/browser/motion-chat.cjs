@@ -40,11 +40,14 @@ async function page(browser, { width = 1366, bodies = [], reduced = false, stora
   if (storage) await ctx.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, storage);
   await serveFixtureApi(ctx); // reviews and Q&A come from the API only
   const p = await ctx.newPage();
-  p.setDefaultTimeout(5000);
+  // 15s, not 5s: on a slow CI runner the page can take several seconds to
+  // load (the load event at +3.4s), and a 5s budget failed this whole group
+  // of files at random. Other files use Playwright's 30s default.
+  p.setDefaultTimeout(15000);
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
   await p.goto(SITE + '/index.html');
-  await p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 5000 }).catch(() => {});
+  await p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 15000 }).catch(() => {});
   return { ctx, p, sent, errors };
 }
 
@@ -52,7 +55,7 @@ async function askAndWait(t, text) {
   await t.p.evaluate(() => { if (app.state.activeTab !== 'dashboard') app.switchTab('dashboard'); });
   await t.p.fill('#hero-input', text);
   await t.p.press('#hero-input', 'Enter');
-  await t.p.waitForFunction(() => advisor.state.status !== 'streaming', null, { timeout: 5000 }).catch(() => {});
+  await t.p.waitForFunction(() => advisor.state.status !== 'streaming', null, { timeout: 15000 }).catch(() => {});
   await t.p.waitForTimeout(150);
 }
 const chipLabels = (t) => t.p.$$eval('.ai-followups .ai-chip', (els) => els.map((e) => e.textContent.trim()));
@@ -109,7 +112,7 @@ module.exports = { sse, L, tool, say, run, page, askAndWait, chipLabels, check }
     await askAndWait(t, 'Senibina');
     await t.p.click('.ai-followups .ai-chip:has-text("RM3500")');
     const cleared = await t.p.evaluate(() => !document.querySelector('.ai-followups'));
-    await t.p.waitForFunction(() => advisor.state.status !== 'streaming', null, { timeout: 5000 }).catch(() => {});
+    await t.p.waitForFunction(() => advisor.state.status !== 'streaming', null, { timeout: 15000 }).catch(() => {});
     await t.p.waitForTimeout(200);
     const last = t.sent.agent[1] && t.sent.agent[1].messages.filter((m) => m.role === 'user').pop();
     check(last && last.content === 'Bajet saya RM3500.', 'chip sends its prompt: ' + JSON.stringify(last));
@@ -160,7 +163,7 @@ module.exports = { sse, L, tool, say, run, page, askAndWait, chipLabels, check }
     check(!(await t.p.$('.ai-followups')), 'retry clears the old chips straight away');
     await t.p.waitForTimeout(400);
     await t.p.reload();
-    await t.p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 5000 }).catch(() => {});
+    await t.p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 15000 }).catch(() => {});
     await t.p.waitForTimeout(200);
     check(await t.p.evaluate(() => advisor.state.items.some((it) => it.kind === 'user')) && !(await t.p.$('.ai-followups')), 'a restored chat shows no chips');
     await t.p.click('[data-act="ai-new"]');
