@@ -17,12 +17,22 @@ const running = (p, sel) => p.evaluate((s) => {
   // ---- Dashboard counters
   {
     const t = await page(browser);
-    const final = await t.p.evaluate(() => String(app.state.allSubmissions.length));
-    const early = await t.p.evaluate(() => {
-      const el = document.getElementById('stat-reviews');
-      const sr = el.querySelector('.sr-only');
-      return { sr: sr ? sr.textContent : null, hidden: !!el.querySelector('[aria-hidden="true"]') };
+    // Record the count-up's split the moment it appears: on a slow run the
+    // count can be over before the first read.
+    await t.ctx.addInitScript(() => {
+      new MutationObserver((ms, obs) => {
+        const el = document.getElementById('stat-reviews');
+        const sr = el && el.querySelector('.sr-only');
+        if (!sr) return;
+        window.__split = { sr: sr.textContent, hidden: !!el.querySelector('[aria-hidden="true"]') };
+        obs.disconnect();
+      }).observe(document, { childList: true, subtree: true });
     });
+    await t.p.reload();
+    await t.p.waitForFunction(() => typeof app !== 'undefined' && app.state.allSubmissions.length > 0);
+    const final = await t.p.evaluate(() => String(app.state.allSubmissions.length));
+    await t.p.waitForFunction(() => window.__split, null, { timeout: 3000 }).catch(() => {});
+    const early = await t.p.evaluate(() => window.__split || { sr: null, hidden: false });
     ok(early.sr === final && early.hidden, 'stat counts up behind an aria-hidden number, real value for screen readers ' + JSON.stringify(early));
     await t.p.waitForTimeout(1200);
     ok(await t.p.evaluate(() => document.getElementById('stat-reviews').textContent) === final, 'stat ends on the real value (' + final + ')');
@@ -42,7 +52,10 @@ const running = (p, sel) => p.evaluate((s) => {
   {
     const t = await page(browser, { width: 1366 });
     await t.p.evaluate(() => app.switchTab('explore'));
-    await t.p.waitForTimeout(700);
+    // The tab changes inside a view transition, which waits for a frame:
+    // wait for the view, not a fixed time.
+    await t.p.waitForFunction(() => !document.getElementById('view-explore').classList.contains('hidden') && document.querySelector('#explore-grid .laptop-card'));
+    await t.p.waitForTimeout(300);
     const st = await t.p.evaluate(() => {
       const cards = [...document.querySelectorAll('#explore-grid .laptop-card')];
       const vh = innerHeight;
