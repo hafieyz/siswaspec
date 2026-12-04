@@ -27,12 +27,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const cfg = JSON.parse(readFileSync('budgets.json', 'utf8')).lighthouseMobilePerformance;
   const { default: lighthouse } = await import('lighthouse');
   const chromeLauncher = await import('chrome-launcher');
+  const { createRequire } = await import('node:module');
+  const { chromiumExecutable } = createRequire(import.meta.url)('./chromium.cjs');
   const { chromium } = await import('playwright');
   const PORT = 8790;
   const server = await serve(dir, PORT);
   const scores = [];
   for (let i = 0; i < cfg.runs; i++) {
-    const chrome = await chromeLauncher.launch({ chromePath: chromium.executablePath(), chromeFlags: ['--headless=new', '--no-sandbox'] });
+    const chrome = await chromeLauncher.launch({ chromePath: chromiumExecutable() || chromium.executablePath(), chromeFlags: ['--headless=new', '--no-sandbox'] });
     try {
       const r = await lighthouse(`http://127.0.0.1:${PORT}/index.html`, { port: chrome.port, onlyCategories: ['performance'], logLevel: 'error' });
       const s = Math.round(r.lhr.categories.performance.score * 100);
