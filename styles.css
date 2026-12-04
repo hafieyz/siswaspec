@@ -521,6 +521,10 @@ strong { font-weight: 600; }
    double up. */
 .hero-ask input::placeholder { color: var(--muted); }
 .hero-ask-send { padding-inline: var(--space-lg); }
+/* Empty "Tanya": the box border and a line under it say what to write. */
+.hero-ask.is-empty { border-color: var(--accent-deep); }
+.hero-ask-hint { margin-top: var(--space-2xs); font-size: var(--text-sm); color: var(--accent-deep); }
+.hero-ask-hint[hidden] { display: none; }
 
 .hero-chips {
     display: flex;

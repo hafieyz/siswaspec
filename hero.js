@@ -9,18 +9,33 @@
  *   and an outside click close it.
  */
 const hero = {
+    setEmpty: function(on) {
+        const hint = document.getElementById('hero-ask-hint');
+        const input = document.getElementById('hero-input');
+        const box = document.getElementById('hero-ask');
+        if (!hint || !input || !box) return;
+        hint.hidden = !on;
+        box.classList.toggle('is-empty', on);
+        if (on) { input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', 'hero-ask-hint'); }
+        else { input.removeAttribute('aria-invalid'); input.removeAttribute('aria-describedby'); }
+    },
+
     init: function() {
         document.addEventListener('submit', (e) => {
             if (e.target.getAttribute('data-act') !== 'hero-ask') return;
             e.preventDefault();
             const input = document.getElementById('hero-input');
             const text = input ? input.value.trim() : '';
-            // An empty submit just keeps the box focused. The box keeps
-            // focus after sending, and advisor.ask clears it only once the
-            // question is accepted (not while an answer is still coming).
-            if (!text) { if (input) input.focus(); return; }
+            // An empty submit says what to write (design critique: the button
+            // looked broken) and keeps the box focused. The box keeps focus
+            // after sending, and advisor.ask clears it only once the question
+            // is accepted (not while an answer is still coming).
+            if (!text) { this.setEmpty(true); if (input) input.focus(); return; }
+            this.setEmpty(false);
             advisor.ask(text, 'hero');
         });
+        // Typing clears the empty-box message.
+        document.addEventListener('input', (e) => { if (e.target.id === 'hero-input') this.setEmpty(false); });
 
         document.addEventListener('click', (e) => {
             const el = e.target.closest('[data-act]');
