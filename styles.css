@@ -3369,3 +3369,11 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
 }
 .skip-link:focus { top: var(--space-sm); outline: 2px solid var(--focus); outline-offset: 2px; }
 #main-content:focus { outline: none; }
+
+/* Desktop and touch laptops (design critique): nav tabs and the hero's
+   "Cuba Quick Match" link are 40px targets. Phones keep their own sizes
+   (bottom bar, sheet). */
+@media (min-width: 721px) {
+    .nav-tab { min-height: 40px; display: inline-flex; align-items: center; }
+    .hero-alt .btn-link { min-height: 40px; display: inline-flex; align-items: center; }
+}

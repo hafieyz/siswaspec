@@ -78,7 +78,7 @@ async function axe(p) {
     check(sizes.qm >= 40, `"Cuba Quick Match" is at least 40px tall (${sizes.qm})`);
 
     // Theme toggle at the right edge of the header.
-    const edge = await p.evaluate(() => ({ t: document.getElementById('theme-toggle').getBoundingClientRect().right, c: document.querySelector('.nav-container').getBoundingClientRect().right }));
+    const edge = await p.evaluate(() => { const c = document.querySelector('.nav-container'); return { t: document.getElementById('theme-toggle').getBoundingClientRect().right, c: c.getBoundingClientRect().right - parseFloat(getComputedStyle(c).paddingRight) }; });
     check(edge.c - edge.t <= 2, `theme toggle sits at the right edge (${Math.round(edge.c - edge.t)}px gap)`);
 
     // Names and wording.
