@@ -1417,6 +1417,7 @@ const app = {
         }
 
         this.renderModelMore(rows.length, shown);
+        if (typeof Motion !== 'undefined') Motion.reveal(grid.querySelectorAll('.model-card'));
     },
 
     // States the cap and offers the way past it. Both halves matter: the count
@@ -1531,10 +1532,22 @@ const app = {
     // the screen to disagree.
     applyRoute: function() {
         const r = this.parseHash(window.location.hash);
-        this.showTab(r.tab);
-        if (r.tab === 'explore' && r.sub) this.switchSubtab(r.sub, { silent: true });
-        if (r.tab === 'compare' && r.id) this.applyShortlistFromToken(r.id);
-        if (r.tab === 'qa' && r.id) this.focusQuestion(r.id);
+        const apply = () => {
+            this.showTab(r.tab);
+            if (r.tab === 'explore' && r.sub) this.switchSubtab(r.sub, { silent: true });
+            if (r.tab === 'compare' && r.id) this.applyShortlistFromToken(r.id);
+            if (r.tab === 'qa' && r.id) this.focusQuestion(r.id);
+        };
+        // Changing tab cross-fades (motion round). Not on the first route,
+        // where there is nothing to fade from, and not under reduced motion.
+        // The whole route runs inside the transition so the sub-steps above
+        // still happen after the view is shown.
+        const fade = this._routedOnce && typeof document.startViewTransition === 'function'
+            && !(typeof Motion !== 'undefined' && Motion.reduced())
+            && r.tab !== this.state.activeTab;
+        this._routedOnce = true;
+        if (fade) document.startViewTransition(apply);
+        else apply();
     },
 
     initRouting: function() {
@@ -1815,9 +1828,22 @@ const app = {
         const unis = new Set(this.state.allSubmissions.map(s => s.university)).size;
         const avgRating = (this.state.allSubmissions.reduce((acc, s) => acc + s.rating, 0) / reviewsCount || 0).toFixed(1);
 
-        document.getElementById('stat-reviews').textContent = reviewsCount;
-        document.getElementById('stat-universities').textContent = unis;
-        document.getElementById('stat-rating').textContent = avgRating;
+        // A re-render with the same value leaves a running count-up alone (the
+        // Dashboard renders twice on load); a new value replaces it.
+        const setStat = (id, value) => {
+            const el = document.getElementById(id);
+            const counting = el.querySelector('.sr-only');
+            if (counting && counting.textContent === String(value)) return;
+            el.textContent = value;
+        };
+        setStat('stat-reviews', reviewsCount);
+        setStat('stat-universities', unis);
+        setStat('stat-rating', avgRating);
+        if (typeof Motion !== 'undefined') {
+            Motion.countUp(document.getElementById('stat-reviews'));
+            Motion.countUp(document.getElementById('stat-universities'));
+            Motion.countUp(document.getElementById('stat-rating'), { decimals: 1 });
+        }
 
         // Render Survival Tips
         const tipsContainer = document.getElementById('tips-container');
@@ -1835,6 +1861,7 @@ const app = {
             card.open = i < wasOpen.length ? wasOpen[i] : tipsOpen;
             tipsContainer.appendChild(card);
         });
+        if (typeof Motion !== 'undefined') Motion.reveal(tipsContainer.querySelectorAll('.tip-card'));
         // Crossing 640px resets them: desktop hides the marker, so a closed
         // tip there would look like it has no text at all.
         if (!this._tipsBound) {
@@ -2331,6 +2358,7 @@ const app = {
             ]));
         });
         this.updateReadMore(grid);
+        if (typeof Motion !== 'undefined') Motion.reveal(grid.querySelectorAll('.laptop-card'));
     },
 
     // The 13 universities the share form offers, by their usual short names.
@@ -3175,6 +3203,7 @@ const app = {
                 })
             ]));
         });
+        if (typeof Motion !== 'undefined') Motion.reveal(tbody.querySelectorAll('tr'));
     },
 
     // The leaderboard published a bare "Skor" column with no definition, which
@@ -3409,6 +3438,7 @@ const app = {
             const grid = document.getElementById('qm-results-grid');
             grid.textContent = '';
             best.forEach(s => grid.appendChild(this.buildQmCard(s)));
+            if (typeof Motion !== 'undefined') Motion.stagger(grid);
         };
 
         if (reviewsInCat >= this.QM_REVIEW_MIN) {
@@ -3496,6 +3526,7 @@ const app = {
         });
         wrap.appendChild(this.el('p', { class: 'ai-cards-note', text: advisor.cardsNote(cards, body.pricesAsOf) }));
         grid.appendChild(wrap);
+        if (typeof Motion !== 'undefined') Motion.stagger(wrap);
         this.renderQmSpecFormula(category);
     },
 
@@ -4149,3 +4180,5 @@ const app = {
 
 // Start App
 document.addEventListener('DOMContentLoaded', () => app.init());
+// Phones have no hover: primary buttons shimmer once when first seen (motion round, C1).
+document.addEventListener('DOMContentLoaded', () => { if (typeof Motion !== 'undefined') Motion.shimmerOnce(document.querySelectorAll('.btn-primary')); });
