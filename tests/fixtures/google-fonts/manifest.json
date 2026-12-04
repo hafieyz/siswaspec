@@ -1,0 +1,47 @@
+{
+ "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Geist:wght@400;500;600&display=swap": {
+  "file": "3be3c415ab42aecc.css",
+  "contentType": "text/css; charset=utf-8",
+  "status": 200
+ },
+ "https://fonts.gstatic.com/s/bricolagegrotesque/v9/3y9K6as8bTXq_nANBjzKo3IeZx8z6up5BeSl9D4dj_x9PpZBMlGIInE.woff2": {
+  "file": "40c2cb34afaa7f72.woff2",
+  "contentType": "font/woff2",
+  "status": 200
+ },
+ "https://fonts.gstatic.com/s/geist/v5/gyByhwUxId8gMEwcGFU.woff2": {
+  "file": "04ce1a617bac7c0d.woff2",
+  "contentType": "font/woff2",
+  "status": 200
+ },
+ "https://fonts.gstatic.com/s/bricolagegrotesque/v9/3y9K6as8bTXq_nANBjzKo3IeZx8z6up5BeSl9D4dj_x9PpZBMlGHInHEVA.woff2": {
+  "file": "1c7e673e777cc437.woff2",
+  "contentType": "font/woff2",
+  "status": 200
+ },
+ "https://fonts.gstatic.com/s/bricolagegrotesque/v9/3y9K6as8bTXq_nANBjzKo3IeZx8z6up5BeSl9D4dj_x9PpZBMlGGInHEVA.woff2": {
+  "file": "fdb6b064da1e9b9f.woff2",
+  "contentType": "font/woff2",
+  "status": 200
+ },
+ "https://fonts.gstatic.com/s/geist/v5/gyByhwUxId8gMEwRGFWfOw.woff2": {
+  "file": "fa6e08c2bdb1f61e.woff2",
+  "contentType": "font/woff2",
+  "status": 200
+ },
+ "https://fonts.gstatic.com/s/geist/v5/gyByhwUxId8gMEwYGFWfOw.woff2": {
+  "file": "57c9311bb8351ef5.woff2",
+  "contentType": "font/woff2",
+  "status": 200
+ },
+ "https://fonts.gstatic.com/s/geist/v5/gyByhwUxId8gMEwTGFWfOw.woff2": {
+  "file": "5ca352fa7677d1df.woff2",
+  "contentType": "font/woff2",
+  "status": 200
+ },
+ "https://fonts.gstatic.com/s/geist/v5/gyByhwUxId8gMEwSGFWfOw.woff2": {
+  "file": "f8181936a8d0c1df.woff2",
+  "contentType": "font/woff2",
+  "status": 200
+ }
+}
