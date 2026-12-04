@@ -186,6 +186,72 @@ module.exports = { sse, L, tool, say, run, page, askAndWait, chipLabels, check }
   }
 
   // @@TASK4@@
+
+  // ---- Task 5: thinking orb and the chat input's busy glow
+  const orbState = (t) => t.p.evaluate(() => {
+    const box = document.querySelector('#ai-status .ai-thinking');
+    const orb = document.querySelector('#ai-status .ai-orb');
+    return {
+      label: box ? box.querySelector('.ai-thinking-label').textContent : null,
+      shown: !!box && !box.classList.contains('hidden') && !document.getElementById('ai-status').classList.contains('hidden'),
+      statusHidden: document.getElementById('ai-status').classList.contains('hidden'),
+      working: document.querySelector('.ai-form').classList.contains('is-working'),
+      orbHidden: orb ? orb.getAttribute('aria-hidden') === 'true' : null,
+      anims: orb ? orb.getAnimations({ subtree: true }).length : -1,
+    };
+  });
+  const drive = (t, evts) => t.p.evaluate((list) => {
+    window.__ctx = window.__ctx || { text: null, args: {}, names: {}, finished: false };
+    list.forEach((e) => advisor.handleEvent(e, window.__ctx));
+  }, evts);
+  for (const reduced of [false, true]) {
+    const tag = reduced ? 'reduced: ' : '';
+    const t = await page(browser, { reduced });
+    await t.p.evaluate(() => { advisor.openPanel(); advisor.setStatus('streaming'); });
+    let st = await orbState(t);
+    check(st.label === 'Sedang berfikir…' && st.shown, tag + 'orb starts with "Sedang berfikir…" ' + JSON.stringify(st));
+    check(st.orbHidden === true, tag + 'the orb drawing is aria-hidden');
+    check(st.working, tag + 'chat input glows (is-working) while the AI works');
+    check(reduced ? st.anims === 0 : st.anims > 0, tag + (reduced ? 'orb is still' : 'orb animates') + ' (' + st.anims + ')');
+    await drive(t, [{ type: 'STEP_STARTED', stepName: 'search_laptops' }]);
+    st = await orbState(t);
+    check(st.label === 'Mencari laptop dalam bajet…', tag + 'STEP_STARTED search_laptops changes the label: ' + st.label);
+    await drive(t, [{ type: 'STEP_STARTED', stepName: 'mystery' }]);
+    check((await orbState(t)).label === 'Mencari laptop dalam bajet…', tag + 'an unknown step keeps the current label');
+    await drive(t, [{ type: 'STEP_STARTED', stepName: 'compose' }]);
+    check((await orbState(t)).label === 'Menyusun cadangan…', tag + 'compose label');
+    await drive(t, [{ type: 'TEXT_MESSAGE_START', messageId: 'x', role: 'assistant' }, { type: 'TEXT_MESSAGE_CONTENT', messageId: 'x', delta: 'Hai' }]);
+    check(!(await orbState(t)).shown, tag + 'orb hides while reply text streams');
+    await drive(t, [{ type: 'TEXT_MESSAGE_END', messageId: 'x' }]);
+    check((await orbState(t)).shown, tag + 'orb comes back after the text if the run continues');
+    await drive(t, [{ type: 'RUN_FINISHED' }]);
+    st = await orbState(t);
+    check(st.statusHidden && !st.working, tag + 'after RUN_FINISHED: no orb, no glow ' + JSON.stringify(st));
+    await t.ctx.close();
+  }
+  {
+    // A brand-new run starts from the generic label again (no stale step).
+    const t = await page(browser);
+    await t.p.evaluate(() => { advisor.openPanel(); advisor.setStatus('streaming'); });
+    await drive(t, [{ type: 'STEP_STARTED', stepName: 'search_laptops' }, { type: 'RUN_FINISHED' }]);
+    await t.p.evaluate(() => advisor.setStatus('streaming'));
+    check((await orbState(t)).label === 'Sedang berfikir…', 'a new run starts at "Sedang berfikir…"');
+    await t.ctx.close();
+  }
+  {
+    // Review Focus 1: the run fails after a step.
+    const t = await page(browser, { bodies: [sse({ type: 'RUN_STARTED' }, { type: 'STEP_STARTED', stepName: 'search_laptops' }, { type: 'RUN_ERROR', code: 'error', message: 'x' }), run(say('Okay.'))] });
+    await askAndWait(t, 'Kejuruteraan RM3000');
+    const st = await orbState(t);
+    check(!st.shown && !st.working, 'after RUN_ERROR mid-step: orb gone, glow off ' + JSON.stringify(st));
+    check(!(await t.p.$('.ai-followups')), 'after RUN_ERROR mid-step: no chips');
+    const retry = await t.p.$('[data-act="ai-retry"]');
+    check(!!retry, 'after RUN_ERROR mid-step: Retry is offered');
+    if (retry) { await retry.click(); await t.p.waitForTimeout(400); }
+    check(t.sent.agent.length === 2, 'Retry sends a new request');
+    await t.ctx.close();
+  }
+
   // @@TASK5@@
 
   await browser.close();

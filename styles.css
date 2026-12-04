@@ -3329,3 +3329,68 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
 /* The toast itself stays click-through (it must never block what's beneath
    it); only its button takes clicks, and only while the toast is showing. */
 .toast.show .toast-action { pointer-events: auto; }
+
+/* Travelling glow on an input's border (A3): a conic-gradient ring masked to
+   the border. Off until a trigger applies: the chat input while the AI works
+   here, and the idle hero box (see below). Reduced motion: a static ring. */
+@property --beam-angle {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
+}
+.beam { position: relative; border-radius: var(--radius); }
+.beam::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    padding: 1px;
+    border-radius: inherit;
+    background: conic-gradient(from var(--beam-angle),
+        transparent 0deg 250deg,
+        var(--accent) 300deg,
+        var(--accent-deep) 330deg,
+        transparent 360deg);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--motion-base) var(--ease-out);
+}
+.ai-form.is-working .beam::after {
+    opacity: 0.55;
+    animation: beam-spin 2.4s linear infinite;
+}
+:root[data-theme="dark"] .ai-form.is-working .beam::after { opacity: 0.9; padding: 1.5px; inset: -1.5px; }
+@keyframes beam-spin { to { --beam-angle: 360deg; } }
+@media (prefers-reduced-motion: reduce) {
+    .ai-form.is-working .beam::after { background: var(--accent-deep); opacity: 1; }
+}
+
+/* Thinking orb (A2): marigold dots on a disc, slowly turning, label beside. */
+.ai-thinking {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    color: var(--muted);
+    font-size: var(--text-sm);
+}
+.ai-orb {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background:
+        radial-gradient(circle at 35% 30%, transparent 0 30%, var(--card) 85%),
+        radial-gradient(circle, var(--accent-deep) 0 1.1px, transparent 1.5px) 0 0 / 4px 4px;
+    -webkit-mask: radial-gradient(circle, #000 62%, transparent 70%);
+    mask: radial-gradient(circle, #000 62%, transparent 70%);
+    animation: orb-turn 3.2s linear infinite;
+}
+@keyframes orb-turn {
+    0%   { transform: rotate(0deg) scale(1); }
+    50%  { transform: rotate(180deg) scale(0.92); }
+    100% { transform: rotate(360deg) scale(1); }
+}
+.ai-input-wrap { display: flex; }
+.ai-input-wrap textarea { display: block; }

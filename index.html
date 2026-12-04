@@ -797,8 +797,11 @@
         <div id="ai-status" class="ai-status hidden" aria-live="polite"></div>
         <form class="ai-form" data-act="ai-send" novalidate>
             <label for="ai-input" class="sr-only">Mesej anda</label>
-            <textarea id="ai-input" rows="1" maxlength="500"
-                      placeholder="Cth: Saya pelajar senibina, bajet RM3500"></textarea>
+            <!-- .beam: the busy glow while the AI works (motion round, A3) -->
+            <div class="ai-input-wrap beam motion-anim">
+                <textarea id="ai-input" rows="1" maxlength="500"
+                          placeholder="Cth: Saya pelajar senibina, bajet RM3500"></textarea>
+            </div>
             <div class="ai-form-row">
                 <span id="ai-count" class="ai-count">0/500</span>
                 <button type="submit" id="ai-send" class="btn-primary">Hantar</button>

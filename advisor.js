@@ -353,7 +353,11 @@ const advisor = {
     handleEvent: function(evt, ctx) {
         if (!evt || typeof evt.type !== 'string') return;
         switch (evt.type) {
+            case 'STEP_STARTED':
+                if (typeof evt.stepName === 'string') this.setStep(evt.stepName);
+                break;
             case 'TEXT_MESSAGE_START':
+                this.showThinking(false);
                 ctx.text = { kind: 'assistant', text: '', partial: true };
                 this.state.items.push(ctx.text);
                 this.renderLog();
@@ -367,6 +371,7 @@ const advisor = {
             case 'TEXT_MESSAGE_END':
                 if (ctx.text) delete ctx.text.partial;
                 ctx.text = null;
+                if (this.state.status === 'streaming') this.showThinking(true);
                 break;
             case 'TOOL_CALL_START':
                 ctx.names[evt.toolCallId] = evt.toolCallName;
@@ -534,7 +539,12 @@ const advisor = {
     },
 
     setStatus: function(status) {
+        // A new run starts from the generic label; a step from an earlier
+        // run must never show as if it were this one's.
+        if (status === 'streaming' && this.state.status !== 'streaming') this._stepLabel = this.STEP_DEFAULT;
         this.state.status = status;
+        const form = document.querySelector('.ai-form');
+        if (form) form.classList.toggle('is-working', status === 'streaming');
         const input = document.getElementById('ai-input');
         const sendBtn = document.getElementById('ai-send');
         const blocked = ['streaming', 'limited', 'capped', 'unavailable'].includes(status);
@@ -546,6 +556,31 @@ const advisor = {
         this.renderStatus();
     },
 
+    // The thinking orb's label follows the advisor's real step (motion round
+    // spec, A2). An advisor without step signals leaves the generic label.
+    STEP_DEFAULT: 'Sedang berfikir…',
+    STEP_LABELS: {
+        course_requirements: 'Menyemak keperluan kursus…',
+        search_laptops: 'Mencari laptop dalam bajet…',
+        compose: 'Menyusun cadangan…'
+    },
+
+    // Changes only the label's text, in place: #ai-status is a polite live
+    // region, so a screen reader hears each step once, not a rebuilt box.
+    setStep: function(name) {
+        const label = Object.prototype.hasOwnProperty.call(this.STEP_LABELS, name) ? this.STEP_LABELS[name] : null;
+        if (!label || this.state.status !== 'streaming' || label === this._stepLabel) return;
+        this._stepLabel = label;
+        const el = document.querySelector('#ai-status .ai-thinking-label');
+        if (el) el.textContent = label;
+    },
+
+    // While reply text streams the orb steps aside so it never covers it.
+    showThinking: function(show) {
+        const box = document.querySelector('#ai-status .ai-thinking');
+        if (box) box.classList.toggle('hidden', !show);
+    },
+
     renderStatus: function() {
         const box = document.getElementById('ai-status');
         if (!box) return;
@@ -554,7 +589,10 @@ const advisor = {
         if (s === 'ready') { box.classList.add('hidden'); return; }
         box.classList.remove('hidden');
         if (s === 'streaming') {
-            box.appendChild(app.el('p', { class: 'ai-typing', text: 'Sedang menaip…' }));
+            box.appendChild(app.el('div', { class: 'ai-thinking' }, [
+                app.el('span', { class: 'ai-orb motion-anim', 'aria-hidden': 'true' }),
+                app.el('span', { class: 'ai-thinking-label', text: this._stepLabel || this.STEP_DEFAULT })
+            ]));
             return;
         }
         const code = s === 'error' ? (this._lastCode || 'error') : s;
