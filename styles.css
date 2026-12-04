@@ -2891,3 +2891,69 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
 @media (max-width: 359px) {
     .qm-cards.qm-cat-cards { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---- Mobile round: touch and text sizes (spec: docs/specs/mobile-round.md, "Sizes") ----
+   On phones every control is at least 44px tall (icon-only ones also 44px
+   wide), labels are at least 13px and body copy at least 14px. Checked by
+   tests/browser/sizes.cjs. Desktop is unchanged. */
+@media (max-width: 640px) {
+    /* Type tokens up one step: 12px labels become 13px, 13px copy becomes 14px. */
+    :root {
+        --text-xs: 0.8125rem;
+        --text-sm: 0.875rem;
+    }
+
+    input:not([type=checkbox]):not([type=radio]):not([type=hidden]),
+    select,
+    .btn-primary,
+    .btn-secondary,
+    .subtab,
+    .hero-chip,
+    .btn-helpful,
+    .answer-vote,
+    #btn-locate {
+        min-height: 44px;
+    }
+    /* Text inputs keep 16px so iOS doesn't zoom in when one is focused. */
+    input:not([type=checkbox]):not([type=radio]):not([type=range]),
+    select,
+    textarea {
+        font-size: max(16px, 1em);
+    }
+    .btn-primary,
+    .btn-secondary,
+    .subtab,
+    .hero-chip,
+    .btn-helpful,
+    .answer-vote,
+    .btn-link,
+    #btn-locate {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .btn-link { min-height: 44px; padding-block: 0; }
+    .answer-vote { padding-inline: var(--space-sm); }
+    /* Flex drops the space between "Helpful" and its count; put it back. */
+    .btn-helpful, .answer-vote { gap: 0.3em; }
+
+    /* The whole "Bandingkan" label is the target, not just the 13px box. */
+    .compare-check { min-height: 44px; padding-inline: var(--space-2xs); margin-inline: calc(-1 * var(--space-2xs)); }
+
+    .menu-toggle {
+        min-width: 44px;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    summary { min-height: 44px; display: flex; align-items: center; }
+    .uni-link { display: inline-flex; align-items: center; min-height: 44px; }
+
+    /* Leaflet's map zoom buttons (30px by default). */
+    .leaflet-touch .leaflet-bar a {
+        width: 44px;
+        height: 44px;
+        line-height: 44px;
+    }
+}
