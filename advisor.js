@@ -141,6 +141,7 @@ const advisor = {
     },
 
     newChat: function() {
+        this._runId = (this._runId || 0) + 1; // an answer still arriving writes nothing
         this.state.threadId = this.uuid();
         this.state.items = [];
         this._historyOpen = false;
@@ -150,8 +151,8 @@ const advisor = {
         this.renderLog();
     },
 
-    // Health is checked when the panel opens (never on page load), once per
-    // page view, so a down or capped advisor says so before the student types.
+    // Health is checked once per page view, on load, so a down or capped
+    // advisor says so before the student types.
     checkHealth: function() {
         if (this.state.healthChecked) return;
         this.state.healthChecked = true;
@@ -160,9 +161,18 @@ const advisor = {
             .then(r => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
             .then(h => {
                 if (h && h.capped) this.setStatus('capped');
-                else if (!h || !h.ok) this.setStatus('unavailable');
+                else if (!h || !h.ok) this.unavailableOnLoad();
             })
-            .catch(() => this.setStatus('unavailable'));
+            .catch(() => this.unavailableOnLoad());
+    },
+
+    // Down before the student has asked anything: hide every AI entry point
+    // (box, chips, Tanya AI) rather than show a box that cannot answer. With a
+    // conversation on screen, say so in the answer area instead.
+    unavailableOnLoad: function() {
+        if (this.state.items.some(it => it.kind === 'user')) { this.setStatus('unavailable'); return; }
+        this.state.status = 'unavailable';
+        document.querySelectorAll('.ai-only').forEach(el => el.classList.add('hidden'));
     },
 
     // -------------------------------------------------------------- send --
@@ -239,6 +249,7 @@ const advisor = {
 
     run: function() {
         if (!ADVISOR_BASE) { this.setStatus('unavailable'); return; }
+        this._runId = (this._runId || 0) + 1;
         this.setStatus('streaming');
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), this.RUN_TIMEOUT_MS);
@@ -248,7 +259,8 @@ const advisor = {
         };
         // need/cards: what this run asked for (ask_for) or showed (show_laptops),
         // used to pick the follow-up chips once it finishes.
-        const ctx = { text: null, args: {}, names: {}, finished: false, need: undefined, cards: undefined };
+        const ctx = { text: null, reply: null, args: {}, names: {}, finished: false, need: undefined, cards: undefined, runId: this._runId };
+        const current = () => ctx.runId === this._runId;
 
         fetch(ADVISOR_BASE + '/agent', {
             method: 'POST',
@@ -259,11 +271,12 @@ const advisor = {
             if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
             return this.readStream(res.body.getReader(), ctx);
         }).then(() => {
-            if (!ctx.finished && this.state.status === 'streaming') this.fail('interrupted');
+            if (current() && !ctx.finished && this.state.status === 'streaming') this.fail('interrupted');
         }).catch(() => {
-            this.fail(ctx.text ? 'interrupted' : 'unavailable');
+            if (current()) this.fail(ctx.text ? 'interrupted' : 'unavailable');
         }).finally(() => {
             clearTimeout(timer);
+            if (!current()) return;
             // A reply still open here never got TEXT_MESSAGE_END: keep it on
             // screen, but mark it so retry replaces it and it is never sent
             // back to the model as if it were a complete answer.
@@ -298,6 +311,7 @@ const advisor = {
 
     handleEvent: function(evt, ctx) {
         if (!evt || typeof evt.type !== 'string') return;
+        if (ctx.runId !== this._runId) return; // "Mula semula" or a newer run
         switch (evt.type) {
             case 'STEP_STARTED':
                 if (typeof evt.stepName === 'string') this.setStep(evt.stepName);
@@ -305,6 +319,7 @@ const advisor = {
             case 'TEXT_MESSAGE_START':
                 this.showThinking(false);
                 ctx.text = { kind: 'assistant', text: '', partial: true };
+                ctx.reply = ctx.text;
                 this.state.items.push(ctx.text);
                 this.renderLog();
                 break;
@@ -342,6 +357,7 @@ const advisor = {
                 this._followupCards = ctx.cards || null;
                 this.setStatus('ready');
                 if (this.state.followups.length) this.renderLog();
+                this.announce(ctx);
                 break;
             default: break;
         }
@@ -476,7 +492,21 @@ const advisor = {
         error: { text: 'Ada masalah teknikal.', retry: true }
     },
 
+    // One screen-reader announcement per answer, once it is complete (the
+    // streamed text itself is not a live region, so it is never read twice).
+    announce: function(ctx) {
+        const live = document.getElementById('ai-live');
+        if (!live) return;
+        let text = ctx.reply && ctx.reply.text ? ctx.reply.text.slice(0, 300) : '';
+        if (ctx.cards && ctx.cards.length) text += (text ? ' ' : '') + ctx.cards.length + ' laptop dicadangkan.';
+        live.textContent = text;
+    },
+
     fail: function(code) {
+        // The question goes back into an empty box, ready to send again.
+        const input = document.getElementById('hero-input');
+        const users = this.state.items.filter(it => it.kind === 'user');
+        if (input && !input.value && users.length) input.value = users[users.length - 1].text;
         const known = this.ERRORS[code] ? code : 'error';
         this._lastCode = known;
         const status = ['limited', 'capped', 'unavailable'].includes(known) ? known : 'error';
@@ -500,6 +530,7 @@ const advisor = {
         const box = document.getElementById('ai-answer');
         if (box) box.setAttribute('aria-busy', status === 'streaming' ? 'true' : 'false');
         this.renderStatus();
+        this.syncAnswer();
     },
 
     // The thinking orb's label follows the advisor's real step (motion round
@@ -568,13 +599,22 @@ const advisor = {
         return { history: groups.slice(0, -1), latest: groups.length ? groups[groups.length - 1] : [] };
     },
 
+    // The answer area shows while there is a turn, or to say the student is
+    // out of messages (limited/capped) before they have asked anything.
+    syncAnswer: function(latest) {
+        const box = document.getElementById('ai-answer');
+        if (!box) return;
+        const turn = (latest || this.turns().latest).length > 0;
+        box.classList.toggle('hidden', !turn && !['limited', 'capped'].includes(this.state.status));
+    },
+
     // The latest turn, in full, under the hero box.
     renderLog: function() {
         const box = document.getElementById('ai-answer');
         const log = document.getElementById('ai-log');
         if (!box || !log) return;
         const { history, latest } = this.turns();
-        box.classList.toggle('hidden', !latest.length);
+        this.syncAnswer(latest);
         const q = latest[0] && latest[0].kind === 'user' ? latest[0] : null;
         document.getElementById('ai-question').textContent = q ? q.text : '';
         log.textContent = '';

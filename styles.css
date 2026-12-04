@@ -3040,10 +3040,6 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     pointer-events: none;
     transition: opacity var(--motion-base) var(--ease-out);
 }
-.ai-form.is-working .beam::after {
-    opacity: 0.55;
-    animation: beam-spin 2.4s linear infinite;
-}
 /* The hero box glows slowly while it waits for a question (empty, unfocused,
    on screen). hero.js toggles is-idle and is-paused. */
 .beam.is-idle::after {
@@ -3051,12 +3047,18 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     animation: beam-spin var(--beam-loop) linear infinite;
 }
 .beam.is-idle.is-paused::after { animation-play-state: paused; }
-:root[data-theme="dark"] .ai-form.is-working .beam::after,
+/* Busy: the hero box glows faster while an answer is on its way
+   (advisor.setStatus toggles is-working). After is-idle so it wins. */
+.beam.is-working::after {
+    opacity: 0.55;
+    animation: beam-spin 2.4s linear infinite;
+}
+:root[data-theme="dark"] .beam.is-working::after,
 :root[data-theme="dark"] .beam.is-idle::after { opacity: 0.9; padding: 1.5px; inset: -1.5px; }
 @keyframes beam-spin { to { --beam-angle: 360deg; } }
 @media (prefers-reduced-motion: reduce) {
-    .ai-form.is-working .beam::after,
-    .beam.is-idle::after { background: var(--accent-deep); opacity: 1; }
+    .beam.is-working::after,
+    .beam.is-idle::after { background: var(--accent-deep); opacity: 1; animation: none; }
 }
 
 /* Rotating example text over an empty input (A4). Visual only (aria-hidden);

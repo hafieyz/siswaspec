@@ -166,7 +166,89 @@ const cards3 = () => tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('
     ok(/Jawapan penuh yang panjang\./.test(await t.p.textContent('#ai-log')), 'reply is complete after switching away and back');
     await t.ctx.close();
   }
-  // @@TASK7@@
+  // ---- Task 7: status, errors, screen readers, motion
+  const { sse } = require('./motion-chat.cjs');
+  const slowAgent = (t, body, ms = 900) => t.ctx.route(/railway\.app\/agent/, async (r) => {
+    await new Promise((res) => setTimeout(res, ms));
+    r.fulfill({ status: 200, contentType: 'text/event-stream', headers: { 'access-control-allow-origin': '*' }, body }).catch(() => {});
+  });
+  const busy = (t) => t.p.evaluate(() => {
+    const box = document.getElementById('hero-ask');
+    const spin = box.getAnimations({ subtree: true }).some((a) => a.animationName === 'beam-spin' && a.playState === 'running' && !box.classList.contains('is-idle'));
+    return { working: box.classList.contains('is-working'), spin };
+  });
+  {
+    const t = await page(browser, { width: 1366 });
+    await t.ctx.addInitScript(() => {
+      window.__live = 0;
+      document.addEventListener('DOMContentLoaded', () => {
+        const el = document.getElementById('ai-live');
+        if (el) new MutationObserver(() => { if (el.textContent) window.__live++; }).observe(el, { childList: true, characterData: true, subtree: true });
+      });
+    });
+    await t.p.reload();
+    await t.p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 5000 }).catch(() => {});
+    await slowAgent(t, run(cards3(), say('Ini tiga pilihan.')));
+    await t.p.fill('#hero-input', 'Kejuruteraan RM3000');
+    await t.p.press('#hero-input', 'Enter');
+    await t.p.waitForTimeout(150);
+    let b = await busy(t);
+    ok(b.working && b.spin, 'while answering the hero box has is-working and the busy glow spins ' + JSON.stringify(b));
+    ok(await t.p.evaluate(() => { const o = document.querySelector('#ai-status .ai-orb'); return !!o && !!o.closest('#ai-answer') && !!document.querySelector('#ai-answer .ai-thinking-label'); }), 'orb and step label sit in the answer area');
+    ok(await t.p.evaluate(() => document.activeElement.id) === 'hero-input', 'focus stays in the box after Enter');
+    await settle(t);
+    b = await busy(t);
+    ok(!b.working && !b.spin, 'busy glow stops once answered ' + JSON.stringify(b));
+    const live = await t.p.evaluate(() => ({ text: document.getElementById('ai-live').textContent, n: window.__live }));
+    ok(/Ini tiga pilihan\. 3 laptop dicadangkan\.$/.test(live.text) && live.n === 1, 'one announcement per answer, ending "3 laptop dicadangkan." ' + JSON.stringify(live));
+    await t.ctx.close();
+  }
+  {
+    // An error keeps the question.
+    const t = await page(browser, { width: 1366, bodies: [sse({ type: 'RUN_STARTED' }, { type: 'RUN_ERROR', code: 'error' })] });
+    await askBox(t, 'Soalan saya');
+    ok(/Ada masalah teknikal\./.test(await t.p.textContent('#ai-answer')) && await shown(t, '#ai-answer [data-act="ai-retry"]'), 'an error shows its text and "Cuba lagi" in the answer area');
+    ok(await t.p.inputValue('#hero-input') === 'Soalan saya', 'the box holds the question again after an error');
+    await t.ctx.close();
+  }
+  {
+    // Review Focus 3: "Mula semula" mid-stream.
+    const t = await page(browser, { width: 1366 });
+    await slowAgent(t, run(cards3(), say('Tidak patut muncul.')));
+    await t.p.fill('#hero-input', 'Lambat');
+    await t.p.press('#hero-input', 'Enter');
+    await t.p.waitForTimeout(150);
+    await t.p.click('#ai-answer [data-act="ai-new"]');
+    await t.p.waitForTimeout(1500);
+    ok(!(await shown(t, '#ai-answer')), '"Mula semula" mid-stream: the late answer writes nothing');
+    ok(await t.p.evaluate(() => (JSON.parse(sessionStorage.getItem('siswaSpecs_aiChat') || '{}').items || []).length === 0), '"Mula semula" mid-stream: storage stays empty');
+    await t.ctx.close();
+  }
+  for (const [health, label] of [['{"ok":false}', 'unavailable'], ['{"ok":true,"capped":true}', 'capped']]) {
+    const t = await page(browser, { width: 360 });
+    await t.ctx.route(/railway\.app\/health/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: health }));
+    await t.p.reload();
+    await t.p.waitForTimeout(800);
+    if (label === 'unavailable') {
+      ok(!(await shown(t, '#hero-ask')) && !(await shown(t, '.hero-chip')) && !(await shown(t, '#bottom-nav-ai')), 'advisor down on a fresh visit: box, chips and Tanya AI all hidden');
+    } else {
+      ok(await shown(t, '#ai-answer') && /Had harian AI telah dicapai/.test(await t.p.textContent('#ai-answer')), 'capped: the capped text shows under the box');
+    }
+    await t.ctx.close();
+  }
+  {
+    // Reduced motion: no busy spin, static orb.
+    const t = await page(browser, { width: 1366, reduced: true });
+    await slowAgent(t, run(say('Okay.')));
+    await t.p.fill('#hero-input', 'Tenang');
+    await t.p.press('#hero-input', 'Enter');
+    await t.p.waitForTimeout(150);
+    const r = await t.p.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.animationName).map((a) => a.animationName));
+    ok(r.length === 0, 'reduced: nothing animates while answering ' + JSON.stringify(r));
+    await settle(t);
+    await t.ctx.close();
+  }
+  // @@TASK8@@
 
   await browser.close();
   if (failures.length) { console.log(failures.length + ' failure(s)'); process.exit(1); }
