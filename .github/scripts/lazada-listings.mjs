@@ -23,7 +23,10 @@ export function onHost(raw, hosts) {
 const ACCESSORY = /\b(bags?|backpacks?|sleeves?|cases?|covers?|stands?|holders?|chargers?|adapters?|cables?|skins?|stickers?|protectors?|keyboard\s(cover|skin|protector)|cooling\s?pad|cooler|mouse|ram\s|ssd\s|battery(?!\s+life)|batteries|hub|docking|dock\b|tables?|desks?|lock)\b/i;
 // A name that names a processor is a laptop, whatever else it mentions (free bag, 32GB RAM, 1TB SSD).
 const PROCESSOR = /\b(i[3579]\b|core\s(i\d|ultra)|ryzen|m[1-4]\b|celeron|pentium|snapdragon|mediatek|athlon)/i;
-const USED = /\b(used|refurbish(ed)?|second[\s-]?hand|ex[\s-]?demo|pre[\s-]?owned)\b|\bcondition\s*\d+\s*\/\s*10/i;
+// Used or old stock: plain words, "like new" / "like 10/10", a bare condition
+// score ("9/10"), and Intel 4th-8th Gen (2014-2018 chips, only sold used by now;
+// "3rd Gen Core AI" is Intel's new Core Ultra naming, so it stays).
+const USED = /\b(used|refurbish(ed)?|second[\s-]?hand|ex[\s-]?demo|pre[\s-]?owned|like\s+new)\b|\bcondition\s*\d+\s*\/\s*10|(^|[^\d/])([5-9]|10)\s*\/\s*10\b|\b[4-8]th\s*gen\b/i;
 
 const str = (v) => (typeof v === 'string' ? v : '');
 
