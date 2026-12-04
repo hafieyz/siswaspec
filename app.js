@@ -172,6 +172,7 @@ const app = {
                 case 'filter-open': this.openFilterSheet(); break;
                 case 'filter-close': this.closeFilterSheet(); break;
                 case 'more-open': this.openMoreSheet(); break;
+                case 'read-more': this.toggleReadMore(el); break;
                 case 'sheet-close': this.closeSheet(); break;
                 case 'filter-reset': this.resetFilters(); break;
                 case 'filter-chip': this.removeFilter(el.getAttribute('data-arg')); break;
@@ -948,7 +949,26 @@ const app = {
         }, { timeout: 10000, maximumAge: 300000 });
     },
 
+    // Clean names ("Lenovo Legion Y9000P") from spec extraction, fetched the
+    // first time the Model tab opens (mobile round PR 5). Until they arrive,
+    // or for listings without one, rows show the tidied Shopee title.
+    loadModelSpecs: function() {
+        if (this._modelSpecsLoading) return;
+        this._modelSpecsLoading = true;
+        this.loadJson('data/model-specs.json').then(data => {
+            const specs = (data && data.specs && typeof data.specs === 'object') ? data.specs : {};
+            const names = {};
+            Object.keys(specs).forEach(id => {
+                const dn = specs[id] && specs[id].displayName;
+                if (typeof dn === 'string' && dn.trim()) names[id] = dn.trim().slice(0, 120);
+            });
+            this.state.modelDisplayNames = names;
+            if (this.state.activeSubtab === 'models') this.renderModels();
+        }).catch(() => { this._modelSpecsLoading = false; /* keep the tidied titles; retry next open */ });
+    },
+
     loadModels: function() {
+        this.loadModelSpecs();
         if (this._modelsLoaded) { this.renderModels(); return; }
 
         this.loadJson('data/models.json').then(data => {
@@ -1186,16 +1206,25 @@ const app = {
         const q = ((document.getElementById('model-search') || {}).value || '').trim().toLowerCase();
         const sort = (document.getElementById('model-sort') || {}).value || 'price-asc';
 
+        const clean = this.state.modelDisplayNames || {};
         let rows = this.state.models.slice();
-        if (q) rows = rows.filter(m => m.name.toLowerCase().includes(q));
+        // The raw Shopee title and the clean name both match.
+        if (q) rows = rows.filter(m => m.name.toLowerCase().includes(q) || (clean[m.id] || '').toLowerCase().includes(q));
         const shopFilter = this.state.shopFilter || 'all';
         if (shopFilter !== 'all') rows = rows.filter(m => this.shopOf(m) === shopFilter);
+        const shownName = (m) => clean[m.id] || this.tidyModelName(m.name) || m.name;
         rows.sort((a, b) => {
-            if (sort === 'name') return a.name.localeCompare(b.name);
+            if (sort === 'name') return shownName(a).localeCompare(shownName(b));
             const pa = a.priceRm === null || a.priceRm === undefined ? Infinity : a.priceRm;
             const pb = b.priceRm === null || b.priceRm === undefined ? Infinity : b.priceRm;
             return sort === 'price-desc' ? pb - pa : pa - pb;
         });
+
+        // The clean names arrive after the first render and rebuild the grid;
+        // a keyboard user on a card stays on it instead of falling to <body>.
+        const focused = document.activeElement && grid.contains(document.activeElement)
+            ? document.activeElement.closest('.model-card') : null;
+        const refocusId = focused ? focused.getAttribute('data-id') : null;
 
         grid.textContent = '';
         if (!rows.length) {
@@ -1218,6 +1247,7 @@ const app = {
             const href = this.safeShopUrl(m.url, shop);
             const card = document.createElement(href ? 'a' : 'div');
             card.className = 'model-card' + (href ? ' model-card-link' : '');
+            if (m.id !== undefined && m.id !== null) card.setAttribute('data-id', String(m.id));
             if (href) {
                 card.href = href;
                 card.target = '_blank';
@@ -1234,10 +1264,13 @@ const app = {
                 card.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
             }
 
+            // The photo slot always exists, so rows stay aligned: a missing or
+            // dead photo shows a neutral placeholder instead of collapsing.
             const thumbUrl = this.modelImageUrl(m);
+            const fig = document.createElement('div');
+            fig.className = 'model-thumb' + (thumbUrl ? '' : ' is-placeholder');
+            card.appendChild(fig);
             if (thumbUrl) {
-                const fig = document.createElement('div');
-                fig.className = 'model-thumb';
                 const img = document.createElement('img');
                 img.src = thumbUrl;
                 // The photo is the seller's listing image and the name is right
@@ -1250,13 +1283,13 @@ const app = {
                 img.width = 300;
                 img.height = 300;
                 // A dead CDN hash must not leave a broken-image icon in the grid.
-                img.addEventListener('error', () => { fig.remove(); });
+                img.addEventListener('error', () => { img.remove(); fig.classList.add('is-placeholder'); });
                 fig.appendChild(img);
-                card.appendChild(fig);
             }
 
             const h = document.createElement('h2');
-            const tidy = this.tidyModelName(m.name);
+            const displayName = clean[m.id];
+            const tidy = displayName || this.tidyModelName(m.name);
             h.textContent = tidy || m.name;
             // Keep the seller's original wording reachable rather than throwing
             // it away: search still matches the raw string, and hovering shows
@@ -1270,7 +1303,9 @@ const app = {
                 ? 'Harga tidak tersedia' : this.formatPrice(m.priceRm);
             card.appendChild(price);
 
-            if (m.specNote) {
+            // A clean name already says what the laptop is; the note is for
+            // titles we couldn't name.
+            if (m.specNote && !displayName) {
                 const sp = document.createElement('p');
                 sp.className = 'model-spec';
                 sp.textContent = m.specNote;
@@ -1315,6 +1350,12 @@ const app = {
                 cta.setAttribute('aria-hidden', 'true');
                 cta.textContent = `Lihat di ${shopLabel} →`;
                 card.appendChild(cta);
+                // Phones show this small cue instead of the full-width button.
+                const cue = document.createElement('span');
+                cue.className = 'model-cue';
+                cue.setAttribute('aria-hidden', 'true');
+                cue.textContent = `${shopLabel} ↗`;
+                card.appendChild(cue);
 
                 // The accessible name has to carry what the visual layout
                 // conveys: which product, and that this leaves the site.
@@ -1323,6 +1364,10 @@ const app = {
             }
             grid.appendChild(card);
         });
+        if (refocusId !== null) {
+            const again = [...grid.querySelectorAll('.model-card')].find(c => c.getAttribute('data-id') === refocusId);
+            if (again) again.focus();
+        }
 
         this.renderModelMore(rows.length, shown);
     },
@@ -2182,9 +2227,14 @@ const app = {
                     this.el('span', { class: 'brand-badge', text: s.laptopBrand }),
                     this.el('span', { class: 'card-price', text: this.formatPrice(s.priceRm) })
                 ]),
-                this.el('h2', { class: 'laptop-model', text: s.laptopModel }),
-                this.el('div', { class: 'card-stars' }, this.renderStars(s.rating)),
+                // One row on phones (stars right of the name), stacked as before wider.
+                this.el('div', { class: 'card-title-row' }, [
+                    this.el('h2', { class: 'laptop-model', text: s.laptopModel }),
+                    this.el('div', { class: 'card-stars' }, this.renderStars(s.rating))
+                ]),
 
+                // Phones show this one line instead of the list below (mobile round PR 5).
+                this.el('p', { class: 'specs-line', text: this.specsLine(s) }),
                 this.el('ul', { class: 'specs-list' }, [
                     this.el('li', null, [this.el('strong', { text: 'CPU:' }), ' ' + s.cpu]),
                     this.el('li', null, [this.el('strong', { text: 'GPU:' }), ' ' + (s.gpu || 'Integrated')]),
@@ -2194,13 +2244,23 @@ const app = {
                     ])
                 ]),
 
-                this.el('p', { class: 'card-review', text: '"' + s.reviewText + '"' }),
+                this.el('p', { class: 'card-review', id: 'review-text-' + s.id, text: '"' + s.reviewText + '"' }),
+                // Shown by updateReadMore only where the 2-line clamp cuts the quote.
+                this.el('button', {
+                    type: 'button', class: 'btn-link read-more hidden', 'data-act': 'read-more',
+                    'aria-expanded': 'false', 'aria-controls': 'review-text-' + s.id, text: 'Baca lagi'
+                }),
 
                 this.el('div', { class: 'card-user' }, [
                     this.el('div', { class: 'avatar', text: (s.name || '').charAt(0) }),
                     this.el('div', { class: 'user-info' }, [
                         this.el('p', { class: 'user-name' }, [s.name, ' ', this.getBadges(s.name)]),
-                        this.el('p', null, [s.university, ' • ', s.course])
+                        // Phones show "UiTM" for the university, on one line with the name.
+                        this.el('p', { class: 'user-meta' }, [
+                            this.el('span', { class: 'uni-full', text: s.university }),
+                            this.el('span', { class: 'uni-short', text: this.uniShort(s.university) }),
+                            ' • ', s.course
+                        ])
                     ])
                 ]),
 
@@ -2210,6 +2270,64 @@ const app = {
                 ])
             ]));
         });
+        this.updateReadMore(grid);
+    },
+
+    // The 13 universities the share form offers, by their usual short names.
+    // Anything else (older data, API rows) shows in full and the line ellipsizes.
+    UNI_SHORT: {
+        'Universiti Malaya': 'UM', 'Universiti Sains Malaysia': 'USM',
+        'Universiti Kebangsaan Malaysia': 'UKM', 'Universiti Putra Malaysia': 'UPM',
+        'Universiti Teknologi Malaysia': 'UTM', 'Universiti Teknologi MARA': 'UiTM',
+        'Universiti Utara Malaysia': 'UUM', 'Universiti Malaysia Sabah': 'UMS',
+        'Universiti Malaysia Sarawak': 'UNIMAS', 'Universiti Pendidikan Sultan Idris': 'UPSI',
+        'Universiti Islam Antarabangsa Malaysia': 'UIAM', 'Universiti Malaysia Perlis': 'UniMAP',
+        'Universiti Teknikal Malaysia Melaka': 'UTeM'
+    },
+    uniShort: function(name) {
+        return Object.prototype.hasOwnProperty.call(this.UNI_SHORT, name) ? this.UNI_SHORT[name] : String(name || '');
+    },
+
+    // "16GB · 1TB · Ryzen 7 5800H · RTX 4060": RAM and storage first so a long
+    // chip name is what the ellipsis cuts, never the numbers students compare.
+    specsLine: function(s) {
+        const chip = (t) => String(t || '').replace(/\b(AMD|Intel|NVIDIA|GeForce|Core)\b\s*/gi, '').replace(/\s+/g, ' ').trim();
+        const storage = s.storageGb >= 1024 && s.storageGb % 1024 === 0 ? (s.storageGb / 1024) + 'TB' : s.storageGb + 'GB';
+        return [s.ramGb + 'GB', storage, chip(s.cpu), s.gpu ? chip(s.gpu) : 'Integrated'].join(' · ');
+    },
+
+    // ---- "Baca lagi" on clamped review quotes (mobile round spec, "Review cards") ----
+    // The button shows only where the 2-line clamp (phones) actually cuts the
+    // quote; an expanded quote keeps its button so it can be closed again.
+    updateReadMore: function(root) {
+        // Re-measured whenever the list changes size: a resize, the web font
+        // swapping in, or the Ulasan pane being shown after rendering hidden.
+        if (!this._readMoreBound && root && 'ResizeObserver' in window) {
+            this._readMoreBound = true;
+            let t = null;
+            new ResizeObserver(() => {
+                clearTimeout(t);
+                t = setTimeout(() => this.updateReadMore(root), 100);
+            }).observe(root);
+        }
+        if (!root) return;
+        root.querySelectorAll('.read-more').forEach(btn => {
+            const quote = document.getElementById(btn.getAttribute('aria-controls'));
+            // A hidden pane has no box to measure; leave it for when it shows.
+            if (!quote || !quote.clientHeight) return;
+            const expanded = btn.getAttribute('aria-expanded') === 'true';
+            const cut = quote.scrollHeight > quote.clientHeight + 1;
+            btn.classList.toggle('hidden', !(expanded || cut));
+        });
+    },
+
+    toggleReadMore: function(btn) {
+        const quote = document.getElementById(btn.getAttribute('aria-controls'));
+        if (!quote) return;
+        const open = btn.getAttribute('aria-expanded') !== 'true';
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        btn.textContent = open ? 'Tutup' : 'Baca lagi';
+        quote.classList.toggle('is-expanded', open);
     },
 
     // Returns a fragment of badge elements, not an HTML string: this used to be
