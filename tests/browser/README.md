@@ -24,6 +24,7 @@ Set `SITE=http://host:port` to test somewhere other than `127.0.0.1:8765`.
 | `bottom-nav.cjs` | Phone bottom bar, the "Lagi" sheet, Tanya AI landing focused in the Dashboard box (also from an open sheet), bar with AI off, desktop header Tanya AI |
 | `shortlist-phone.cjs` | Compact compare bar on phones: one row above the bottom bar, 44px actions, share/compare/clear work; desktop keeps the words |
 | `dash-hero.cjs` | Phone Dashboard hero: no laptop picture or 3D download, stats on the first screen, chip row snaps and fades |
+| `design-fixes.cjs` | Design critique round: input and chip borders 3:1 in light mode; empty "Tanya" message (announced, cleared on typing); tip titles line up (phones and desktop); 40px desktop nav tabs and "Cuba Quick Match"; theme toggle at the header's right edge; "Utama" on both layouts; Malay headings; skip link and distinct nav landmark names; "Berdasarkan N ulasan graduan · Kongsi ulasan anda" (44px on phones, opens Kongsi); stat cards above a 1280×720 fold; axe light and dark, desktop and phone |
 | `dash-charts.cjs` | Phone Dashboard tips open on tap, page length, axe; desktop shows open tips |
 | `teroka-cards.cjs` | Phone Teroka: short equal tabs, one-line specs with RAM/storage never cut, 2-line quotes with "Baca lagi"/"Tutup"; desktop unchanged |
 | `teroka-models.cjs` | Phone Teroka Model tab: compact rows (thumb, clean name, price, one spec line, shop cue), placeholder for missing photos, search matches clean names; no 3D-era overflow |
