@@ -23,11 +23,35 @@ async function handle(route) {
   return route.abort();
 }
 
+// Diagnostics for CI: any request slower than 2s, and the page's console
+// errors, go to stderr with SLOW / CONSOLE prefixes (the runner prints them
+// when a test fails).
+const SLOW_MS = 2000;
+function diagnose(page) {
+  const started = new Map();
+  const t0 = Date.now();
+  const at = () => `+${((Date.now() - t0) / 1000).toFixed(1)}s`;
+  page.on('request', (r) => started.set(r, Date.now()));
+  const done = (how) => (r) => {
+    const ms = Date.now() - (started.get(r) || Date.now());
+    started.delete(r);
+    if (ms > SLOW_MS) process.stderr.write(`SLOW ${at()} ${ms}ms ${how} ${r.method()} ${r.url().slice(0, 120)}\n`);
+  };
+  page.on('requestfinished', done('finished'));
+  page.on('requestfailed', done('failed'));
+  page.on('console', (m) => { if (m.type() === 'error') process.stderr.write(`CONSOLE ${at()} ${m.text().slice(0, 200)}\n`); });
+  page.on('load', () => {
+    const pending = [...started.entries()].filter(([, s]) => Date.now() - s > 500);
+    if (pending.length) process.stderr.write(`PENDING-AT-LOAD ${at()} ${pending.map(([r, s]) => `${Date.now() - s}ms ${r.url().slice(0, 80)}`).join(' | ')}\n`);
+  });
+}
+
 function wrapBrowser(browser) {
   const newContext = browser.newContext.bind(browser);
   browser.newContext = async (...args) => {
     const ctx = await newContext(...args);
     await ctx.route((url) => !LOCAL.test(url.href || String(url)), handle);
+    ctx.on('page', diagnose);
     return ctx;
   };
   browser.newPage = async (...args) => {

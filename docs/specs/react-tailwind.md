@@ -53,7 +53,7 @@ weakening the security policy.
 | Rail | Rule | Enforced by |
 |------|------|-------------|
 | Tests | 15 browser files, axe light + dark, script tests stay green; each island's test written first | CI (ADR 0009) |
-| CI gate | PR workflow: `npm ci`, `tsc`, build, Vitest, script tests, browser tests on `dist/`, budget, CSP check, audit; failure blocks merge | Branch protection |
+| CI gate | PR workflow: `npm ci`, `tsc`, build, Vitest, script tests, browser tests on `dist/`, budget, CSP check, audit; no merge unless both jobs are green and the owner says merge | Working rule (ADR 0013) |
 | Speed | ≤ 120 KB gzip JS added per page vs baseline; Lighthouse mobile median of 3 ≥ baseline − 5 | CI (ADR 0010) |
 | CSP | No unsafe-inline/eval scripts, no inline `<style>`, no new hosts; CSP change needs an ADR in the same PR | CI (ADR 0008) |
 | Licences | MIT/Apache-style only, listed in `THIRD_PARTY.md`; paid only with approval | Review (ADR 0011) |
@@ -111,10 +111,12 @@ owner → merge on the owner's say-so. Rollback = revert the PR.
 - **Lighthouse baseline** is the median CI measured on the pre-migration site
   on the CI runner (the job also measures the base commit on every PR for
   reference).
-- **Branch protection** (owner setting): require "CI / checks" and
-  "CI / lighthouse" on PRs to `main`. The daily Lazada fetch pushes data
-  straight to `main` with the Actions token, so a rule that also blocks direct
-  pushes would stop it; require the checks for pull requests only.
+- **Merge gate** (ADR 0013): branch protection isn't available on this
+  private repository's free plan, so the gate is a working rule. Merge only
+  when "CI / checks" and "CI / lighthouse" are green on the PR's latest commit
+  and the owner has said to merge; never merge a red or running CI. If the
+  plan changes, require both checks for pull requests only (the daily Lazada
+  fetch pushes data straight to `main`).
 
 ## Left to the builder
 Exact loader code, the baseline-recording script, Lighthouse CI config

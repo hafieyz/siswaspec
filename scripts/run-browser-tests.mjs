@@ -29,7 +29,7 @@ const run = (f) => new Promise((resolve) => {
 // is flagged FLAKY (a GitHub warning in CI) so it gets fixed; failing twice fails.
 const show = (out) => {
   const lines = out.trimEnd().split('\n');
-  const fails = lines.filter((l) => /^FAIL |Error/.test(l));
+  const fails = lines.filter((l) => /^(FAIL |SLOW |CONSOLE |PENDING)|Error/.test(l)).slice(0, 60);
   return [...fails, '    …', ...lines.slice(-8)].map((l) => '    ' + l).join('\n');
 };
 const failed = [];
