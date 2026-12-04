@@ -27,3 +27,5 @@ Set `SITE=http://host:port` to test somewhere other than `127.0.0.1:8765`.
 | `dash-charts.cjs` | Phone Dashboard charts as tabs (keyboard included), tips open on tap, page length, axe; desktop shows all four charts and open tips |
 | `teroka-cards.cjs` | Phone Teroka: short equal tabs, one-line specs with RAM/storage never cut, 2-line quotes with "Baca lagi"/"Tutup"; desktop unchanged |
 | `teroka-models.cjs` | Phone Teroka Model tab: compact rows (thumb, clean name, price, one spec line, shop cue), placeholder for missing photos, search matches clean names; no 3D-era overflow |
+| `motion-chat.cjs` | Motion round: `motion.js` and reduced-motion switch; follow-up chips (ask_for course/budget, laptop cards, hidden chips, tap sends and counts, "Bandingkan N ini" replaces with Batal undo, never stale); thinking orb follows step signals; busy glow; failure mid-step |
+| `motion-hero.cjs` | Motion round: hero box idle glow (stops on focus/typing, focus ring kept, pauses off screen), rotating example placeholders in the hero and chat input, reduced motion |
