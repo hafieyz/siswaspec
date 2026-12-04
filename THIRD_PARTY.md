@@ -24,6 +24,7 @@ similar); paid components only with the owner's approval.
 | Playwright | 1.63.0 | Apache-2.0 |
 | axe-core | 4.14.1 | MPL-2.0 (test tool only, not shipped) |
 | Lighthouse | 13.7.0 | Apache-2.0 |
+| Bricolage Grotesque, Geist (saved copy in `tests/fixtures/google-fonts`) | from Google Fonts | SIL OFL 1.1 (tests only) |
 
 ## 21st.dev / shadcn components
 
