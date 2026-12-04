@@ -8,7 +8,7 @@
 // Security rules this file must keep:
 //   - Every model-written string is rendered with textContent, never as HTML.
 //   - Cards are built from listing data the service sends, through the same
-//     URL and image allowlists the Teroka grid uses (app.safeShopeeUrl,
+//     URL and image allowlists the Teroka grid uses (app.safeShopUrl,
 //     app.modelImageUrl).
 //   - The conversation lives in sessionStorage only: it survives switching
 //     tabs and reloading, and is gone when the browser tab closes.
@@ -522,37 +522,54 @@ const advisor = {
     },
 
     SCORE_MAX: { headroom: 40, value: 30, shopee: 15, reviews: 15 },
+    // Lazada has no rating or sales count; the advisor gives its listings the
+    // average popularity of the Shopee candidates, and says so.
+    LAZADA_POPULARITY_LABEL: 'Populariti (purata, Lazada tiada rating)',
+
+    // One note under a set of cards: which shops' affiliate links, the price
+    // date, and where to verify. Shops in the order they appear.
+    cardsNote: function(listings, asOf) {
+        const shops = [];
+        (listings || []).forEach(l => {
+            if (!l || typeof l !== 'object') return;
+            const label = app.shopOf(l) === 'lazada' ? 'Lazada' : 'Shopee';
+            if (!shops.includes(label)) shops.push(label);
+        });
+        return `Pautan afiliat ${shops.length ? shops.join(' dan ') : 'Shopee'}.` + (asOf ? ` Harga pada ${asOf}.` : '')
+            + ' Sahkan spesifikasi dan harga di kedai sebelum beli.';
+    },
 
     buildCards: function(payload) {
         const wrap = app.el('div', { class: 'ai-cards' });
         payload.listings.forEach(l => { if (l && typeof l === 'object') wrap.appendChild(this.buildCard(l)); });
         const asOf = typeof payload.pricesAsOf === 'string' ? payload.pricesAsOf.slice(0, 10) : '';
-        wrap.appendChild(app.el('p', {
-            class: 'ai-cards-note',
-            text: 'Pautan afiliat Shopee.' + (asOf ? ` Harga pada ${asOf}.` : '')
-                + ' Sahkan spesifikasi dan harga di Shopee sebelum beli.'
-        }));
+        wrap.appendChild(app.el('p', { class: 'ai-cards-note', text: this.cardsNote(payload.listings, asOf) }));
         return wrap;
     },
 
     // opts lets Quick Match reuse the card (UI/UX spec, Phase 3a) without
     // clashing with the chat: its own element ids, its own button actions
-    // (the chat's handlers only exist when the AI is on) and its own count.
+    // (the chat's handlers only exist when the AI is on) and its own count
+    // (clickSource 'card' or 'quickmatch', counted as <source>_<shop>_click).
     buildCard: function(l, opts) {
         const o = Object.assign({ idPrefix: 'ai-why-', compareAct: 'ai-compare', whyAct: 'ai-why',
-            clickEvent: 'card_shopee_click' }, opts || {});
+            clickSource: 'card' }, opts || {});
+        const shop = app.shopOf(l);
+        const shopLabel = shop === 'lazada' ? 'Lazada' : 'Shopee';
         const id = typeof l.id === 'string' ? l.id.slice(0, 120) : '';
         const name = typeof l.name === 'string' ? l.name.slice(0, 300) : '';
         const specs = l.specs && typeof l.specs === 'object' ? l.specs : {};
         const card = app.el('article', { class: 'ai-card' });
 
-        // Image: only a Shopee CDN hash survives, via the grid's own allowlist.
-        let hash = null;
-        if (typeof l.imageUrl === 'string' && l.imageUrl.startsWith(app.MODEL_IMAGE_HOST)) {
-            hash = l.imageUrl.slice(app.MODEL_IMAGE_HOST.length);
+        // Image and link go through the Teroka grid's own allowlists: a Shopee
+        // CDN hash, or a Lazada image on an allowed host; a link on that shop.
+        let thumb = null;
+        if (shop === 'lazada') {
+            thumb = app.modelImageUrl({ shop: 'lazada', imageUrl: l.imageUrl });
+        } else if (typeof l.imageUrl === 'string' && l.imageUrl.startsWith(app.MODEL_IMAGE_HOST)) {
+            thumb = app.modelImageUrl(l.imageUrl.slice(app.MODEL_IMAGE_HOST.length));
         }
-        const thumb = app.modelImageUrl(hash);
-        const href = app.safeShopeeUrl(l.url);
+        const href = app.safeShopUrl(l.url, shop);
         const head = app.el(href ? 'a' : 'div', {
             class: 'ai-card-head',
             href: href, target: href ? '_blank' : null,
@@ -560,7 +577,7 @@ const advisor = {
         });
         if (href) {
             // click covers left click and keyboard; auxclick covers middle click.
-            const counted = () => this.track(o.clickEvent);
+            const counted = () => this.track(`${o.clickSource}_${shop}_click`);
             head.addEventListener('click', counted);
             head.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
         }
@@ -574,8 +591,10 @@ const advisor = {
             head.appendChild(this.thumbPlaceholder());
         }
         const title = this.cardTitle(l.displayName, name);
+        if (href) head.setAttribute('aria-label', `${title} — buka di ${shopLabel} (pautan afiliat)`);
         head.appendChild(app.el('div', { class: 'ai-card-title' }, [
             app.el('h3', { text: title, title: title !== name ? name : null }),
+            app.el('p', { class: 'ai-card-shop', text: shopLabel }),
             app.el('p', { class: 'ai-card-price' }, [
                 Number.isFinite(Number(l.priceRm)) ? app.formatPrice(Number(l.priceRm)) : 'Harga tidak tersedia',
                 l.overBudget === true ? app.el('span', { class: 'ai-badge-over', text: 'Melebihi bajet' }) : null
@@ -615,7 +634,8 @@ const advisor = {
             const ul = app.el('ul');
             Object.keys(this.SCORE_LABELS).forEach(k => {
                 if (!Number.isFinite(Number(parts[k]))) return;
-                ul.appendChild(app.el('li', { text: `${this.SCORE_LABELS[k]}: ${Number(parts[k]).toFixed(1)} / ${this.SCORE_MAX[k]}` }));
+                const label = k === 'shopee' && shop === 'lazada' ? this.LAZADA_POPULARITY_LABEL : this.SCORE_LABELS[k];
+                ul.appendChild(app.el('li', { text: `${label}: ${Number(parts[k]).toFixed(1)} / ${this.SCORE_MAX[k]}` }));
             });
             why.appendChild(app.el('p', { text: 'Disaring dahulu: dalam bajet, cukup spesifikasi minimum kursus, dan sistem operasi yang boleh jalankan perisian kursus. Kemudian diberi markah:' }));
             why.appendChild(ul);
