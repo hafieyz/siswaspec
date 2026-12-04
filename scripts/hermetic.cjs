@@ -9,6 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const pw = require('playwright');
+const { chromiumExecutable } = require('./chromium.cjs');
 
 const FONTS_DIR = path.join(__dirname, '../tests/fixtures/google-fonts');
 const fonts = JSON.parse(fs.readFileSync(path.join(FONTS_DIR, 'manifest.json'), 'utf8'));
@@ -40,4 +41,9 @@ function wrapBrowser(browser) {
 }
 
 const launch = pw.chromium.launch.bind(pw.chromium);
-pw.chromium.launch = async (...args) => wrapBrowser(await launch(...args));
+// Tests call chromium.launch() with no options; fill in a fallback browser
+// when Playwright's own isn't installed (scripts/chromium.cjs).
+pw.chromium.launch = async (opts = {}, ...rest) => {
+  const executablePath = opts.executablePath || chromiumExecutable();
+  return wrapBrowser(await launch(executablePath ? { ...opts, executablePath } : opts, ...rest));
+};
