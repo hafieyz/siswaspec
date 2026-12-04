@@ -3434,7 +3434,7 @@ const app = {
             card.insertBefore(this.el('p', { class: 'qm-source qm-source-specs', text: 'Berdasarkan spesifikasi' }), card.firstChild);
             wrap.appendChild(card);
         });
-        wrap.appendChild(this.el('p', { class: 'ai-cards-note', text: advisor.cardsNote(cards, body.pricesAsOf) }));
+        wrap.appendChild(this.el('p', { class: 'ai-cards-note', text: advisor.cardsNote(cards, body.pricesAsOf, body.pricesAsOfByShop) }));
         grid.appendChild(wrap);
         this.renderQmSpecFormula(category);
     },
