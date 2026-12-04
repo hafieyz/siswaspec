@@ -52,6 +52,11 @@ test('selectListings keeps one of two rows with the same name and price', () => 
     assert.deepEqual(out.map(r => r.productId), [8]);
 });
 
+test('selectListings never lets commission pick between duplicates', () => {
+    const out = selectListings([row({ productId: 9, sales7d: 1, totalCommissionRate: 0.01 }), row({ productId: 10, sales7d: 1, totalCommissionRate: 0.1 })]);
+    assert.deepEqual(out.map(r => r.productId), [9]);
+});
+
 const feed = { productId: 123, productName: 'ASUS Vivobook 15 Laptop', brandName: 'ASUS', discountPrice: 2499, totalCommissionRate: 0.062,
     sellerName: 'ASUS Official', pictures: ['https://my-live-01.slatic.net/p/abc.jpg'] };
 

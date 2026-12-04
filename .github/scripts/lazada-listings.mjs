@@ -1,6 +1,6 @@
 // Which Lazada feed rows become site listings, and the row shape models.json gets.
 // Spec: docs/specs/lazada-listings.md
-import { callApi, laptopRows, rowPrice } from './lazada.mjs';
+import { callApi, rowPrice } from './lazada.mjs';
 
 export const PRICE_MIN = 800;
 export const PRICE_MAX = 12000;
@@ -41,7 +41,14 @@ export function isUsed(name) {
 export function selectListings(feedRows) {
     const seen = new Set();
     const out = [];
-    for (const r of laptopRows(feedRows)) {
+    const sales = (r) => (Number.isFinite(Number(r.sales7d)) ? Number(r.sales7d) : 0);
+    // Highest sales7d first; equal sales keep feed order. Commission never decides.
+    const laptops = feedRows
+        .filter(r => r && typeof r.productName === 'string' && /laptop|notebook/i.test(r.productName))
+        .map((r, i) => ({ r, i }))
+        .sort((a, b) => sales(b.r) - sales(a.r) || a.i - b.i)
+        .map(x => x.r);
+    for (const r of laptops) {
         const name = str(r.productName);
         const price = rowPrice(r);
         if (price === null || price < PRICE_MIN || price > PRICE_MAX) continue;
