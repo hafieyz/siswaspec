@@ -29,6 +29,9 @@ test('isUsed flags "like new" wording, bare condition scores and old Intel gener
         'HP ProBook i5 9/10 mint',
         'Lenovo ThinkPad i5 8th Gen 8GB',
         'Dell Latitude i7 4th gen',
+        'Dell Latitude i7 7th-gen 16GB',
+        'Intel Core i5 8th-Gen ThinkPad',
+        'MacBook Air M1 like-new',
     ]) assert.equal(isUsed(name), true, name);
     for (const name of [
         'ASUS | New 3rd Gen Core AI Ultra-thin Laptop',
@@ -38,6 +41,12 @@ test('isUsed flags "like new" wording, bare condition scores and old Intel gener
         'Acer Aspire 5 with box and charger',
         'ASUS Vivobook 14 1920x1080 FHD',
         'Lenovo V14 i5 Windows 10/11 Pro',
+        'ASUS Vivobook i5 13th Gen 512GB PCIe 4th Gen SSD',
+        'HP Victus 8th Gen AMD Ryzen 7 8845HS',
+        'Lenovo Legion 5 15ARP8 5th gen Ryzen',
+        'Lenovo Ryzen 5 7530U 8/10 core',
+        'MSI Thin 15 i7 6/10 core',
+        'ASUS Wifi 6 | 8/10 threads',
     ]) assert.equal(isUsed(name), false, name);
 });
 
