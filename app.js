@@ -1354,7 +1354,7 @@ const app = {
                 const cue = document.createElement('span');
                 cue.className = 'model-cue';
                 cue.setAttribute('aria-hidden', 'true');
-                cue.textContent = 'Shopee ↗';
+                cue.textContent = `${shopLabel} ↗`;
                 card.appendChild(cue);
 
                 // The accessible name has to carry what the visual layout
