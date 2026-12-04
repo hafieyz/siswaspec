@@ -159,6 +159,65 @@
                 </div>
             </div>
 
+            <!-- Dashboard AI spec, PR A: the Leaderboard lives here, in the
+                 place of the old graduate charts. Ranks 1-10 show; the rest and
+                 the unranked list fold under "Lihat semua universiti". -->
+            <section id="dash-leaderboard" class="dash-leaderboard" aria-labelledby="leaderboard-title">
+                <h2 id="leaderboard-title">Leaderboard Universiti</h2>
+                <p>Kedudukan aktiviti penyumbang di laman ini, dikira dari bilangan sumbangan, undi &quot;helpful&quot; dan purata rating. Ini bukan penilaian kualiti universiti.</p>
+                <details class="qm-formula">
+                    <summary>Bagaimana skor ini dikira</summary>
+                    <div id="leaderboard-formula-body"></div>
+                </details>
+                <div class="leaderboard-container">
+                    <div class="leaderboard-insufficient glass-panel hidden" id="leaderboard-insufficient"></div>
+                    <div class="podium-section" id="podium"></div>
+                    <div class="ranking-table-container glass-panel" id="ranking-table-wrap">
+                        <h3>Ranking Keseluruhan Universiti</h3>
+                        <div class="table-responsive">
+                            <table class="ranking-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Kedudukan</th>
+                                        <th scope="col">Universiti</th>
+                                        <th scope="col">Sumbangan</th>
+                                        <th scope="col">Undi Helpful</th>
+                                        <th scope="col">Purata Rating</th>
+                                        <th scope="col">Skor</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ranking-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <details class="leaderboard-more hidden" id="leaderboard-more">
+                        <summary>Lihat semua universiti</summary>
+                        <div class="ranking-table-container glass-panel" id="ranking-more-wrap">
+                            <div class="table-responsive">
+                                <table class="ranking-table">
+                                    <caption class="sr-only">Kedudukan 11 dan seterusnya</caption>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Kedudukan</th>
+                                            <th scope="col">Universiti</th>
+                                            <th scope="col">Sumbangan</th>
+                                            <th scope="col">Undi Helpful</th>
+                                            <th scope="col">Purata Rating</th>
+                                            <th scope="col">Skor</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="ranking-more-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="unranked-container glass-panel" id="unranked-wrap">
+                            <h3>Belum disenaraikan</h3>
+                            <p class="unranked-intro">Universiti di bawah belum cukup sumbangan untuk diberi kedudukan.</p>
+                            <ul class="unranked-list" id="unranked-list"></ul>
+                        </div>
+                    </details>
+                </div>
+            </section>
             <h2 class="section-title">Freshman Survival Tips</h2>
             <div class="tips-container" id="tips-container">
                 <!-- Tips injected by JS -->
@@ -605,58 +664,7 @@
 
         <!-- Leaderboard View -->
         <section id="view-leaderboard" class="view-section hidden">
-            <!-- Every other tab opens with a heading; this one started with a
-                 bare div, so its first readable content was the 🥈 emoji. That
-                 breaks the document outline and gives screen reader users no
-                 landmark to orient on. -->
             <h1 class="view-title">Leaderboard Universiti</h1>
-            <!-- The heading used to say "ulasan paling banyak", but the score is
-                 not a review count: it also weights helpful votes and average
-                 rating. A title that names only one of three inputs misleads
-                 even when the formula below is correct. -->
-            <p>Kedudukan aktiviti penyumbang di laman ini, dikira dari bilangan sumbangan, undi &quot;helpful&quot; dan purata rating. Ini bukan penilaian kualiti universiti.</p>
-            <details class="qm-formula">
-                <summary>Bagaimana skor ini dikira</summary>
-                <div id="leaderboard-formula-body"></div>
-            </details>
-            <div class="leaderboard-container">
-                <div class="leaderboard-insufficient glass-panel hidden" id="leaderboard-insufficient">
-                    <!-- Filled by JS when fewer than 3 universities qualify -->
-                </div>
-
-                <div class="podium-section" id="podium">
-                    <!-- Podium injected by JS -->
-                </div>
-
-                <div class="ranking-table-container glass-panel" id="ranking-table-wrap">
-                    <h2>Ranking Keseluruhan Universiti</h2>
-                    <div class="table-responsive">
-                        <table class="ranking-table">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Kedudukan</th>
-                                    <th scope="col">Universiti</th>
-                                    <th scope="col">Sumbangan</th>
-                                    <th scope="col">Undi Helpful</th>
-                                    <th scope="col">Purata Rating</th>
-                                    <th scope="col">Skor</th>
-                                </tr>
-                            </thead>
-                            <tbody id="ranking-tbody">
-                                <!-- Ranking rows injected by JS -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <div class="unranked-container glass-panel" id="unranked-wrap">
-                    <h2>Belum disenaraikan</h2>
-                    <p class="unranked-intro">Universiti di bawah belum cukup sumbangan untuk diberi kedudukan.</p>
-                    <ul class="unranked-list" id="unranked-list">
-                        <!-- Unranked universities injected by JS -->
-                    </ul>
-                </div>
-            </div>
         </section>
 
     </main>

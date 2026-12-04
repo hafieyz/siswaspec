@@ -17,7 +17,53 @@ const ok = (cond, what) => { if (!cond) failures.push(what); check(cond, what); 
     await t.ctx.close();
   }
 
-  // @@TASK2@@
+  // ---- Task 2: Leaderboard on the Dashboard
+  // n universities with 3 contributions each (ranked), plus u with 1 (unranked).
+  const seed = (p, n, u) => p.evaluate(([n, u]) => {
+    const subs = [];
+    for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) subs.push({ university: 'U' + String(i + 1).padStart(2, '0'), rating: 5 - (i % 5) * 0.5, helpfulCount: 20 - i });
+    for (let j = 0; j < u; j++) subs.push({ university: 'Kecil ' + (j + 1), rating: 4, helpfulCount: 0 });
+    app.state.allSubmissions = subs.map((s, i) => Object.assign({ id: 'x' + i, model: 'M', brand: 'B', course: 'C', price: 3000, ram: 16, gpu: 'iGPU' }, s));
+    app.renderDashboard();
+  }, [n, u]);
+  for (const width of [360, 1366]) {
+    const t = await page(browser, { width });
+    await seed(t.p, 11, 2);
+    const order = await t.p.evaluate(() => {
+      const v = document.getElementById('view-dashboard');
+      const pos = (el) => el ? el.getBoundingClientRect().top + scrollY : -1;
+      return { stats: pos(v.querySelector('.stats-grid, .stat-card')), lb: pos(document.getElementById('dash-leaderboard')), tips: pos(document.getElementById('tips-container')) };
+    });
+    ok(order.lb > order.stats && order.tips > order.lb, `${width}: order is stats, Leaderboard, tips ${JSON.stringify(order)}`);
+    ok((await t.p.textContent('#leaderboard-title').catch(() => '')).trim() === 'Leaderboard Universiti', `${width}: heading "Leaderboard Universiti"`);
+    ok(/bukan penilaian kualiti universiti/.test(await t.p.textContent('#dash-leaderboard').catch(() => '')), `${width}: not-a-quality-ranking line`);
+    ok(!!(await t.p.$('#dash-leaderboard details.qm-formula')), `${width}: score formula disclosure`);
+    ok(await t.p.$$eval('#dash-leaderboard #podium .podium-bar', (e) => e.length) === 3, `${width}: podium of 3`);
+    ok(await t.p.$$eval('#ranking-tbody tr', (e) => e.length) === 10, `${width}: 10 rows on show`);
+    ok(await t.p.$eval('#leaderboard-more', (e) => !e.open && !e.classList.contains('hidden')).catch(() => false), `${width}: "Lihat semua universiti" closed`);
+    ok((await t.p.textContent('#leaderboard-more summary').catch(() => '')).trim() === 'Lihat semua universiti', `${width}: summary text`);
+    await t.p.click('#leaderboard-more summary').catch(() => {});
+    ok(await t.p.$eval('#ranking-more-tbody tr td', (e) => e.textContent.trim() === '#11').catch(() => false), `${width}: rank 11 inside the expander`);
+    ok(await t.p.$$eval('#leaderboard-more #unranked-list li', (e) => e.length).catch(() => 0) === 2, `${width}: unranked list (2) inside the expander`);
+    // Review Focus 5: exactly 10 ranked, none unranked: no empty expander.
+    await seed(t.p, 10, 0);
+    ok(await t.p.$eval('#leaderboard-more', (e) => e.classList.contains('hidden')).catch(() => false), `${width}: 10 ranked, 0 unranked: no expander`);
+    ok(await t.p.$$eval('#ranking-tbody tr', (e) => e.length) === 10, `${width}: all 10 on show`);
+    if (width === 360) {
+      // Page length (Ruling, Task 2): today's data (no university ranked yet)
+      // stays within 2.0 screens (1.86 with the charts); a full top 10 within 2.75.
+      const screens = () => t.p.evaluate(() => { document.querySelectorAll('#tips-container details, #leaderboard-more').forEach((d) => { d.open = false; }); return document.querySelector('#view-dashboard').getBoundingClientRect().height / 780; });
+      await seed(t.p, 11, 2);
+      const full = await screens();
+      ok(full <= 2.75, `phone Dashboard with a full top 10 is ${full.toFixed(2)} screens (≤ 2.75)`);
+      await t.p.reload(); await t.p.waitForTimeout(800);
+      const today = await screens();
+      ok(today <= 2.0, `phone Dashboard with today's data is ${today.toFixed(2)} screens (≤ 2.0)`);
+    }
+    await t.ctx.close();
+  }
+
+  // @@TASK3@@
 
   await browser.close();
   if (failures.length) { console.log(failures.length + ' failure(s)'); process.exit(1); }

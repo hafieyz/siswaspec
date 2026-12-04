@@ -1791,6 +1791,7 @@ const app = {
             tipsContainer.appendChild(card);
         });
         if (typeof Motion !== 'undefined') Motion.reveal(tipsContainer.querySelectorAll('.tip-card'));
+        this.renderLeaderboard();
         // Crossing 640px resets them: desktop hides the marker, so a closed
         // tip there would look like it has no text at all.
         if (!this._tipsBound) {
@@ -2824,6 +2825,8 @@ const app = {
     // 3 is a judgement call, not a statistic; it is the point where one opinion
     // stops being the whole story for a university.
     LEADERBOARD_MIN_SAMPLE: 3,
+    // Ranks shown on the Dashboard; the rest fold under "Lihat semua universiti".
+    LEADERBOARD_TOP: 10,
 
     renderLeaderboard: function() {
         const uniStats = {};
@@ -2889,7 +2892,7 @@ const app = {
         note.innerHTML = '';
         note.classList.toggle('hidden', ranking.length >= 3);
         if (ranking.length < 3) {
-            note.appendChild(this.el('h2', { text: 'Data belum mencukupi' }));
+            note.appendChild(this.el('h3', { text: 'Data belum mencukupi' }));
             note.appendChild(this.el('p', {
                 text: ranking.length === 0
                     ? `Belum ada universiti yang mempunyai sekurang-kurangnya ${min} sumbangan, jadi belum ada ranking. Kongsi laptop anda untuk membantu universiti anda disenaraikan.`
@@ -2905,9 +2908,11 @@ const app = {
         const tableWrap = document.getElementById('ranking-table-wrap');
         tableWrap.classList.toggle('hidden', ranking.length === 0);
         const tbody = document.getElementById('ranking-tbody');
+        const moreBody = document.getElementById('ranking-more-tbody');
         tbody.innerHTML = '';
+        moreBody.innerHTML = '';
         ranking.forEach((r, idx) => {
-            tbody.appendChild(this.el('tr', null, [
+            (idx < this.LEADERBOARD_TOP ? tbody : moreBody).appendChild(this.el('tr', null, [
                 this.el('td', { text: '#' + (idx + 1) }),
                 this.el('td', null, [uniLink(r.name)]),
                 this.el('td', { text: r.count }),
@@ -2932,6 +2937,9 @@ const app = {
                 })
             ]));
         });
+        document.getElementById('ranking-more-wrap').classList.toggle('hidden', ranking.length <= this.LEADERBOARD_TOP);
+        // Nothing past rank 10 and nobody unranked: no empty expander.
+        document.getElementById('leaderboard-more').classList.toggle('hidden', ranking.length <= this.LEADERBOARD_TOP && unranked.length === 0);
         if (typeof Motion !== 'undefined') Motion.reveal(tbody.querySelectorAll('tr'));
     },
 

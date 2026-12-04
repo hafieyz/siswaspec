@@ -1696,7 +1696,7 @@ input[type="range"]::-moz-range-thumb {
 
 .uni-link:hover { border-bottom-color: var(--accent-deep); color: var(--accent-deep); }
 
-.ranking-table-container h2 { margin-bottom: var(--space-md); font-size: var(--text-md); }
+.ranking-table-container h3 { margin-bottom: var(--space-md); font-size: var(--text-md); }
 
 .leaderboard-insufficient {
     max-width: 640px;
@@ -1709,11 +1709,11 @@ input[type="range"]::-moz-range-thumb {
     gap: var(--space-sm);
 }
 
-.leaderboard-insufficient h2 { font-size: var(--text-md); }
+.leaderboard-insufficient h3 { font-size: var(--text-md); }
 
 .leaderboard-insufficient p { color: var(--muted); max-width: 46ch; }
 
-.unranked-container h2 { font-size: var(--text-md); margin-bottom: var(--space-2xs); }
+.unranked-container h3 { font-size: var(--text-md); margin-bottom: var(--space-2xs); }
 
 .unranked-intro { color: var(--muted); font-size: var(--text-sm); margin-bottom: var(--space-md); }
 
@@ -3324,4 +3324,55 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) {
     ::view-transition-old(root),
     ::view-transition-new(root) { animation: none; }
+}
+
+/* Leaderboard on the Dashboard (Dashboard AI spec, PR A). */
+.dash-leaderboard { margin-top: var(--space-xl); }
+.dash-leaderboard > h2 { margin-bottom: var(--space-2xs); }
+.dash-leaderboard > p { color: var(--ink-2); margin-bottom: var(--space-sm); }
+/* The podium sits in a flex column with auto margins, which shrink-wraps it; keep its 640px track. */
+.dash-leaderboard .podium-section { width: 100%; }
+.leaderboard-more { display: flex; flex-direction: column; gap: var(--space-lg); }
+.leaderboard-more > summary {
+    cursor: pointer;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    font-weight: 600;
+    color: var(--accent-deep);
+}
+.leaderboard-more[open] > summary { margin-bottom: var(--space-md); }
+.leaderboard-more > summary:focus-visible { outline: 2px solid var(--accent-deep); outline-offset: 2px; }
+.leaderboard-more > .glass-panel + .glass-panel { margin-top: var(--space-lg); }
+@media (max-width: 640px) {
+    /* Phones: the podium is three one-line rows, and the table keeps rank,
+       university and score so it fits without scrolling sideways (the other
+       columns feed the score, explained in "Bagaimana skor ini dikira"). */
+    .dash-leaderboard .podium-section { gap: var(--space-2xs); padding: var(--space-sm) 0; max-width: none; width: 100%; justify-items: stretch; }
+    .dash-leaderboard .podium-bar {
+        width: 100%;
+        flex-direction: row;
+        align-items: center;
+        text-align: left;
+        padding: var(--space-2xs) var(--space-sm);
+        min-height: 44px;
+    }
+    .dash-leaderboard .trophy { font-size: var(--text-md); }
+    .dash-leaderboard .podium-uni { flex: 1 1 auto; min-width: 0; }
+    .dash-leaderboard .podium-score { margin-top: 0; font-size: var(--text-base); }
+    .dash-leaderboard .ranking-table { min-width: 0; }
+    .dash-leaderboard .ranking-table th:nth-child(3), .dash-leaderboard .ranking-table td:nth-child(3),
+    .dash-leaderboard .ranking-table th:nth-child(4), .dash-leaderboard .ranking-table td:nth-child(4),
+    .dash-leaderboard .ranking-table th:nth-child(5), .dash-leaderboard .ranking-table td:nth-child(5) { display: none; }
+    .dash-leaderboard .ranking-table td .uni-link { white-space: normal; }
+    .dash-leaderboard .ranking-table th { padding: 0.5rem var(--space-xs); }
+    /* The 44px university link is the tap target; cell padding would only add height. */
+    .dash-leaderboard .ranking-table td { padding: 0 var(--space-xs); }
+    .dash-leaderboard .leaderboard-container { gap: var(--space-sm); }
+    .dash-leaderboard { margin-top: var(--space-lg); }
+    .dash-leaderboard > p { font-size: var(--text-sm); }
+    .dash-leaderboard .leaderboard-insufficient { padding: var(--space-sm) var(--space-md); text-align: left; align-items: flex-start; gap: var(--space-2xs); }
+    .dash-leaderboard .leaderboard-insufficient p { max-width: none; }
+    .dash-leaderboard .leaderboard-insufficient h3 { font-size: var(--text-base); margin-bottom: var(--space-2xs); }
+    .dash-leaderboard .leaderboard-insufficient p { font-size: var(--text-sm); margin-bottom: var(--space-sm); }
 }
