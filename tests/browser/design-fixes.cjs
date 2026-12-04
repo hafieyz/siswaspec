@@ -92,7 +92,7 @@ async function axe(p) {
     check(words.topNav === 'Navigasi utama' && words.bottomNav && words.bottomNav !== words.topNav, `nav landmarks are named and distinct (${words.topNav} / ${words.bottomNav})`);
 
     // Skip link: first Tab stop, moves focus to the main content.
-    await p.evaluate(() => { document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0); });
+    await p.reload(); await p.waitForTimeout(1500); // a fresh page: Tab starts at the top
     await p.keyboard.press('Tab');
     const skip = await p.evaluate(() => ({ text: document.activeElement.textContent.trim(), visible: document.activeElement.getBoundingClientRect().height > 0 && getComputedStyle(document.activeElement).opacity !== '0' }));
     check(skip.text === 'Langkau ke kandungan utama' && skip.visible, `first Tab stop is a visible skip link (${skip.text})`);

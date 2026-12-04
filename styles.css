@@ -3349,3 +3349,23 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
 }
 @keyframes again-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 @media (prefers-reduced-motion: reduce) { .ai-again.is-shown { animation: none; } }
+
+/* Skip link (design critique): off-screen until focused, then the first thing
+   on the page. */
+.skip-link {
+    position: absolute;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    left: var(--space-sm);
+    top: -100px;
+    z-index: 1000;
+    padding: var(--space-xs) var(--space-sm);
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: var(--radius);
+    font-weight: 600;
+    text-decoration: none;
+}
+.skip-link:focus { top: var(--space-sm); outline: 2px solid var(--focus); outline-offset: 2px; }
+#main-content:focus { outline: none; }

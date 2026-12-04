@@ -40,6 +40,14 @@ const hero = {
         document.addEventListener('click', (e) => {
             const el = e.target.closest('[data-act]');
             const act = el ? el.getAttribute('data-act') : null;
+            // Skip link: focus the main content without touching the hash,
+            // which the router reads as a page.
+            if (act === 'skip') {
+                e.preventDefault();
+                const main = document.getElementById('main-content');
+                if (main) main.focus();
+                return;
+            }
             if (act === 'hero-chip') {
                 advisor.ask(el.getAttribute('data-prompt') || el.textContent, 'chip');
             }
