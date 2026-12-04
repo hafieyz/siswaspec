@@ -2,7 +2,7 @@
 
 | File | Written by | Read by |
 |---|---|---|
-| `models.json` | **Your Shopee refresh job** (any tool, anywhere) | Site (Teroka), spec extraction, AI advisor |
+| `models.json` | Shopee rows: **your Shopee refresh job** (any tool, anywhere). Lazada rows (`shop: "lazada"`, ids `lz-<productId>`): `.github/scripts/lazada-fetch.mjs`, which keeps every Shopee row as it is | Site (Teroka), spec extraction, AI advisor |
 | `model-specs.json` | `.github/workflows/extract-specs.yml` only. Don't edit by hand | AI advisor |
 | `shops.json` | `siswaspec-orchestra/shops/fetch_shops.py` (manual) | Site (Teroka map) |
 
@@ -40,9 +40,19 @@ in this shape. Everything downstream feeds itself.
   - `priceRm`: positive number.
   - `url`: if present, must start with `https://`.
 
+- `generated_at` is the date shown for every price. While Shopee rows remain,
+  the Lazada fetch keeps it at the Shopee snapshot date (also in
+  `shopee_generated_at`) and records its own run in `lazada_generated_at`.
+- `shop`: if present, `"shopee"` or `"lazada"`. A row without it is a Shopee row.
+- A `"lazada"` row needs `url` on a Lazada tracking-link host (`c.lazada.com.my`,
+  `s.lazada.com.my`, `www.lazada.com.my`). A Lazada product without a tracking
+  link is never written.
+- `imageUrl`: if present (Lazada rows), on `my-live-01.slatic.net` or
+  `filebroker-cdn.lazada.com.my`. Any other host is written as `null`.
+
 **Optional, used by the site:** `image_base` (only the Shopee image host is
 accepted), `has_product_links`, `imageHash`, `ratingStar`, `sold`, `shopName`,
-`specNote`. Extra fields such as `commRate` or `query` are allowed and ignored by
+`specNote`, `brand`, `imageUrl`. Extra fields such as `commRate` or `query` are allowed and ignored by
 the advisor. The commission rate is never used in ranking.
 
 ## How new data feeds in
@@ -77,6 +87,10 @@ network partners. The replacement source is the Lazada Affiliate Open API
   Tests: `node --test .github/scripts/lazada.test.mjs`
 - **Lazada API probe** workflow (Actions, manual): calls one API path with the
   repo secrets and shows field names and a few masked rows in the job summary.
+- **Lazada fetch** workflow (Actions, manual until after 2026-12-18): runs
+  `.github/scripts/lazada-fetch.mjs`, commits `models.json` when the Lazada rows
+  changed, then starts spec extraction. It stops without committing when the
+  feed fails or yields under half the previous Lazada listings.
 - Secrets: `LAZADA_APP_KEY`, `LAZADA_APP_SECRET`, `LAZADA_USER_TOKEN`. Never
   paste them anywhere else.
 

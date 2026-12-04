@@ -206,11 +206,15 @@ test('laptopsCsv writes the useful fields, quotes properly and blanks placeholde
         { productId: 7, productName: 'ASUS "TUF" Gaming, Laptop', brandName: 'ASUS', discountPrice: 3599, currency: 'RM', sales7d: 3,
             totalCommissionRate: 0.04, totalCommissionAmount: 143.96, sellerName: 'ASUS Official', outOfStock: false, categoryL1: 54 },
         { productId: 8, productName: 'Old Laptop', discountPrice: 9999999999, totalCommissionAmount: 399999999.96, outOfStock: true, categoryL1: 54 },
+        { productId: 9, productName: 'HP EliteBook i5 32GB RAM 1TB SSD Laptop', categoryL1: 54 },
+        { productId: 10, productName: 'Laptop RAM Module 16GB', categoryL1: 54 },
     ]);
     const lines = csv.trim().split('\n');
     assert.equal(lines[0], 'productId,productName,brandName,discountPrice,currency,sales7d,totalCommissionRate,totalCommissionAmount,sellerName,outOfStock,categoryL1,looksLikeAccessory');
     assert.equal(lines[1], '7,"ASUS ""TUF"" Gaming, Laptop",ASUS,3599,RM,3,0.04,143.96,ASUS Official,false,54,false');
     assert.equal(lines[2], '8,Old Laptop,,,,,,,,true,54,false');
+    assert.match(lines[3], /^9,.*,false$/, 'a processor makes it a laptop');
+    assert.match(lines[4], /^10,.*,true$/);
     assert.ok(csv.startsWith('﻿') === false, 'no BOM');
 });
 

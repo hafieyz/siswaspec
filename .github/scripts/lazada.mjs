@@ -19,6 +19,7 @@
 import { createHmac } from 'node:crypto';
 import { appendFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { isAccessory } from './lazada-listings.mjs';
 
 // Malaysia production gateway (docId 108065, "API endpoint URLs").
 export const GATEWAY_MY = 'https://api.lazada.com.my/rest';
@@ -286,7 +287,6 @@ export function laptopRows(rows, { notebook = true } = {}) {
         .map(x => x.r);
 }
 
-const looksLikeAccessory = (name) => typeof name === 'string' && ACCESSORY_WORDS.test(name);
 
 export const CSV_FIELDS = ['productId', 'productName', 'brandName', 'discountPrice', 'currency', 'sales7d', 'totalCommissionRate',
     'totalCommissionAmount', 'sellerName', 'outOfStock', 'categoryL1', 'looksLikeAccessory'];
@@ -309,7 +309,7 @@ export function laptopsCsv(rows) {
             discountPrice: priced ? rowPrice(r) : null,
             totalCommissionAmount: priced ? r.totalCommissionAmount : null,
             outOfStock: typeof r.outOfStock === 'boolean' ? r.outOfStock : null,
-            looksLikeAccessory: looksLikeAccessory(r.productName),
+            looksLikeAccessory: isAccessory(r.productName),
         };
         lines.push(CSV_FIELDS.map(f => csvCell(v[f])).join(','));
     }
@@ -317,7 +317,7 @@ export function laptopsCsv(rows) {
 }
 
 export function laptopsMarkdown({ scanned, pages, stopReason, error = null, laptops, top = 50 }) {
-    const accessories = laptops.filter(r => looksLikeAccessory(r.productName)).length;
+    const accessories = laptops.filter(r => isAccessory(r.productName)).length;
     const lines = [
         `## Lazada laptops: categoryL1 ${LAPTOP_CATEGORY}`, '',
         `${scanned} products over ${pages} page(s); stopped because ${cell(stopReason)}.`,
@@ -329,7 +329,7 @@ export function laptopsMarkdown({ scanned, pages, stopReason, error = null, lapt
         lines.push('', `### Top ${Math.min(top, laptops.length)} by 7-day sales, then commission`, '',
             '| # | name | brand | price | sales 7d | commission | accessory? |', '|---|---|---|---|---|---|---|');
         laptops.slice(0, top).forEach((r, i) => {
-            lines.push(`| ${i + 1} | ${cell(String(r.productName).slice(0, 100))} | ${cell(r.brandName || '')} | ${rm(rowPrice(r))} | ${cell(r.sales7d ?? 0)} | ${pct(typeof r.totalCommissionRate === 'number' ? r.totalCommissionRate : null)} | ${looksLikeAccessory(r.productName) ? 'yes' : ''} |`);
+            lines.push(`| ${i + 1} | ${cell(String(r.productName).slice(0, 100))} | ${cell(r.brandName || '')} | ${rm(rowPrice(r))} | ${cell(r.sales7d ?? 0)} | ${pct(typeof r.totalCommissionRate === 'number' ? r.totalCommissionRate : null)} | ${isAccessory(r.productName) ? 'yes' : ''} |`);
         });
     }
     return lines.join('\n') + '\n';
