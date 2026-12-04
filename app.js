@@ -1845,6 +1845,8 @@ const app = {
             el.textContent = value;
         };
         setStat('stat-reviews', reviewsCount);
+        const noteCount = document.getElementById('stats-note-count');
+        if (noteCount) noteCount.textContent = reviewsCount;
         setStat('stat-universities', unis);
         setStat('stat-rating', avgRating);
         if (typeof Motion !== 'undefined') {
@@ -3032,9 +3034,9 @@ const app = {
         const min = this.LEADERBOARD_MIN_SAMPLE;
         const para = (text, cls) => el.appendChild(this.el('p', cls ? { class: cls, text } : { text }));
 
-        para('Skor = (bilangan sumbangan × 3) + (undi "helpful" × 2) + (purata rating × 10).');
+        para('Skor = (bilangan sumbangan × 3) + (undi "helpful" × 2) + (purata penilaian × 10).');
         para('Ini mengukur aktiviti penyumbang di laman ini, bukan kualiti universiti. Universiti dengan lebih ramai pengguna aktif akan naik lebih tinggi walaupun ratingnya sama.');
-        para(`Universiti hanya disenaraikan selepas mendapat sekurang-kurangnya ${min} sumbangan. Di bawah itu purata rating datang dari terlalu sedikit orang untuk dibandingkan. `
+        para(`Universiti hanya disenaraikan selepas mendapat sekurang-kurangnya ${min} sumbangan. Di bawah itu purata penilaian datang dari terlalu sedikit orang untuk dibandingkan. `
             + `Sekarang: ${rankedCount} disenaraikan, ${unrankedCount} belum.`, 'qm-caveat');
     },
 
