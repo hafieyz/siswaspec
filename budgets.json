@@ -1,0 +1,9 @@
+{
+  "_comment": "Guard-rail limits (docs/adr/0010). Raising any number needs a new ADR.",
+  "islandsJsGzipMaxBytes": 122880,
+  "lighthouseMobilePerformance": {
+    "baseline": null,
+    "maxDrop": 5,
+    "runs": 3
+  }
+}

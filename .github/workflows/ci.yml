@@ -1,0 +1,74 @@
+# Every PR and every push to main: build, all tests, axe, speed budget, CSP
+# check and audit (docs/adr/0009, 0010, 0008, 0011). A failure blocks the merge
+# once "CI / checks" and "CI / lighthouse" are required in branch protection.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Audit runtime dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: CSP unchanged, or changed with a new ADR
+        env:
+          BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: npm run check:csp
+      - name: Build (type-check, Vite, copy the static site)
+        run: npm run build
+      - run: npm run test:unit
+      - run: npm run test:scripts
+      - name: Islands JS budget
+        run: npm run check:budget
+      - name: Browser tests (all, against dist/)
+        run: npm run test:browser
+
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      # For reference only: the same measurement on the base commit, on the
+      # same runner, so a failure can be told apart from runner noise.
+      - name: Lighthouse on the base commit (reference)
+        if: github.event_name == 'pull_request'
+        run: |
+          git worktree add ../base "origin/${{ github.base_ref }}"
+          if [ -f ../base/package.json ]; then
+            (cd ../base && npm ci && npm run build)
+            node scripts/lighthouse.mjs ../base/dist --report
+          else
+            node scripts/lighthouse.mjs ../base --report
+          fi
+      - name: Lighthouse mobile performance (median of 3) vs baseline
+        run: npm run lighthouse

@@ -1,0 +1,38 @@
+{
+  "name": "siswaspec",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19 <23"
+  },
+  "scripts": {
+    "build": "tsc --noEmit && vite build && node scripts/copy-static.mjs",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "vitest run",
+    "test:scripts": "node --test .github/scripts/*.test.mjs scripts/*.test.mjs",
+    "test:browser": "node scripts/run-browser-tests.mjs",
+    "check:budget": "node scripts/check-budget.mjs",
+    "check:csp": "node scripts/check-csp.mjs",
+    "lighthouse": "node scripts/lighthouse.mjs"
+  },
+  "dependencies": {
+    "clsx": "2.1.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwind-merge": "3.7.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "axe-core": "4.14.1",
+    "lighthouse": "13.7.0",
+    "playwright": "1.63.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

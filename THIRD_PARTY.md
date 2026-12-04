@@ -4,5 +4,27 @@ Every component or library added under the React + Tailwind plan is listed
 here (ADR 0011). Only free, commercial-use licences (MIT, Apache-2.0 or
 similar); paid components only with the owner's approval.
 
-| Name | Source | Licence | Where used |
-|------|--------|---------|------------|
+## Shipped to visitors (in dist/islands/)
+
+| Name | Version | Source | Licence | Where used |
+|------|---------|--------|---------|------------|
+| React, React DOM | 19.3.1 | https://github.com/facebook/react | MIT | Every island (lazy chunk) |
+| clsx | 2.1.1 | https://github.com/lukeed/clsx | MIT | `cn()` in `src/lib/utils.ts` |
+| tailwind-merge | 3.7.3 | https://github.com/dcastil/tailwind-merge | MIT | `cn()` in `src/lib/utils.ts` |
+| Tailwind CSS (generated CSS only) | 4.3.5 | https://github.com/tailwindlabs/tailwindcss | MIT | `src/styles/islands.css` |
+
+## Build and test only (not shipped)
+
+| Name | Version | Licence |
+|------|---------|---------|
+| Vite, @vitejs/plugin-react | 8.4.1, 6.3.1 | MIT |
+| @tailwindcss/vite | 4.3.5 | MIT |
+| TypeScript | 6.0.3 | Apache-2.0 |
+| Vitest | 5.1.2 | MIT |
+| Playwright | 1.63.0 | Apache-2.0 |
+| axe-core | 4.14.1 | MPL-2.0 (test tool only, not shipped) |
+| Lighthouse | 13.7.0 | Apache-2.0 |
+
+## 21st.dev / shadcn components
+
+None yet.

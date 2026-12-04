@@ -90,6 +90,32 @@ owner → merge on the owner's say-so. Rollback = revert the PR.
    proven.
 5. **Shell** (header, nav, footer) last; turns on Tailwind preflight (new ADR).
 
+## Implementation notes (round 1)
+- **Tailwind utilities are unlayered.** `styles.css` begins with an unlayered
+  `* { margin: 0; padding: 0; box-sizing: border-box }`, which beats every
+  layered rule, so layered utilities would silently lose all `p-*`/`m-*`.
+  Theme variables stay layered (the site's own variables win); utilities are
+  unlayered and win by specificity. `tests/browser/islands.cjs` checks the old
+  page's computed styles are identical with and without the islands CSS.
+- **Shared variable names.** Where the site already defines a variable that
+  Tailwind uses, the site's value applies in islands: `--text-sm` (0.8125rem),
+  `--radius-lg` (10px), `--shadow-sm` (none), `--ease-out`. `--radius-sm` (3px)
+  and `--radius-md` (8px) were added to `styles.css` with the values the old
+  CSS already used as fallbacks, so Tailwind cannot redefine them.
+- **shadcn colour names:** `primary` is the amber brand colour (`--accent`);
+  shadcn's `accent` is a quiet hover background (`--accent-wash`). Site names
+  (`ink`, `paper`, `rule`, `accent-deep`, `gold` …) are available too.
+  Site spacing steps are `xs`–`xl` (`p-sm` = `--space-sm`), and `cn()` knows them.
+- **Budget counts every islands chunk**, lazy ones included (the most a page
+  can load). Round 1: about 78 KB gzip, almost all React; about 42 KB left.
+- **Lighthouse baseline** is the median CI measured on the pre-migration site
+  on the CI runner (the job also measures the base commit on every PR for
+  reference).
+- **Branch protection** (owner setting): require "CI / checks" and
+  "CI / lighthouse" on PRs to `main`. The daily Lazada fetch pushes data
+  straight to `main` with the Actions token, so a rule that also blocks direct
+  pushes would stop it; require the checks for pull requests only.
+
 ## Left to the builder
 Exact loader code, the baseline-recording script, Lighthouse CI config
 details, and naming of individual bridge events, within the rules above.

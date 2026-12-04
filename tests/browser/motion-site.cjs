@@ -34,7 +34,8 @@ const running = (p, sel) => p.evaluate((s) => {
     await t.p.waitForFunction(() => window.__split, null, { timeout: 3000 }).catch(() => {});
     const early = await t.p.evaluate(() => window.__split || { sr: null, hidden: false });
     ok(early.sr === final && early.hidden, 'stat counts up behind an aria-hidden number, real value for screen readers ' + JSON.stringify(early));
-    await t.p.waitForTimeout(1200);
+    // Wait for the count-up to land (it can take longer than 1.2s on a busy machine).
+    await t.p.waitForFunction((f) => document.getElementById('stat-reviews').textContent === f, final, { timeout: 4000 }).catch(() => {});
     ok(await t.p.evaluate(() => document.getElementById('stat-reviews').textContent) === final, 'stat ends on the real value (' + final + ')');
     ok(await t.p.evaluate(() => document.getElementById('stat-rating').textContent) === await t.p.evaluate(() => (app.state.allSubmissions.reduce((a, s) => a + s.rating, 0) / app.state.allSubmissions.length).toFixed(1)), 'rating ends on the real value with one decimal');
     await t.p.evaluate(() => app.switchTab('explore'));
