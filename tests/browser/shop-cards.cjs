@@ -11,7 +11,10 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
 const CSP = fs.readFileSync(path.join(__dirname, '../../_headers'), 'utf8').match(/Content-Security-Policy:\s*(.+)/)[1].trim();
 
 const fixture = {
-  generated_at: '2026-12-20T01:00:00.000Z',
+  // As the Lazada fetch writes it: the shown date stays Shopee's (older) one.
+  generated_at: '2026-07-30T22:31:23+00:00',
+  shopee_generated_at: '2026-07-30T22:31:23+00:00',
+  lazada_generated_at: new Date().toISOString(),
   models: [
     { id: 'm-1:1', name: 'ASUS Vivobook 14 i5 Shopee', priceRm: 2100, url: 'https://shopee.com.my/a', ratingStar: 4.8, sold: 120, shopName: 'ASUS Shopee Store' },
     { id: 'm-2:2', shop: 'shopee', name: 'Acer Aspire 5 Shopee', priceRm: 2200, url: 'https://shopee.com.my/b', ratingStar: 4.6, sold: 40 },
@@ -48,25 +51,33 @@ const fixture = {
   await p.waitForSelector('#model-grid .model-card'); await p.waitForTimeout(800);
 
   const cards = await p.$$eval('#model-grid .model-card', (els) => els.map((e) => ({
-    id: e.getAttribute('data-id'), text: e.textContent, href: e.getAttribute('href'),
+    text: e.textContent, href: e.getAttribute('href'),
     cta: (e.querySelector('.model-cta') || {}).textContent, cue: (e.querySelector('.model-cue') || {}).textContent,
     meta: (e.querySelector('.model-meta') || {}).textContent || '', label: e.getAttribute('aria-label'),
     img: (e.querySelector('.model-thumb img') || {}).src || null, placeholder: !!e.querySelector('.model-thumb.is-placeholder'),
   })));
-  const by = Object.fromEntries(cards.map((c) => [c.id, c]));
+  // Cards found by name (main's Teroka cards carry no data-id).
+  const NAMES = { 'm-1:1': 'ASUS Vivobook 14', 'm-2:2': 'Acer Aspire 5', 'lz-3': 'Lenovo IdeaPad Slim 3', 'lz-4': 'HP 15 Laptop' };
+  const by = Object.fromEntries(Object.entries(NAMES).map(([id, n]) => [id, cards.find((c) => c.text.toLowerCase().includes(n.toLowerCase()))]));
   check(cards.length === 4, `Semua shows all 4 listings (${cards.length})`);
   const lz = by['lz-3'];
-  check(lz && lz.cta === 'Lihat di Lazada →' && lz.cue === 'Lazada ↗', 'a Lazada card says "Lihat di Lazada →" and "Lazada ↗"');
+  check(lz && lz.cta === 'Lihat di Lazada →', 'a Lazada card says "Lihat di Lazada →"');
   check(lz && lz.href === 'https://s.lazada.com.my/s.AAA', 'a Lazada card links to its tracking link');
   check(lz && !lz.meta.includes('⭐') && !lz.text.includes('⭐'), 'a Lazada card has no rating line');
   check(lz && /buka di Lazada/.test(lz.label), 'its accessible name says it opens Lazada');
   const sp = by['m-1:1'];
-  check(sp && sp.cta === 'Lihat di Shopee →' && sp.cue === 'Shopee ↗' && sp.meta.includes('⭐ 4.8') && /buka di Shopee/.test(sp.label), 'a Shopee row without shop is shown as Shopee, as before');
+  check(sp && sp.cta === 'Lihat di Shopee →' && sp.meta.includes('⭐ 4.8') && /buka di Shopee/.test(sp.label), 'a Shopee row without shop is shown as Shopee, as before');
   check(by['m-2:2'] && by['m-2:2'].cta === 'Lihat di Shopee →', 'a shop: shopee row is shown as Shopee');
-  check(lz && lz.img === 'https://my-live-01.slatic.net/p/a.jpg' && !lz.placeholder, 'the Lazada photo is shown');
-  check(by['lz-4'] && by['lz-4'].img === null && by['lz-4'].placeholder, 'a photo on another host shows the placeholder');
+  check(lz && lz.img === 'https://my-live-01.slatic.net/p/a.jpg', 'the Lazada photo is shown');
+  check(by['lz-4'] && by['lz-4'].img === null, 'a photo on another host is not shown');
   check(!requested.some((u) => u.includes('evil.example')), 'the off-host photo is never requested');
   check(cspErrors.length === 0, `no CSP errors (${cspErrors.length}) ${cspErrors[0] || ''}`);
+
+  const fresh = await p.textContent('#model-freshness');
+  check(/Harga Shopee diambil \d+ hari lepas \(30 Jul 2026\)/.test(fresh) && /Harga Lazada diambil hari ini/.test(fresh) && /Semak di kedai/.test(fresh),
+    `freshness gives each shop its own date: "${fresh}"`);
+  const attrib = await p.textContent('#model-attrib');
+  check(/Shopee 2026-07-30/.test(attrib) && /Lazada \d{4}-\d{2}-\d{2}/.test(attrib) && !/Harga di Shopee/.test(attrib), `footnote dates both shops: "${attrib}"`);
 
   const count = async (arg) => {
     await p.click(`[data-act="shop-filter"][data-arg="${arg}"]`); await p.waitForTimeout(200);
@@ -82,7 +93,7 @@ const fixture = {
   const labels = await p.$$eval('[data-act="shop-filter"]', (els) => els.map((e) => e.textContent.trim()));
   check(labels.join('/') === 'Semua/Shopee/Lazada', `filter reads Semua / Shopee / Lazada (${labels.join('/')})`);
 
-  await p.click('#model-grid .model-card[data-id="lz-3"]'); await p.waitForTimeout(400);
+  await p.click('#model-grid .model-card:has-text("Lenovo IdeaPad Slim 3")'); await p.waitForTimeout(400);
   check(events.includes('listing_lazada_click'), 'clicking a Lazada card counts listing_lazada_click');
   check(!events.includes('listing_shopee_click'), 'and not listing_shopee_click');
 

@@ -963,10 +963,18 @@ const app = {
             // Say where the data came from. Links now exist, so what needs
             // stating is that they are affiliate links and that the price is a
             // snapshot, not a promise.
+            // Shopee and Lazada rows are fetched on different days. When both are
+            // listed, each shop's prices get their own date.
+            const hasShop = (shop) => this.state.models.some(m => this.shopOf(m) === shop);
+            const dates = data && typeof data.shopee_generated_at === 'string' && typeof data.lazada_generated_at === 'string'
+                && hasShop('shopee') && hasShop('lazada')
+                ? { shopee: data.shopee_generated_at, lazada: data.lazada_generated_at } : null;
             const attrib = document.getElementById('model-attrib');
             if (attrib) {
                 const parts = [];
-                if (data && data.generated_at) {
+                if (dates) {
+                    parts.push(`Harga dikemas kini: Shopee ${dates.shopee.slice(0, 10)}, Lazada ${dates.lazada.slice(0, 10)}.`);
+                } else if (data && data.generated_at) {
                     parts.push(`Harga dikemas kini ${String(data.generated_at).slice(0, 10)}.`);
                 }
                 if (data && data.source) parts.push(`Sumber: ${data.source}.`);
@@ -976,7 +984,7 @@ const app = {
                 }
                 attrib.textContent = parts.join(' ');
             }
-            this.renderModelFreshness(data && data.generated_at);
+            this.renderModelFreshness(data && data.generated_at, dates);
             this.renderModels();
         }).catch(() => {
             const grid = document.getElementById('model-grid');
@@ -997,15 +1005,36 @@ const app = {
     // stated and liftable rather than silent and final.
     MODEL_PAGE: 60,
 
-    renderModelFreshness: function(generatedAt) {
+    // dates: { shopee, lazada } when both shops are listed (each fetched on its
+    // own day), else null and generatedAt covers every price.
+    renderModelFreshness: function(generatedAt, dates) {
         const el = document.getElementById('model-freshness');
         if (!el) return;
 
-        const ts = generatedAt ? Date.parse(generatedAt) : NaN;
-        if (!Number.isFinite(ts)) {
-            el.textContent = 'Tarikh harga tidak diketahui. Semak harga di Shopee sebelum membeli.';
+        if (dates) {
+            const sp = this.priceAge(dates.shopee);
+            const lz = this.priceAge(dates.lazada);
+            if (sp && lz) {
+                const staleNote = (a) => (a.days >= this.MODEL_STALE_DAYS ? ' — mungkin sudah berubah' : '');
+                el.textContent = `Harga Shopee diambil ${sp.text}${staleNote(sp)}. Harga Lazada diambil ${lz.text}${staleNote(lz)}.`
+                    + (sp.days >= this.MODEL_STALE_DAYS || lz.days >= this.MODEL_STALE_DAYS ? ' Semak di kedai sebelum membuat keputusan.' : '');
+                return;
+            }
+        }
+        const one = this.priceAge(generatedAt);
+        if (!one) {
+            el.textContent = 'Tarikh harga tidak diketahui. Semak harga di kedai sebelum membeli.';
             return;
         }
+        el.textContent = one.days >= this.MODEL_STALE_DAYS
+            ? `Harga diambil ${one.text} — mungkin sudah berubah. Semak di kedai sebelum membuat keputusan.`
+            : `Harga diambil ${one.text}.`;
+    },
+
+    // "3 hari lepas (1 Dis 2026)" and the day count, or null for no date.
+    priceAge: function(iso) {
+        const ts = iso ? Date.parse(iso) : NaN;
+        if (!Number.isFinite(ts)) return null;
 
         // CALENDAR days, not elapsed milliseconds. Elapsed-ms floor division
         // reported "hari ini (30 Jul 2026)" while the reader's own clock said 31
@@ -1029,9 +1058,7 @@ const app = {
             day: 'numeric', month: 'short', year: 'numeric'
         });
 
-        el.textContent = days >= this.MODEL_STALE_DAYS
-            ? `Harga diambil ${age} (${stamp}) — mungkin sudah berubah. Semak di Shopee sebelum membuat keputusan.`
-            : `Harga diambil ${age} (${stamp}).`;
+        return { days: days, text: `${age} (${stamp})` };
     },
 
     // Shopee listing titles are keyword soup written for their search engine,
