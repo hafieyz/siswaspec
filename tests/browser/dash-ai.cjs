@@ -5,7 +5,7 @@ const { L, tool, say, run, page, check } = require('./motion-chat.cjs');
 const failures = [];
 const ok = (cond, what) => { if (!cond) failures.push(what); check(cond, what); };
 const settle = async (t) => {
-  await t.p.waitForFunction(() => advisor.state.status !== 'streaming', null, { timeout: 5000 }).catch(() => {});
+  await t.p.waitForFunction(() => advisor.state.status !== 'streaming', null, { timeout: 15000 }).catch(() => {});
   await t.p.waitForTimeout(150);
 };
 const askBox = async (t, text) => {
@@ -75,18 +75,26 @@ const cards3 = () => tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('
   {
     const t = await page(browser);
     let calls = 0;
+    // The reply is held until the checks below are done. A fixed delay (it
+    // was 1.5s) raced Playwright itself: on CI one fill + Enter took 4.8s, the
+    // first answer had already finished, and the second question was rightly
+    // accepted.
+    let release;
+    const held = new Promise((res) => { release = res; });
     await t.ctx.route(/railway\.app\/agent/, async (r) => {
       calls++;
-      await new Promise((res) => setTimeout(res, 1500));
+      await held;
       r.fulfill({ status: 200, contentType: 'text/event-stream', headers: { 'access-control-allow-origin': '*' }, body: run(say('Lambat.')) });
     });
     await t.p.fill('#hero-input', 'Soalan satu'); await t.p.press('#hero-input', 'Enter');
-    await t.p.waitForTimeout(200);
+    await t.p.waitForFunction(() => advisor.state.status === 'streaming');
     await t.p.fill('#hero-input', 'lagi'); await t.p.press('#hero-input', 'Enter');
     await t.p.waitForTimeout(200);
-    ok(calls === 1, 'a second submit while streaming starts no second run (' + calls + ')');
     ok(await t.p.inputValue('#hero-input') === 'lagi', 'the text typed meanwhile stays in the box');
+    release();
     await settle(t);
+    await t.p.waitForTimeout(500); // a wrongly started second run would be counted by now
+    ok(calls === 1, 'a second submit while streaming starts no second run (' + calls + ')');
     await t.ctx.close();
   }
 
@@ -98,7 +106,7 @@ const cards3 = () => tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('
       navigator.sendBeacon = (url, body) => { if (/\/event$/.test(url)) { try { window.__beacons.push(JSON.parse(body).name); } catch (e) { /* ignore */ } } return orig(url, body); };
     });
     await t.p.reload();
-    await t.p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 5000 }).catch(() => {});
+    await t.p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 15000 }).catch(() => {});
   };
   const beacons = (t) => t.p.evaluate(() => window.__beacons.filter((n) => /^(hero_prompt|ask_from_|followup_chip_click)/.test(n)));
   const resetBeacons = (t) => t.p.evaluate(() => { window.__beacons = []; });
@@ -187,7 +195,7 @@ const cards3 = () => tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('
       });
     });
     await t.p.reload();
-    await t.p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 5000 }).catch(() => {});
+    await t.p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 15000 }).catch(() => {});
     await slowAgent(t, run(cards3(), say('Ini tiga pilihan.')));
     await t.p.fill('#hero-input', 'Kejuruteraan RM3000');
     await t.p.press('#hero-input', 'Enter');

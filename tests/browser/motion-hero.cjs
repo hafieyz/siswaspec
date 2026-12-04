@@ -53,7 +53,7 @@ const rot = (t, sel) => t.p.evaluate((s) => {
     // Paused when scrolled away.
     const t = await page(browser, { width });
     // Wait for the Dashboard data first: it changes the page length under a scroll.
-    await t.p.waitForFunction(() => typeof app !== 'undefined' && app.state.allSubmissions.length > 0, null, { timeout: 5000 }).catch(() => {});
+    await t.p.waitForFunction(() => typeof app !== 'undefined' && app.state.allSubmissions.length > 0, null, { timeout: 15000 }).catch(() => {});
     await t.p.evaluate(() => { document.body.style.paddingBottom = '3000px'; window.scrollTo(0, 3000); }); // room to scroll the hero away, whatever the page length
     await t.p.waitForFunction(() => document.getElementById('hero-ask').classList.contains('is-paused'), null, { timeout: 2000 }).catch(() => {});
     ok((await heroState(t)).paused, `${width}px: hero glow pauses when scrolled away`);
