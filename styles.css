@@ -3124,3 +3124,64 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
         clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
     }
 }
+
+/* ---- Mobile round: Dashboard (spec: "Dashboard") ----
+   Phones: no laptop picture (a 1px <picture> source stops the download), so
+   the stats reach the first screen; the example chips snap and fade at the
+   edge they continue past. Checked by tests/browser/dash-hero.cjs. */
+@media (max-width: 640px) {
+    .hero-visual { display: none; }
+    .hero-chips {
+        scroll-snap-type: x mandatory;
+        -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+        mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+    }
+    .hero-chips.at-end { -webkit-mask-image: none; mask-image: none; }
+    .hero-chip { scroll-snap-align: start; }
+}
+
+/* Dashboard charts: a tab strip on phones only (app.applyAnalyticsMode). */
+.analytics-tabs { display: none; }
+.chart-container[hidden] { display: none; }
+/* Tips are <details>: open and marker-less on desktop, so they look as before. */
+@media (min-width: 641px) {
+    .tip-card summary { list-style: none; cursor: default; }
+    .tip-card summary::-webkit-details-marker { display: none; }
+}
+@media (max-width: 640px) {
+    .analytics-tabs {
+        display: flex;
+        margin-top: var(--space-md);
+        border: 1px solid var(--rule);
+        border-bottom: 0;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        background: var(--card);
+        overflow: hidden;
+    }
+    .analytics-tabs button {
+        flex: 1 1 0;
+        min-height: 44px;
+        border: 0;
+        border-bottom: 2px solid var(--rule);
+        background: none;
+        color: var(--ink-2);
+        font: inherit;
+        font-size: var(--text-sm);
+        cursor: pointer;
+    }
+    .analytics-tabs button[aria-selected="true"] {
+        color: var(--ink);
+        font-weight: 600;
+        border-bottom-color: var(--accent-deep);
+    }
+    .analytics-tabs button:focus-visible { outline: 2px solid var(--accent-deep); outline-offset: -3px; }
+    /* The strip and the one visible chart read as a single card. */
+    .analytics-grid { margin-top: 0; gap: 0; }
+    .analytics-grid .chart-container { border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+
+    .tips-container { gap: var(--space-xs); }
+    .tip-card { padding: 0 var(--space-md); }
+    .tip-card summary { cursor: pointer; }
+    .tip-card summary h3 { display: inline; margin: 0; }
+    .tip-card p { padding-bottom: var(--space-md); }
+}

@@ -35,6 +35,16 @@ const hero = {
             if (!e.target.closest('#nav-komuniti') || (act === 'tab' && el.closest('#nav-komuniti'))) this.setGroup(false);
         });
 
+        // The chip row's right-edge fade says "more this way"; drop it at the end.
+        const chips = document.querySelector('.hero-chips');
+        if (chips) {
+            const edge = () => chips.classList.toggle('at-end', chips.scrollLeft + chips.clientWidth >= chips.scrollWidth - 2);
+            chips.addEventListener('scroll', edge, { passive: true });
+            // Also when the row first appears (it starts hidden until the advisor is on).
+            new ResizeObserver(edge).observe(chips);
+            edge();
+        }
+
         document.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape') return;
             const toggle = document.getElementById('nav-komuniti-toggle');
@@ -67,3 +77,13 @@ const hero = {
 };
 
 document.addEventListener('DOMContentLoaded', () => hero.init());
+
+// The live 3D laptop only runs at desktop width (hero3d.js checks again, with
+// motion and WebGL), so phones never download it (mobile round, PR 4).
+// Decided once at load, like hero3d.js itself.
+if (window.matchMedia && (matchMedia('(min-width: 900px)').matches || new URLSearchParams(location.search).has('hero-snapshot'))) {
+    const s = document.createElement('script');
+    s.type = 'module';
+    s.src = 'hero3d.js';
+    document.head.appendChild(s);
+}
