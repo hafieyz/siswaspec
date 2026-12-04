@@ -40,6 +40,9 @@ in this shape. Everything downstream feeds itself.
   - `priceRm`: positive number.
   - `url`: if present, must start with `https://`.
 
+- `generated_at` is the date shown for every price. While Shopee rows remain,
+  the Lazada fetch keeps it at the Shopee snapshot date (also in
+  `shopee_generated_at`) and records its own run in `lazada_generated_at`.
 - `shop`: if present, `"shopee"` or `"lazada"`. A row without it is a Shopee row.
 - A `"lazada"` row needs `url` on a Lazada tracking-link host (`c.lazada.com.my`,
   `s.lazada.com.my`, `www.lazada.com.my`). A Lazada product without a tracking

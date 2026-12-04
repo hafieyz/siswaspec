@@ -17,13 +17,20 @@ const isLazada = (m) => m && m.shop === 'lazada';
 export function mergeModels(previous, lazadaRows, now) {
     const stamp = now.toISOString();
     const shopee = (previous.models || []).filter(m => !isLazada(m));
-    return {
-        ...previous,
-        generated_at: stamp,
-        lazada_generated_at: stamp,
-        counts: { ...(previous.counts || {}), lazada: lazadaRows.length },
-        models: [...shopee, ...lazadaRows],
-    };
+    const { shopee_generated_at: _drop, ...rest } = previous;
+    const doc = { ...rest, lazada_generated_at: stamp, counts: { ...(previous.counts || {}), lazada: lazadaRows.length } };
+    // generated_at is the date the site shows for every price ("Harga dikemas
+    // kini") and the advisor's "Harga pada". While Shopee rows remain it stays
+    // their (older) snapshot date, so a Lazada run never makes them look fresh.
+    if (shopee.length) {
+        const shopeeAt = previous.shopee_generated_at || previous.generated_at;
+        doc.shopee_generated_at = shopeeAt;
+        doc.generated_at = Date.parse(shopeeAt) < now.getTime() ? shopeeAt : stamp;
+    } else {
+        doc.generated_at = stamp;
+    }
+    doc.models = [...shopee, ...lazadaRows];
+    return doc;
 }
 
 // The reason to stop, or null. A previous count of 0 never blocks.

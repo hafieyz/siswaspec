@@ -19,11 +19,27 @@ test('mergeModels keeps Shopee rows and replaces the Lazada rows', () => {
     assert.deepEqual(out.models[0], shopeeA);
     assert.deepEqual(out.models[1], shopeeB);
     assert.equal(out.counts.lazada, 2);
-    assert.equal(out.generated_at, '2026-12-20T01:00:00.000Z');
     assert.equal(out.lazada_generated_at, '2026-12-20T01:00:00.000Z');
     assert.equal(out.source, 'shopee');
     assert.equal(out.image_base, previous.image_base);
     assert.deepEqual(previous, before, 'previous is not mutated');
+});
+
+test('generated_at stays the older Shopee date while Shopee rows remain', () => {
+    // The site shows generated_at as "Harga dikemas kini"; a Lazada run must not
+    // make July's Shopee prices look fresh.
+    const out = mergeModels(previous, newLz, new Date('2026-12-20T01:00:00Z'));
+    assert.equal(out.generated_at, '2026-07-30T00:00:00+00:00');
+    assert.equal(out.shopee_generated_at, '2026-07-30T00:00:00+00:00');
+    const again = mergeModels(out, newLz, new Date('2026-12-21T01:00:00Z'));
+    assert.equal(again.generated_at, '2026-07-30T00:00:00+00:00');
+    assert.equal(again.lazada_generated_at, '2026-12-21T01:00:00.000Z');
+});
+
+test('generated_at is the Lazada date when there are no Shopee rows', () => {
+    const out = mergeModels({ generated_at: '2026-07-30T00:00:00+00:00', models: oldLz }, newLz, new Date('2026-12-20T01:00:00Z'));
+    assert.equal(out.generated_at, '2026-12-20T01:00:00.000Z');
+    assert.equal('shopee_generated_at' in out, false);
 });
 
 test('guard never blocks when there were no Lazada rows before', () => {
