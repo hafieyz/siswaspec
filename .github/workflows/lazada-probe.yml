@@ -1,6 +1,8 @@
 # Try one Lazada Affiliate API call with this repo's secrets and report what
 # comes back (field names, a few rows) in the job summary, with keys, tokens
 # and tracking IDs masked. Manual only: Actions → Lazada API probe → Run.
+# Mode "scan" instead pages through the product feed and lists where laptops
+# are (category numbers, names, prices, stock, commission).
 #
 # Needs the repository secrets LAZADA_APP_KEY, LAZADA_APP_SECRET and
 # LAZADA_USER_TOKEN (from adsense.lazada.com.my → Integration → Open API).
@@ -10,11 +12,17 @@ name: Lazada API probe
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: 'probe = one call to api_path; scan = page through the product feed looking for laptops'
+        type: choice
+        options: [probe, scan]
+        default: probe
       api_path:
-        description: 'API path, e.g. /marketing/product/feed'
-        required: true
+        description: 'API path for probe, e.g. /marketing/product/feed (scan ignores it)'
+        required: false
+        default: '/marketing/product/feed'
       params:
-        description: 'Business parameters as JSON, e.g. {"page":1,"limit":20}'
+        description: 'Business parameters as JSON, e.g. {"offerType":1,"page":1,"limit":20} (scan uses offerType and any filters)'
         required: false
         default: '{}'
       token_param:
@@ -26,6 +34,10 @@ on:
         type: choice
         options: [GET, POST]
         default: GET
+      pages:
+        description: 'scan only: pages of 50 to read (max 20)'
+        required: false
+        default: '10'
 
 permissions:
   contents: read
@@ -33,7 +45,7 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -45,6 +57,7 @@ jobs:
         run: node --test .github/scripts/lazada.test.mjs
 
       - name: Probe
+        if: inputs.mode != 'scan'
         env:
           LAZADA_APP_KEY: ${{ secrets.LAZADA_APP_KEY }}
           LAZADA_APP_SECRET: ${{ secrets.LAZADA_APP_SECRET }}
@@ -58,3 +71,13 @@ jobs:
           node .github/scripts/lazada.mjs probe
           --path "$API_PATH" --params "$PARAMS"
           --token-param "$TOKEN_PARAM" --method "$METHOD"
+
+      - name: Scan
+        if: inputs.mode == 'scan'
+        env:
+          LAZADA_APP_KEY: ${{ secrets.LAZADA_APP_KEY }}
+          LAZADA_APP_SECRET: ${{ secrets.LAZADA_APP_SECRET }}
+          LAZADA_USER_TOKEN: ${{ secrets.LAZADA_USER_TOKEN }}
+          PARAMS: ${{ inputs.params }}
+          PAGES: ${{ inputs.pages }}
+        run: node .github/scripts/lazada.mjs scan --params "$PARAMS" --pages "$PAGES"
