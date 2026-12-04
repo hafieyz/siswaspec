@@ -1,21 +1,33 @@
 // Preloaded into every browser test by scripts/run-browser-tests.mjs
-// (`node --require`). Each new browser context aborts any request that is not
-// to the local test server, unless the test routes that host itself: a test's
-// own ctx.route() calls are registered later, so Playwright tries them first.
-// Google Fonts stay allowed: the layout checks (page length, wrapping) were
-// calibrated with the real fonts. Everything else (map tiles, shop images,
-// unmocked APIs) fails at once, as in the sandbox where the suite was written,
-// instead of really loading on CI and changing the page's timing.
+// (`node --require`), so no test touches the internet:
+// - Google Fonts are served from tests/fixtures/google-fonts (a saved copy of
+//   exactly what the page loads). The layout checks were calibrated with the
+//   real fonts, and fetching them live made page load slow at random on CI.
+// - Any other request that is not to the local test server is aborted, unless
+//   the test routes that host itself: a test's own ctx.route() calls are
+//   registered later, so Playwright tries them first.
+const fs = require('fs');
+const path = require('path');
 const pw = require('playwright');
 
-const ALLOWED = /^(https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/|https:\/\/fonts\.(googleapis|gstatic)\.com\/|data:|blob:|about:)/;
-const isLocal = (url) => ALLOWED.test(url.href || String(url));
+const FONTS_DIR = path.join(__dirname, '../tests/fixtures/google-fonts');
+const fonts = JSON.parse(fs.readFileSync(path.join(FONTS_DIR, 'manifest.json'), 'utf8'));
+const LOCAL = /^(https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/|data:|blob:|about:)/;
+
+async function handle(route) {
+  const url = route.request().url();
+  const font = fonts[url];
+  if (font) {
+    return route.fulfill({ status: 200, contentType: font.contentType, headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(FONTS_DIR, font.file)) });
+  }
+  return route.abort();
+}
 
 function wrapBrowser(browser) {
   const newContext = browser.newContext.bind(browser);
   browser.newContext = async (...args) => {
     const ctx = await newContext(...args);
-    await ctx.route((url) => !isLocal(url), (route) => route.abort());
+    await ctx.route((url) => !LOCAL.test(url.href || String(url)), handle);
     return ctx;
   };
   browser.newPage = async (...args) => {

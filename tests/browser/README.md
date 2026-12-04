@@ -17,8 +17,8 @@ npm run test:browser -- islands.cjs    # one script
 The runner serves `dist/` on `127.0.0.1:8765`, points `AXE` at the installed
 `axe-core`, and exits non-zero if any script fails. CI runs it on every PR. Each script
 runs with `scripts/hermetic.cjs` preloaded: requests to outside hosts the
-script does not mock itself are aborted (Google Fonts excepted, since layout
-checks depend on them). A failing script is retried once; passing on the retry
+script does not mock itself are aborted, and Google Fonts are served from the
+saved copy in `tests/fixtures/google-fonts` (layout checks depend on them). A failing script is retried once; passing on the retry
 is reported as FLAKY. A script still running after 5 minutes is killed and fails.
 To run a script by hand, serve `dist/` (`node scripts/serve.mjs`) and
 `node tests/browser/<name>.cjs`; set `SITE=http://host:port` to test somewhere
