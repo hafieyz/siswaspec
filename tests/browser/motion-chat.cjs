@@ -157,7 +157,9 @@ module.exports = { sse, L, tool, say, run, page, askAndWait, chipLabels, check }
     await t.p.waitForTimeout(400);
     check(!(await t.p.$('.ai-followups')), 'no chips after a RUN_ERROR');
     await t.p.click('[data-act="ai-retry"]');
-    await t.p.waitForTimeout(400);
+    // Wait for the answer, not a fixed 400ms: on CI a mocked reply can take
+    // seconds to come back through Playwright.
+    await t.p.waitForSelector('.ai-followups', { timeout: 15000 }).catch(() => {});
     check(!!(await t.p.$('.ai-followups')), 'retry that succeeds shows fresh chips');
     await t.p.evaluate(() => advisor.retry());
     check(!(await t.p.$('.ai-followups')), 'retry clears the old chips straight away');
