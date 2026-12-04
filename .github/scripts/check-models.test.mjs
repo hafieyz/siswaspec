@@ -45,3 +45,23 @@ test('rejects bad listings', () => {
     assert.equal(p.length, 7, p.join('\n'));
     assert.ok(p.some(x => x.includes('duplicate')));
 });
+
+test('shop must be shopee or lazada when present', () => {
+    const m = ok.models[0];
+    assert.deepEqual(checkModels({ ...ok, models: [{ ...m, shop: 'shopee' }] }), []);
+    assert.ok(checkModels({ ...ok, models: [{ ...m, shop: 'amazon' }] }).some(p => p.includes('shop')));
+});
+
+test('a Lazada row needs a tracking link on a Lazada link host', () => {
+    const lz = { id: 'lz-1', shop: 'lazada', name: 'ASUS Vivobook 15 Laptop', priceRm: 2499, url: 'https://c.lazada.com.my/t/abc' };
+    assert.deepEqual(checkModels({ ...ok, models: [lz] }), []);
+    assert.ok(checkModels({ ...ok, models: [{ ...lz, url: 'https://evil.example/t/abc' }] }).some(p => p.includes('url')));
+    assert.ok(checkModels({ ...ok, models: [{ ...lz, url: undefined }] }).some(p => p.includes('url')));
+});
+
+test('imageUrl must be on a Lazada image host when present', () => {
+    const lz = { id: 'lz-1', shop: 'lazada', name: 'ASUS Vivobook 15 Laptop', priceRm: 2499, url: 'https://c.lazada.com.my/t/abc' };
+    assert.deepEqual(checkModels({ ...ok, models: [{ ...lz, imageUrl: 'https://my-live-01.slatic.net/p/a.jpg' }] }), []);
+    assert.deepEqual(checkModels({ ...ok, models: [{ ...lz, imageUrl: null }] }), []);
+    assert.ok(checkModels({ ...ok, models: [{ ...lz, imageUrl: 'https://evil.example/a.jpg' }] }).some(p => p.includes('imageUrl')));
+});
