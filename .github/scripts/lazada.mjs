@@ -12,6 +12,8 @@
 //
 //   node .github/scripts/lazada.mjs probe --path /some/api [--params '{"k":"v"}']
 //        [--token-param userToken] [--method GET|POST]
+//   node .github/scripts/lazada.mjs scan [--params '{"offerType":1}'] [--pages 10]
+//        (pages through /marketing/product/feed and shows where laptops are)
 import { createHmac } from 'node:crypto';
 import { appendFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -107,6 +109,133 @@ export function summarize(json, sample = 3) {
     return { top: mask(top), list: { path: list.path, count: list.rows.length, fields, sample: mask(list.rows.slice(0, sample)) } };
 }
 
+// ---- scan: page through the product feed and show where laptops are ----
+export const FEED_PATH = '/marketing/product/feed';
+export const SCAN_MAX_PAGES = 20;
+const SCAN_LIMIT = 50;
+// Lazada puts 9999999999 in discountPrice when a row carries no real price.
+const PRICE_PLACEHOLDER = 9_999_999_999;
+
+const LAPTOP_WORDS = /\b(laptops?|notebook\s?pc|macbook|vivobook|zenbook|rog\s|tuf\s|thinkpad|thinkbook|ideapad|yoga\s|legion|loq\b|aspire|swift\s|nitro|predator|pavilion|envy\s|victus|omen\s|elitebook|probook|inspiron|latitude|vostro|xps\s|alienware|galaxy\s?book|surface\s?laptop|msi\s|thin\s?gf|modern\s1[45]|chromebook|matebook|magicbook|redmibook|infinix\s?inbook)/i;
+// Accessories that mention laptops; a name with one of these is not a laptop.
+const ACCESSORY_WORDS = /\b(bags?|backpacks?|sleeves?|cases?|covers?|stands?|holders?|chargers?|adapters?|cables?|skins?|stickers?|protectors?|keyboard\s(cover|skin|protector)|cooling\s?pad|cooler|mouse|ram\s|ssd\s|battery|batteries|screen\sprotector|hub|docking|dock\b|tables?|desks?|lock)\b/i;
+
+export function looksLikeLaptop(name) {
+    if (typeof name !== 'string' || !name.trim()) return false;
+    if (!LAPTOP_WORDS.test(name + ' ')) return false;
+    return !ACCESSORY_WORDS.test(name);
+}
+
+export function rowPrice(row) {
+    const raw = row && row.discountPrice;
+    const n = typeof raw === 'string' ? Number(raw.replace(/,/g, '')) : Number(raw);
+    if (!Number.isFinite(n) || n <= 0 || n >= PRICE_PLACEHOLDER) return null;
+    return n;
+}
+
+// rows: every row seen across pages (repeats allowed). Counts each product once.
+export function scanReport(rows) {
+    const seen = new Map();
+    for (const r of rows) if (r && r.productId !== undefined && !seen.has(r.productId)) seen.set(r.productId, r);
+    const unique = [...seen.values()];
+    const cats = new Map();
+    const laptops = [];
+    for (const r of unique) {
+        const key = r.categoryL1 ?? 'none';
+        const c = cats.get(key) || { categoryL1: key, rows: 0, laptops: 0, examples: [] };
+        const isLaptop = looksLikeLaptop(r.productName);
+        c.rows++;
+        if (isLaptop) c.laptops++;
+        if (c.examples.length < 3) c.examples.push(String(r.productName || '').slice(0, 80));
+        cats.set(key, c);
+        if (isLaptop) {
+            laptops.push({
+                productId: r.productId, name: String(r.productName || '').slice(0, 100), brand: r.brandName || '',
+                categoryL1: key, price: rowPrice(r), stock: r.stock ?? null, outOfStock: !!r.outOfStock,
+                commissionRate: typeof r.cpsCommissionRate === 'number' ? r.cpsCommissionRate : null,
+            });
+        }
+    }
+    const categories = [...cats.values()].sort((a, b) => b.laptops - a.laptops || b.rows - a.rows);
+    return {
+        rows: unique.length, withPrice: unique.filter(r => rowPrice(r) !== null).length,
+        categories, laptops, laptopsWithPrice: laptops.filter(l => l.price !== null).length,
+    };
+}
+
+const cell = (v) => String(v ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ');
+const rm = (n) => n === null ? 'no price' : 'RM' + n.toLocaleString('en-MY', { maximumFractionDigits: 2 });
+const pct = (n) => n === null ? '' : Math.round(n * 1000) / 10 + '%';
+
+export function scanMarkdown(report, { offerType, pages, stoppedEarly, error = null }) {
+    const lines = [
+        `## Lazada scan: offerType ${offerType}`, '',
+        `${report.rows} products over ${pages} page(s)${stoppedEarly ? ' (the feed ended)' : ''}; ${report.withPrice} with a real price.`,
+        `Laptop-looking: **${report.laptops.length}**, of which ${report.laptopsWithPrice} with a real price.`,
+    ];
+    if (error) lines.push('', `Stopped early: ${cell(error)}`);
+    lines.push('', '### By category', '', '| categoryL1 | products | laptop-looking | examples |', '|---|---|---|---|');
+    for (const c of report.categories.slice(0, 40)) lines.push(`| ${cell(c.categoryL1)} | ${c.rows} | ${c.laptops} | ${c.examples.map(cell).join(' · ')} |`);
+    if (report.categories.length > 40) lines.push(`| … | ${report.categories.length - 40} more categories | | |`);
+    lines.push('', '### Laptop-looking products', '');
+    if (!report.laptops.length) lines.push('None found.');
+    else {
+        lines.push('| productId | name | brand | categoryL1 | price | stock | commission |', '|---|---|---|---|---|---|---|');
+        for (const l of report.laptops.slice(0, 150)) {
+            lines.push(`| ${l.productId} | ${cell(l.name)} | ${cell(l.brand)} | ${cell(l.categoryL1)} | ${rm(l.price)} | ${l.outOfStock ? 'out' : cell(l.stock)} | ${pct(l.commissionRate)} |`);
+        }
+        if (report.laptops.length > 150) lines.push(`| … | ${report.laptops.length - 150} more | | | | | |`);
+    }
+    return lines.join('\n') + '\n';
+}
+
+// The product rows in one feed response: result.data (seen in the first
+// probe), or result.data.list should Lazada wrap it.
+function feedRows(json) {
+    const data = json && json.result && json.result.data;
+    if (Array.isArray(data)) return data;
+    if (data && Array.isArray(data.list)) return data.list;
+    return [];
+}
+
+export async function scanFeed({ offerType = 1, pages = 10, limit = SCAN_LIMIT, extra = {}, userToken, appKey, secret, gateway = GATEWAY_MY, fetchImpl = fetch }) {
+    const rows = [];
+    let page = 0, stoppedEarly = false, error = null;
+    const max = Math.min(Math.max(1, Number(pages) || 1), SCAN_MAX_PAGES);
+    while (page < max) {
+        page++;
+        const params = { ...extra, offerType, page, limit };
+        if (userToken) params.userToken = userToken;
+        let got;
+        try {
+            got = feedRows(await callApi({ apiPath: FEED_PATH, params, appKey, secret, gateway }, { fetchImpl }));
+        } catch (e) {
+            error = `page ${page}: ${e.message}`;
+            page--;
+            break;
+        }
+        rows.push(...got);
+        if (got.length < limit) { stoppedEarly = true; break; }
+    }
+    return { rows, pages: page, stoppedEarly, error };
+}
+
+async function scan(opts) {
+    const extra = JSON.parse(opts.params || '{}');
+    const offerType = extra.offerType ?? 1;
+    delete extra.offerType; delete extra.page; delete extra.limit;
+    const out = await scanFeed({
+        offerType, pages: opts.pages || 10, extra,
+        userToken: process.env.LAZADA_USER_TOKEN,
+        appKey: process.env.LAZADA_APP_KEY, secret: process.env.LAZADA_APP_SECRET,
+        gateway: opts.gateway || GATEWAY_MY,
+    });
+    const md = scanMarkdown(scanReport(out.rows), { offerType, pages: out.pages, stoppedEarly: out.stoppedEarly, error: out.error });
+    console.log(md);
+    if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, md);
+    return out.rows.length > 0;
+}
+
 function args(argv) {
     const out = {};
     for (let i = 0; i < argv.length; i++) {
@@ -143,9 +272,10 @@ async function probe(opts) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const [cmd, ...rest] = process.argv.slice(2);
-    if (cmd !== 'probe') {
-        console.error('usage: node .github/scripts/lazada.mjs probe --path /api/path [--params JSON] [--token-param name|none] [--method GET|POST]');
+    if (cmd !== 'probe' && cmd !== 'scan') {
+        console.error('usage: node .github/scripts/lazada.mjs probe --path /api/path [--params JSON] [--token-param name|none] [--method GET|POST]\n'
+            + '       node .github/scripts/lazada.mjs scan [--params JSON] [--pages N]');
         process.exit(2);
     }
-    probe(args(rest)).then(ok => process.exit(ok ? 0 : 1), e => { console.error(e.message); process.exit(1); });
+    (cmd === 'scan' ? scan(args(rest)) : probe(args(rest))).then(ok => process.exit(ok ? 0 : 1), e => { console.error(e.message); process.exit(1); });
 }
