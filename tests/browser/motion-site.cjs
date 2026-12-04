@@ -1,0 +1,112 @@
+// Motion round PR 3 (docs/specs/motion-round.md, part C): button shimmer and
+// press, Dashboard count-up, cards rising in, card lift, Quick Match stagger,
+// and the cross-fade between tabs.
+const { chromium } = require('playwright');
+const { page, L, check } = require('./motion-chat.cjs');
+const failures = [];
+const ok = (cond, what) => { if (!cond) failures.push(what); check(cond, what); };
+const running = (p, sel) => p.evaluate((s) => {
+  const root = s ? document.querySelector(s) : document;
+  const list = s ? (root ? root.getAnimations({ subtree: true }) : []) : document.getAnimations();
+  return list.filter((a) => a.playState === 'running' && a.animationName).map((a) => a.animationName);
+}, sel);
+
+(async () => {
+  const browser = await chromium.launch();
+
+  // ---- Dashboard counters
+  {
+    const t = await page(browser);
+    const final = await t.p.evaluate(() => String(app.state.allSubmissions.length));
+    const early = await t.p.evaluate(() => {
+      const el = document.getElementById('stat-reviews');
+      const sr = el.querySelector('.sr-only');
+      return { sr: sr ? sr.textContent : null, hidden: !!el.querySelector('[aria-hidden="true"]') };
+    });
+    ok(early.sr === final && early.hidden, 'stat counts up behind an aria-hidden number, real value for screen readers ' + JSON.stringify(early));
+    await t.p.waitForTimeout(1200);
+    ok(await t.p.evaluate(() => document.getElementById('stat-reviews').textContent) === final, 'stat ends on the real value (' + final + ')');
+    ok(await t.p.evaluate(() => document.getElementById('stat-rating').textContent) === await t.p.evaluate(() => (app.state.allSubmissions.reduce((a, s) => a + s.rating, 0) / app.state.allSubmissions.length).toFixed(1)), 'rating ends on the real value with one decimal');
+    await t.p.evaluate(() => app.switchTab('explore'));
+    await t.p.waitForTimeout(300);
+    await t.p.evaluate(() => app.switchTab('dashboard'));
+    await t.p.waitForTimeout(150);
+    ok(await t.p.evaluate(() => !document.querySelector('#stat-reviews [aria-hidden="true"]')), 'coming back to the Dashboard does not count up again');
+    await t.ctx.close();
+    const r = await page(browser, { reduced: true });
+    ok(await r.p.evaluate(() => { const el = document.getElementById('stat-reviews'); return !el.querySelector('span') && el.textContent === String(app.state.allSubmissions.length); }), 'reduced: final value at once, no split');
+    await r.ctx.close();
+  }
+
+  // ---- Cards rise in on scroll (Teroka reviews)
+  {
+    const t = await page(browser, { width: 1366 });
+    await t.p.evaluate(() => app.switchTab('explore'));
+    await t.p.waitForTimeout(700);
+    const st = await t.p.evaluate(() => {
+      const cards = [...document.querySelectorAll('#explore-grid .laptop-card')];
+      const vh = innerHeight;
+      return {
+        n: cards.length,
+        visibleWithReveal: cards.filter((c) => c.getBoundingClientRect().top < vh && c.classList.contains('reveal')).length,
+        belowWithReveal: cards.filter((c) => c.getBoundingClientRect().top >= vh && c.classList.contains('reveal')).length,
+        below: cards.filter((c) => c.getBoundingClientRect().top >= vh).length,
+      };
+    });
+    ok(st.n > 0 && st.visibleWithReveal === 0, 'cards already on screen do not animate ' + JSON.stringify(st));
+    ok(st.below > 0 && st.belowWithReveal === st.below, 'cards below the fold wait to rise in ' + JSON.stringify(st));
+    await t.p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await t.p.waitForTimeout(700);
+    ok(await t.p.evaluate(() => [...document.querySelectorAll('#explore-grid .laptop-card.reveal')].some((c) => c.classList.contains('is-revealed'))), 'scrolled-to cards are revealed');
+    await t.p.evaluate(() => window.scrollTo(0, 0));
+    await t.p.waitForTimeout(300);
+    await t.p.evaluate(() => app.renderExploreView());
+    await t.p.waitForTimeout(100);
+    ok(await t.p.evaluate(() => [...document.querySelectorAll('#explore-grid .laptop-card')].filter((c) => c.getBoundingClientRect().top < innerHeight).every((c) => !c.classList.contains('reveal'))), 're-render does not re-animate on-screen cards');
+    await t.ctx.close();
+  }
+
+  // ---- Quick Match stagger
+  {
+    const t = await page(browser);
+    await t.p.evaluate((ls) => { app.switchTab('quickmatch'); document.getElementById('qm-results').classList.remove('hidden'); app.renderQmSpecs({ listings: ls, pricesAsOf: '2026-07-30' }, 'Engineering', 3000); }, [L('1'), L('2'), L('3')]);
+    const iv = await t.p.$$eval('#qm-results-grid .ai-card', (els) => els.map((e) => e.classList.contains('stagger-in') ? getComputedStyle(e).getPropertyValue('--i').trim() : null));
+    ok(JSON.stringify(iv) === JSON.stringify(['0', '1', '2']), 'Quick Match cards reveal one by one ' + JSON.stringify(iv));
+    await t.ctx.close();
+  }
+
+  // ---- Buttons: shimmer and press
+  {
+    const t = await page(browser, { width: 1366 });
+    await t.p.hover('#hero-ask .btn-primary');
+    await t.p.waitForTimeout(80);
+    ok((await running(t.p, '#hero-ask .btn-primary')).includes('shimmer'), 'desktop: hovering a primary button plays the shimmer');
+    await t.ctx.close();
+    const ph = await page(browser, { width: 360 });
+    await ph.p.waitForTimeout(400);
+    ok(await ph.p.evaluate(() => document.querySelector('#hero-ask .btn-primary').classList.contains('shimmer-once')), 'phone: a primary button shimmers once when it first shows');
+    await ph.ctx.close();
+  }
+
+  // ---- Reduced motion: nothing running on Dashboard, Teroka, Quick Match
+  {
+    const t = await page(browser, { reduced: true });
+    for (const tab of ['dashboard', 'explore', 'quickmatch']) {
+      await t.p.evaluate((x) => app.switchTab(x), tab);
+      await t.p.waitForTimeout(500);
+      await t.p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await t.p.waitForTimeout(400);
+      const r = await running(t.p);
+      ok(r.length === 0, `reduced: no running animations on ${tab} ` + JSON.stringify(r));
+      await t.p.evaluate(() => window.scrollTo(0, 0));
+    }
+    ok(t.errors.length === 0, 'no page errors ' + JSON.stringify(t.errors));
+    await t.ctx.close();
+  }
+
+  // @@TASK9@@
+
+  await browser.close();
+  if (failures.length) { console.log(`\n${failures.length} failure(s)`); process.exit(1); }
+  console.log('\nall ok');
+})().catch((e) => { console.error(e); process.exit(1); });

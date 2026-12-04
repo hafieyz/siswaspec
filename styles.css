@@ -3417,3 +3417,71 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
 }
 .ai-input-wrap { display: flex; }
 .ai-input-wrap textarea { display: block; }
+
+/* ---- Site-wide motion (C) ---- */
+
+/* C1. Primary buttons: a light sweep on hover/focus (desktop), once when
+   first seen (phones), and every button presses down slightly. */
+.btn-primary { position: relative; overflow: hidden; isolation: isolate; }
+.btn-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 30%, oklch(100% 0 0 / 0.42) 50%, transparent 70%);
+    transform: translateX(-110%);
+    pointer-events: none;
+    z-index: -1;
+}
+@media (hover: hover) {
+    .btn-primary:hover::after,
+    .btn-primary:focus-visible::after { animation: shimmer var(--motion-slow) var(--ease-out); }
+}
+.btn-primary.shimmer-once::after { animation: shimmer var(--motion-slow) var(--ease-out) 200ms; }
+@keyframes shimmer {
+    from { transform: translateX(-110%); }
+    to { transform: translateX(110%); }
+}
+.btn-primary, .btn-secondary, .hero-chip, .ai-chip {
+    transition-property: background, border-color, color, transform;
+    transition-duration: var(--dur-fast);
+    transition-timing-function: var(--ease-out);
+}
+.btn-primary:active, .btn-secondary:active, .hero-chip:active, .ai-chip:active { transform: scale(0.97); }
+
+/* C3/C6. Rise-in (scroll) and stagger-in (Quick Match). The animation only
+   fills backwards, so once it ends a card's own hover transform works. */
+.reveal:not(.is-revealed) { opacity: 0; }
+.reveal.is-revealed,
+.stagger-in {
+    animation: rise-in var(--motion-base) var(--ease-out) backwards;
+    animation-delay: calc(var(--i, 0) * 60ms);
+}
+.stagger-in { animation-delay: calc(var(--i, 0) * 100ms); }
+@keyframes rise-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* C4. Cards lift on hover (desktop) and press on tap (phones). Model cards
+   already lift (.model-card-link). */
+.laptop-card, .tip-card, .ai-card {
+    transition: border-color var(--dur-fast) var(--ease-out),
+                transform var(--motion-fast) var(--ease-out),
+                box-shadow var(--motion-fast) var(--ease-out);
+}
+@media (hover: hover) {
+    .laptop-card:hover, .tip-card:hover, .ai-card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-card);
+    }
+}
+@media (hover: none) {
+    .laptop-card:active, .tip-card:active, .ai-card:active, .model-card-link:active { transform: scale(0.98); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn-primary::after, .reveal, .stagger-in { animation: none !important; }
+    .reveal:not(.is-revealed) { opacity: 1; }
+    .btn-primary:active, .btn-secondary:active, .hero-chip:active, .ai-chip:active,
+    .laptop-card:hover, .tip-card:hover, .ai-card:hover { transform: none; }
+}

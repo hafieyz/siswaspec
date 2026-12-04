@@ -1354,6 +1354,7 @@ const app = {
         }
 
         this.renderModelMore(rows.length, shown);
+        if (typeof Motion !== 'undefined') Motion.reveal(grid.querySelectorAll('.model-card'));
     },
 
     // States the cap and offers the way past it. Both halves matter: the count
@@ -1744,9 +1745,22 @@ const app = {
         const unis = new Set(this.state.allSubmissions.map(s => s.university)).size;
         const avgRating = (this.state.allSubmissions.reduce((acc, s) => acc + s.rating, 0) / reviewsCount || 0).toFixed(1);
 
-        document.getElementById('stat-reviews').textContent = reviewsCount;
-        document.getElementById('stat-universities').textContent = unis;
-        document.getElementById('stat-rating').textContent = avgRating;
+        // A re-render with the same value leaves a running count-up alone (the
+        // Dashboard renders twice on load); a new value replaces it.
+        const setStat = (id, value) => {
+            const el = document.getElementById(id);
+            const counting = el.querySelector('.sr-only');
+            if (counting && counting.textContent === String(value)) return;
+            el.textContent = value;
+        };
+        setStat('stat-reviews', reviewsCount);
+        setStat('stat-universities', unis);
+        setStat('stat-rating', avgRating);
+        if (typeof Motion !== 'undefined') {
+            Motion.countUp(document.getElementById('stat-reviews'));
+            Motion.countUp(document.getElementById('stat-universities'));
+            Motion.countUp(document.getElementById('stat-rating'), { decimals: 1 });
+        }
 
         // Render Survival Tips
         const tipsContainer = document.getElementById('tips-container');
@@ -1764,6 +1778,7 @@ const app = {
             card.open = i < wasOpen.length ? wasOpen[i] : tipsOpen;
             tipsContainer.appendChild(card);
         });
+        if (typeof Motion !== 'undefined') Motion.reveal(tipsContainer.querySelectorAll('.tip-card'));
         // Crossing 640px resets them: desktop hides the marker, so a closed
         // tip there would look like it has no text at all.
         if (!this._tipsBound) {
@@ -2260,6 +2275,7 @@ const app = {
             ]));
         });
         this.updateReadMore(grid);
+        if (typeof Motion !== 'undefined') Motion.reveal(grid.querySelectorAll('.laptop-card'));
     },
 
     // The 13 universities the share form offers, by their usual short names.
@@ -3104,6 +3120,7 @@ const app = {
                 })
             ]));
         });
+        if (typeof Motion !== 'undefined') Motion.reveal(tbody.querySelectorAll('tr'));
     },
 
     // The leaderboard published a bare "Skor" column with no definition, which
@@ -3338,6 +3355,7 @@ const app = {
             const grid = document.getElementById('qm-results-grid');
             grid.textContent = '';
             best.forEach(s => grid.appendChild(this.buildQmCard(s)));
+            if (typeof Motion !== 'undefined') Motion.stagger(grid);
         };
 
         if (reviewsInCat >= this.QM_REVIEW_MIN) {
@@ -3426,6 +3444,7 @@ const app = {
         wrap.appendChild(this.el('p', { class: 'ai-cards-note',
             text: 'Pautan afiliat Shopee.' + (body.pricesAsOf ? ` Harga pada ${body.pricesAsOf}.` : '') + ' Sahkan spesifikasi dan harga di Shopee sebelum beli.' }));
         grid.appendChild(wrap);
+        if (typeof Motion !== 'undefined') Motion.stagger(wrap);
         this.renderQmSpecFormula(category);
     },
 
@@ -4079,3 +4098,5 @@ const app = {
 
 // Start App
 document.addEventListener('DOMContentLoaded', () => app.init());
+// Phones have no hover: primary buttons shimmer once when first seen (motion round, C1).
+document.addEventListener('DOMContentLoaded', () => { if (typeof Motion !== 'undefined') Motion.shimmerOnce(document.querySelectorAll('.btn-primary')); });
