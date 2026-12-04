@@ -3377,3 +3377,9 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     .nav-tab { min-height: 40px; display: inline-flex; align-items: center; }
     .hero-alt .btn-link { min-height: 40px; display: inline-flex; align-items: center; }
 }
+
+/* Desktop: the theme toggle sits at the right edge of the header instead of
+   floating after the last tab (design critique). */
+@media (min-width: 721px) {
+    .theme-toggle { margin-left: auto; }
+}
