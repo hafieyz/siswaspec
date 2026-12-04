@@ -41,6 +41,18 @@ jobs:
       - run: npm run test:scripts
       - name: Islands JS budget
         run: npm run check:budget
+      # The tests mock every outside host they need (advisor, API, shops). Cut
+      # the runner off from the internet so they stay hermetic: a real font,
+      # map tile or shop image loading (or hanging) can't change their timing.
+      # Requests then fail at once, as they do in a sandbox.
+      - name: Block outbound network (localhost only)
+        run: |
+          sudo iptables -I OUTPUT 1 -o lo -j ACCEPT
+          sudo iptables -I OUTPUT 2 -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+          sudo iptables -A OUTPUT -j REJECT
+          sudo ip6tables -I OUTPUT 1 -o lo -j ACCEPT
+          sudo ip6tables -A OUTPUT -j REJECT
+          curl -sS -m 5 https://fonts.googleapis.com >/dev/null && { echo 'network still open'; exit 1; } || echo 'outbound blocked'
       - name: Browser tests (all, against dist/)
         run: npm run test:browser
 
