@@ -90,7 +90,83 @@ const cards3 = () => tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('
     await t.ctx.close();
   }
 
-  // @@TASK6@@
+  // ---- Task 6: every "Tanya AI" lands in the box; count where asks come from
+  const spyBeacons = async (t) => {
+    await t.ctx.addInitScript(() => {
+      window.__beacons = [];
+      const orig = navigator.sendBeacon.bind(navigator);
+      navigator.sendBeacon = (url, body) => { if (/\/event$/.test(url)) { try { window.__beacons.push(JSON.parse(body).name); } catch (e) { /* ignore */ } } return orig(url, body); };
+    });
+    await t.p.reload();
+    await t.p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 5000 }).catch(() => {});
+  };
+  const beacons = (t) => t.p.evaluate(() => window.__beacons.filter((n) => /^(hero_prompt|ask_from_|followup_chip_click)/.test(n)));
+  const resetBeacons = (t) => t.p.evaluate(() => { window.__beacons = []; });
+  const landed = async (t) => {
+    await t.p.waitForFunction(() => document.activeElement && document.activeElement.id === 'hero-input', null, { timeout: 2000 }).catch(() => {});
+    return t.p.evaluate(() => !document.getElementById('view-dashboard').classList.contains('hidden') && document.activeElement.id === 'hero-input');
+  };
+  {
+    // Phone bottom bar, then counting.
+    const t = await page(browser, { width: 360, bodies: [run(cards3(), say('Tiga pilihan.')), run(say('Kedua.')), run(say('Ketiga.'))] });
+    await spyBeacons(t);
+    await t.p.evaluate(() => app.switchTab('explore'));
+    await t.p.waitForFunction(() => !document.getElementById('view-explore').classList.contains('hidden'));
+    await t.p.click('#bottom-nav-ai');
+    ok(await landed(t), 'phone: bottom-bar Tanya AI lands on the Dashboard, focused in the box');
+    await resetBeacons(t);
+    await askBox(t, 'Senibina RM3500');
+    ok(JSON.stringify(await beacons(t)) === '["ask_from_nav"]', 'a question after Tanya AI counts ask_from_nav only ' + JSON.stringify(await beacons(t)));
+    await resetBeacons(t);
+    await t.p.click('.ai-followups .ai-chip:has-text("Yang lebih ringan?")');
+    await settle(t);
+    ok(JSON.stringify(await beacons(t)) === '["followup_chip_click"]', 'a follow-up chip counts followup_chip_click only ' + JSON.stringify(await beacons(t)));
+    await resetBeacons(t);
+    await askBox(t, 'Lagi satu');
+    ok(JSON.stringify(await beacons(t)) === '["hero_prompt"]', 'the next typed question counts hero_prompt ' + JSON.stringify(await beacons(t)));
+    await t.ctx.close();
+  }
+  {
+    // Desktop header, Quick Match, plain hero ask.
+    const t = await page(browser, { width: 1366, bodies: [run(say('A.')), run(say('B.')), run(say('C.'))] });
+    await spyBeacons(t);
+    await resetBeacons(t);
+    await askBox(t, 'Biasa sahaja');
+    ok(JSON.stringify(await beacons(t)) === '["hero_prompt"]', 'a plain hero question counts hero_prompt only ' + JSON.stringify(await beacons(t)));
+    await t.p.evaluate(() => app.switchTab('explore'));
+    await t.p.waitForFunction(() => !document.getElementById('view-explore').classList.contains('hidden'));
+    await t.p.click('.nav-tabs .nav-ai');
+    ok(await landed(t), 'desktop: header Tanya AI lands on the Dashboard, focused in the box');
+    await t.p.evaluate(() => app.switchTab('quickmatch'));
+    await t.p.waitForFunction(() => !document.getElementById('view-quickmatch').classList.contains('hidden'));
+    await t.p.click('#view-quickmatch [data-act="ai-open"]');
+    ok(await landed(t), 'Quick Match "Tak pasti? Tanya AI" lands in the box');
+    await resetBeacons(t);
+    await askBox(t, 'Tak pasti kursus');
+    ok(JSON.stringify(await beacons(t)) === '["ask_from_quickmatch"]', 'a question after Quick Match counts ask_from_quickmatch ' + JSON.stringify(await beacons(t)));
+    ok(await t.p.evaluate(() => [...document.querySelectorAll('#bottom-nav-ai, .nav-ai')].every((b) => !b.hasAttribute('aria-expanded') && !b.hasAttribute('aria-controls'))), 'Tanya AI buttons no longer claim to control a panel');
+    ok(t.errors.length === 0, 'no page errors ' + t.errors.join(' | '));
+    await t.ctx.close();
+  }
+  {
+    // An answer still arriving survives a tab switch.
+    const t = await page(browser, { width: 1366 });
+    await t.ctx.route(/railway\.app\/agent/, async (r) => {
+      await new Promise((res) => setTimeout(res, 900));
+      r.fulfill({ status: 200, contentType: 'text/event-stream', headers: { 'access-control-allow-origin': '*' }, body: run(say('Jawapan penuh yang panjang.')) });
+    });
+    await t.p.fill('#hero-input', 'Lambat');
+    await t.p.press('#hero-input', 'Enter');
+    await t.p.waitForTimeout(100);
+    ok(await t.p.evaluate(() => advisor.state.status === 'streaming'), 'answer is in flight');
+    await t.p.evaluate(() => app.switchTab('explore'));
+    await t.p.waitForTimeout(300);
+    await t.p.evaluate(() => app.switchTab('dashboard'));
+    await settle(t);
+    ok(/Jawapan penuh yang panjang\./.test(await t.p.textContent('#ai-log')), 'reply is complete after switching away and back');
+    await t.ctx.close();
+  }
+  // @@TASK7@@
 
   await browser.close();
   if (failures.length) { console.log(failures.length + ' failure(s)'); process.exit(1); }

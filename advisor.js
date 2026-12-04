@@ -120,6 +120,7 @@ const advisor = {
     // the ask box. source says which button, for counting (see ask).
     focusAsk: function(source) {
         this._source = source || null;
+        if (typeof app !== 'undefined' && app._openSheet) app.closeSheet();
         if (typeof app !== 'undefined' && app.state.activeTab !== 'dashboard') app.switchTab('dashboard');
         const go = () => {
             const box = document.getElementById('hero-ask');
@@ -127,8 +128,16 @@ const advisor = {
             if (box) box.scrollIntoView({ block: 'center', behavior: (typeof Motion !== 'undefined' && Motion.reduced()) ? 'auto' : 'smooth' });
             if (input && !input.disabled) input.focus({ preventScroll: true });
         };
-        // The tab change runs inside a view transition, a frame or two later.
-        requestAnimationFrame(() => requestAnimationFrame(go));
+        // The tab change lands after the hashchange and inside a view
+        // transition: wait (up to ~1s) until the Dashboard is showing, since
+        // focusing an input in a hidden view does nothing.
+        let tries = 0;
+        const wait = () => {
+            const view = document.getElementById('view-dashboard');
+            if ((view && view.classList.contains('hidden')) && ++tries < 60) return requestAnimationFrame(wait);
+            go();
+        };
+        requestAnimationFrame(wait);
     },
 
     newChat: function() {
@@ -187,7 +196,14 @@ const advisor = {
             this.notice(`Mesej terlalu panjang. Hadkan kepada ${this.MAX_CHARS} aksara.`);
             return;
         }
-        if (origin === 'hero' || origin === 'chip') this.track('hero_prompt');
+        // Counting: a question from the box or a hero chip counts once, as
+        // where the student came from if a "Tanya AI" button sent them
+        // (ask_from_nav / ask_from_quickmatch), else hero_prompt. Follow-up
+        // chips count themselves (followup_chip_click).
+        if (origin === 'hero' || origin === 'chip') {
+            this.track(this._source ? 'ask_from_' + this._source : 'hero_prompt');
+            this._source = null;
+        }
         this.clearFollowups();
         if (typeof hero !== 'undefined' && hero._rotator) { hero._rotator.stop(); hero._rotator = null; }
         const input = document.getElementById('hero-input');
