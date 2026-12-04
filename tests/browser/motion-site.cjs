@@ -104,7 +104,55 @@ const running = (p, sel) => p.evaluate((s) => {
     await t.ctx.close();
   }
 
-  // @@TASK9@@
+  // ---- Task 9: cross-fade between tabs
+  const spy = (ctx) => ctx.addInitScript(() => {
+    window.__vt = 0;
+    if (document.startViewTransition) {
+      const orig = document.startViewTransition.bind(document);
+      document.startViewTransition = (cb) => { window.__vt++; return orig(cb); };
+    }
+  });
+  {
+    const t = await page(browser, { width: 1366 });
+    await spy(t.ctx);
+    await t.p.reload();
+    await t.p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 5000 }).catch(() => {});
+    await t.p.waitForTimeout(300);
+    ok(await t.p.evaluate(() => window.__vt) === 0, 'first load does not cross-fade');
+    await t.p.evaluate(() => app.switchTab('explore'));
+    await t.p.waitForTimeout(500);
+    ok(await t.p.evaluate(() => window.__vt) === 1, 'switching tab cross-fades');
+    ok(await t.p.evaluate(() => !document.getElementById('view-explore').classList.contains('hidden') && document.getElementById('view-dashboard').classList.contains('hidden')), 'the new view is shown after the fade');
+    // Review Focus 5: things that switch tab and then use the new view.
+    await t.p.evaluate(() => app.switchTab('dashboard'));
+    await t.p.waitForTimeout(400);
+    await t.p.click('.hero-alt [data-act="tab"][data-arg="quickmatch"]');
+    await t.p.waitForTimeout(1000);
+    ok(await t.p.evaluate(() => !document.getElementById('view-quickmatch').classList.contains('hidden')), '"Cuba Quick Match" lands on Quick Match');
+    ok(await t.p.evaluate(() => document.activeElement === document.body || !!document.activeElement.closest('#view-quickmatch, .nav-tabs, .bottom-nav, .hero-alt')), 'focus is not stranded in a hidden view: ' + await t.p.evaluate(() => document.activeElement.id || document.activeElement.className));
+    await t.ctx.close();
+  }
+  {
+    const t = await page(browser, { width: 1366, bodies: [require('./motion-chat.cjs').run(require('./motion-chat.cjs').tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('3')] }), require('./motion-chat.cjs').say('Ini dia.'))] });
+    await spy(t.ctx);
+    await t.p.evaluate(() => advisor.ask('Kejuruteraan RM3000'));
+    await t.p.waitForFunction(() => advisor.state.status !== 'streaming', null, { timeout: 5000 }).catch(() => {});
+    await t.p.waitForTimeout(200);
+    await t.p.click('.ai-followups .ai-chip:has-text("Bandingkan 3 ini")');
+    await t.p.waitForTimeout(1000);
+    ok(await t.p.evaluate(() => !document.getElementById('view-compare').classList.contains('hidden') && document.querySelectorAll('#compare-tbody tr').length > 0), '"Bandingkan 3 ini" lands on a filled compare table');
+    await t.ctx.close();
+  }
+  {
+    const t = await page(browser, { reduced: true });
+    await spy(t.ctx);
+    await t.p.reload();
+    await t.p.waitForTimeout(300);
+    await t.p.evaluate(() => app.switchTab('explore'));
+    await t.p.waitForTimeout(400);
+    ok(await t.p.evaluate(() => window.__vt) === 0, 'reduced: tabs switch without a cross-fade');
+    await t.ctx.close();
+  }
 
   await browser.close();
   if (failures.length) { console.log(`\n${failures.length} failure(s)`); process.exit(1); }

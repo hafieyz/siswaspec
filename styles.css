@@ -3485,3 +3485,15 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     .btn-primary:active, .btn-secondary:active, .hero-chip:active, .ai-chip:active,
     .laptop-card:hover, .tip-card:hover, .ai-card:hover { transform: none; }
 }
+
+/* Tab cross-fade (motion round): opacity only, 200ms. app.applyRoute skips
+   the transition under reduced motion; this is the second line of defence. */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 200ms;
+    animation-timing-function: var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) { animation: none; }
+}

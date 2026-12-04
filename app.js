@@ -1461,10 +1461,22 @@ const app = {
     // the screen to disagree.
     applyRoute: function() {
         const r = this.parseHash(window.location.hash);
-        this.showTab(r.tab);
-        if (r.tab === 'explore' && r.sub) this.switchSubtab(r.sub, { silent: true });
-        if (r.tab === 'compare' && r.id) this.applyShortlistFromToken(r.id);
-        if (r.tab === 'qa' && r.id) this.focusQuestion(r.id);
+        const apply = () => {
+            this.showTab(r.tab);
+            if (r.tab === 'explore' && r.sub) this.switchSubtab(r.sub, { silent: true });
+            if (r.tab === 'compare' && r.id) this.applyShortlistFromToken(r.id);
+            if (r.tab === 'qa' && r.id) this.focusQuestion(r.id);
+        };
+        // Changing tab cross-fades (motion round). Not on the first route,
+        // where there is nothing to fade from, and not under reduced motion.
+        // The whole route runs inside the transition so the sub-steps above
+        // still happen after the view is shown.
+        const fade = this._routedOnce && typeof document.startViewTransition === 'function'
+            && !(typeof Motion !== 'undefined' && Motion.reduced())
+            && r.tab !== this.state.activeTab;
+        this._routedOnce = true;
+        if (fade) document.startViewTransition(apply);
+        else apply();
     },
 
     initRouting: function() {
