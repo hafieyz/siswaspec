@@ -1,0 +1,60 @@
+# Try one Lazada Affiliate API call with this repo's secrets and report what
+# comes back (field names, a few rows) in the job summary, with keys, tokens
+# and tracking IDs masked. Manual only: Actions → Lazada API probe → Run.
+#
+# Needs the repository secrets LAZADA_APP_KEY, LAZADA_APP_SECRET and
+# LAZADA_USER_TOKEN (from adsense.lazada.com.my → Integration → Open API).
+# Used to learn the API's shape before building the daily models.json refresh.
+name: Lazada API probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_path:
+        description: 'API path, e.g. /marketing/product/feed'
+        required: true
+      params:
+        description: 'Business parameters as JSON, e.g. {"page":1,"limit":20}'
+        required: false
+        default: '{}'
+      token_param:
+        description: 'Name the User Token is sent under ("none" to leave it out)'
+        required: false
+        default: 'userToken'
+      method:
+        description: 'HTTP method'
+        type: choice
+        options: [GET, POST]
+        default: GET
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Unit tests
+        run: node --test .github/scripts/lazada.test.mjs
+
+      - name: Probe
+        env:
+          LAZADA_APP_KEY: ${{ secrets.LAZADA_APP_KEY }}
+          LAZADA_APP_SECRET: ${{ secrets.LAZADA_APP_SECRET }}
+          LAZADA_USER_TOKEN: ${{ secrets.LAZADA_USER_TOKEN }}
+          API_PATH: ${{ inputs.api_path }}
+          PARAMS: ${{ inputs.params }}
+          TOKEN_PARAM: ${{ inputs.token_param }}
+          METHOD: ${{ inputs.method }}
+        # Inputs go through env, never straight into the script text.
+        run: >-
+          node .github/scripts/lazada.mjs probe
+          --path "$API_PATH" --params "$PARAMS"
+          --token-param "$TOKEN_PARAM" --method "$METHOD"
