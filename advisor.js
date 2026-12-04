@@ -255,6 +255,11 @@ const advisor = {
         const last = this.state.items[this.state.items.length - 1];
         if (!last) return;
         if (last.kind === 'assistant' && last.cut) this.state.items.pop();
+        // fail() put the question back in the box; retrying sends it, so
+        // take it out again (text the student changed stays).
+        const input = document.getElementById('hero-input');
+        const users = this.state.items.filter(it => it.kind === 'user');
+        if (input && users.length && input.value === users[users.length - 1].text) input.value = '';
         this.state.items = this.state.items.filter(it => it.kind !== 'notice');
         this.clearFollowups();
         this.setStatus('ready');

@@ -205,10 +205,13 @@ const cards3 = () => tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('
   }
   {
     // An error keeps the question.
-    const t = await page(browser, { width: 1366, bodies: [sse({ type: 'RUN_STARTED' }, { type: 'RUN_ERROR', code: 'error' })] });
+    const t = await page(browser, { width: 1366, bodies: [sse({ type: 'RUN_STARTED' }, { type: 'RUN_ERROR', code: 'error' }), run(say('Berjaya.'))] });
     await askBox(t, 'Soalan saya');
     ok(/Ada masalah teknikal\./.test(await t.p.textContent('#ai-answer')) && await shown(t, '#ai-answer [data-act="ai-retry"]'), 'an error shows its text and "Cuba lagi" in the answer area');
     ok(await t.p.inputValue('#hero-input') === 'Soalan saya', 'the box holds the question again after an error');
+    await t.p.click('#ai-answer [data-act="ai-retry"]');
+    await settle(t);
+    ok(/Berjaya\./.test(await t.p.textContent('#ai-log')) && await t.p.inputValue('#hero-input') === '', '"Cuba lagi" answers and empties the box it refilled');
     await t.ctx.close();
   }
   {
