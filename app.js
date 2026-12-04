@@ -386,6 +386,53 @@ const app = {
         return true;
     },
 
+    // The chat's "Bandingkan N ini" chip (motion round spec, A1; owner's
+    // choice (a)): Bandingkan shows exactly these laptops. If it held others,
+    // a Batal button in the toast puts the previous list back as it was.
+    replaceCompareWithListings: function(listings) {
+        if (!Array.isArray(listings)) return false;
+        const before = { list: this.state.compareList.slice(), listings: Object.assign({}, this.state.compareListings) };
+        const next = [];
+        const nextListings = {};
+        listings.forEach(listing => {
+            if (!listing || typeof listing !== 'object' || next.length >= this.COMPARE_MAX) return;
+            const specs = listing.specs && typeof listing.specs === 'object' ? listing.specs : {};
+            const clean = this.coerceCompareListing({
+                id: this.COMPARE_LISTING_PREFIX + String(listing.id || ''),
+                name: listing.name, priceRm: listing.priceRm, url: listing.url,
+                cpu: specs.cpu, gpu: specs.gpu, ramGb: specs.ramGb, storageGb: specs.storageGb
+            });
+            if (!clean || next.includes(clean.id)) return;
+            next.push(clean.id);
+            nextListings[clean.id] = clean;
+        });
+        if (!next.length) return false;
+        const same = before.list.length === next.length && before.list.every((id, i) => id === next[i]);
+        if (same) return false;
+        this.state.compareListings = Object.assign({}, this.state.compareListings, nextListings);
+        this.state.compareList = next;
+        this.afterCompareChange();
+        if (before.list.length) {
+            this.showToast(`Bandingkan kini menunjukkan ${next.length} laptop ini`, {
+                label: 'Batal',
+                onClick: () => {
+                    this.state.compareListings = before.listings;
+                    this.state.compareList = before.list;
+                    this.afterCompareChange();
+                    this.showToast('Bandingkan dipulihkan.');
+                }
+            });
+        }
+        return true;
+    },
+
+    afterCompareChange: function() {
+        this.saveToStorage();
+        this.renderCompareCounter();
+        this.renderExploreView();
+        this.renderCompareView();
+    },
+
     // --- One-time migration ----------------------------------------------
     // The previous build HTML-escaped text before storing it. This build stores
     // raw text, so that old data would otherwise render as visible entities.
@@ -1370,6 +1417,7 @@ const app = {
         }
 
         this.renderModelMore(rows.length, shown);
+        if (typeof Motion !== 'undefined') Motion.reveal(grid.querySelectorAll('.model-card'));
     },
 
     // States the cap and offers the way past it. Both halves matter: the count
@@ -1437,8 +1485,7 @@ const app = {
         share: 'share',
         quickmatch: 'quickmatch',
         compare: 'compare',
-        qa: 'qa',
-        leaderboard: 'leaderboard'
+        qa: 'qa'
     },
 
     DEFAULT_TAB: 'dashboard',
@@ -1460,6 +1507,9 @@ const app = {
                 return p;
             }
         });
+        // The Leaderboard page was retired (Dashboard AI spec, PR A): old
+        // links, whatever follows, land on its section of the Dashboard.
+        if (parts[0] === 'leaderboard') return { tab: 'dashboard', sub: null, id: null, anchor: 'leaderboard' };
         const tab = this.ROUTES[parts[0]] ? parts[0] : this.DEFAULT_TAB;
         let sub = null;
         let id = null;
@@ -1484,10 +1534,29 @@ const app = {
     // the screen to disagree.
     applyRoute: function() {
         const r = this.parseHash(window.location.hash);
-        this.showTab(r.tab);
-        if (r.tab === 'explore' && r.sub) this.switchSubtab(r.sub, { silent: true });
-        if (r.tab === 'compare' && r.id) this.applyShortlistFromToken(r.id);
-        if (r.tab === 'qa' && r.id) this.focusQuestion(r.id);
+        const apply = () => {
+            this.showTab(r.tab);
+            if (r.tab === 'explore' && r.sub) this.switchSubtab(r.sub, { silent: true });
+            if (r.tab === 'compare' && r.id) this.applyShortlistFromToken(r.id);
+            if (r.tab === 'qa' && r.id) this.focusQuestion(r.id);
+            if (r.anchor === 'leaderboard') {
+                const sec = document.getElementById('dash-leaderboard');
+                if (sec) sec.scrollIntoView({ block: 'start', behavior: (typeof Motion !== 'undefined' && Motion.reduced()) ? 'auto' : 'smooth' });
+            }
+        };
+        // Rewrite the alias in place: no extra history entry, and no
+        // hashchange (replaceState never fires one).
+        if (r.anchor) history.replaceState(null, '', this.buildHash(r.tab));
+        // Changing tab cross-fades (motion round). Not on the first route,
+        // where there is nothing to fade from, and not under reduced motion.
+        // The whole route runs inside the transition so the sub-steps above
+        // still happen after the view is shown.
+        const fade = this._routedOnce && typeof document.startViewTransition === 'function'
+            && !(typeof Motion !== 'undefined' && Motion.reduced())
+            && r.tab !== this.state.activeTab;
+        this._routedOnce = true;
+        if (fade) document.startViewTransition(apply);
+        else apply();
     },
 
     initRouting: function() {
@@ -1548,7 +1617,6 @@ const app = {
         // Specific tab renders
         if (tab === 'explore') this.renderExploreView();
         if (tab === 'compare') this.renderCompareView();
-        if (tab === 'leaderboard') this.renderLeaderboard();
         if (tab === 'dashboard') this.renderDashboard();
     },
 
@@ -1729,7 +1797,9 @@ const app = {
         return parent;
     },
 
-    showToast: function(message) {
+    // `action` ({label, onClick}) adds one button, e.g. Batal (undo), and keeps
+    // the toast up longer so there's time to press it.
+    showToast: function(message, action) {
         const toast = document.getElementById('toast');
         if (!toast) return;
 
@@ -1743,8 +1813,19 @@ const app = {
         // matters most here ("Tiada sambungan" on retry after retry).
         toast.textContent = '';
         toast.textContent = message;
+        if (action && action.label && typeof action.onClick === 'function') {
+            const btn = this.el('button', { type: 'button', class: 'toast-action', text: action.label });
+            btn.addEventListener('click', () => {
+                if (this._toastTimer) clearTimeout(this._toastTimer);
+                toast.classList.remove('show');
+                btn.remove();
+                action.onClick();
+            }, { once: true });
+            toast.appendChild(document.createTextNode(' '));
+            toast.appendChild(btn);
+        }
         toast.classList.add('show');
-        this._toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
+        this._toastTimer = setTimeout(() => toast.classList.remove('show'), action ? 6000 : 3000);
     },
 
     _toastTimer: null,
@@ -1755,9 +1836,24 @@ const app = {
         const unis = new Set(this.state.allSubmissions.map(s => s.university)).size;
         const avgRating = (this.state.allSubmissions.reduce((acc, s) => acc + s.rating, 0) / reviewsCount || 0).toFixed(1);
 
-        document.getElementById('stat-reviews').textContent = reviewsCount;
-        document.getElementById('stat-universities').textContent = unis;
-        document.getElementById('stat-rating').textContent = avgRating;
+        // A re-render with the same value leaves a running count-up alone (the
+        // Dashboard renders twice on load); a new value replaces it.
+        const setStat = (id, value) => {
+            const el = document.getElementById(id);
+            const counting = el.querySelector('.sr-only');
+            if (counting && counting.textContent === String(value)) return;
+            el.textContent = value;
+        };
+        setStat('stat-reviews', reviewsCount);
+        const noteCount = document.getElementById('stats-note-count');
+        if (noteCount) noteCount.textContent = reviewsCount;
+        setStat('stat-universities', unis);
+        setStat('stat-rating', avgRating);
+        if (typeof Motion !== 'undefined') {
+            Motion.countUp(document.getElementById('stat-reviews'));
+            Motion.countUp(document.getElementById('stat-universities'));
+            Motion.countUp(document.getElementById('stat-rating'), { decimals: 1 });
+        }
 
         // Render Survival Tips
         const tipsContainer = document.getElementById('tips-container');
@@ -1775,6 +1871,8 @@ const app = {
             card.open = i < wasOpen.length ? wasOpen[i] : tipsOpen;
             tipsContainer.appendChild(card);
         });
+        if (typeof Motion !== 'undefined') Motion.reveal(tipsContainer.querySelectorAll('.tip-card'));
+        this.renderLeaderboard();
         // Crossing 640px resets them: desktop hides the marker, so a closed
         // tip there would look like it has no text at all.
         if (!this._tipsBound) {
@@ -1783,208 +1881,8 @@ const app = {
                 tipsContainer.querySelectorAll('.tip-card').forEach(d => { d.open = !m.matches; });
             });
         }
-
-        this.renderAnalytics();
     },
 
-    renderAnalytics: function() {
-        const container = document.getElementById('analytics-container');
-        container.innerHTML = '';
-
-        const subs = this.state.allSubmissions;
-        const total = subs.length;
-
-        // RAM Distribution
-        const ramCounts = { '8GB': 0, '16GB': 0, '32GB+': 0 };
-        subs.forEach(s => {
-            if (s.ramGb <= 8) ramCounts['8GB']++;
-            else if (s.ramGb <= 16) ramCounts['16GB']++;
-            else ramCounts['32GB+']++;
-        });
-
-        // Budget Distribution
-        const budgetCounts = {
-            'Bawah RM3000': 0,
-            'RM3000 - RM4499': 0,
-            'RM4500 - RM5999': 0,
-            'RM6000+': 0
-        };
-        subs.forEach(s => {
-            if (s.priceRm < 3000) budgetCounts['Bawah RM3000']++;
-            else if (s.priceRm < 4500) budgetCounts['RM3000 - RM4499']++;
-            else if (s.priceRm < 6000) budgetCounts['RM4500 - RM5999']++;
-            else budgetCounts['RM6000+']++;
-        });
-
-        // Brand Distribution (top 5 only, keeps the chart readable)
-        const brandTally = {};
-        subs.forEach(s => {
-            brandTally[s.laptopBrand] = (brandTally[s.laptopBrand] || 0) + 1;
-        });
-        const brandCounts = Object.fromEntries(
-            Object.entries(brandTally).sort((a, b) => b[1] - a[1]).slice(0, 5)
-        );
-
-        // Discrete GPU adoption
-        const gpuCounts = { 'Ada GPU diskrit': 0, 'Integrated sahaja': 0 };
-        subs.forEach(s => {
-            if (s.gpu) gpuCounts['Ada GPU diskrit']++;
-            else gpuCounts['Integrated sahaja']++;
-        });
-
-        // Sample basis, stated once above the grid, using its own threshold
-        // (ANALYTICS_MIN_SAMPLE) rather than the leaderboard's. See the note on
-        // that constant for why the two numbers legitimately differ.
-        const basis = document.getElementById('analytics-basis');
-        if (basis) {
-            const low = total < this.ANALYTICS_MIN_SAMPLE;
-
-            // Built as nodes, not one accent-coloured string. Setting the whole
-            // two-line paragraph in --accent-deep made amber body text and spent
-            // the accent on ordinary prose; only the warning lead-in is
-            // emphasised now, and the explanation stays in normal muted ink.
-            basis.replaceChildren();
-            basis.append('Berdasarkan ' + total + ' ulasan graduan.');
-            if (low) {
-                basis.append(
-                    ' ',
-                    this.el('strong', { class: 'basis-flag', text: 'Sampel masih kecil.' }),
-                    ' Peratus di bawah menunjukkan kecenderungan, bukan keputusan ' +
-                    'mewakili semua graduan.'
-                );
-            }
-        }
-
-        [
-            { title: 'RAM Pilihan Graduan', data: ramCounts },
-            { title: 'Julat Harga Dibeli', data: budgetCounts },
-            { title: 'Jenama Paling Popular', data: brandCounts },
-            { title: 'Penggunaan GPU Diskrit', data: gpuCounts }
-        ].forEach((chart, i) => {
-            const card = this.renderBarChart(chart.title, chart.data, total);
-            card.id = 'analytics-panel-' + i;
-            container.appendChild(card);
-        });
-        this.applyAnalyticsMode();
-    },
-
-    // ---- Dashboard charts as tabs on phones (mobile round spec, "Dashboard") ----
-    // One markup: on phones the strip is a tablist and each chart a tabpanel,
-    // one shown at a time; wider, the strip is hidden and the charts lose
-    // their tab roles, so a screen reader doesn't hear tabs that aren't there.
-    _analyticsTab: 0,
-
-    applyAnalyticsMode: function() {
-        const strip = document.getElementById('analytics-tabs');
-        if (!strip) return;
-        const tabs = [...strip.querySelectorAll('button')];
-        const phone = window.matchMedia(this.SHEET_QUERY).matches;
-        strip.toggleAttribute('role', false);
-        if (phone) strip.setAttribute('role', 'tablist');
-        tabs.forEach((tab, i) => {
-            const panel = document.getElementById('analytics-panel-' + i);
-            const on = i === this._analyticsTab;
-            if (phone) {
-                tab.setAttribute('role', 'tab');
-                tab.setAttribute('aria-selected', on ? 'true' : 'false');
-                tab.tabIndex = on ? 0 : -1;
-            } else {
-                ['role', 'aria-selected'].forEach(a => tab.removeAttribute(a));
-                tab.removeAttribute('tabindex');
-            }
-            if (!panel) return;
-            if (phone) {
-                panel.setAttribute('role', 'tabpanel');
-                panel.setAttribute('aria-labelledby', tab.id);
-                panel.tabIndex = 0;
-                panel.hidden = !on;
-            } else {
-                ['role', 'aria-labelledby', 'tabindex'].forEach(a => panel.removeAttribute(a));
-                panel.hidden = false;
-            }
-        });
-        if (!this._analyticsBound) {
-            this._analyticsBound = true;
-            // A focused tab (or a chart about to be hidden) would drop focus to
-            // <body> when 640px is crossed; hand it to the chart the reader
-            // was on. Tracked as it happens, because the browser can blur the
-            // hidden element before the media query's change event runs.
-            const card = document.getElementById('analytics-container');
-            let last = null;   // index of the focused tab, 'chart', or null
-            strip.addEventListener('focusin', (e) => { last = tabs.indexOf(e.target.closest('button')); });
-            if (card) card.addEventListener('focusin', () => { last = 'chart'; });
-            document.addEventListener('focusin', (e) => {
-                if (!strip.contains(e.target) && !(card && card.contains(e.target))) last = null;
-            });
-            document.addEventListener('pointerdown', (e) => {
-                if (!strip.contains(e.target) && !(card && card.contains(e.target))) last = null;
-            });
-            window.matchMedia(this.SHEET_QUERY).addEventListener('change', () => {
-                const active = document.activeElement;
-                this.applyAnalyticsMode();
-                if (last === null) return;
-                if (active && active !== document.body && document.contains(active) && active.getClientRects().length) return;
-                const i = typeof last === 'number' && last >= 0 ? last : this._analyticsTab;
-                const panel = document.getElementById('analytics-panel-' + i);
-                if (!panel) return;
-                if (!panel.hasAttribute('tabindex')) panel.setAttribute('tabindex', '-1');
-                panel.focus();
-            });
-            strip.addEventListener('click', (e) => {
-                const tab = e.target.closest('button');
-                if (tab) this.selectAnalyticsTab(tabs.indexOf(tab));
-            });
-            strip.addEventListener('keydown', (e) => {
-                const keys = { ArrowRight: 1, ArrowLeft: -1, Home: 'first', End: 'last' };
-                if (!(e.key in keys) || !window.matchMedia(this.SHEET_QUERY).matches) return;
-                e.preventDefault();
-                const n = tabs.length, k = keys[e.key];
-                const next = k === 'first' ? 0 : k === 'last' ? n - 1 : (this._analyticsTab + k + n) % n;
-                this.selectAnalyticsTab(next);
-                tabs[next].focus();
-            });
-        }
-    },
-
-    selectAnalyticsTab: function(index) {
-        if (index < 0) return;
-        this._analyticsTab = index;
-        this.applyAnalyticsMode();
-    },
-
-    // Below this, a percentage is a headline number resting on single digits of
-    // people. Set well above LEADERBOARD_MIN_SAMPLE (3) on purpose: ranking one
-    // university needs less evidence than claiming what graduates generally buy.
-    ANALYTICS_MIN_SAMPLE: 30,
-
-    renderBarChart: function(title, counts, total) {
-        const rows = Object.entries(counts).map(([label, count]) => {
-            const pct = total ? Math.round((count / total) * 100) : 0;
-            return this.el('div', { class: 'chart-row' }, [
-                this.el('div', { class: 'chart-label', text: label }),
-                this.el('div', { class: 'chart-bar-wrap' }, [
-                    this.el('div', { class: 'chart-bar', style: 'width: ' + pct + '%' })
-                ]),
-                // Raw count beside the percentage. "67%" of 15 is 10 people, and
-                // the count is what makes that legible without doing mental
-                // arithmetic against the basis line. title= gives the same fact
-                // to a screen reader on hover-less devices.
-                this.el('div', {
-                    class: 'chart-val',
-                    title: count + ' daripada ' + total + ' ulasan'
-                }, [
-                    this.el('span', { class: 'chart-pct', text: pct + '%' }),
-                    this.el('span', { class: 'chart-count', text: 'n=' + count })
-                ])
-            ]);
-        });
-        return this.el('div', { class: 'chart-container' }, [
-            this.el('h3', { text: title }),
-            this.el('div', { class: 'mt-3' }, rows)
-        ]);
-    },
-
-    // --- Explore ---
     handleSearch: function() { this.renderExploreView(); },
     handleFilter: function() {
         // formatPrice for the same reason as the Quick Match slider: this was the
@@ -2089,7 +1987,7 @@ const app = {
     },
 
     // Pages reached from "Lagi" on phones; Lagi is marked while one is showing.
-    MORE_TABS: ['compare', 'share', 'qa', 'leaderboard'],
+    MORE_TABS: ['compare', 'share', 'qa'],
 
     setBottomNavCurrent: function(tab) {
         document.querySelectorAll('#bottom-nav [data-act="tab"]').forEach(b => {
@@ -2271,6 +2169,7 @@ const app = {
             ]));
         });
         this.updateReadMore(grid);
+        if (typeof Motion !== 'undefined') Motion.reveal(grid.querySelectorAll('.laptop-card'));
     },
 
     // The 13 universities the share form offers, by their usual short names.
@@ -3007,6 +2906,8 @@ const app = {
     // 3 is a judgement call, not a statistic; it is the point where one opinion
     // stops being the whole story for a university.
     LEADERBOARD_MIN_SAMPLE: 3,
+    // Ranks shown on the Dashboard; the rest fold under "Lihat semua universiti".
+    LEADERBOARD_TOP: 10,
 
     renderLeaderboard: function() {
         const uniStats = {};
@@ -3072,7 +2973,7 @@ const app = {
         note.innerHTML = '';
         note.classList.toggle('hidden', ranking.length >= 3);
         if (ranking.length < 3) {
-            note.appendChild(this.el('h2', { text: 'Data belum mencukupi' }));
+            note.appendChild(this.el('h3', { text: 'Data belum mencukupi' }));
             note.appendChild(this.el('p', {
                 text: ranking.length === 0
                     ? `Belum ada universiti yang mempunyai sekurang-kurangnya ${min} sumbangan, jadi belum ada ranking. Kongsi laptop anda untuk membantu universiti anda disenaraikan.`
@@ -3088,9 +2989,11 @@ const app = {
         const tableWrap = document.getElementById('ranking-table-wrap');
         tableWrap.classList.toggle('hidden', ranking.length === 0);
         const tbody = document.getElementById('ranking-tbody');
+        const moreBody = document.getElementById('ranking-more-tbody');
         tbody.innerHTML = '';
+        moreBody.innerHTML = '';
         ranking.forEach((r, idx) => {
-            tbody.appendChild(this.el('tr', null, [
+            (idx < this.LEADERBOARD_TOP ? tbody : moreBody).appendChild(this.el('tr', null, [
                 this.el('td', { text: '#' + (idx + 1) }),
                 this.el('td', null, [uniLink(r.name)]),
                 this.el('td', { text: r.count }),
@@ -3115,6 +3018,10 @@ const app = {
                 })
             ]));
         });
+        document.getElementById('ranking-more-wrap').classList.toggle('hidden', ranking.length <= this.LEADERBOARD_TOP);
+        // Nothing past rank 10 and nobody unranked: no empty expander.
+        document.getElementById('leaderboard-more').classList.toggle('hidden', ranking.length <= this.LEADERBOARD_TOP && unranked.length === 0);
+        if (typeof Motion !== 'undefined') Motion.reveal(tbody.querySelectorAll('tr'));
     },
 
     // The leaderboard published a bare "Skor" column with no definition, which
@@ -3127,9 +3034,9 @@ const app = {
         const min = this.LEADERBOARD_MIN_SAMPLE;
         const para = (text, cls) => el.appendChild(this.el('p', cls ? { class: cls, text } : { text }));
 
-        para('Skor = (bilangan sumbangan × 3) + (undi "helpful" × 2) + (purata rating × 10).');
+        para('Skor = (bilangan sumbangan × 3) + (undi "helpful" × 2) + (purata penilaian × 10).');
         para('Ini mengukur aktiviti penyumbang di laman ini, bukan kualiti universiti. Universiti dengan lebih ramai pengguna aktif akan naik lebih tinggi walaupun ratingnya sama.');
-        para(`Universiti hanya disenaraikan selepas mendapat sekurang-kurangnya ${min} sumbangan. Di bawah itu purata rating datang dari terlalu sedikit orang untuk dibandingkan. `
+        para(`Universiti hanya disenaraikan selepas mendapat sekurang-kurangnya ${min} sumbangan. Di bawah itu purata penilaian datang dari terlalu sedikit orang untuk dibandingkan. `
             + `Sekarang: ${rankedCount} disenaraikan, ${unrankedCount} belum.`, 'qm-caveat');
     },
 
@@ -3349,6 +3256,7 @@ const app = {
             const grid = document.getElementById('qm-results-grid');
             grid.textContent = '';
             best.forEach(s => grid.appendChild(this.buildQmCard(s)));
+            if (typeof Motion !== 'undefined') Motion.stagger(grid);
         };
 
         if (reviewsInCat >= this.QM_REVIEW_MIN) {
@@ -3445,6 +3353,7 @@ const app = {
         });
         wrap.appendChild(this.el('p', { class: 'ai-cards-note', text: advisor.cardsNote(cards, body.pricesAsOf, body.pricesAsOfByShop) }));
         grid.appendChild(wrap);
+        if (typeof Motion !== 'undefined') Motion.stagger(wrap);
         this.renderQmSpecFormula(category);
     },
 
@@ -3462,7 +3371,7 @@ const app = {
             this.el('p', { class: 'empty-cat-actions' }, [
                 this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'tab', 'data-arg': 'explore', text: 'Lihat semua laptop di Teroka' }),
                 typeof advisor !== 'undefined' && advisor.enabled()
-                    ? this.el('button', { type: 'button', class: 'btn-link', 'data-act': 'ai-open', text: `Tanya AI tentang laptop untuk ${label}` })
+                    ? this.el('button', { type: 'button', class: 'btn-link', 'data-act': 'ai-open', 'data-source': 'quickmatch', text: `Tanya AI tentang laptop untuk ${label}` })
                     : null
             ])
         ]));
@@ -4098,3 +4007,5 @@ const app = {
 
 // Start App
 document.addEventListener('DOMContentLoaded', () => app.init());
+// Phones have no hover: primary buttons shimmer once when first seen (motion round, C1).
+document.addEventListener('DOMContentLoaded', () => { if (typeof Motion !== 'undefined') Motion.shimmerOnce(document.querySelectorAll('.btn-primary')); });

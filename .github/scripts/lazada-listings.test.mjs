@@ -22,6 +22,34 @@ test('isUsed flags used and refurbished listings', () => {
     for (const name of ['Brand New HP EliteBook', 'Lenovo IdeaPad Slim 3']) assert.equal(isUsed(name), false, name);
 });
 
+test('isUsed flags "like new" wording, bare condition scores and old Intel generations', () => {
+    for (const name of [
+        'MSI i7 High end gaming laptop 7Th Gen like 10/10 with Box Orignal Charger 16Gb Ram',
+        'Dell Latitude 5490 i5 Like New',
+        'HP ProBook i5 9/10 mint',
+        'Lenovo ThinkPad i5 8th Gen 8GB',
+        'Dell Latitude i7 4th gen',
+        'Dell Latitude i7 7th-gen 16GB',
+        'Intel Core i5 8th-Gen ThinkPad',
+        'MacBook Air M1 like-new',
+    ]) assert.equal(isUsed(name), true, name);
+    for (const name of [
+        'ASUS | New 3rd Gen Core AI Ultra-thin Laptop',
+        'New Microsoft Surface Pro 8 | i7 11th Gen | 16GB RAM | 1TB SSD',
+        'New Dell Latitude 7450 Ultra 7 14th Gen | 32GB DDR5 RAM',
+        'Brand New HP EliteBook 840 G9 i5 12th Gen | 3 Years Warranty',
+        'Acer Aspire 5 with box and charger',
+        'ASUS Vivobook 14 1920x1080 FHD',
+        'Lenovo V14 i5 Windows 10/11 Pro',
+        'ASUS Vivobook i5 13th Gen 512GB PCIe 4th Gen SSD',
+        'HP Victus 8th Gen AMD Ryzen 7 8845HS',
+        'Lenovo Legion 5 15ARP8 5th gen Ryzen',
+        'Lenovo Ryzen 5 7530U 8/10 core',
+        'MSI Thin 15 i7 6/10 core',
+        'ASUS Wifi 6 | 8/10 threads',
+    ]) assert.equal(isUsed(name), false, name);
+});
+
 const row = (o) => ({ productId: 1, productName: 'ASUS Vivobook 15 Laptop i5', discountPrice: 2499, sales7d: 1, totalCommissionRate: 0.01, ...o });
 
 test('price band is RM800 to RM12,000', () => {
