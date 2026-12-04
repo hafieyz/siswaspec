@@ -24,7 +24,7 @@ const failed = [];
 for (const f of files) {
   const { ok, out } = await run(f);
   console.log(`${ok ? 'PASS' : 'FAIL'} ${f}`);
-  if (!ok) { failed.push(f); console.log(out.split('\n').filter((l) => /FAIL|Error/.test(l)).slice(0, 20).join('\n')); }
+  if (!ok) { failed.push(f); console.log(out.trimEnd().split('\n').slice(-30).map((l) => '    ' + l).join('\n')); }
 }
 server.close();
 console.log(`\n${files.length - failed.length}/${files.length} browser test files passed`);
