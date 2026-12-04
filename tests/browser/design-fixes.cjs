@@ -4,6 +4,7 @@
 // placement, the "Kongsi ulasan anda" line, stats above a 720px fold, axe.
 const fs = require('fs');
 const { chromium } = require('playwright');
+const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const AXE = process.env.AXE || require.resolve('axe-core/axe.min.js', { paths: [process.cwd(), __dirname] });
 const failures = [];
@@ -15,6 +16,7 @@ async function load(browser, width, height, scheme) {
     ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"ok":true}' })
     : r.abort());
   await ctx.route(/shopee|susercontent|openstreetmap|slatic/, (r) => r.abort());
+  await serveFixtureApi(ctx); // reviews and Q&A come from the API only
   const p = await ctx.newPage();
   const errors = [];
   p.on('pageerror', (e) => errors.push(String(e)));

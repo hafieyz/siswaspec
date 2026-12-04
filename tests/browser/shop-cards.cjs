@@ -2,6 +2,7 @@
 // labelled by shop, with a Semua / Shopee / Lazada filter. Lazada photos load
 // under the real CSP; a photo on any other host shows the placeholder.
 const { chromium } = require('playwright');
+const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
 const fs = require('fs');
 const path = require('path');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
@@ -40,6 +41,7 @@ const fixture = {
     const res = await r.fetch();
     r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': CSP } });
   });
+  await serveFixtureApi(ctx); // reviews and Q&A come from the API only
   const p = await ctx.newPage();
   const cspErrors = [];
   const requested = [];

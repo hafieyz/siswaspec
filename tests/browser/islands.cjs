@@ -7,6 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
+const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const AXE = process.env.AXE || require.resolve('axe-core/axe.min.js', { paths: [process.cwd(), __dirname] });
 const CSP = fs.readFileSync(path.join(__dirname, '../../_headers'), 'utf8').match(/Content-Security-Policy:\s*(.+)/)[1].trim();
@@ -25,6 +26,7 @@ async function load(browser, { width = 1280, height = 720, scheme = 'light', red
     r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': CSP } });
   });
   if (block) await ctx.route(block, (r) => r.abort());
+  await serveFixtureApi(ctx); // reviews and Q&A come from the API only
   const p = await ctx.newPage();
   const errors = [];
   const requested = [];

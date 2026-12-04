@@ -2,6 +2,7 @@
 // clean name, price · rating · sold, shop, "Shopee ↗"), clean names load only
 // when the Model tab first opens, and a broken photo leaves a placeholder.
 const { chromium } = require('playwright');
+const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
 const fs = require('fs');
 const path = require('path');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
@@ -18,6 +19,7 @@ async function load(browser, width) {
   // Every photo loads except the cheapest listing's, to see the placeholder.
   const cheapest = models.filter((m) => typeof m.priceRm === 'number').sort((a, b) => a.priceRm - b.priceRm)[0];
   await ctx.route(/susercontent/, (r) => r.request().url().includes(cheapest.imageHash) ? r.fulfill({ status: 404 }) : r.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
+  await serveFixtureApi(ctx); // reviews and Q&A come from the API only
   const p = await ctx.newPage();
   const requested = [];
   p.on('request', (r) => requested.push(r.url()));

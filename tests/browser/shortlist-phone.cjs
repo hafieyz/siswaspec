@@ -1,6 +1,7 @@
 // Mobile round PR 3: on phones the compare bar is one compact row,
 // "2 dipilih · [Bandingkan →] [share] [✕]", sitting just above the bottom bar.
 const { chromium } = require('playwright');
+const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const failures = [];
 const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
@@ -11,6 +12,7 @@ const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'o
     const ctx = await browser.newContext({ viewport: { width, height: 700 } });
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: SITE });
     await ctx.route(/railway\.app|shopee|susercontent|openstreetmap/, (r) => r.abort());
+    await serveFixtureApi(ctx); // reviews and Q&A come from the API only
     const p = await ctx.newPage();
     const errors = []; p.on('pageerror', (e) => errors.push(e.message));
     await p.goto(SITE + '/index.html#explore'); await p.waitForTimeout(700);
@@ -54,6 +56,7 @@ const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'o
   // Desktop keeps the full bar.
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 800 } });
   await ctx.route(/railway\.app|shopee|susercontent|openstreetmap/, (r) => r.abort());
+  await serveFixtureApi(ctx); // reviews and Q&A come from the API only
   const p = await ctx.newPage();
   await p.goto(SITE + '/index.html#explore'); await p.waitForTimeout(700);
   await p.locator('.compare-check').nth(0).click(); await p.waitForTimeout(200);

@@ -123,10 +123,13 @@ dipakai.
 membolehkan CSP tidak memerlukan `'unsafe-inline'` pada `script-src`. Menambah
 satu handler inline akan memecahkan jaminan itu secara senyap.
 
-**2. Isi `localStorage` dilayan sebagai input tidak dipercayai.** Setiap kunci
-dibaca melalui `readStored()` lalu ditapis oleh skema (`coerceSubmissions`,
-`coerceQa`): string di-escape dan dihadkan panjang, nombor dikepit ke julat
-munasabah, baris rosak dibuang. Payload bermasalah jatuh balik ke seed data.
+**2. Isi `localStorage` dan respons API dilayan sebagai input tidak dipercayai.**
+Setiap kunci dibaca melalui `readStored()` lalu ditapis oleh skema; respons API
+melalui skema yang sama (`coerceSubmissions`, `coerceQa`): string dihadkan
+panjang, nombor dikepit ke julat munasabah, baris rosak dibuang. Ulasan dan
+soal jawab datang dari API sahaja, tiada data contoh
+([docs/specs/real-data-only.md](docs/specs/real-data-only.md)); bila API gagal,
+laman menunjukkan mesej dengan butang Cuba lagi.
 `saveToStorage()` juga dilindungi cuba-tangkap kerana `setItem` membaling bila
 kuota penuh atau dalam mod peribadi Safari.
 
