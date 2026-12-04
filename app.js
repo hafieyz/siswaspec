@@ -3376,6 +3376,14 @@ const app = {
 
     // Resolves to the advisor's /match body, or null when it is unreachable,
     // slow (over QM_MATCH_TIMEOUT_MS) or malformed. Never rejects.
+    // /match's pricesAsOfByShop, kept only as {shop: string}; null if not an object.
+    qmShopDates: function(v) {
+        if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+        const out = {};
+        ['shopee', 'lazada'].forEach(k => { if (typeof v[k] === 'string') out[k] = v[k]; });
+        return out;
+    },
+
     fetchQmMatch: function(category, budget, priority) {
         if (typeof ADVISOR_BASE === 'undefined' || !ADVISOR_BASE || typeof fetch !== 'function') return Promise.resolve(null);
         const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
@@ -3390,7 +3398,8 @@ const app = {
                 return {
                     listings: b.listings.filter(ok).slice(0, this.QM_RESULT_LIMIT),
                     cheapestMeetingMinimum: ok(b.cheapestMeetingMinimum) ? b.cheapestMeetingMinimum : null,
-                    pricesAsOf: typeof b.pricesAsOf === 'string' ? b.pricesAsOf.slice(0, 10) : ''
+                    pricesAsOf: typeof b.pricesAsOf === 'string' ? b.pricesAsOf.slice(0, 10) : '',
+                    pricesAsOfByShop: this.qmShopDates(b.pricesAsOfByShop)
                 };
             })
             .catch(() => null)

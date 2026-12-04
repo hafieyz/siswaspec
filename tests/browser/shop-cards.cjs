@@ -158,6 +158,17 @@ const fixture = {
   check(notes.junk === 'Pautan afiliat Lazada. Harga pada 2026-07-01.' + tail, `a bad date falls back to pricesAsOf: "${notes.junk}"`);
   check(notes.qm === 'Pautan afiliat Shopee. Harga pada 2026-07-01.' + tail, `Quick Match uses the date of its shop: "${notes.qm}"`);
 
+  // The real Quick Match request keeps pricesAsOfByShop (review finding on #47).
+  await p.route('**/match?**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+    body: JSON.stringify({ listings: [lzCard], cheapestMeetingMinimum: null, pricesAsOf: '2026-07-01T00:00:00Z',
+      pricesAsOfByShop: { shopee: '2026-07-01T00:00:00Z', lazada: '2026-12-04T01:00:00Z' } }) }));
+  const fetched = await p.evaluate(async () => app.fetchQmMatch('engineering', 3000, 'balanced'));
+  check(fetched && fetched.pricesAsOfByShop && fetched.pricesAsOfByShop.lazada === '2026-12-04T01:00:00Z',
+    `Quick Match keeps the per-shop dates from /match (${JSON.stringify(fetched && fetched.pricesAsOfByShop)})`);
+  const odd = await p.evaluate(() => [app.qmShopDates('x'), app.qmShopDates(['a']), app.qmShopDates({ lazada: 5, shopee: '2026-07-01' })]);
+  check(odd[0] === null && odd[1] === null && JSON.stringify(odd[2]) === '{"shopee":"2026-07-01"}', `bad per-shop dates are dropped (${JSON.stringify(odd)})`);
+  await p.unroute('**/match?**');
+
   const cmp = await p.evaluate((a) => { app.addListingToCompare(a); const it = app.compareItem(app.COMPARE_LISTING_PREFIX + a.id); app.clearCompare && app.clearCompare(); return it; }, lzCard);
   check(cmp && cmp.laptopBrand === 'Lazada' && cmp.url === 'https://s.lazada.com.my/s.AAA', `a Lazada listing in Bandingkan keeps its shop and link (${cmp && cmp.laptopBrand}, ${cmp && cmp.url})`);
 
