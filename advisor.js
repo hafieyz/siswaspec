@@ -1,4 +1,5 @@
-// "Tanya SiswaSpecs": the AI laptop advisor chat panel.
+// "Tanya SiswaSpecs": the AI laptop advisor, answering on the Dashboard
+// under the hero box (Dashboard AI spec, PR B; there is no chat panel).
 //
 // Talks to the siswaspec-advisor service over AG-UI: POST the conversation,
 // read back a stream of events (text, laptop cards, errors). Kept in its own
@@ -12,7 +13,9 @@
 //     app.modelImageUrl).
 //   - The conversation lives in sessionStorage only: it survives switching
 //     tabs and reloading, and is gone when the browser tab closes.
-//   - The panel makes no request until the student opens it.
+//   - Until the first question, the only request is a GET /health on load
+//     (no body, nothing about the student), so an unreachable advisor can
+//     hide itself.
 
 // Single place the advisor origin is declared. Like API_BASE in app.js, it
 // must stay in sync with connect-src in _headers, or the CSP blocks the fetch.
@@ -61,24 +64,14 @@ const advisor = {
         this.load();
         this.bindEvents();
         this.renderLog();
-        this.updateCount();
-        // Example questions cycle in the empty chat input until the first
-        // message (motion round, A4).
-        if (typeof Motion !== 'undefined' && !this.state.items.some(it => it.kind === 'user')) {
-            this._rotator = Motion.rotatePlaceholder(document.getElementById('ai-input'), this.CHAT_EXAMPLES, { stopOnFocus: false });
-        }
+        this.checkHealth();
+        this.watchAsk();
     },
 
-    CHAT_EXAMPLES: [
-        'Cth: Saya pelajar senibina, bajet RM3500',
-        'Cth: Saya pelajar kejuruteraan, bajet RM3000',
-        'Cth: Saya pelajar sains komputer, bawah RM2500',
-        'Cth: Saya pelajar perakaunan, nak laptop ringan',
-        'Cth: Saya pelajar multimedia, edit video, RM4500',
-        'Cth: Saya pelajar perubatan, bajet RM2000'
-    ],
+    // The hero box's own placeholder, put back by "Mula semula".
+    PLACEHOLDER_START: 'Cth: Senibina, bajet RM3500',
+    PLACEHOLDER_FOLLOWUP: 'Tanya susulan…',
 
-    // ----------------------------------------------------------- storage --
     load: function() {
         let raw = null;
         try { raw = JSON.parse(sessionStorage.getItem(this.STORE_KEY) || 'null'); } catch (e) { raw = null; }
@@ -111,95 +104,78 @@ const advisor = {
             const el = e.target.closest('[data-act]');
             if (!el) return;
             switch (el.getAttribute('data-act')) {
-                case 'ai-open': this.openPanel(el); break;
-                case 'ai-close': this.closePanel(); break;
+                case 'ai-again': this.focusAsk(null); break;
+                case 'ai-open': this.focusAsk(el.getAttribute('data-source') === 'quickmatch' ? 'quickmatch' : 'nav'); break;
                 case 'ai-retry': this.retry(); break;
                 case 'ai-new': this.newChat(); break;
+                case 'ai-history': this.toggleHistory(); break;
                 case 'ai-why': this.toggleWhy(el); break;
                 case 'ai-compare': this.compare(el.getAttribute('data-id')); break;
-                case 'ai-quickmatch': this.closePanel(); app.switchTab('quickmatch'); break;
+                case 'ai-quickmatch': app.switchTab('quickmatch'); break;
                 case 'ai-followup': this.useFollowup(parseInt(el.getAttribute('data-i'), 10)); break;
                 default: break;
             }
         });
-        document.addEventListener('submit', (e) => {
-            if (e.target.getAttribute('data-act') !== 'ai-send') return;
-            e.preventDefault();
-            this.send();
-        });
-        document.addEventListener('input', (e) => {
-            if (e.target.id === 'ai-input') { this.updateCount(); this.autosize(); }
-        });
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && this.state.open) this.closePanel();
-            // Enter sends, Shift+Enter adds a line, as in every chat app.
-            if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'ai-input') {
-                e.preventDefault();
-                this.send();
-            }
-        });
     },
 
-    // Every control that opens the chat (the round button, the phone bar's
-    // Tanya AI, the Tanya AI nav tab).
-    TOGGLES: '#ai-fab, #bottom-nav-ai, .nav-ai',
-
-    // opener: the element focus returns to on close (the button or chip that
-    // opened the chat). On phones the round button is hidden, so it can't be
-    // the default (mobile round spec, Review Focus 3).
-    openPanel: function(opener) {
-        const panel = document.getElementById('ai-panel');
-        if (!panel) return;
-        // The chat never opens under a sheet ("Lagi", filters).
+    // Every "Tanya AI" button: go to the Dashboard and put the student in
+    // the ask box. source says which button, for counting (see ask).
+    focusAsk: function(source) {
+        this._source = source || null;
         if (typeof app !== 'undefined' && app._openSheet) app.closeSheet();
-        this.state.open = true;
-        this._opener = opener || null;
-        panel.classList.remove('hidden');
-        document.body.classList.add('ai-open');
-        document.querySelectorAll(this.TOGGLES).forEach(b => b.setAttribute('aria-expanded', 'true'));
-        if (!this.state.items.length) this.greet();
-        this.renderLog();
-        this.checkHealth();
-        const input = document.getElementById('ai-input');
-        if (input && !input.disabled) input.focus();
+        if (typeof app !== 'undefined' && app.state.activeTab !== 'dashboard') app.switchTab('dashboard');
+        const go = () => {
+            const box = document.getElementById('hero-ask');
+            const input = document.getElementById('hero-input');
+            if (box) box.scrollIntoView({ block: 'center', behavior: (typeof Motion !== 'undefined' && Motion.reduced()) ? 'auto' : 'smooth' });
+            if (input && !input.disabled) input.focus({ preventScroll: true });
+        };
+        // The tab change lands after the hashchange and inside a view
+        // transition: wait (up to ~1s) until the Dashboard is showing, since
+        // focusing an input in a hidden view does nothing.
+        let tries = 0;
+        const wait = () => {
+            const view = document.getElementById('view-dashboard');
+            if ((view && view.classList.contains('hidden')) && ++tries < 60) return requestAnimationFrame(wait);
+            go();
+        };
+        requestAnimationFrame(wait);
     },
 
-    closePanel: function() {
-        const panel = document.getElementById('ai-panel');
-        if (!panel) return;
-        this.state.open = false;
-        panel.classList.add('hidden');
-        document.body.classList.remove('ai-open');
-        document.querySelectorAll(this.TOGGLES).forEach(b => b.setAttribute('aria-expanded', 'false'));
-        // Back to whatever opened the chat if it's still on screen, else to
-        // whichever chat button is (the round one on desktop, the bar's on phones).
-        // getClientRects, not offsetParent: the round button is position:fixed,
-        // whose offsetParent is always null.
-        const visible = (n) => n && n.isConnected && n.getClientRects().length > 0;
-        const target = [this._opener, document.getElementById('ai-fab'), document.getElementById('bottom-nav-ai')].find(visible);
-        this._opener = null;
-        if (target) target.focus();
-    },
-
-    greet: function() {
-        this.state.items.push({
-            kind: 'assistant', greeting: true,
-            text: 'Hai! Beritahu saya kursus anda dan bajet (RM), saya cadangkan laptop yang sesuai.'
-        });
+    // Phones: once the student has asked and scrolled past the box, a
+    // "Tanya lagi" pill above the bottom bar brings them back to it.
+    watchAsk: function() {
+        const box = document.getElementById('hero-ask');
+        const pill = document.getElementById('ai-again');
+        if (!box || !pill) return;
+        const phone = window.matchMedia('(max-width: 640px)');
+        const update = () => {
+            const show = phone.matches
+                && typeof app !== 'undefined' && app.state.activeTab === 'dashboard'
+                && this.state.items.some(it => it.kind === 'user')
+                && box.getBoundingClientRect().bottom < 0;
+            pill.classList.toggle('is-shown', show);
+        };
+        this._updateAgain = update;
+        if ('IntersectionObserver' in window) new IntersectionObserver(update).observe(box);
+        window.addEventListener('scroll', () => { if (pill.classList.contains('is-shown')) update(); }, { passive: true });
+        window.addEventListener('hashchange', () => requestAnimationFrame(update));
+        phone.addEventListener('change', update);
     },
 
     newChat: function() {
+        this._runId = (this._runId || 0) + 1; // an answer still arriving writes nothing
         this.state.threadId = this.uuid();
         this.state.items = [];
+        this._historyOpen = false;
         this.clearFollowups();
-        this.greet();
         this.setStatus('ready');
         this.save();
         this.renderLog();
     },
 
-    // Health is checked when the panel opens (never on page load), once per
-    // page view, so a down or capped advisor says so before the student types.
+    // Health is checked once per page view, on load, so a down or capped
+    // advisor says so before the student types.
     checkHealth: function() {
         if (this.state.healthChecked) return;
         this.state.healthChecked = true;
@@ -208,54 +184,21 @@ const advisor = {
             .then(r => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
             .then(h => {
                 if (h && h.capped) this.setStatus('capped');
-                else if (!h || !h.ok) this.setStatus('unavailable');
+                else if (!h || !h.ok) this.unavailableOnLoad();
             })
-            .catch(() => this.setStatus('unavailable'));
+            .catch(() => this.unavailableOnLoad());
+    },
+
+    // Down before the student has asked anything: hide every AI entry point
+    // (box, chips, Tanya AI) rather than show a box that cannot answer. With a
+    // conversation on screen, say so in the answer area instead.
+    unavailableOnLoad: function() {
+        if (this.state.items.some(it => it.kind === 'user')) { this.setStatus('unavailable'); return; }
+        this.state.status = 'unavailable';
+        document.querySelectorAll('.ai-only').forEach(el => el.classList.add('hidden'));
     },
 
     // -------------------------------------------------------------- send --
-    updateCount: function() {
-        const input = document.getElementById('ai-input');
-        const out = document.getElementById('ai-count');
-        if (!input || !out) return;
-        const n = input.value.length;
-        out.textContent = `${n}/${this.MAX_CHARS}`;
-        out.classList.toggle('ai-count-over', n > this.MAX_CHARS);
-    },
-
-    // The box starts at one line and grows with the text up to the CSS
-    // max-height (about five lines), then scrolls.
-    autosize: function() {
-        const input = document.getElementById('ai-input');
-        if (!input) return;
-        input.style.height = 'auto';
-        input.style.height = input.scrollHeight + 'px';
-    },
-
-    send: function() {
-        const input = document.getElementById('ai-input');
-        if (!input || this.state.status === 'streaming') return;
-        const text = input.value.trim();
-        if (!text) return;
-        if (text.length > this.MAX_CHARS) {
-            this.notice(`Mesej terlalu panjang. Hadkan kepada ${this.MAX_CHARS} aksara.`);
-            return;
-        }
-        if (['unavailable', 'limited', 'capped'].includes(this.state.status)) return;
-        this.clearFollowups();
-        if (this._rotator) { this._rotator.stop(); this._rotator = null; }
-        input.value = '';
-        this.updateCount();
-        this.autosize();
-        this.state.items.push({ kind: 'user', text: text });
-        // Lets the hero laptop show the question on its screen while the
-        // answer is being prepared (see announceTopPick for the answer).
-        document.dispatchEvent(new CustomEvent('siswaspecs:asking', { detail: { text: text.slice(0, 120) } }));
-        this.save();
-        this.renderLog();
-        this.run();
-    },
-
     // True when the window is phone-width (the site's 640px phone layout).
     // It's the viewport, not the device: a narrowed desktop window counts as
     // phone, on purpose (mobile round spec, Measuring).
@@ -273,17 +216,38 @@ const advisor = {
         try { navigator.sendBeacon(ADVISOR_BASE + '/event', JSON.stringify({ name: name, phone: this.isPhone() })); } catch (e) { /* ignore */ }
     },
 
-    // Entry point for the homepage hero prompt and its example chips: open the
-    // panel and send the text as if the student had typed it there. One chat,
-    // one code path (spec: Phase 2, hero prompt).
-    ask: function(text, opener) {
+    // The one way a question is sent. origin: 'hero' (typed in the hero box,
+    // which is cleared once the question is accepted), 'chip' (a hero example
+    // chip), or nothing (a follow-up chip, which counts itself). While an
+    // answer is streaming nothing is sent and the box keeps its text.
+    ask: function(text, origin) {
         if (typeof text !== 'string' || !text.trim()) return;
-        this.openPanel(opener);
-        const input = document.getElementById('ai-input');
-        if (!input || input.disabled) return;
-        input.value = text.trim().slice(0, this.MAX_CHARS);
-        this.updateCount();
-        this.send();
+        if (this.state.status === 'streaming') return;
+        if (['unavailable', 'limited', 'capped'].includes(this.state.status)) return;
+        text = text.trim();
+        if (text.length > this.MAX_CHARS) {
+            this.notice(`Mesej terlalu panjang. Hadkan kepada ${this.MAX_CHARS} aksara.`);
+            return;
+        }
+        // Counting: a question from the box or a hero chip counts once, as
+        // where the student came from if a "Tanya AI" button sent them
+        // (ask_from_nav / ask_from_quickmatch), else hero_prompt. Follow-up
+        // chips count themselves (followup_chip_click).
+        if (origin === 'hero' || origin === 'chip') {
+            this.track(this._source ? 'ask_from_' + this._source : 'hero_prompt');
+            this._source = null;
+        }
+        this.clearFollowups();
+        if (typeof hero !== 'undefined' && hero._rotator) { hero._rotator.stop(); hero._rotator = null; }
+        const input = document.getElementById('hero-input');
+        if (origin === 'hero' && input) input.value = '';
+        this.state.items.push({ kind: 'user', text: text });
+        // Lets the hero laptop show the question on its screen while the
+        // answer is being prepared (see announceTopPick for the answer).
+        document.dispatchEvent(new CustomEvent('siswaspecs:asking', { detail: { text: text.slice(0, 120) } }));
+        this.save();
+        this.renderLog();
+        this.run();
     },
 
     retry: function() {
@@ -291,6 +255,11 @@ const advisor = {
         const last = this.state.items[this.state.items.length - 1];
         if (!last) return;
         if (last.kind === 'assistant' && last.cut) this.state.items.pop();
+        // fail() put the question back in the box; retrying sends it, so
+        // take it out again (text the student changed stays).
+        const input = document.getElementById('hero-input');
+        const users = this.state.items.filter(it => it.kind === 'user');
+        if (input && users.length && input.value === users[users.length - 1].text) input.value = '';
         this.state.items = this.state.items.filter(it => it.kind !== 'notice');
         this.clearFollowups();
         this.setStatus('ready');
@@ -308,6 +277,7 @@ const advisor = {
 
     run: function() {
         if (!ADVISOR_BASE) { this.setStatus('unavailable'); return; }
+        this._runId = (this._runId || 0) + 1;
         this.setStatus('streaming');
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), this.RUN_TIMEOUT_MS);
@@ -317,7 +287,8 @@ const advisor = {
         };
         // need/cards: what this run asked for (ask_for) or showed (show_laptops),
         // used to pick the follow-up chips once it finishes.
-        const ctx = { text: null, args: {}, names: {}, finished: false, need: undefined, cards: undefined };
+        const ctx = { text: null, reply: null, args: {}, names: {}, finished: false, need: undefined, cards: undefined, runId: this._runId };
+        const current = () => ctx.runId === this._runId;
 
         fetch(ADVISOR_BASE + '/agent', {
             method: 'POST',
@@ -328,11 +299,12 @@ const advisor = {
             if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
             return this.readStream(res.body.getReader(), ctx);
         }).then(() => {
-            if (!ctx.finished && this.state.status === 'streaming') this.fail('interrupted');
+            if (current() && !ctx.finished && this.state.status === 'streaming') this.fail('interrupted');
         }).catch(() => {
-            this.fail(ctx.text ? 'interrupted' : 'unavailable');
+            if (current()) this.fail(ctx.text ? 'interrupted' : 'unavailable');
         }).finally(() => {
             clearTimeout(timer);
+            if (!current()) return;
             // A reply still open here never got TEXT_MESSAGE_END: keep it on
             // screen, but mark it so retry replaces it and it is never sent
             // back to the model as if it were a complete answer.
@@ -367,6 +339,7 @@ const advisor = {
 
     handleEvent: function(evt, ctx) {
         if (!evt || typeof evt.type !== 'string') return;
+        if (ctx.runId !== this._runId) return; // "Mula semula" or a newer run
         switch (evt.type) {
             case 'STEP_STARTED':
                 if (typeof evt.stepName === 'string') this.setStep(evt.stepName);
@@ -374,6 +347,7 @@ const advisor = {
             case 'TEXT_MESSAGE_START':
                 this.showThinking(false);
                 ctx.text = { kind: 'assistant', text: '', partial: true };
+                ctx.reply = ctx.text;
                 this.state.items.push(ctx.text);
                 this.renderLog();
                 break;
@@ -411,6 +385,7 @@ const advisor = {
                 this._followupCards = ctx.cards || null;
                 this.setStatus('ready');
                 if (this.state.followups.length) this.renderLog();
+                this.announce(ctx);
                 break;
             default: break;
         }
@@ -519,7 +494,6 @@ const advisor = {
         if (chip.action === 'compare-all') {
             if (cards && cards.length) {
                 app.replaceCompareWithListings(cards);
-                this.closePanel();
                 app.switchTab('compare');
             }
             return;
@@ -546,7 +520,21 @@ const advisor = {
         error: { text: 'Ada masalah teknikal.', retry: true }
     },
 
+    // One screen-reader announcement per answer, once it is complete (the
+    // streamed text itself is not a live region, so it is never read twice).
+    announce: function(ctx) {
+        const live = document.getElementById('ai-live');
+        if (!live) return;
+        let text = ctx.reply && ctx.reply.text ? ctx.reply.text.slice(0, 300) : '';
+        if (ctx.cards && ctx.cards.length) text += (text ? ' ' : '') + ctx.cards.length + ' laptop dicadangkan.';
+        live.textContent = text;
+    },
+
     fail: function(code) {
+        // The question goes back into an empty box, ready to send again.
+        const input = document.getElementById('hero-input');
+        const users = this.state.items.filter(it => it.kind === 'user');
+        if (input && !input.value && users.length) input.value = users[users.length - 1].text;
         const known = this.ERRORS[code] ? code : 'error';
         this._lastCode = known;
         const status = ['limited', 'capped', 'unavailable'].includes(known) ? known : 'error';
@@ -558,17 +546,19 @@ const advisor = {
         // run must never show as if it were this one's.
         if (status === 'streaming' && this.state.status !== 'streaming') this._stepLabel = this.STEP_DEFAULT;
         this.state.status = status;
-        const form = document.querySelector('.ai-form');
-        if (form) form.classList.toggle('is-working', status === 'streaming');
-        const input = document.getElementById('ai-input');
-        const sendBtn = document.getElementById('ai-send');
-        const blocked = ['streaming', 'limited', 'capped', 'unavailable'].includes(status);
-        // While streaming the student can keep typing; only sending waits.
-        if (input) input.disabled = blocked && status !== 'streaming';
-        if (sendBtn) sendBtn.disabled = blocked;
-        const log = document.getElementById('ai-log');
-        if (log) log.setAttribute('aria-busy', status === 'streaming' ? 'true' : 'false');
+        const ask = document.getElementById('hero-ask');
+        if (ask) ask.classList.toggle('is-working', status === 'streaming');
+        const input = document.getElementById('hero-input');
+        const sendBtn = document.querySelector('#hero-ask .hero-ask-send');
+        // While streaming the student can keep typing; only sending waits
+        // (ask ignores it). Out of messages or unavailable: the box closes.
+        const closed = ['limited', 'capped', 'unavailable'].includes(status);
+        if (input) input.disabled = closed;
+        if (sendBtn) sendBtn.disabled = closed;
+        const box = document.getElementById('ai-answer');
+        if (box) box.setAttribute('aria-busy', status === 'streaming' ? 'true' : 'false');
         this.renderStatus();
+        this.syncAnswer();
     },
 
     // The thinking orb's label follows the advisor's real step (motion round
@@ -624,34 +614,89 @@ const advisor = {
     },
 
     // ------------------------------------------------------------ render --
-    renderLog: function() {
-        const log = document.getElementById('ai-log');
-        if (!log) return;
-        log.textContent = '';
+    // The conversation as turns: each starts at a student message. The old
+    // panel's greeting (still in conversations saved before this change) is
+    // not a turn and never shows.
+    turns: function() {
+        const groups = [];
         this.state.items.forEach(it => {
-            if (it.kind === 'user' || it.kind === 'assistant') {
-                log.appendChild(app.el('div', { class: 'ai-msg ai-msg-' + it.kind }, [
-                    app.el('p', { text: it.text })
-                ]));
-            } else if (it.kind === 'cards') {
-                log.appendChild(this.buildCards(it.payload));
-            }
+            if (it.greeting || it.kind === 'notice') return;
+            if (it.kind === 'user' || !groups.length) groups.push([it]);
+            else groups[groups.length - 1].push(it);
+        });
+        return { history: groups.slice(0, -1), latest: groups.length ? groups[groups.length - 1] : [] };
+    },
+
+    // The answer area shows while there is a turn, or to say the student is
+    // out of messages (limited/capped) before they have asked anything.
+    syncAnswer: function(latest) {
+        const box = document.getElementById('ai-answer');
+        if (!box) return;
+        const turn = (latest || this.turns().latest).length > 0;
+        box.classList.toggle('hidden', !turn && !['limited', 'capped'].includes(this.state.status));
+    },
+
+    // The latest turn, in full, under the hero box.
+    renderLog: function() {
+        const box = document.getElementById('ai-answer');
+        const log = document.getElementById('ai-log');
+        if (!box || !log) return;
+        const { history, latest } = this.turns();
+        this.syncAnswer(latest);
+        const q = latest[0] && latest[0].kind === 'user' ? latest[0] : null;
+        document.getElementById('ai-question').textContent = q ? q.text : '';
+        log.textContent = '';
+        latest.forEach(it => {
+            if (it === q) return;
+            if (it.kind === 'assistant') log.appendChild(app.el('p', { class: 'ai-reply', text: it.text }));
+            else if (it.kind === 'cards') log.appendChild(this.buildCards(it.payload));
         });
         if (this.state.followups && this.state.followups.length) log.appendChild(this.buildFollowups(this.state.followups));
-        log.scrollTop = log.scrollHeight;
+        const toggle = document.getElementById('ai-history-toggle');
+        if (toggle) {
+            toggle.classList.toggle('hidden', !history.length);
+            toggle.textContent = `Sebelum ini (${history.length})`;
+            if (!history.length) this._historyOpen = false;
+            toggle.setAttribute('aria-expanded', this._historyOpen ? 'true' : 'false');
+        }
+        this.renderHistory(history);
+        if (this._updateAgain) this._updateAgain();
+        const input = document.getElementById('hero-input');
+        const rotating = typeof hero !== 'undefined' && hero._rotator;
+        if (input && !rotating) input.setAttribute('placeholder', q ? this.PLACEHOLDER_FOLLOWUP : this.PLACEHOLDER_START);
+    },
+
+    // Earlier turns, compact: the question, the reply text, and how many
+    // laptops were shown (cards are not repeated; their buttons carry ids).
+    renderHistory: function(history) {
+        const box = document.getElementById('ai-history');
+        if (!box) return;
+        box.textContent = '';
+        box.classList.toggle('hidden', !this._historyOpen);
+        if (!this._historyOpen) return;
+        (history || this.turns().history).forEach(turn => {
+            const parts = [];
+            turn.forEach(it => {
+                if (it.kind === 'user') parts.push(app.el('p', { class: 'ai-question', text: it.text }));
+                else if (it.kind === 'assistant') parts.push(app.el('p', { class: 'ai-reply', text: it.text }));
+                else if (it.kind === 'cards') parts.push(app.el('p', { class: 'ai-history-cards', text: `${it.payload.listings.length} laptop dicadangkan.` }));
+            });
+            box.appendChild(app.el('div', { class: 'ai-turn' }, parts));
+        });
+    },
+
+    toggleHistory: function() {
+        this._historyOpen = !this._historyOpen;
+        this.renderLog();
     },
 
     updateLastText: function(text) {
-        // Patch the streaming bubble in place instead of rebuilding the log
+        // Patch the streaming reply in place instead of rebuilding the turn
         // on every token.
         const log = document.getElementById('ai-log');
         const tail = log ? log.lastElementChild : null;
-        if (tail && tail.classList.contains('ai-msg-assistant')) {
-            tail.querySelector('p').textContent = text;
-            log.scrollTop = log.scrollHeight;
-        } else {
-            this.renderLog();
-        }
+        if (tail && tail.classList.contains('ai-reply')) tail.textContent = text;
+        else this.renderLog();
     },
 
     OS_LABELS: { windows: 'Windows', macos: 'macOS', chromeos: 'ChromeOS', linux: 'Linux' },

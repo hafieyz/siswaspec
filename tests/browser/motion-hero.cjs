@@ -1,5 +1,6 @@
 // Motion round PR 2 (docs/specs/motion-round.md, A3/A4): the hero box's idle
-// glow and the rotating example placeholders in the hero and the chat input.
+// glow and the rotating example placeholders in the hero box (the only input
+// since the Dashboard AI spec removed the chat panel).
 const { chromium } = require('playwright');
 const { page, run, say, check } = require('./motion-chat.cjs');
 const failures = [];
@@ -51,11 +52,13 @@ const rot = (t, sel) => t.p.evaluate((s) => {
     }
     // Paused when scrolled away.
     const t = await page(browser, { width });
-    await t.p.evaluate(() => window.scrollTo(0, 3000));
-    await t.p.waitForTimeout(400);
+    // Wait for the Dashboard data first: it changes the page length under a scroll.
+    await t.p.waitForFunction(() => typeof app !== 'undefined' && app.state.allSubmissions.length > 0, null, { timeout: 5000 }).catch(() => {});
+    await t.p.evaluate(() => { document.body.style.paddingBottom = '3000px'; window.scrollTo(0, 3000); }); // room to scroll the hero away, whatever the page length
+    await t.p.waitForFunction(() => document.getElementById('hero-ask').classList.contains('is-paused'), null, { timeout: 2000 }).catch(() => {});
     ok((await heroState(t)).paused, `${width}px: hero glow pauses when scrolled away`);
     await t.p.evaluate(() => window.scrollTo(0, 0));
-    await t.p.waitForTimeout(400);
+    await t.p.waitForFunction(() => !document.getElementById('hero-ask').classList.contains('is-paused'), null, { timeout: 2000 }).catch(() => {});
     ok(!(await heroState(t)).paused, `${width}px: and resumes when back`);
     await t.ctx.close();
   }
@@ -73,25 +76,28 @@ const rot = (t, sel) => t.p.evaluate((s) => {
     const c = await rot(t, '#hero-input');
     ok(c.text === null && c.placeholder === 'Cth: Senibina, bajet RM3500', 'focus stops the rotator and restores the placeholder ' + JSON.stringify(c));
     ok(await t.p.getByLabel('Tanya tentang laptop untuk kursus anda').evaluate((el) => el.id) === 'hero-input', 'hero input keeps its label');
-    // Chat input: rotates until the first message.
-    await t.p.evaluate(() => advisor.openPanel());
-    await t.p.waitForTimeout(200);
-    const d = await rot(t, '#ai-input');
-    ok(!!d.text, 'chat input rotates before the first message ' + JSON.stringify(d));
-    ok(await t.p.getByLabel('Mesej anda').evaluate((el) => el.id) === 'ai-input', 'chat input keeps its label "Mesej anda"');
-    await t.p.evaluate(() => advisor.ask('Senibina RM3500'));
-    await t.p.waitForTimeout(500);
-    ok((await rot(t, '#ai-input')).text === null, 'chat rotator is gone after the first message');
     ok(t.errors.length === 0, 'no page errors ' + JSON.stringify(t.errors));
     await t.ctx.close();
   }
   {
-    // A restored chat with messages: no chat rotator.
+    // A question asked without focusing the box (an example chip) stops the
+    // examples too, and the box then reads "Tanya susulan…".
+    const t = await page(browser, { bodies: [run(say('Okay.'))] });
+    ok(!!(await rot(t, '#hero-input')).text, 'examples rotate before the first question');
+    await t.p.click('.hero-chip');
+    await t.p.waitForTimeout(500);
+    const e = await rot(t, '#hero-input');
+    ok(e.text === null && e.placeholder === 'Tanya susulan…', 'after the first question: no examples, "Tanya susulan…" ' + JSON.stringify(e));
+    await t.ctx.close();
+  }
+  {
+    // A restored conversation: no examples rotating.
     const t = await page(browser);
     await t.p.evaluate(() => { advisor.state.items.push({ kind: 'user', text: 'hai' }); advisor.save(); });
     await t.p.reload();
     await t.p.waitForTimeout(500);
-    ok((await rot(t, '#ai-input')).text === null, 'a restored chat with messages has no rotator');
+    const f = await rot(t, '#hero-input');
+    ok(f.text === null && f.placeholder === 'Tanya susulan…', 'a restored conversation has no rotator ' + JSON.stringify(f));
     await t.ctx.close();
   }
   {

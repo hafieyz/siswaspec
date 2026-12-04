@@ -1,5 +1,5 @@
-// Mobile round PR 3: the phone bottom bar, the "Lagi" sheet, and the chat
-// panel working with them (focus returns to whatever opened it).
+// Mobile round PR 3: the phone bottom bar and the "Lagi" sheet. Since the
+// Dashboard AI spec, Tanya AI lands in the Dashboard's ask box.
 const { chromium } = require('playwright');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const failures = [];
@@ -41,7 +41,7 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
   check(await shown(p, '#bottom-nav'), 'bar is visible on a phone');
   const items = await p.$$eval('#bottom-nav .bottom-nav-item', (els) => els.filter((e) => e.offsetParent !== null).map((e) => e.textContent.trim()));
   check(items.join('|') === 'Utama|Teroka|Tanya AI|Quick Match|Lagi', 'five items in order: ' + items.join(' · '));
-  for (const sel of ['.menu-toggle', '#theme-toggle', '#ai-fab', '#nav-tabs']) check(!(await shown(p, sel)), `${sel} hidden on a phone`);
+  for (const sel of ['.menu-toggle', '#theme-toggle', '#nav-tabs']) check(!(await shown(p, sel)), `${sel} hidden on a phone`);
   const bar = await p.$eval('#bottom-nav', (e) => { const r = e.getBoundingClientRect(); return { bottom: r.bottom, h: r.height }; });
   check(Math.abs(bar.bottom - 780) < 1 && bar.h >= 44, `bar sits at the bottom edge, ${bar.h}px tall`);
 
@@ -94,20 +94,13 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
   check(!after1024.open && !after1024.locked, 'widening past 640px closes the sheet and unlocks the page');
   await p.setViewportSize({ width: 360, height: 780 }); await p.waitForTimeout(200);
 
-  // ---- Chat panel and the bar
-  await p.click('#bottom-nav-ai'); await p.waitForTimeout(300);
-  check(await shown(p, '#ai-panel'), 'Tanya AI opens the chat');
-  check(await p.$eval('#bottom-nav-ai', (e) => e.getAttribute('aria-expanded')) === 'true', 'Tanya AI has aria-expanded=true while open');
-  check(!(await shown(p, '#bottom-nav')), 'bar hides while the chat is open');
-  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
-  if (await shown(p, '#ai-panel')) { await p.click('#ai-panel [data-act="ai-close"]'); await p.waitForTimeout(200); }
-  check(await focused(p) === 'bottom-nav-ai', 'closing the chat returns focus to Tanya AI (chat-close-returns-focus-to-opener)');
-
-  await p.evaluate(() => app.switchTab('dashboard')); await p.waitForTimeout(300);
-  await p.evaluate(() => { advisor.state.items = [{ kind: 'assistant', greeting: true, text: 'Hai' }]; });
-  await p.click('.hero-chip >> nth=0'); await p.waitForTimeout(300);
-  await p.click('#ai-panel [data-act="ai-close"]'); await p.waitForTimeout(200);
-  check((await p.evaluate(() => document.activeElement && document.activeElement.classList.contains('hero-chip'))), 'opened from a hero chip, focus returns to that chip');
+  // ---- Tanya AI and the bar: it lands in the Dashboard box (no chat panel)
+  await p.evaluate(() => app.switchTab('explore')); await p.waitForTimeout(300);
+  await p.click('#bottom-nav-ai');
+  await p.waitForFunction(() => document.activeElement && document.activeElement.id === 'hero-input', null, { timeout: 2000 }).catch(() => {});
+  check(await focused(p) === 'hero-input' && await shown(p, '#view-dashboard'), 'Tanya AI lands focused in the Dashboard box');
+  check(!(await p.$('#ai-panel')) && !(await p.$eval('#bottom-nav-ai', (e) => e.hasAttribute('aria-expanded'))), 'no chat panel, and Tanya AI is a plain button');
+  check(await shown(p, '#bottom-nav'), 'the bar stays while asking');
   // Back with a sheet open: the sheet closes and the page is usable (review finding).
   await p.evaluate(() => app.switchTab('explore')); await p.waitForTimeout(300);
   await p.click('#filter-open'); await p.waitForTimeout(250);
@@ -116,20 +109,11 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
   check(!back.sheet && !back.locked, 'Back with the filter sheet open closes it and unlocks the page');
   check(await shown(p, '#bottom-nav'), 'the bar is back after Back');
 
-  // The chat never opens under a sheet, and one Escape closes one layer.
+  // Tanya AI reached with the Lagi sheet open: the sheet closes first.
   await p.click('#bottom-nav-more'); await p.waitForTimeout(250);
-  await p.evaluate(() => advisor.ask('Kejuruteraan, bajet RM3000'));
-  await p.waitForTimeout(300);
-  check(await p.evaluate(() => !app._openSheet && !document.body.classList.contains('sheet-open')), 'opening the chat closes an open sheet first');
-  await p.click('#ai-panel [data-act="ai-close"]'); await p.waitForTimeout(200);
-  await p.evaluate(() => app.switchTab('explore')); await p.waitForTimeout(300);
-  await p.click('#bottom-nav-ai'); await p.waitForTimeout(250);
-  await p.evaluate(() => app.openFilterSheet());   // e.g. reached with Tab from the chat
-  await p.waitForTimeout(200);
-  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
-  const esc = await p.evaluate(() => ({ sheet: !!app._openSheet, chat: advisor.state.open }));
-  check(!esc.sheet && esc.chat, 'with a sheet over the chat, Escape closes only the sheet');
-  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  await p.evaluate(() => advisor.focusAsk('nav'));
+  await p.waitForFunction(() => document.activeElement && document.activeElement.id === 'hero-input', null, { timeout: 2000 }).catch(() => {});
+  check(await p.evaluate(() => !app._openSheet && !document.body.classList.contains('sheet-open')) && await focused(p) === 'hero-input', 'Tanya AI with a sheet open closes the sheet and lands in the box');
 
   check(errors.length === 0, 'no page errors ' + JSON.stringify(errors));
   await p.context().close();
@@ -147,10 +131,11 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
   check(!(await shown(desk.p, '#bottom-nav')) && !(await shown(desk.p, '#more-sheet')), 'desktop: no bar, no sheet');
   // (The round chat button hides on the homepage while the hero prompt is in view, so check on Teroka.)
   await desk.p.evaluate(() => app.switchTab('explore')); await desk.p.waitForTimeout(400);
-  check(await shown(desk.p, '#nav-tabs') && await shown(desk.p, '#theme-toggle') && await shown(desk.p, '#ai-fab'), 'desktop: nav tabs, theme toggle and chat button still there');
-  await desk.p.click('#ai-fab'); await desk.p.waitForTimeout(250);
-  await desk.p.click('#ai-panel [data-act="ai-close"]'); await desk.p.waitForTimeout(200);
-  check(await focused(desk.p) === 'ai-fab', 'desktop: closing the chat returns focus to the chat button');
+  check(await shown(desk.p, '#nav-tabs') && await shown(desk.p, '#theme-toggle') && !(await desk.p.$('#ai-fab')), 'desktop: nav tabs and theme toggle there; no floating chat button');
+  await desk.p.evaluate(() => app.switchTab('explore')); await desk.p.waitForTimeout(300);
+  await desk.p.click('.nav-tabs .nav-ai');
+  await desk.p.waitForFunction(() => document.activeElement && document.activeElement.id === 'hero-input', null, { timeout: 2000 }).catch(() => {});
+  check(await focused(desk.p) === 'hero-input', 'desktop: header Tanya AI lands focused in the Dashboard box');
   await desk.ctx.close();
 
   await browser.close();

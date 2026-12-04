@@ -2,10 +2,9 @@
  * Homepage hero and Komuniti nav menu (spec: docs/specs/ui-ux-redesign.md,
  * Phase 2).
  *
- * - The hero prompt and its example chips hand their text to the chat panel
- *   through advisor.ask(); there is no second chat implementation.
- * - The floating chat button hides while the hero prompt is on screen, so the
- *   homepage never shows two ways into the same chat at once.
+ * - The hero prompt and its example chips hand their text to advisor.ask();
+ *   the answer appears under the box (Dashboard AI spec). The box is the only
+ *   input there is.
  * - The Komuniti menu is a disclosure: click/Enter/Space toggles it, Escape
  *   and an outside click close it.
  */
@@ -16,19 +15,18 @@ const hero = {
             e.preventDefault();
             const input = document.getElementById('hero-input');
             const text = input ? input.value.trim() : '';
-            // An empty submit focuses the box instead of opening an empty chat.
+            // An empty submit just keeps the box focused. The box keeps
+            // focus after sending, and advisor.ask clears it only once the
+            // question is accepted (not while an answer is still coming).
             if (!text) { if (input) input.focus(); return; }
-            input.value = '';
-            advisor.track('hero_prompt');
-            advisor.ask(text, input);
+            advisor.ask(text, 'hero');
         });
 
         document.addEventListener('click', (e) => {
             const el = e.target.closest('[data-act]');
             const act = el ? el.getAttribute('data-act') : null;
             if (act === 'hero-chip') {
-                advisor.track('hero_prompt');
-                advisor.ask(el.getAttribute('data-prompt') || el.textContent, el);
+                advisor.ask(el.getAttribute('data-prompt') || el.textContent, 'chip');
             }
             if (act === 'nav-group') { this.setGroup(el.getAttribute('aria-expanded') !== 'true'); return; }
             // Choosing a page, or clicking anywhere outside, closes the menu.
@@ -54,7 +52,6 @@ const hero = {
             }
         });
 
-        this.watchHero();
         this.initMotion();
     },
 
@@ -82,7 +79,10 @@ const hero = {
         input.addEventListener('input', idle);
         idle();
         Motion.onVisible(box, (visible) => box.classList.toggle('is-paused', !visible));
-        Motion.rotatePlaceholder(input, this.EXAMPLES);
+        // Examples rotate only while there is no conversation; with one, the
+        // box reads "Tanya susulan…" (advisor.renderLog).
+        const talking = typeof advisor !== 'undefined' && advisor.state.items.some(it => it.kind === 'user');
+        if (!talking) this._rotator = Motion.rotatePlaceholder(input, this.EXAMPLES);
     },
 
     setGroup: function(open) {
@@ -90,17 +90,6 @@ const hero = {
         if (!toggle) return;
         toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
         document.getElementById('nav-komuniti').classList.toggle('open', open);
-    },
-
-    // A hidden view has no box, so leaving the Dashboard reads as "not
-    // intersecting" and the button comes back on every other tab.
-    watchHero: function() {
-        const target = document.getElementById('hero-ask');
-        if (!target || !('IntersectionObserver' in window)) return;
-        new IntersectionObserver((entries) => {
-            const visible = entries.some(en => en.isIntersecting);
-            document.body.classList.toggle('hero-in-view', visible);
-        }).observe(target);
     }
 };
 
