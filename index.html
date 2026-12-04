@@ -115,7 +115,7 @@
             <div class="hero" id="hero">
                 <div class="hero-copy">
                     <h1>Laptop yang sesuai dengan kursus anda, dalam satu soalan</h1>
-                    <p class="hero-lede">Beritahu kursus dan bajet anda. Tanya SiswaSpecs semak keperluan perisian kursus, harga Shopee terkini dan ulasan graduan, kemudian cadangkan tiga laptop.</p>
+                    <p class="hero-lede">Beritahu kursus dan bajet anda. Tanya SiswaSpecs semak keperluan perisian kursus, harga terkini di Shopee dan Lazada dan ulasan graduan, kemudian cadangkan tiga laptop.</p>
 
                     <form class="hero-ask ai-only hidden" id="hero-ask" data-act="hero-ask">
                         <label for="hero-input" class="sr-only">Tanya tentang laptop untuk kursus anda</label>
@@ -154,7 +154,7 @@
                 <div id="ai-status" class="ai-status hidden" aria-live="polite"></div>
                 <div id="ai-log" class="ai-log"></div>
                 <div id="ai-live" class="sr-only" aria-live="polite"></div>
-                <p class="ai-disclaimer">AI boleh silap. Sahkan spesifikasi dan harga di Shopee sebelum beli.</p>
+                <p class="ai-disclaimer">AI boleh silap. Sahkan spesifikasi dan harga di kedai sebelum beli.</p>
             </section>
             <div class="stats-row">
                 <div class="stat-card">
@@ -356,14 +356,14 @@
                 <p class="attrib-note" id="shop-attrib"></p>
             </div>
 
-            <!-- Cari Model (Shopee) -->
+            <!-- Cari Model (Shopee dan Lazada) -->
             <div id="pane-models" class="hidden" role="tabpanel" aria-labelledby="subtab-models">
                 <!-- Disclosure belongs ABOVE the listings, not only in the note
                      underneath them. A reader who decides from the first card
                      never scrolls to a footnote, and "we may earn commission"
                      after the decision is disclosure in name only. -->
                 <p class="affiliate-disclosure" id="model-disclosure">
-                    <strong>Perhatian:</strong> senarai ini datang dari program afiliat Shopee.
+                    <strong>Perhatian:</strong> senarai ini datang dari program afiliat Shopee dan Lazada.
                     Kami mungkin dapat komisen jika anda membeli melalui pautan di sini.
                     Harga dan susunan tidak dipengaruhi oleh kadar komisen.
                 </p>
@@ -381,6 +381,11 @@
                         <option value="price-desc">Harga (Tinggi - Rendah)</option>
                         <option value="name">Nama Model</option>
                     </select>
+                    <div class="shop-filter" role="group" aria-label="Kedai">
+                        <button type="button" class="shop-chip" data-act="shop-filter" data-arg="all" aria-pressed="true">Semua</button>
+                        <button type="button" class="shop-chip" data-act="shop-filter" data-arg="shopee" aria-pressed="false">Shopee</button>
+                        <button type="button" class="shop-chip" data-act="shop-filter" data-arg="lazada" aria-pressed="false">Lazada</button>
+                    </div>
                 </div>
                 <div id="model-grid" class="explore-grid">
                     <p class="muted-note">Memuatkan senarai model...</p>
@@ -743,14 +748,14 @@
                 <h2>Sumber data</h2>
                 <ul>
                     <li>Ulasan graduan: dihantar terus oleh pengguna laman ini.</li>
-                    <li>Harga dan model: program afiliat Shopee Malaysia, dikemas kini setiap hari.</li>
+                    <li>Harga dan model: program afiliat Shopee dan Lazada Malaysia. Tarikh harga diambil tertera di Teroka → Cari Model.</li>
                     <li>Lokasi kedai: OpenStreetMap dan senarai kurasi.</li>
                 </ul>
                 <p>Saiz sampel dan tarikh kemas kini dipaparkan di setiap bahagian yang menggunakan data tersebut.</p>
             </section>
             <section class="footer-col">
                 <h2>Pendedahan afiliat</h2>
-                <p>Pautan ke Shopee adalah pautan afiliat. Kami mungkin dapat komisen jika anda membeli melaluinya. Harga dan susunan senarai <strong>tidak</strong> dipengaruhi oleh kadar komisen.</p>
+                <p>Pautan ke Shopee dan Lazada adalah pautan afiliat. Kami mungkin dapat komisen jika anda membeli melaluinya. Harga dan susunan senarai <strong>tidak</strong> dipengaruhi oleh kadar komisen.</p>
             </section>
             <section class="footer-col">
                 <h2>Privasi &amp; laporan</h2>
