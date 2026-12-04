@@ -6,6 +6,18 @@ export const PRICE_MIN = 800;
 export const PRICE_MAX = 12000;
 // Image hosts seen in the feed. The site CSP (_headers) and the advisor list the same two.
 export const LAZADA_IMAGE_HOSTS = ['my-live-01.slatic.net', 'filebroker-cdn.lazada.com.my'];
+// Hosts a Lazada tracking link may point at. The site and the advisor list the same ones.
+export const LAZADA_LINK_HOSTS = ['c.lazada.com.my', 's.lazada.com.my', 'www.lazada.com.my'];
+
+// True when raw is an https URL on one of hosts.
+export function onHost(raw, hosts) {
+    try {
+        const u = new URL(raw);
+        return u.protocol === 'https:' && hosts.includes(u.hostname);
+    } catch {
+        return false;
+    }
+}
 
 // Accessory words; "battery life" is a laptop selling point, not a battery.
 const ACCESSORY = /\b(bags?|backpacks?|sleeves?|cases?|covers?|stands?|holders?|chargers?|adapters?|cables?|skins?|stickers?|protectors?|keyboard\s(cover|skin|protector)|cooling\s?pad|cooler|mouse|ram\s|ssd\s|battery(?!\s+life)|batteries|hub|docking|dock\b|tables?|desks?|lock)\b/i;
@@ -42,14 +54,7 @@ export function selectListings(feedRows) {
     return out;
 }
 
-function lazadaImage(raw) {
-    try {
-        const u = new URL(raw);
-        return u.protocol === 'https:' && LAZADA_IMAGE_HOSTS.includes(u.hostname) ? u.href : null;
-    } catch {
-        return null;
-    }
-}
+const lazadaImage = (raw) => (onHost(raw, LAZADA_IMAGE_HOSTS) ? new URL(raw).href : null);
 
 export function toModelRow(feedRow, url) {
     const rate = Number(feedRow.totalCommissionRate);
