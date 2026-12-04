@@ -1,0 +1,78 @@
+/* Tailwind for React islands (ADR 0004).
+ *
+ * - No preflight: islands live inside the old page and the reset would
+ *   restyle it. It is turned on only when the shell moves (new ADR).
+ * - Theme variables are layered, so where the site already defines a variable
+ *   Tailwind also uses (--text-sm, --radius-lg, --shadow-sm …), the site's
+ *   value is the one islands get.
+ * - Utilities are NOT layered: styles.css starts with an unlayered
+ *   `* { margin: 0; padding: 0 }` reset, which would beat every layered
+ *   utility and silently disable p-* and m-*. Unlayered, a utility class wins
+ *   over that reset and over the site's element rules by specificity.
+ *   tests/browser/islands.cjs checks this never restyles the old page.
+ * - Classes are generated only from src/ (not tests), never from the old files.
+ * - Colours, fonts and spacing point at the site's variables, so islands follow
+ *   light and dark mode with the rest of the page. New colours go into
+ *   styles.css first, then get a name here.
+ */
+@layer theme;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" source(none);
+@source "../";
+@source not "../**/*.test.ts";
+
+/* Dark mode follows the site's theme toggle, not only the OS setting. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  /* shadcn's names, on SiswaSpecs colours. shadcn's "accent" is a quiet hover
+   * background (the site's --accent-wash); the amber brand colour is "primary". */
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+  --color-card: var(--card);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--on-accent);
+  --color-secondary: var(--paper-2);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--paper-2);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--accent-wash);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--danger);
+  --color-border: var(--rule);
+  --color-input: var(--control-border);
+  --color-ring: var(--focus);
+
+  /* The site's own names. */
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-accent-deep: var(--accent-deep);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-wash: var(--accent-wash);
+  --color-on-accent: var(--on-accent);
+  --color-focus: var(--focus);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-gold: var(--gold);
+  --color-silver: var(--silver);
+  --color-bronze: var(--bronze);
+
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-display);
+
+  /* Site spacing as named steps (p-sm, gap-md …); the numeric scale stays
+   * Tailwind's 0.25rem steps, which already match (mt-4 = 1rem = --space-md). */
+  --spacing-xs: var(--space-xs);
+  --spacing-sm: var(--space-sm);
+  --spacing-md: var(--space-md);
+  --spacing-lg: var(--space-lg);
+  --spacing-xl: var(--space-xl);
+}

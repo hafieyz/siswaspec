@@ -8,17 +8,25 @@ and exits non-zero on failure.
 
 ```bash
 # from the repo root
-python3 -m http.server 8765 --bind 127.0.0.1 &
-node tests/browser/phone-split.cjs
+npm ci
+npm run build                          # builds dist/ (islands + the old site)
+npm run test:browser                   # every script, against dist/
+npm run test:browser -- islands.cjs    # one script
 ```
 
-Needs Node and `playwright` (with Chromium) installed where `require` finds it.
-`dash-charts.cjs` also runs axe: install `axe-core` (`npm i --no-save axe-core`)
-or point `AXE` at a copy of `axe.min.js`.
-Set `SITE=http://host:port` to test somewhere other than `127.0.0.1:8765`.
+The runner serves `dist/` on `127.0.0.1:8765`, points `AXE` at the installed
+`axe-core`, and exits non-zero if any script fails. CI runs it on every PR. Each script
+runs with `scripts/hermetic.cjs` preloaded: requests to outside hosts the
+script does not mock itself are aborted (Google Fonts excepted, since layout
+checks depend on them). A failing script is retried once; passing on the retry
+is reported as FLAKY. A script still running after 5 minutes is killed and fails.
+To run a script by hand, serve `dist/` (`node scripts/serve.mjs`) and
+`node tests/browser/<name>.cjs`; set `SITE=http://host:port` to test somewhere
+else.
 
 | Script | Checks |
 |---|---|
+| `islands.cjs` | React islands foundation: the invisible probe island mounts lazily near the screen; Tailwind takes the site's colours, fonts and spacing; dark mode follows the theme toggle; reduced-motion hook (initial and live); bridge events; `cn()` merging; fallback kept when the chunk fails or the island throws; islands CSS restyles nothing on the old page; real CSP with no violations; axe light and dark |
 | `phone-split.cjs` | Events and chats carry the phone/desktop flag; Teroka Model listing clicks are counted |
 | `sizes.cjs` | On phones (360px): tap targets at least 44px, text at least 13px (body copy 14px); no sideways scroll at 320px |
 | `bottom-nav.cjs` | Phone bottom bar, the "Lagi" sheet, Tanya AI landing focused in the Dashboard box (also from an open sheet), bar with AI off, desktop header Tanya AI |

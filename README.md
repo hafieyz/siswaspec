@@ -53,17 +53,41 @@ Spesifikasi: `docs/specs/ai-advisor.md`. Servis: repo `siswaspec-advisor`.
 
 ## Deploy
 
-Push ke `main` mencetuskan deploy automatik di Netlify.
+Push ke `main` mencetuskan deploy automatik di Netlify. Netlify menjalankan
+`npm run build` dan menerbitkan `dist/` (`netlify.toml`): Vite membina pulau
+React ke `dist/islands/`, dan `scripts/copy-static.mjs` menyalin laman lama
+(`index.html`, fail `.js`/`.css`, `data/`, `assets/`, `vendor/`, `_headers`,
+`_redirects`) tanpa diubah.
 
 Deploy manual (fallback):
 
 ```bash
-python3 mkzip.py
+npm ci && npm run build
+(cd dist && zip -qr ../siswaspec.zip .)
 curl -X POST -H "Authorization: Bearer $NETLIFY_TOKEN" \
   -H "Content-Type: application/zip" \
   --data-binary @siswaspec.zip \
   "https://api.netlify.com/api/v1/sites/$SITE_ID/deploys"
 ```
+
+## Pembangunan (React + Tailwind)
+
+Pelan dan pagar: `docs/specs/react-tailwind.md`, keputusan: `docs/adr/`.
+Node 22 (`.nvmrc`).
+
+```bash
+npm ci
+npm run build          # tsc + Vite + salin laman lama ke dist/
+npm run test:unit      # Vitest (src/lib)
+npm run test:scripts   # node --test (.github/scripts, scripts)
+npm run test:browser   # semua tests/browser/*.cjs terhadap dist/
+npm run check:budget   # JS pulau ≤ 120 KB gzip
+npm run lighthouse     # median 3 larian mudah alih vs garis dasar
+```
+
+Kod baharu: `src/islands/<nama>/` (pulau), `src/components/ui/` (komponen
+21st.dev/shadcn), `src/lib/` (bridge, hook, `cn()`). Lesen: `THIRD_PARTY.md`.
+CI (`.github/workflows/ci.yml`) menjalankan semuanya pada setiap PR.
 
 ## Ekstrak spesifikasi (AI advisor)
 
@@ -83,7 +107,7 @@ tiada spesifikasi baru ditulis) → ekstrak → commit `data/model-specs.json`.
 | `SPEC_LLM_BASE_URL` | variable (pilihan) | Lalai `https://api.deepseek.com` |
 | `SPEC_LLM_MODEL` | variable (pilihan) | Lalai `deepseek-v4-flash` |
 
-Ujian unit tempatan: `node --test .github/scripts/extract-specs.test.mjs`
+Ujian unit tempatan: `npm run test:scripts`
 
 ## Keselamatan
 

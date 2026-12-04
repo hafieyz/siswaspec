@@ -689,6 +689,8 @@
 
         <!-- Leaderboard View -->
 
+        <!-- React islands foundation: an invisible test island (docs/specs/react-tailwind.md). -->
+        <div data-island="probe" class="sr-only" aria-hidden="true"><span data-probe-fallback></span></div>
     </main>
 
     <!-- Mobile round (spec: docs/specs/mobile-round.md, "Bottom bar"). Phone
@@ -799,5 +801,7 @@
     <script src="app.js"></script>
     <script src="advisor.js"></script>
     <script src="hero.js"></script>
+    <!-- Mounts React islands lazily; built by Vite (ADR 0007). -->
+    <script type="module" src="islands/loader.js"></script>
 </body>
 </html>

@@ -68,9 +68,10 @@ const rot = (t, sel) => t.p.evaluate((s) => {
     const t = await page(browser, { bodies: [run(say('Okay.'))] });
     const a = await rot(t, '#hero-input');
     ok(a.text && a.placeholder === '', 'hero rotator shows an example and hides the real placeholder ' + JSON.stringify(a));
-    await t.p.waitForTimeout(3500);
-    const b = await rot(t, '#hero-input');
-    ok(b.text && b.text !== a.text, 'hero example changes within 3.5s: ' + JSON.stringify([a.text, b.text]));
+    // The rotator ticks every 3s; allow a slow machine up to 6s to show the next one.
+    let b = a;
+    for (let i = 0; i < 24 && !(b.text && b.text !== a.text); i++) { await t.p.waitForTimeout(250); b = await rot(t, '#hero-input'); }
+    ok(b.text && b.text !== a.text, 'hero example changes within 6s: ' + JSON.stringify([a.text, b.text]));
     ok(await t.p.evaluate(() => { const o = document.querySelector('#hero-input + .ph-rotator'); return o ? o.getAttribute('aria-hidden') : null; }) === 'true', 'rotator is aria-hidden');
     await t.p.focus('#hero-input');
     const c = await rot(t, '#hero-input');
