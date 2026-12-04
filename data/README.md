@@ -84,6 +84,10 @@ network partners. The replacement source is the Lazada Affiliate Open API
   Tests: `node --test .github/scripts/lazada.test.mjs`
 - **Lazada API probe** workflow (Actions, manual): calls one API path with the
   repo secrets and shows field names and a few masked rows in the job summary.
+- **Lazada fetch** workflow (Actions, manual until after 2026-12-18): runs
+  `.github/scripts/lazada-fetch.mjs`, commits `models.json` when the Lazada rows
+  changed, then starts spec extraction. It stops without committing when the
+  feed fails or yields under half the previous Lazada listings.
 - Secrets: `LAZADA_APP_KEY`, `LAZADA_APP_SECRET`, `LAZADA_USER_TOKEN`. Never
   paste them anywhere else.
 
