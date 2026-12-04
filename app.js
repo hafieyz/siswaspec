@@ -162,6 +162,7 @@ const app = {
                     this.renderExploreView();
                     break;
                 case 'models-more': this.showMoreModels(); break;
+                case 'shop-filter': this.setShopFilter(arg); break;
                 case 'compare-clear': this.clearCompare(); break;
                 case 'compare-share': this.shareShortlist(); break;
                 case 'answer-open': this.openAnswerForm(el.getAttribute('data-id')); break;
@@ -965,7 +966,7 @@ const app = {
                     parts.push(`Harga dikemas kini ${String(data.generated_at).slice(0, 10)}.`);
                 }
                 if (data && data.source) parts.push(`Sumber: ${data.source}.`);
-                parts.push('Harga di Shopee boleh berubah.');
+                parts.push('Harga di kedai boleh berubah.');
                 if (data && data.has_product_links === false) {
                     parts.push('Link terus ke produk belum tersedia, cari nama model di Shopee.');
                 }
@@ -1045,9 +1046,33 @@ const app = {
     // be widened by whatever data/models.json happens to contain.
     MODEL_IMAGE_HOST: 'https://down-my.img.susercontent.com/file/',
 
-    // The API returns a bare image hash. '_tn' is Shopee's thumbnail variant
-    // (~40KB vs ~150KB for the full file) which is the right size for a card.
-    modelImageUrl: function(hash) {
+    // Lazada rows carry a full image URL. Only these hosts are accepted; they
+    // match the CSP img-src entries and the fetch script's allow-list.
+    LAZADA_IMAGE_HOSTS: ['my-live-01.slatic.net', 'filebroker-cdn.lazada.com.my'],
+    // Lazada tracking links (the getlink call answers on s.lazada.com.my).
+    LAZADA_LINK_HOSTS: ['c.lazada.com.my', 's.lazada.com.my', 'www.lazada.com.my'],
+
+    // A row without a shop field is a Shopee row: that is every row written
+    // before Lazada arrived, and any cached copy of them.
+    shopOf: function(m) {
+        return m && m.shop === 'lazada' ? 'lazada' : 'shopee';
+    },
+
+    // Shopee rows: a bare image hash, where '_tn' is Shopee's thumbnail variant
+    // (~40KB vs ~150KB for the full file). Lazada rows: imageUrl, only on an
+    // allowed host, so a hostile models.json can't point a card anywhere else.
+    // A bare string is still read as a Shopee hash (advisor cards pass one).
+    modelImageUrl: function(m) {
+        if (m && typeof m === 'object' && this.shopOf(m) === 'lazada') {
+            if (typeof m.imageUrl !== 'string') return null;
+            try {
+                const u = new URL(m.imageUrl);
+                return u.protocol === 'https:' && this.LAZADA_IMAGE_HOSTS.includes(u.hostname) ? u.href : null;
+            } catch (e) {
+                return null;
+            }
+        }
+        const hash = m && typeof m === 'object' ? m.imageHash : m;
         if (typeof hash !== 'string' || !/^[A-Za-z0-9._-]{8,80}$/.test(hash)) return null;
         const base = this.state.modelImageBase || this.MODEL_IMAGE_HOST;
         return base + hash + '_tn';
@@ -1058,6 +1083,11 @@ const app = {
     // "javascript:..." or a lookalike host such as "shopee.com.my.evil.test"
     // must never survive into the DOM.
     safeShopeeUrl: function(raw) {
+        return this.safeShopUrl(raw, 'shopee');
+    },
+
+    // The same rule per shop: https and a real host of that shop, nothing else.
+    safeShopUrl: function(raw, shop) {
         if (typeof raw !== 'string' || !raw) return null;
         let u;
         try {
@@ -1067,6 +1097,7 @@ const app = {
         }
         if (u.protocol !== 'https:') return null;
         const host = u.hostname.toLowerCase();
+        if (shop === 'lazada') return this.LAZADA_LINK_HOSTS.includes(host) ? u.href : null;
         if (host !== 'shopee.com.my' && !host.endsWith('.shopee.com.my')) return null;
         return u.href;
     },
@@ -1126,6 +1157,8 @@ const app = {
 
         let rows = this.state.models.slice();
         if (q) rows = rows.filter(m => m.name.toLowerCase().includes(q));
+        const shopFilter = this.state.shopFilter || 'all';
+        if (shopFilter !== 'all') rows = rows.filter(m => this.shopOf(m) === shopFilter);
         rows.sort((a, b) => {
             if (sort === 'name') return a.name.localeCompare(b.name);
             const pa = a.priceRm === null || a.priceRm === undefined ? Infinity : a.priceRm;
@@ -1149,7 +1182,9 @@ const app = {
             // The whole card is the affiliate link when we have one: a shopper
             // aiming at the photo expects to land on the product, not to
             // discover only a small button underneath was clickable.
-            const href = this.safeShopeeUrl(m.url);
+            const shop = this.shopOf(m);
+            const shopLabel = shop === 'lazada' ? 'Lazada' : 'Shopee';
+            const href = this.safeShopUrl(m.url, shop);
             const card = document.createElement(href ? 'a' : 'div');
             card.className = 'model-card' + (href ? ' model-card-link' : '');
             if (href) {
@@ -1162,13 +1197,13 @@ const app = {
                 // Counted for the mobile round (phone vs desktop listing clicks).
                 // auxclick catches middle-click (new tab), like the chat cards.
                 const counted = () => {
-                    if (typeof advisor !== 'undefined' && advisor.track) advisor.track('listing_shopee_click');
+                    if (typeof advisor !== 'undefined' && advisor.track) advisor.track(shop === 'lazada' ? 'listing_lazada_click' : 'listing_shopee_click');
                 };
                 card.addEventListener('click', counted);
                 card.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
             }
 
-            const thumbUrl = this.modelImageUrl(m.imageHash);
+            const thumbUrl = this.modelImageUrl(m);
             if (thumbUrl) {
                 const fig = document.createElement('div');
                 fig.className = 'model-thumb';
@@ -1218,10 +1253,11 @@ const app = {
             // Clamped, not just checked for >0. A rating is on a 0-5 scale, so a
             // stored 99 is corrupt data, and rendering "⭐ 99.0" would present
             // that corruption to the reader as if it were a real score.
-            if (typeof m.ratingStar === 'number' && m.ratingStar > 0) {
+            // Lazada's feed has no rating or sales count to show.
+            if (shop === 'shopee' && typeof m.ratingStar === 'number' && m.ratingStar > 0) {
                 bits.push(`⭐ ${Math.min(5, m.ratingStar).toFixed(1)}`);
             }
-            if (typeof m.sold === 'number' && m.sold > 0) {
+            if (shop === 'shopee' && typeof m.sold === 'number' && m.sold > 0) {
                 bits.push(`${this.formatSold(m.sold)} terjual`);
             }
             if (bits.length) {
@@ -1246,13 +1282,13 @@ const app = {
                 const cta = document.createElement('span');
                 cta.className = 'btn-secondary model-cta';
                 cta.setAttribute('aria-hidden', 'true');
-                cta.textContent = 'Lihat di Shopee →';
+                cta.textContent = `Lihat di ${shopLabel} →`;
                 card.appendChild(cta);
 
                 // The accessible name has to carry what the visual layout
                 // conveys: which product, and that this leaves the site.
                 card.setAttribute('aria-label',
-                    `${tidy || m.name} — buka di Shopee (pautan afiliat)`);
+                    `${tidy || m.name} — buka di ${shopLabel} (pautan afiliat)`);
             }
             grid.appendChild(card);
         });
@@ -1281,6 +1317,14 @@ const app = {
             'data-act': 'models-more',
             text: `Papar ${Math.min(this.MODEL_PAGE, total - shown)} lagi`
         }));
+    },
+
+    // Semua / Shopee / Lazada. A new filter is a new list, so paging resets.
+    setShopFilter: function(shop) {
+        this.state.shopFilter = shop === 'shopee' || shop === 'lazada' ? shop : 'all';
+        document.querySelectorAll('[data-act="shop-filter"]').forEach(b =>
+            b.setAttribute('aria-pressed', b.getAttribute('data-arg') === this.state.shopFilter ? 'true' : 'false'));
+        this.renderModelsFromInput();
     },
 
     showMoreModels: function() {
