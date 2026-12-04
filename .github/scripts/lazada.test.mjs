@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { buildRequest, callApi, looksLikeLaptop, mask, maskUrl, rowPrice, scanFeed, scanMarkdown, scanReport, signRequest, summarize } from './lazada.mjs';
+import { buildRequest, callApi, fetchAllFeed, laptopRows, laptopsCsv, laptopsMarkdown, looksLikeLaptop, mask, maskUrl, rowPrice, scanFeed, scanMarkdown, scanReport, signRequest, summarize } from './lazada.mjs';
 
 // Expected digests were computed outside this code, with Python's hmac module.
 test('signs the example string from Lazada\'s signature doc', () => {
@@ -151,4 +151,81 @@ test('scan keeps what it has when a later page fails', async () => {
     const out = await scanFeed({ offerType: 1, pages: 5, limit: 2, appKey: 'k', secret: 's', fetchImpl });
     assert.equal(out.rows.length, 2);
     assert.match(out.error, /page 2: Lazada error ApiCallLimit/);
+});
+
+// ---- laptops: every "laptop"/"notebook" product in categoryL1 54, as CSV ----
+test('fetchAllFeed asks for categoryL1 54, 100 a page, and stops at a page with nothing new', async () => {
+    const calls = [];
+    const pages = { 1: [1, 2, 3], 2: [3, 4], 3: [4, 2] }; // page 3 repeats only
+    const fetchImpl = async (url) => {
+        const q = new URL(url).searchParams;
+        calls.push(Object.fromEntries(['offerType', 'categoryL1', 'page', 'limit', 'userToken'].map(k => [k, q.get(k)])));
+        const ids = pages[q.get('page')] || [];
+        return { status: 200, text: async () => JSON.stringify({ code: '0', result: { data: ids.map(id => ({ productId: id, productName: 'P' + id })) } }) };
+    };
+    const out = await fetchAllFeed({ userToken: 'UT', appKey: 'k', secret: 's', fetchImpl });
+    assert.deepEqual(calls.map(c => c.page), ['1', '2', '3']);
+    assert.ok(calls.every(c => c.offerType === '1' && c.categoryL1 === '54' && c.limit === '100' && c.userToken === 'UT'));
+    assert.deepEqual(out.rows.map(r => r.productId), [1, 2, 3, 4]);
+    assert.equal(out.stopReason, 'page 3 brought no new products');
+    assert.equal(out.pages, 3);
+});
+
+test('fetchAllFeed stops after 60 pages, on an empty page, and keeps rows when a page fails', async () => {
+    let n = 0;
+    const endless = async () => { n++; return { status: 200, text: async () => JSON.stringify({ code: '0', result: { data: [{ productId: n }] } }) }; };
+    const a = await fetchAllFeed({ appKey: 'k', secret: 's', fetchImpl: endless });
+    assert.equal(a.pages, 60);
+    assert.equal(a.rows.length, 60);
+    assert.equal(a.stopReason, 'reached the 60-page limit');
+
+    const empty = async () => ({ status: 200, text: async () => JSON.stringify({ code: '0', result: { data: [] } }) });
+    assert.equal((await fetchAllFeed({ appKey: 'k', secret: 's', fetchImpl: empty })).stopReason, 'page 1 brought no new products');
+
+    let m = 0;
+    const failing = async () => { m++; return { status: 200, text: async () => JSON.stringify(m === 1 ? { code: '0', result: { data: [{ productId: 9 }] } } : { code: 'ApiCallLimit', message: 'slow down' }) }; };
+    const c = await fetchAllFeed({ appKey: 'k', secret: 's', fetchImpl: failing });
+    assert.deepEqual(c.rows.map(r => r.productId), [9]);
+    assert.match(c.stopReason, /page 2 failed: Lazada error ApiCallLimit/);
+});
+
+test('laptopRows keeps names with "laptop" or "notebook" (any case) and sorts by sales7d, then commission rate', () => {
+    const rows = [
+        { productId: 1, productName: 'Lenovo IdeaPad Slim 3', sales7d: 99 },                     // no keyword: dropped
+        { productId: 2, productName: 'ASUS Vivobook 15 LAPTOP', sales7d: 5, totalCommissionRate: 0.02 },
+        { productId: 3, productName: 'HP Notebook 14s', sales7d: 5, totalCommissionRate: 0.05 },
+        { productId: 4, productName: 'Laptop Bag 15.6"', sales7d: 12, totalCommissionRate: 0.08 },
+        { productId: 5, productName: 'Acer Aspire 7 laptop', totalCommissionRate: 0.1 },            // no sales7d = 0
+    ];
+    assert.deepEqual(laptopRows(rows).map(r => r.productId), [4, 3, 2, 5]);
+    assert.deepEqual(laptopRows(rows, { notebook: false }).map(r => r.productId), [4, 2, 5]);
+});
+
+test('laptopsCsv writes the useful fields, quotes properly and blanks placeholder prices', () => {
+    const csv = laptopsCsv([
+        { productId: 7, productName: 'ASUS "TUF" Gaming, Laptop', brandName: 'ASUS', discountPrice: 3599, currency: 'RM', sales7d: 3,
+            totalCommissionRate: 0.04, totalCommissionAmount: 143.96, sellerName: 'ASUS Official', outOfStock: false, categoryL1: 54 },
+        { productId: 8, productName: 'Old Laptop', discountPrice: 9999999999, totalCommissionAmount: 399999999.96, outOfStock: true, categoryL1: 54 },
+    ]);
+    const lines = csv.trim().split('\n');
+    assert.equal(lines[0], 'productId,productName,brandName,discountPrice,currency,sales7d,totalCommissionRate,totalCommissionAmount,sellerName,outOfStock,categoryL1,looksLikeAccessory');
+    assert.equal(lines[1], '7,"ASUS ""TUF"" Gaming, Laptop",ASUS,3599,RM,3,0.04,143.96,ASUS Official,false,54,false');
+    assert.equal(lines[2], '8,Old Laptop,,,,,,,,true,54,false');
+    assert.ok(csv.startsWith('﻿') === false, 'no BOM');
+});
+
+test('laptopsMarkdown summarises counts, the stop reason and the top rows', () => {
+    const md = laptopsMarkdown({
+        scanned: 250, pages: 3, stopReason: 'page 3 brought no new products', error: null,
+        laptops: laptopRows([
+            { productId: 2, productName: 'ASUS Vivobook 15 Laptop', brandName: 'ASUS', discountPrice: 2499, sales7d: 8, totalCommissionRate: 0.03 },
+            { productId: 4, productName: 'Laptop Bag 15.6', discountPrice: 39, sales7d: 20, totalCommissionRate: 0.08 },
+        ]),
+    });
+    assert.match(md, /## Lazada laptops: categoryL1 54/);
+    assert.match(md, /250 products over 3 page\(s\)/);
+    assert.match(md, /page 3 brought no new products/);
+    assert.match(md, /\*\*2\*\* match "laptop" or "notebook"/);
+    assert.match(md, /1 look like accessories/);
+    assert.match(md, /\| 1 \| Laptop Bag 15\.6 \|/);
 });

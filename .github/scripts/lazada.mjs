@@ -14,8 +14,10 @@
 //        [--token-param userToken] [--method GET|POST]
 //   node .github/scripts/lazada.mjs scan [--params '{"offerType":1}'] [--pages 10]
 //        (pages through /marketing/product/feed and shows where laptops are)
+//   node .github/scripts/lazada.mjs laptops [--out lazada-laptops.csv]
+//        (every "laptop"/"notebook" product in categoryL1 54, as CSV)
 import { createHmac } from 'node:crypto';
-import { appendFile } from 'node:fs/promises';
+import { appendFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 // Malaysia production gateway (docId 108065, "API endpoint URLs").
@@ -236,6 +238,117 @@ async function scan(opts) {
     return out.rows.length > 0;
 }
 
+// ---- laptops: every "laptop"/"notebook" product in categoryL1 54 ----
+// From Lazada's notes for this account: laptops are categoryL1 54, the feed
+// has no keyword search, pages of 100, and later pages repeat earlier
+// products, so paging stops at the first page with nothing new (max 60).
+export const LAPTOP_CATEGORY = 54;
+const FEED_LIMIT = 100;
+const FEED_MAX_PAGES = 60;
+
+export async function fetchAllFeed({ offerType = 1, categoryL1 = LAPTOP_CATEGORY, limit = FEED_LIMIT, maxPages = FEED_MAX_PAGES,
+    userToken, appKey, secret, gateway = GATEWAY_MY, fetchImpl = fetch }) {
+    const seen = new Set();
+    const rows = [];
+    let pages = 0;
+    let stopReason = `reached the ${maxPages}-page limit`;
+    for (let page = 1; page <= maxPages; page++) {
+        const params = { offerType, categoryL1, page, limit };
+        if (userToken) params.userToken = userToken;
+        let got;
+        try {
+            got = feedRows(await callApi({ apiPath: FEED_PATH, params, appKey, secret, gateway }, { fetchImpl }));
+        } catch (e) {
+            stopReason = `page ${page} failed: ${e.message}`;
+            break;
+        }
+        pages = page;
+        let fresh = 0;
+        for (const r of got) {
+            if (!r || r.productId === undefined || seen.has(r.productId)) continue;
+            seen.add(r.productId);
+            rows.push(r);
+            fresh++;
+        }
+        if (!fresh) { stopReason = `page ${page} brought no new products`; break; }
+    }
+    return { rows, pages, stopReason };
+}
+
+export function laptopRows(rows, { notebook = true } = {}) {
+    const words = notebook ? /laptop|notebook/i : /laptop/i;
+    const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+    return rows
+        .filter(r => r && typeof r.productName === 'string' && words.test(r.productName))
+        .map((r, i) => ({ r, i }))
+        .sort((a, b) => num(b.r.sales7d) - num(a.r.sales7d)
+            || num(b.r.totalCommissionRate) - num(a.r.totalCommissionRate) || a.i - b.i)
+        .map(x => x.r);
+}
+
+const looksLikeAccessory = (name) => typeof name === 'string' && ACCESSORY_WORDS.test(name);
+
+export const CSV_FIELDS = ['productId', 'productName', 'brandName', 'discountPrice', 'currency', 'sales7d', 'totalCommissionRate',
+    'totalCommissionAmount', 'sellerName', 'outOfStock', 'categoryL1', 'looksLikeAccessory'];
+
+const csvCell = (v) => {
+    if (v === undefined || v === null) return '';
+    const t = String(v);
+    return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+};
+
+// One row per laptop. A placeholder price (9999999999) blanks the price and
+// the commission amount Lazada computes from it, so nobody reads a made-up
+// RM400 million commission as real.
+export function laptopsCsv(rows) {
+    const lines = [CSV_FIELDS.join(',')];
+    for (const r of rows) {
+        const priced = rowPrice(r) !== null;
+        const v = {
+            ...r,
+            discountPrice: priced ? rowPrice(r) : null,
+            totalCommissionAmount: priced ? r.totalCommissionAmount : null,
+            outOfStock: typeof r.outOfStock === 'boolean' ? r.outOfStock : null,
+            looksLikeAccessory: looksLikeAccessory(r.productName),
+        };
+        lines.push(CSV_FIELDS.map(f => csvCell(v[f])).join(','));
+    }
+    return lines.join('\n') + '\n';
+}
+
+export function laptopsMarkdown({ scanned, pages, stopReason, error = null, laptops, top = 50 }) {
+    const accessories = laptops.filter(r => looksLikeAccessory(r.productName)).length;
+    const lines = [
+        `## Lazada laptops: categoryL1 ${LAPTOP_CATEGORY}`, '',
+        `${scanned} products over ${pages} page(s); stopped because ${cell(stopReason)}.`,
+        `**${laptops.length}** match "laptop" or "notebook"; ${accessories} look like accessories (flagged in the CSV, not removed).`,
+        `${laptops.filter(r => rowPrice(r) !== null).length} have a real price. Full list: the lazada-laptops artifact (CSV).`,
+    ];
+    if (error) lines.push('', `Error: ${cell(error)}`);
+    if (laptops.length) {
+        lines.push('', `### Top ${Math.min(top, laptops.length)} by 7-day sales, then commission`, '',
+            '| # | name | brand | price | sales 7d | commission | accessory? |', '|---|---|---|---|---|---|---|');
+        laptops.slice(0, top).forEach((r, i) => {
+            lines.push(`| ${i + 1} | ${cell(String(r.productName).slice(0, 100))} | ${cell(r.brandName || '')} | ${rm(rowPrice(r))} | ${cell(r.sales7d ?? 0)} | ${pct(typeof r.totalCommissionRate === 'number' ? r.totalCommissionRate : null)} | ${looksLikeAccessory(r.productName) ? 'yes' : ''} |`);
+        });
+    }
+    return lines.join('\n') + '\n';
+}
+
+async function laptops(opts) {
+    const out = await fetchAllFeed({
+        userToken: process.env.LAZADA_USER_TOKEN,
+        appKey: process.env.LAZADA_APP_KEY, secret: process.env.LAZADA_APP_SECRET,
+        gateway: opts.gateway || GATEWAY_MY,
+    });
+    const list = laptopRows(out.rows);
+    await writeFile(opts.out || 'lazada-laptops.csv', laptopsCsv(list));
+    const md = laptopsMarkdown({ scanned: out.rows.length, pages: out.pages, stopReason: out.stopReason, laptops: list });
+    console.log(md);
+    if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, md);
+    return out.rows.length > 0;
+}
+
 function args(argv) {
     const out = {};
     for (let i = 0; i < argv.length; i++) {
@@ -272,10 +385,11 @@ async function probe(opts) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const [cmd, ...rest] = process.argv.slice(2);
-    if (cmd !== 'probe' && cmd !== 'scan') {
+    if (!['probe', 'scan', 'laptops'].includes(cmd)) {
         console.error('usage: node .github/scripts/lazada.mjs probe --path /api/path [--params JSON] [--token-param name|none] [--method GET|POST]\n'
-            + '       node .github/scripts/lazada.mjs scan [--params JSON] [--pages N]');
+            + '       node .github/scripts/lazada.mjs scan [--params JSON] [--pages N]\n'
+            + '       node .github/scripts/lazada.mjs laptops [--out file.csv]');
         process.exit(2);
     }
-    (cmd === 'scan' ? scan(args(rest)) : probe(args(rest))).then(ok => process.exit(ok ? 0 : 1), e => { console.error(e.message); process.exit(1); });
+    ({ scan, laptops, probe }[cmd])(args(rest)).then(ok => process.exit(ok ? 0 : 1), e => { console.error(e.message); process.exit(1); });
 }
