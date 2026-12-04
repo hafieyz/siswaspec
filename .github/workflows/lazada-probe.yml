@@ -2,7 +2,9 @@
 # comes back (field names, a few rows) in the job summary, with keys, tokens
 # and tracking IDs masked. Manual only: Actions → Lazada API probe → Run.
 # Mode "scan" instead pages through the product feed and lists where laptops
-# are (category numbers, names, prices, stock, commission).
+# are (category numbers, names, prices, stock, commission). Mode "laptops"
+# reads every product in categoryL1 54 and keeps those named "laptop" or
+# "notebook": top 50 in the summary, the full list as a CSV artifact.
 #
 # Needs the repository secrets LAZADA_APP_KEY, LAZADA_APP_SECRET and
 # LAZADA_USER_TOKEN (from adsense.lazada.com.my → Integration → Open API).
@@ -13,9 +15,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'probe = one call to api_path; scan = page through the product feed looking for laptops'
+        description: 'probe = one call to api_path; scan = page through the feed looking for laptops; laptops = every laptop in categoryL1 54, as CSV'
         type: choice
-        options: [probe, scan]
+        options: [probe, scan, laptops]
         default: probe
       api_path:
         description: 'API path for probe, e.g. /marketing/product/feed (scan ignores it)'
@@ -57,7 +59,7 @@ jobs:
         run: node --test .github/scripts/lazada.test.mjs
 
       - name: Probe
-        if: inputs.mode != 'scan'
+        if: inputs.mode == 'probe'
         env:
           LAZADA_APP_KEY: ${{ secrets.LAZADA_APP_KEY }}
           LAZADA_APP_SECRET: ${{ secrets.LAZADA_APP_SECRET }}
@@ -81,3 +83,20 @@ jobs:
           PARAMS: ${{ inputs.params }}
           PAGES: ${{ inputs.pages }}
         run: node .github/scripts/lazada.mjs scan --params "$PARAMS" --pages "$PAGES"
+
+      - name: Laptops
+        if: inputs.mode == 'laptops'
+        env:
+          LAZADA_APP_KEY: ${{ secrets.LAZADA_APP_KEY }}
+          LAZADA_APP_SECRET: ${{ secrets.LAZADA_APP_SECRET }}
+          LAZADA_USER_TOKEN: ${{ secrets.LAZADA_USER_TOKEN }}
+        run: node .github/scripts/lazada.mjs laptops --out lazada-laptops.csv
+
+      - name: Keep the laptop list
+        if: inputs.mode == 'laptops' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lazada-laptops
+          path: lazada-laptops.csv
+          if-no-files-found: ignore
+          retention-days: 14
