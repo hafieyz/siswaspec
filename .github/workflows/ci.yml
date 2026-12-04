@@ -52,7 +52,13 @@ jobs:
           sudo iptables -A OUTPUT -j REJECT
           sudo ip6tables -I OUTPUT 1 -o lo -j ACCEPT
           sudo ip6tables -A OUTPUT -j REJECT
-          curl -sS -m 5 https://fonts.googleapis.com >/dev/null && { echo 'network still open'; exit 1; } || echo 'outbound blocked'
+          # DNS too: the runner's local resolver would otherwise wait for a
+          # timeout on every outside name. Nothing listens on 127.0.0.1:53,
+          # so lookups fail at once.
+          sudo rm -f /etc/resolv.conf
+          echo 'nameserver 127.0.0.1' | sudo tee /etc/resolv.conf
+          time (getent hosts fonts.googleapis.com || true)
+          curl -sS -m 5 https://142.250.0.1 >/dev/null && { echo 'network still open'; exit 1; } || echo 'outbound blocked'
       - name: Browser tests (all, against dist/)
         run: npm run test:browser
 
