@@ -65,6 +65,7 @@ const advisor = {
         this.bindEvents();
         this.renderLog();
         this.checkHealth();
+        this.watchAsk();
     },
 
     // The hero box's own placeholder, put back by "Mula semula".
@@ -103,6 +104,7 @@ const advisor = {
             const el = e.target.closest('[data-act]');
             if (!el) return;
             switch (el.getAttribute('data-act')) {
+                case 'ai-again': this.focusAsk(null); break;
                 case 'ai-open': this.focusAsk(el.getAttribute('data-source') === 'quickmatch' ? 'quickmatch' : 'nav'); break;
                 case 'ai-retry': this.retry(); break;
                 case 'ai-new': this.newChat(); break;
@@ -138,6 +140,27 @@ const advisor = {
             go();
         };
         requestAnimationFrame(wait);
+    },
+
+    // Phones: once the student has asked and scrolled past the box, a
+    // "Tanya lagi" pill above the bottom bar brings them back to it.
+    watchAsk: function() {
+        const box = document.getElementById('hero-ask');
+        const pill = document.getElementById('ai-again');
+        if (!box || !pill) return;
+        const phone = window.matchMedia('(max-width: 640px)');
+        const update = () => {
+            const show = phone.matches
+                && typeof app !== 'undefined' && app.state.activeTab === 'dashboard'
+                && this.state.items.some(it => it.kind === 'user')
+                && box.getBoundingClientRect().bottom < 0;
+            pill.classList.toggle('is-shown', show);
+        };
+        this._updateAgain = update;
+        if ('IntersectionObserver' in window) new IntersectionObserver(update).observe(box);
+        window.addEventListener('scroll', () => { if (pill.classList.contains('is-shown')) update(); }, { passive: true });
+        window.addEventListener('hashchange', () => requestAnimationFrame(update));
+        phone.addEventListener('change', update);
     },
 
     newChat: function() {
@@ -632,6 +655,7 @@ const advisor = {
             toggle.setAttribute('aria-expanded', this._historyOpen ? 'true' : 'false');
         }
         this.renderHistory(history);
+        if (this._updateAgain) this._updateAgain();
         const input = document.getElementById('hero-input');
         const rotating = typeof hero !== 'undefined' && hero._rotator;
         if (input && !rotating) input.setAttribute('placeholder', q ? this.PLACEHOLDER_FOLLOWUP : this.PLACEHOLDER_START);

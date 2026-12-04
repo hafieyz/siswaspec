@@ -21,13 +21,14 @@ Set `SITE=http://host:port` to test somewhere other than `127.0.0.1:8765`.
 |---|---|
 | `phone-split.cjs` | Events and chats carry the phone/desktop flag; Teroka Model listing clicks are counted |
 | `sizes.cjs` | On phones (360px): tap targets at least 44px, text at least 13px (body copy 14px); no sideways scroll at 320px |
-| `bottom-nav.cjs` | Phone bottom bar, the "Lagi" sheet, chat focus returning to its opener, bar with AI off, desktop unchanged |
+| `bottom-nav.cjs` | Phone bottom bar, the "Lagi" sheet, Tanya AI landing focused in the Dashboard box (also from an open sheet), bar with AI off, desktop header Tanya AI |
 | `shortlist-phone.cjs` | Compact compare bar on phones: one row above the bottom bar, 44px actions, share/compare/clear work; desktop keeps the words |
 | `dash-hero.cjs` | Phone Dashboard hero: no laptop picture or 3D download, stats on the first screen, chip row snaps and fades |
 | `dash-charts.cjs` | Phone Dashboard tips open on tap, page length, axe; desktop shows open tips |
 | `teroka-cards.cjs` | Phone Teroka: short equal tabs, one-line specs with RAM/storage never cut, 2-line quotes with "Baca lagi"/"Tutup"; desktop unchanged |
 | `teroka-models.cjs` | Phone Teroka Model tab: compact rows (thumb, clean name, price, one spec line, shop cue), placeholder for missing photos, search matches clean names; no 3D-era overflow |
-| `motion-chat.cjs` | Motion round: `motion.js` and reduced-motion switch; follow-up chips (ask_for course/budget, laptop cards, hidden chips, tap sends and counts, "Bandingkan N ini" replaces with Batal undo, never stale); thinking orb follows step signals; busy glow; failure mid-step |
-| `motion-hero.cjs` | Motion round: hero box idle glow (stops on focus/typing, focus ring kept, pauses off screen), rotating example placeholders in the hero and chat input, reduced motion |
+| `motion-chat.cjs` | Motion round: `motion.js` and reduced-motion switch; follow-up chips (ask_for course/budget, laptop cards, hidden chips, tap sends and counts, "Bandingkan N ini" replaces with Batal undo, never stale); thinking orb (in the Dashboard answer area) follows step signals; busy glow on the hero box; failure mid-step |
+| `motion-hero.cjs` | Motion round: hero box idle glow (stops on focus/typing, focus ring kept, pauses off screen), rotating example placeholders in the hero box (stop after the first question, none for a restored conversation), reduced motion |
 | `dash-leaderboard.cjs` | Dashboard AI PR A: no graduate charts; Leaderboard on the Dashboard (order, top 10, "Lihat semua universiti" with ranks 11+ and unranked, no empty expander, phone length); no Leaderboard page, tab or sheet row; old `#/leaderboard` links land on the section and Back leaves |
+| `dash-ai.cjs` | Dashboard AI PR B: no chat panel or floating button; answers under the hero box (latest turn, "Sebelum ini (N)", "Mula semula", cards in a row on desktop); old saved greeting ignored; no second run while streaming; every Tanya AI lands in the box and asks are counted by source; busy glow, errors keep the question, down/capped states, one screen-reader announcement, "Mula semula" mid-answer; "Tanya lagi" pill on phones |
 | `motion-site.cjs` | Motion round: Dashboard count-up (screen readers get the final number), cards rise in below the fold, Quick Match stagger, one-time button shimmer on phones, tab cross-fade (not on first load, not under reduced motion), tab-switching follow-ups land on a working view |

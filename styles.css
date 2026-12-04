@@ -3279,3 +3279,35 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
 @media (max-width: 640px) {
     .ai-answer { padding: var(--space-md); margin: var(--space-md) 0 var(--space-lg); }
 }
+
+/* "Tanya lagi" (Dashboard AI spec): phones only, above the bottom bar, once
+   the student has asked and scrolled past the box. advisor.watchAsk toggles
+   is-shown. */
+.ai-again { display: none; }
+@media (max-width: 640px) {
+    .ai-again.is-shown {
+        display: inline-flex;
+        align-items: center;
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + var(--space-sm));
+        z-index: 40;
+        min-height: 44px;
+        padding: 0 var(--space-md);
+        border: 1px solid var(--accent);
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--on-accent);
+        font: inherit;
+        font-weight: 600;
+        box-shadow: var(--shadow-card);
+        animation: again-in var(--motion-base) var(--ease-out);
+    }
+    body:has(.shortlist-bar:not(.hidden)) .ai-again.is-shown {
+        bottom: calc(var(--bottom-nav-h) + var(--shortlist-h) + env(safe-area-inset-bottom, 0px) + var(--space-sm));
+    }
+    body.sheet-open .ai-again.is-shown { display: none; }
+}
+@keyframes again-in { from { opacity: 0; transform: translate(-50%, 8px); } }
+@media (prefers-reduced-motion: reduce) { .ai-again.is-shown { animation: none; } }
