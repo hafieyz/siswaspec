@@ -3392,3 +3392,10 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     .stats-note-long { display: none; }
     .stats-note { margin-top: 0; }
 }
+
+/* Desktop: the three stat cards end above the fold of a 1280x720 screen
+   (design critique), by trimming the space around the hero. */
+@media (min-width: 721px) {
+    #view-dashboard .hero { padding-top: 0; padding-bottom: var(--space-md); margin-bottom: var(--space-md); }
+    #view-dashboard .hero-alt { margin-top: var(--space-xs); }
+}
