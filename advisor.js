@@ -715,14 +715,25 @@ const advisor = {
 
     // One note under a set of cards: which shops' affiliate links, the price
     // date, and where to verify. Shops in the order they appear.
-    cardsNote: function(listings, asOf) {
+    // byShop: the advisor's pricesAsOfByShop ({shopee, lazada} ISO dates). The
+    // two shops are fetched on different days, so each shop on the cards gets
+    // its own date; without a valid date for every shop, asOf is used.
+    cardsNote: function(listings, asOf, byShop) {
         const shops = [];
         (listings || []).forEach(l => {
             if (!l || typeof l !== 'object') return;
-            const label = app.shopOf(l) === 'lazada' ? 'Lazada' : 'Shopee';
-            if (!shops.includes(label)) shops.push(label);
+            const shop = app.shopOf(l);
+            if (!shops.includes(shop)) shops.push(shop);
         });
-        return `Pautan afiliat ${shops.length ? shops.join(' dan ') : 'Shopee'}.` + (asOf ? ` Harga pada ${asOf}.` : '')
+        const label = shop => (shop === 'lazada' ? 'Lazada' : 'Shopee');
+        const day = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : '');
+        const dates = byShop && typeof byShop === 'object' ? shops.map(s => day(byShop[s])) : [];
+        let when = asOf ? ` Harga pada ${asOf}.` : '';
+        if (shops.length && dates.length === shops.length && dates.every(Boolean)) {
+            when = new Set(dates).size === 1 ? ` Harga pada ${dates[0]}.`
+                : ` Harga pada: ${shops.map((s, i) => `${label(s)} ${dates[i]}`).join(', ')}.`;
+        }
+        return `Pautan afiliat ${shops.length ? shops.map(label).join(' dan ') : 'Shopee'}.` + when
             + ' Sahkan spesifikasi dan harga di kedai sebelum beli.';
     },
 
@@ -730,7 +741,7 @@ const advisor = {
         const wrap = app.el('div', { class: 'ai-cards' });
         payload.listings.forEach(l => { if (l && typeof l === 'object') wrap.appendChild(this.buildCard(l)); });
         const asOf = typeof payload.pricesAsOf === 'string' ? payload.pricesAsOf.slice(0, 10) : '';
-        wrap.appendChild(app.el('p', { class: 'ai-cards-note', text: this.cardsNote(payload.listings, asOf) }));
+        wrap.appendChild(app.el('p', { class: 'ai-cards-note', text: this.cardsNote(payload.listings, asOf, payload.pricesAsOfByShop) }));
         return wrap;
     },
 

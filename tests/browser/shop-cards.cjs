@@ -136,6 +136,39 @@ const fixture = {
   await p.evaluate(() => document.querySelector('#qm-results-grid .ai-card-head').click()); await p.waitForTimeout(400);
   check(events.includes('quickmatch_lazada_click'), 'clicking a Quick Match Lazada card counts quickmatch_lazada_click');
 
+  // Price dates per shop (advisor pricesAsOfByShop): only shops on the cards, in card order.
+  const notes = await p.evaluate(([a, b]) => {
+    const by = { shopee: '2026-07-01T00:00:00Z', lazada: '2026-12-04T01:00:00Z' };
+    const note = (payload) => advisor.buildCards(payload).querySelector('.ai-cards-note').textContent;
+    app.renderQmSpecs({ listings: [b], pricesAsOf: '2026-07-01', pricesAsOfByShop: by }, 'engineering', 3000);
+    return {
+      both: note({ listings: [a, b], pricesAsOf: '2026-07-01', pricesAsOfByShop: by }),
+      lazadaOnly: note({ listings: [a], pricesAsOf: '2026-07-01', pricesAsOfByShop: by }),
+      sameDay: note({ listings: [a, b], pricesAsOf: '2026-12-04', pricesAsOfByShop: { shopee: '2026-12-04T05:00:00Z', lazada: '2026-12-04T01:00:00Z' } }),
+      oldAdvisor: note({ listings: [a, b], pricesAsOf: '2026-07-01' }),
+      junk: note({ listings: [a], pricesAsOf: '2026-07-01', pricesAsOfByShop: { lazada: '<b>x</b>' } }),
+      qm: document.querySelector('#qm-results-grid .ai-cards-note').textContent,
+    };
+  }, [lzCard, spCard]);
+  const tail = ' Sahkan spesifikasi dan harga di kedai sebelum beli.';
+  check(notes.both === 'Pautan afiliat Lazada dan Shopee. Harga pada: Lazada 2026-12-04, Shopee 2026-07-01.' + tail, `two shops, two dates: "${notes.both}"`);
+  check(notes.lazadaOnly === 'Pautan afiliat Lazada. Harga pada 2026-12-04.' + tail, `Lazada cards use the Lazada date: "${notes.lazadaOnly}"`);
+  check(notes.sameDay === 'Pautan afiliat Lazada dan Shopee. Harga pada 2026-12-04.' + tail, `same day, one date: "${notes.sameDay}"`);
+  check(notes.oldAdvisor === 'Pautan afiliat Lazada dan Shopee. Harga pada 2026-07-01.' + tail, `an older advisor still shows pricesAsOf: "${notes.oldAdvisor}"`);
+  check(notes.junk === 'Pautan afiliat Lazada. Harga pada 2026-07-01.' + tail, `a bad date falls back to pricesAsOf: "${notes.junk}"`);
+  check(notes.qm === 'Pautan afiliat Shopee. Harga pada 2026-07-01.' + tail, `Quick Match uses the date of its shop: "${notes.qm}"`);
+
+  // The real Quick Match request keeps pricesAsOfByShop (review finding on #47).
+  await p.route('**/match?**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+    body: JSON.stringify({ listings: [lzCard], cheapestMeetingMinimum: null, pricesAsOf: '2026-07-01T00:00:00Z',
+      pricesAsOfByShop: { shopee: '2026-07-01T00:00:00Z', lazada: '2026-12-04T01:00:00Z' } }) }));
+  const fetched = await p.evaluate(async () => app.fetchQmMatch('engineering', 3000, 'balanced'));
+  check(fetched && fetched.pricesAsOfByShop && fetched.pricesAsOfByShop.lazada === '2026-12-04T01:00:00Z',
+    `Quick Match keeps the per-shop dates from /match (${JSON.stringify(fetched && fetched.pricesAsOfByShop)})`);
+  const odd = await p.evaluate(() => [app.qmShopDates('x'), app.qmShopDates(['a']), app.qmShopDates({ lazada: 5, shopee: '2026-07-01' })]);
+  check(odd[0] === null && odd[1] === null && JSON.stringify(odd[2]) === '{"shopee":"2026-07-01"}', `bad per-shop dates are dropped (${JSON.stringify(odd)})`);
+  await p.unroute('**/match?**');
+
   const cmp = await p.evaluate((a) => { app.addListingToCompare(a); const it = app.compareItem(app.COMPARE_LISTING_PREFIX + a.id); app.clearCompare && app.clearCompare(); return it; }, lzCard);
   check(cmp && cmp.laptopBrand === 'Lazada' && cmp.url === 'https://s.lazada.com.my/s.AAA', `a Lazada listing in Bandingkan keeps its shop and link (${cmp && cmp.laptopBrand}, ${cmp && cmp.url})`);
 
