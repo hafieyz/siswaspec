@@ -76,14 +76,13 @@
                 <button class="nav-tab nav-ai ai-only hidden" type="button" data-act="ai-open">Tanya AI</button>
                 <!-- Komuniti groups the contributor pages. The group shows as
                      active (CSS :has) when one of its pages is current. On
-                     phones the three items show inline under a label. -->
+                     phones the items show inline under a label. -->
                 <div class="nav-group" id="nav-komuniti">
                     <button class="nav-tab nav-group-toggle" type="button" id="nav-komuniti-toggle"
                             data-act="nav-group" aria-expanded="false" aria-controls="nav-komuniti-menu">Komuniti<svg class="nav-caret" aria-hidden="true" focusable="false" viewBox="0 0 12 12" width="12" height="12"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                     <div class="nav-group-menu" id="nav-komuniti-menu" role="group" aria-label="Komuniti">
                         <button class="nav-tab" id="tab-share" data-act="tab" data-arg="share">Kongsi</button>
                         <button class="nav-tab" id="tab-qa" data-act="tab" data-arg="qa">Q&amp;A</button>
-                        <button class="nav-tab" id="tab-leaderboard" data-act="tab" data-arg="leaderboard">Leaderboard</button>
                     </div>
                 </div>
             </div>
@@ -159,27 +158,65 @@
                 </div>
             </div>
 
-            <div class="dashboard-analytics">
-                 <h2>Analisis Data Graduan</h2>
-                 <!-- Sample size sits next to the heading, not buried in the
-                      footer methodology note. Percentages over n=15 are not a
-                      survey, and the reader should know that before reading
-                      "67%", not after. Filled by renderAnalytics so it can
-                      never drift from the data actually charted. -->
-                 <p class="analytics-basis" id="analytics-basis"></p>
-                 <!-- Phones: the four charts become tabs (app.applyAnalyticsMode).
-                      Hidden, and without tab roles, on wider screens. -->
-                 <div id="analytics-tabs" class="analytics-tabs" aria-label="Carta">
-                     <button type="button" id="analytics-tab-0" aria-controls="analytics-panel-0">RAM</button>
-                     <button type="button" id="analytics-tab-1" aria-controls="analytics-panel-1">Harga</button>
-                     <button type="button" id="analytics-tab-2" aria-controls="analytics-panel-2">Jenama</button>
-                     <button type="button" id="analytics-tab-3" aria-controls="analytics-panel-3">GPU</button>
-                 </div>
-                 <div id="analytics-container" class="analytics-grid">
-                    <!-- Bar charts injected by JS -->
-                 </div>
-            </div>
-
+            <!-- Dashboard AI spec, PR A: the Leaderboard lives here, in the
+                 place of the old graduate charts. Ranks 1-10 show; the rest and
+                 the unranked list fold under "Lihat semua universiti". -->
+            <section id="dash-leaderboard" class="dash-leaderboard" aria-labelledby="leaderboard-title">
+                <h2 id="leaderboard-title">Leaderboard Universiti</h2>
+                <p>Kedudukan aktiviti penyumbang di laman ini, dikira dari bilangan sumbangan, undi &quot;helpful&quot; dan purata rating. Ini bukan penilaian kualiti universiti.</p>
+                <details class="qm-formula">
+                    <summary>Bagaimana skor ini dikira</summary>
+                    <div id="leaderboard-formula-body"></div>
+                </details>
+                <div class="leaderboard-container">
+                    <div class="leaderboard-insufficient glass-panel hidden" id="leaderboard-insufficient"></div>
+                    <div class="podium-section" id="podium"></div>
+                    <div class="ranking-table-container glass-panel" id="ranking-table-wrap">
+                        <h3>Ranking Keseluruhan Universiti</h3>
+                        <div class="table-responsive">
+                            <table class="ranking-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Kedudukan</th>
+                                        <th scope="col">Universiti</th>
+                                        <th scope="col">Sumbangan</th>
+                                        <th scope="col">Undi Helpful</th>
+                                        <th scope="col">Purata Rating</th>
+                                        <th scope="col">Skor</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ranking-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <details class="leaderboard-more hidden" id="leaderboard-more">
+                        <summary>Lihat semua universiti</summary>
+                        <div class="ranking-table-container glass-panel" id="ranking-more-wrap">
+                            <div class="table-responsive">
+                                <table class="ranking-table">
+                                    <caption class="sr-only">Kedudukan 11 dan seterusnya</caption>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Kedudukan</th>
+                                            <th scope="col">Universiti</th>
+                                            <th scope="col">Sumbangan</th>
+                                            <th scope="col">Undi Helpful</th>
+                                            <th scope="col">Purata Rating</th>
+                                            <th scope="col">Skor</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="ranking-more-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="unranked-container glass-panel" id="unranked-wrap">
+                            <h3>Belum disenaraikan</h3>
+                            <p class="unranked-intro">Universiti di bawah belum cukup sumbangan untuk diberi kedudukan.</p>
+                            <ul class="unranked-list" id="unranked-list"></ul>
+                        </div>
+                    </details>
+                </div>
+            </section>
             <h2 class="section-title">Freshman Survival Tips</h2>
             <div class="tips-container" id="tips-container">
                 <!-- Tips injected by JS -->
@@ -630,60 +667,6 @@
         </section>
 
         <!-- Leaderboard View -->
-        <section id="view-leaderboard" class="view-section hidden">
-            <!-- Every other tab opens with a heading; this one started with a
-                 bare div, so its first readable content was the 🥈 emoji. That
-                 breaks the document outline and gives screen reader users no
-                 landmark to orient on. -->
-            <h1 class="view-title">Leaderboard Universiti</h1>
-            <!-- The heading used to say "ulasan paling banyak", but the score is
-                 not a review count: it also weights helpful votes and average
-                 rating. A title that names only one of three inputs misleads
-                 even when the formula below is correct. -->
-            <p>Kedudukan aktiviti penyumbang di laman ini, dikira dari bilangan sumbangan, undi &quot;helpful&quot; dan purata rating. Ini bukan penilaian kualiti universiti.</p>
-            <details class="qm-formula">
-                <summary>Bagaimana skor ini dikira</summary>
-                <div id="leaderboard-formula-body"></div>
-            </details>
-            <div class="leaderboard-container">
-                <div class="leaderboard-insufficient glass-panel hidden" id="leaderboard-insufficient">
-                    <!-- Filled by JS when fewer than 3 universities qualify -->
-                </div>
-
-                <div class="podium-section" id="podium">
-                    <!-- Podium injected by JS -->
-                </div>
-
-                <div class="ranking-table-container glass-panel" id="ranking-table-wrap">
-                    <h2>Ranking Keseluruhan Universiti</h2>
-                    <div class="table-responsive">
-                        <table class="ranking-table">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Kedudukan</th>
-                                    <th scope="col">Universiti</th>
-                                    <th scope="col">Sumbangan</th>
-                                    <th scope="col">Undi Helpful</th>
-                                    <th scope="col">Purata Rating</th>
-                                    <th scope="col">Skor</th>
-                                </tr>
-                            </thead>
-                            <tbody id="ranking-tbody">
-                                <!-- Ranking rows injected by JS -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <div class="unranked-container glass-panel" id="unranked-wrap">
-                    <h2>Belum disenaraikan</h2>
-                    <p class="unranked-intro">Universiti di bawah belum cukup sumbangan untuk diberi kedudukan.</p>
-                    <ul class="unranked-list" id="unranked-list">
-                        <!-- Unranked universities injected by JS -->
-                    </ul>
-                </div>
-            </div>
-        </section>
 
     </main>
 
@@ -713,7 +696,6 @@
             <button type="button" class="more-item" data-act="tab" data-arg="compare" id="more-compare">Bandingkan<span class="more-count hidden" id="more-compare-count"></span></button>
             <button type="button" class="more-item" data-act="tab" data-arg="share">Kongsi pengalaman</button>
             <button type="button" class="more-item" data-act="tab" data-arg="qa">Q&amp;A komuniti</button>
-            <button type="button" class="more-item" data-act="tab" data-arg="leaderboard">Leaderboard universiti</button>
             <button type="button" class="more-item more-theme" id="more-theme" data-act="theme" aria-pressed="false">Mod gelap<span class="more-switch" aria-hidden="true"></span></button>
         </div>
     </div>
