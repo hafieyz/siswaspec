@@ -140,6 +140,22 @@
                 </div>
             </div>
 
+            <!-- Dashboard AI spec, PR B: the Dashboard is where Tanya SiswaSpecs
+                 answers. Only the latest turn shows; earlier turns fold under
+                 "Sebelum ini". The hero box above is the only input. -->
+            <section id="ai-answer" class="ai-answer hidden" aria-label="Jawapan Tanya SiswaSpecs">
+                <div class="ai-answer-head">
+                    <button type="button" id="ai-history-toggle" class="btn-link hidden" data-act="ai-history"
+                            aria-expanded="false" aria-controls="ai-history">Sebelum ini (0)</button>
+                    <button type="button" class="btn-link" data-act="ai-new">Mula semula</button>
+                </div>
+                <div id="ai-history" class="ai-history hidden"></div>
+                <p id="ai-question" class="ai-question"></p>
+                <div id="ai-status" class="ai-status hidden" aria-live="polite"></div>
+                <div id="ai-log" class="ai-log"></div>
+                <div id="ai-live" class="sr-only" aria-live="polite"></div>
+                <p class="ai-disclaimer">AI boleh silap. Sahkan spesifikasi dan harga di Shopee sebelum beli.</p>
+            </section>
             <div class="stats-row">
                 <div class="stat-card">
                     <div class="stat-icon">📝</div>
@@ -767,31 +783,6 @@
 
     <!-- Tanya SiswaSpecs (advisor.js). Starts hidden; advisor.js reveals it
          (for everyone while AI_PUBLIC is true, otherwise only with ?ai=1). -->
-    <button type="button" id="ai-fab" class="ai-fab ai-only hidden" data-act="ai-open"
-            aria-controls="ai-panel" aria-expanded="false"><svg class="ai-fab-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/></svg><span class="ai-fab-label">Tanya SiswaSpecs</span></button>
-    <section id="ai-panel" class="ai-panel hidden" role="dialog" aria-labelledby="ai-title">
-        <header class="ai-panel-head">
-            <h2 id="ai-title">Tanya SiswaSpecs</h2>
-            <button type="button" class="btn-link" data-act="ai-new">Sembang baru</button>
-            <button type="button" class="ai-close" data-act="ai-close" aria-label="Tutup">&times;</button>
-        </header>
-        <div id="ai-log" class="ai-log" role="log" aria-live="polite" aria-busy="false"></div>
-        <div id="ai-status" class="ai-status hidden" aria-live="polite"></div>
-        <form class="ai-form" data-act="ai-send" novalidate>
-            <label for="ai-input" class="sr-only">Mesej anda</label>
-            <!-- .beam: the busy glow while the AI works (motion round, A3) -->
-            <div class="ai-input-wrap beam motion-anim">
-                <textarea id="ai-input" rows="1" maxlength="500"
-                          placeholder="Cth: Saya pelajar senibina, bajet RM3500"></textarea>
-            </div>
-            <div class="ai-form-row">
-                <span id="ai-count" class="ai-count">0/500</span>
-                <button type="submit" id="ai-send" class="btn-primary">Hantar</button>
-            </div>
-        </form>
-        <p class="ai-disclaimer">AI boleh silap. Sahkan spesifikasi dan harga di Shopee sebelum beli.</p>
-    </section>
-
     <script src="vendor/leaflet.js"></script>
     <script src="seedData.js"></script>
     <script src="motion.js"></script>

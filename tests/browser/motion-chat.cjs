@@ -1,5 +1,6 @@
 // Motion round PR 2 (docs/specs/motion-round.md, part A): motion foundation,
-// follow-up chips, the thinking orb and the chat input's busy glow.
+// follow-up chips, the thinking orb and the busy glow, driven through the
+// Dashboard's hero box (Dashboard AI spec: there is no chat panel).
 // The advisor is mocked: each /agent call gets the next scripted SSE body.
 const { chromium } = require('playwright');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
@@ -46,7 +47,9 @@ async function page(browser, { width = 1366, bodies = [], reduced = false, stora
 }
 
 async function askAndWait(t, text) {
-  await t.p.evaluate((q) => advisor.ask(q), text);
+  await t.p.evaluate(() => { if (app.state.activeTab !== 'dashboard') app.switchTab('dashboard'); });
+  await t.p.fill('#hero-input', text);
+  await t.p.press('#hero-input', 'Enter');
   await t.p.waitForFunction(() => advisor.state.status !== 'streaming', null, { timeout: 5000 }).catch(() => {});
   await t.p.waitForTimeout(150);
 }
@@ -145,8 +148,7 @@ module.exports = { sse, L, tool, say, run, page, askAndWait, chipLabels, check }
     const ask = run(tool('a1', 'ask_for', { need: 'budget' }), say('Berapa bajet?'));
     const t = await page(browser, { bodies: [ask, sse({ type: 'RUN_STARTED' }, { type: 'RUN_ERROR', code: 'error', message: 'x' }), ask, ask] });
     await askAndWait(t, 'Senibina');
-    await t.p.fill('#ai-input', 'satu lagi');
-    await t.p.evaluate(() => advisor.send());
+    await t.p.evaluate(() => advisor.ask('satu lagi'));
     await t.p.waitForTimeout(400);
     check(!(await t.p.$('.ai-followups')), 'no chips after a RUN_ERROR');
     await t.p.click('[data-act="ai-retry"]');
@@ -157,7 +159,6 @@ module.exports = { sse, L, tool, say, run, page, askAndWait, chipLabels, check }
     await t.p.waitForTimeout(400);
     await t.p.reload();
     await t.p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 5000 }).catch(() => {});
-    await t.p.evaluate(() => advisor.openPanel());
     await t.p.waitForTimeout(200);
     check(await t.p.evaluate(() => advisor.state.items.some((it) => it.kind === 'user')) && !(await t.p.$('.ai-followups')), 'a restored chat shows no chips');
     await t.p.click('[data-act="ai-new"]');
@@ -195,7 +196,7 @@ module.exports = { sse, L, tool, say, run, page, askAndWait, chipLabels, check }
       label: box ? box.querySelector('.ai-thinking-label').textContent : null,
       shown: !!box && !box.classList.contains('hidden') && !document.getElementById('ai-status').classList.contains('hidden'),
       statusHidden: document.getElementById('ai-status').classList.contains('hidden'),
-      working: document.querySelector('.ai-form').classList.contains('is-working'),
+      working: document.getElementById('hero-ask').classList.contains('is-working'),
       orbHidden: orb ? orb.getAttribute('aria-hidden') === 'true' : null,
       anims: orb ? orb.getAnimations({ subtree: true }).length : -1,
     };
@@ -207,11 +208,11 @@ module.exports = { sse, L, tool, say, run, page, askAndWait, chipLabels, check }
   for (const reduced of [false, true]) {
     const tag = reduced ? 'reduced: ' : '';
     const t = await page(browser, { reduced });
-    await t.p.evaluate(() => { advisor.openPanel(); advisor.setStatus('streaming'); });
+    await t.p.evaluate(() => { advisor.state.items.push({ kind: 'user', text: 'Kejuruteraan' }); advisor.renderLog(); advisor.setStatus('streaming'); });
     let st = await orbState(t);
     check(st.label === 'Sedang berfikir…' && st.shown, tag + 'orb starts with "Sedang berfikir…" ' + JSON.stringify(st));
     check(st.orbHidden === true, tag + 'the orb drawing is aria-hidden');
-    check(st.working, tag + 'chat input glows (is-working) while the AI works');
+    check(st.working, tag + 'hero box is busy (is-working) while the AI works');
     check(reduced ? st.anims === 0 : st.anims > 0, tag + (reduced ? 'orb is still' : 'orb animates') + ' (' + st.anims + ')');
     await drive(t, [{ type: 'STEP_STARTED', stepName: 'search_laptops' }]);
     st = await orbState(t);
@@ -232,7 +233,7 @@ module.exports = { sse, L, tool, say, run, page, askAndWait, chipLabels, check }
   {
     // A brand-new run starts from the generic label again (no stale step).
     const t = await page(browser);
-    await t.p.evaluate(() => { advisor.openPanel(); advisor.setStatus('streaming'); });
+    await t.p.evaluate(() => { advisor.state.items.push({ kind: 'user', text: 'Kejuruteraan' }); advisor.renderLog(); advisor.setStatus('streaming'); });
     await drive(t, [{ type: 'STEP_STARTED', stepName: 'search_laptops' }, { type: 'RUN_FINISHED' }]);
     await t.p.evaluate(() => advisor.setStatus('streaming'));
     check((await orbState(t)).label === 'Sedang berfikir…', 'a new run starts at "Sedang berfikir…"');
