@@ -2,8 +2,8 @@
 # then start spec extraction. Shopee rows are kept as they are.
 # Spec: docs/specs/lazada-listings.md
 #
-# Manual only for now: Actions → Lazada fetch → Run. The daily schedule is
-# added after 2026-12-18 (nothing changes production 2026-12-11 to 12-18).
+# Runs daily at 22:43 UTC (06:43 MYT), before extract-specs' 23:17 UTC safety
+# run, and can still be run by hand: Actions → Lazada fetch → Run.
 #
 # Stops without committing (job fails, summary says why) when the feed fails,
 # or when it yields under half the previous Lazada listings.
@@ -11,6 +11,8 @@
 name: Lazada fetch
 
 on:
+  schedule:
+    - cron: '43 22 * * *' # 06:43 MYT daily
   workflow_dispatch:
 
 permissions:
