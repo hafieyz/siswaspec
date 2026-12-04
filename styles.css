@@ -3271,7 +3271,7 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     --motion-fast: 150ms;
     --motion-base: 300ms;
     --motion-slow: 600ms;
-    --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+    /* --ease-out already exists above (the site's easing); reused here. */
     --beam-loop: 6s;
 }
 
@@ -3281,3 +3281,51 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
         transition: none !important;
     }
 }
+
+/* Follow-up chips under the latest chat reply (A1) */
+.ai-followups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    margin: 0.25rem 0 0.5rem;
+}
+.ai-chip {
+    font: inherit;
+    font-size: var(--text-sm);
+    color: var(--ink);
+    background: var(--card);
+    border: 1px solid var(--rule-strong);
+    border-radius: 999px;
+    padding: 0.4rem 0.8rem;
+    min-height: 36px;
+    cursor: pointer;
+    animation: chip-in var(--motion-base) var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+    transition: border-color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out);
+}
+.ai-chip:hover { border-color: var(--accent-deep); background: var(--accent-wash); }
+.ai-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@keyframes chip-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+@media (max-width: 640px) {
+    .ai-chip { min-height: 44px; font-size: 0.875rem; }
+}
+
+/* A button inside the toast (Batal) */
+.toast-action {
+    font: inherit;
+    font-weight: 600;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid currentColor;
+    padding: 0 0.125rem;
+    margin-left: 0.5rem;
+    cursor: pointer;
+}
+.toast-action:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* The toast itself stays click-through (it must never block what's beneath
+   it); only its button takes clicks, and only while the toast is showing. */
+.toast.show .toast-action { pointer-events: auto; }

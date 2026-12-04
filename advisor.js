@@ -35,6 +35,7 @@ const advisor = {
         status: 'ready', // ready | streaming | error | unavailable | limited | capped
         threadId: null,
         items: [],       // {kind:'user'|'assistant'|'cards'|'notice', ...}
+        followups: null, // chips under the latest reply; memory only, never saved
         healthChecked: false
     },
 
@@ -103,6 +104,7 @@ const advisor = {
                 case 'ai-why': this.toggleWhy(el); break;
                 case 'ai-compare': this.compare(el.getAttribute('data-id')); break;
                 case 'ai-quickmatch': this.closePanel(); app.switchTab('quickmatch'); break;
+                case 'ai-followup': this.useFollowup(parseInt(el.getAttribute('data-i'), 10)); break;
                 default: break;
             }
         });
@@ -175,6 +177,7 @@ const advisor = {
     newChat: function() {
         this.state.threadId = this.uuid();
         this.state.items = [];
+        this.clearFollowups();
         this.greet();
         this.setStatus('ready');
         this.save();
@@ -225,6 +228,7 @@ const advisor = {
             return;
         }
         if (['unavailable', 'limited', 'capped'].includes(this.state.status)) return;
+        this.clearFollowups();
         input.value = '';
         this.updateCount();
         this.autosize();
@@ -273,6 +277,7 @@ const advisor = {
         if (!last) return;
         if (last.kind === 'assistant' && last.cut) this.state.items.pop();
         this.state.items = this.state.items.filter(it => it.kind !== 'notice');
+        this.clearFollowups();
         this.setStatus('ready');
         this.renderLog();
         this.run();
@@ -295,7 +300,9 @@ const advisor = {
             threadId: this.state.threadId, runId: this.uuid(), state: {},
             messages: this.messages(), tools: [], context: [], forwardedProps: { phone: this.isPhone() }
         };
-        const ctx = { text: null, args: {}, names: {}, finished: false };
+        // need/cards: what this run asked for (ask_for) or showed (show_laptops),
+        // used to pick the follow-up chips once it finishes.
+        const ctx = { text: null, args: {}, names: {}, finished: false, need: undefined, cards: undefined };
 
         fetch(ADVISOR_BASE + '/agent', {
             method: 'POST',
@@ -371,25 +378,32 @@ const advisor = {
                 }
                 break;
             case 'TOOL_CALL_END':
-                this.handleTool(ctx.names[evt.toolCallId], ctx.args[evt.toolCallId]);
+                this.handleTool(ctx.names[evt.toolCallId], ctx.args[evt.toolCallId], ctx);
                 break;
             case 'RUN_ERROR':
                 ctx.finished = true;
+                this.clearFollowups();
                 this.fail(typeof evt.code === 'string' ? evt.code : 'error');
                 break;
             case 'RUN_FINISHED':
                 ctx.finished = true;
+                this.state.followups = this.followupsFor(ctx);
+                this._followupCards = ctx.cards || null;
                 this.setStatus('ready');
+                if (this.state.followups.length) this.renderLog();
                 break;
             default: break;
         }
     },
 
-    handleTool: function(name, rawArgs) {
+    handleTool: function(name, rawArgs, ctx) {
         let payload;
         try { payload = JSON.parse(rawArgs || '{}'); } catch (e) { return; }
-        if (name === 'show_laptops' && payload && Array.isArray(payload.listings)) {
+        if (name === 'ask_for' && payload && ctx && ['course', 'budget', 'both'].includes(payload.need)) {
+            ctx.need = payload.need;
+        } else if (name === 'show_laptops' && payload && Array.isArray(payload.listings)) {
             payload.listings = payload.listings.slice(0, 3);
+            if (ctx) ctx.cards = payload.listings;
             this.state.items.push({ kind: 'cards', payload: payload });
             this.save();
             this.renderLog();
@@ -425,6 +439,80 @@ const advisor = {
             if (hit) return hit;
         }
         return null;
+    },
+
+    // --------------------------------------------------------- follow-ups --
+    // Quick next steps under the latest reply (motion round spec, A1). The
+    // site owns the text; the advisor only says what it asked for (ask_for) or
+    // showed (show_laptops). Kept in memory only: a restored chat has none.
+    FOLLOWUPS: {
+        cards: [
+            { action: 'compare-all' },
+            { label: 'Ada lebih murah?', prompt: 'Ada pilihan yang lebih murah?', hideWhenOverBudget: true },
+            { label: 'Yang lebih ringan?', prompt: 'Ada yang lebih ringan dan mudah dibawa?' }
+        ],
+        course: [
+            { label: 'Kejuruteraan', prompt: 'Saya pelajar Kejuruteraan.' },
+            { label: 'Sains Komputer', prompt: 'Saya pelajar Sains Komputer.' },
+            { label: 'Senibina', prompt: 'Saya pelajar Senibina.' }
+        ],
+        budget: [
+            { label: 'Bawah RM2500', prompt: 'Bajet saya bawah RM2500.' },
+            { label: 'RM3500', prompt: 'Bajet saya RM3500.' },
+            { label: 'RM5000', prompt: 'Bajet saya RM5000.' }
+        ]
+    },
+
+    followupsFor: function(ctx) {
+        const cards = ctx && Array.isArray(ctx.cards) ? ctx.cards.filter(l => l && typeof l === 'object') : null;
+        if (cards && cards.length) {
+            const over = cards.some(l => l.overBudget === true);
+            return this.FOLLOWUPS.cards.filter(c => {
+                if (c.action === 'compare-all') return cards.length >= 2;
+                return !(c.hideWhenOverBudget && over);
+            }).map(c => c.action === 'compare-all'
+                ? { action: c.action, label: `Bandingkan ${cards.length} ini` }
+                : { label: c.label, prompt: c.prompt }).slice(0, 3);
+        }
+        const need = ctx && ctx.need;
+        if (need === 'course' || need === 'both') return this.FOLLOWUPS.course.slice(0, 3);
+        if (need === 'budget') return this.FOLLOWUPS.budget.slice(0, 3);
+        return [];
+    },
+
+    clearFollowups: function() {
+        const had = !!(this.state.followups && this.state.followups.length);
+        this.state.followups = null;
+        this._followupCards = null;
+        const box = document.querySelector('#ai-log .ai-followups');
+        if (box) box.remove();
+        return had;
+    },
+
+    useFollowup: function(i) {
+        const chips = this.state.followups || [];
+        const chip = chips[i];
+        if (!chip) return;
+        const cards = this._followupCards;
+        this.track('followup_chip_click');
+        this.clearFollowups();
+        if (chip.action === 'compare-all') {
+            if (cards && cards.length) {
+                app.replaceCompareWithListings(cards);
+                this.closePanel();
+                app.switchTab('compare');
+            }
+            return;
+        }
+        this.ask(chip.prompt);
+    },
+
+    buildFollowups: function(chips) {
+        return app.el('div', { class: 'ai-followups', role: 'group', 'aria-label': 'Cadangan seterusnya' },
+            chips.map((c, i) => app.el('button', {
+                type: 'button', class: 'ai-chip motion-anim', 'data-act': 'ai-followup', 'data-i': String(i),
+                style: `--i:${i}`, text: c.label
+            })));
     },
 
     // ------------------------------------------------------------ status --
@@ -496,6 +584,7 @@ const advisor = {
                 log.appendChild(this.buildCards(it.payload));
             }
         });
+        if (this.state.followups && this.state.followups.length) log.appendChild(this.buildFollowups(this.state.followups));
         log.scrollTop = log.scrollHeight;
     },
 
