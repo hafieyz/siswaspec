@@ -1,6 +1,7 @@
 // Mobile round PR 1: every event and the first chat message say whether the
 // window was phone-width (<= 640px), and Teroka Model listing clicks are counted.
 const { chromium } = require('playwright');
+const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const failures = [];
 const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
@@ -19,6 +20,7 @@ async function page(browser, width) {
     return r.abort();
   });
   await ctx.route(/shopee|susercontent/, (r) => r.abort());
+  await serveFixtureApi(ctx); // reviews and Q&A come from the API only
   const p = await ctx.newPage();
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));

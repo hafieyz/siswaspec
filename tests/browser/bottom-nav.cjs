@@ -1,6 +1,7 @@
 // Mobile round PR 3: the phone bottom bar and the "Lagi" sheet. Since the
 // Dashboard AI spec, Tanya AI lands in the Dashboard's ask box.
 const { chromium } = require('playwright');
+const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const failures = [];
 const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
@@ -23,6 +24,7 @@ async function open(browser, { width = 360, ai = true } = {}) {
     const body = (await res.text()).replace(/AI_PUBLIC\s*=\s*true/, 'AI_PUBLIC = false');
     return r.fulfill({ response: res, body });
   });
+  await serveFixtureApi(ctx); // reviews and Q&A come from the API only
   const p = await ctx.newPage();
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));

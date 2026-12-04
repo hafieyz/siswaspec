@@ -2,6 +2,7 @@
 // review specs are one line, and long quotes clamp to 2 lines with
 // "Baca lagi" / "Tutup". Desktop cards unchanged.
 const { chromium } = require('playwright');
+const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const failures = [];
 const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
@@ -9,6 +10,7 @@ const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'o
 async function load(browser, width, height = 780) {
   const ctx = await browser.newContext({ viewport: { width, height } });
   await ctx.route(/railway\.app|shopee|susercontent|openstreetmap/, (r) => r.abort());
+  await serveFixtureApi(ctx); // reviews and Q&A come from the API only
   const p = await ctx.newPage();
   await p.goto(SITE + '/index.html#explore'); await p.waitForTimeout(900);
   return { ctx, p };

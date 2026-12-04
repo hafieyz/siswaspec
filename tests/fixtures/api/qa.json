@@ -1,0 +1,100 @@
+[
+ {
+  "id": "q1",
+  "questionTitle": "Laptop bajet RM3000 sesuai untuk pelajar CS?",
+  "questionBody": "Saya pelajar baru CS, bajet around RM3000. Nak tahu laptop apa yang boleh handle programming dan coding tanpa lag.",
+  "askedBy": "Amirul Hakim",
+  "courseTag": "CS",
+  "answers": [
+   {
+    "id": "a1",
+    "answerBody": "Cuba tengok Acer Nitro 5 atau Lenovo ThinkPad E14. Dua-dua around RM3000-3500 dan cukup untuk programming.",
+    "answeredBy": "Ahmad Raziq",
+    "createdAt": "2026-04-22T10:00:00Z"
+   },
+   {
+    "id": "a2",
+    "answerBody": "RAM 16GB wajib. Jangan ambil 8GB, nanti menyesal bila buka IDE + Docker + browser sekali.",
+    "answeredBy": "Nurul Aisyah",
+    "createdAt": "2026-04-23T14:00:00Z"
+   }
+  ],
+  "createdAt": "2026-04-21T09:00:00Z"
+ },
+ {
+  "id": "q2",
+  "questionTitle": "MacBook sesuai ke untuk pelajar Kejuruteraan?",
+  "questionBody": "Ramai kawan pakai Mac tapi dengar SolidWorks tak support macOS. Betul ke?",
+  "askedBy": "Liyana Ismail",
+  "courseTag": "Engineering",
+  "answers": [
+   {
+    "id": "a3",
+    "answerBody": "Betul, SolidWorks dan AutoCAD versi penuh hanya ada di Windows. Kalau nak main safe, ambil Windows laptop.",
+    "answeredBy": "Muhammad Hafiz",
+    "createdAt": "2026-05-02T09:00:00Z"
+   }
+  ],
+  "createdAt": "2026-05-01T15:00:00Z"
+ },
+ {
+  "id": "q3",
+  "questionTitle": "RAM 8GB cukup ke untuk Final Year Project?",
+  "questionBody": "Laptop saya cuma 8GB RAM. Nak buat FYP machine learning, cukup ke atau perlu upgrade?",
+  "askedBy": "Zulhilmi Roslan",
+  "courseTag": "CS",
+  "answers": [
+   {
+    "id": "a4",
+    "answerBody": "Kalau ML, memang tak cukup. Training model makan RAM banyak. Upgrade ke 16GB atau guna Google Colab.",
+    "answeredBy": "Khairul Anwar",
+    "createdAt": "2026-05-15T11:00:00Z"
+   },
+   {
+    "id": "a5",
+    "answerBody": "Saya survive guna 8GB tapi kena tutup semua app lain. Kalau boleh upgrade, upgrade.",
+    "answeredBy": "Daniel Lee",
+    "createdAt": "2026-05-16T08:00:00Z"
+   }
+  ],
+  "createdAt": "2026-05-14T16:00:00Z"
+ },
+ {
+  "id": "q4",
+  "questionTitle": "Laptop gaming vs laptop biasa untuk Graphic Design?",
+  "questionBody": "Better ambil laptop gaming yang ada GPU dedicated atau laptop biasa yang ringan untuk kelas graphic design?",
+  "askedBy": "Natasha Rahim",
+  "courseTag": "Art-Design",
+  "answers": [
+   {
+    "id": "a6",
+    "answerBody": "Untuk graphic design berat macam video editing, ambil yang ada GPU. Untuk illustration je, laptop biasa dengan skrin warna bagus dah cukup.",
+    "answeredBy": "Aini Syafiqah",
+    "createdAt": "2026-06-02T10:00:00Z"
+   }
+  ],
+  "createdAt": "2026-06-01T13:00:00Z"
+ },
+ {
+  "id": "q5",
+  "questionTitle": "SSD 256GB cukup untuk pelajar Business?",
+  "questionBody": "Laptop yang saya target cuma ada 256GB SSD. Cukup ke untuk 4 tahun belajar?",
+  "askedBy": "Hafizah Noor",
+  "courseTag": "Business-Humanities",
+  "answers": [
+   {
+    "id": "a7",
+    "answerBody": "Untuk business course, 256GB cukup kalau rajin backup ke cloud. Document dan presentation tak makan storage sangat.",
+    "answeredBy": "Tan Wei Ming",
+    "createdAt": "2026-06-12T14:00:00Z"
+   },
+   {
+    "id": "a8",
+    "answerBody": "Saya guna 256GB 3 tahun okay je. Cuma kena rajin delete file tak perlu dan guna Google Drive.",
+    "answeredBy": "Priya Devi",
+    "createdAt": "2026-06-13T09:00:00Z"
+   }
+  ],
+  "createdAt": "2026-06-11T10:00:00Z"
+ }
+]

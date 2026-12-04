@@ -3,6 +3,7 @@
 // Dashboard's hero box (Dashboard AI spec: there is no chat panel).
 // The advisor is mocked: each /agent call gets the next scripted SSE body.
 const { chromium } = require('playwright');
+const { serveFixtureApi, FIXTURE } = require('../fixtures/fixture-api.cjs');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const failures = [];
 const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
@@ -37,6 +38,7 @@ async function page(browser, { width = 1366, bodies = [], reduced = false, stora
   });
   await ctx.route(/shopee|susercontent/, (r) => r.abort());
   if (storage) await ctx.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, storage);
+  await serveFixtureApi(ctx); // reviews and Q&A come from the API only
   const p = await ctx.newPage();
   p.setDefaultTimeout(5000);
   const errors = [];
@@ -117,7 +119,7 @@ module.exports = { sse, L, tool, say, run, page, askAndWait, chipLabels, check }
   }
   {
     // "Bandingkan 3 ini" replaces Bandingkan, sends nothing, and Batal restores it exactly.
-    const seed = await (async () => { const t = await page(browser); const id = await t.p.evaluate(() => SEED_DATA.laptopSubmissions[0].id); await t.ctx.close(); return id; })();
+    const seed = FIXTURE.submissions[0].id;
     const t = await page(browser, { storage: { siswaSpecs_compare: JSON.stringify([seed]) },
       bodies: [run(tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('3')] }), say('Ini dia.'))] });
     await askAndWait(t, 'Kejuruteraan RM3000');

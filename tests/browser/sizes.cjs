@@ -1,6 +1,7 @@
 // Mobile round PR 2: on phones every tap target is at least 44px, text is at
 // least 13px (body copy 14px), and nothing scrolls sideways at 320px.
 const { chromium } = require('playwright');
+const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const failures = [];
 const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
@@ -85,6 +86,7 @@ function audit() {
       ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"ok":true}' })
       : r.abort());
     await ctx.route(/shopee|susercontent|openstreetmap/, (r) => r.abort());
+    await serveFixtureApi(ctx); // reviews and Q&A come from the API only
     const p = await ctx.newPage();
     await p.goto(SITE + '/index.html');
     await p.waitForTimeout(800);
@@ -103,6 +105,7 @@ function audit() {
   // 320px: no sideways scroll in any state.
   const ctx = await browser.newContext({ viewport: { width: 320, height: 640 } });
   await ctx.route(/railway\.app|shopee|susercontent|openstreetmap/, (r) => r.abort());
+  await serveFixtureApi(ctx); // reviews and Q&A come from the API only
   const p = await ctx.newPage();
   await p.goto(SITE + '/index.html'); await p.waitForTimeout(800);
   for (const [label, go] of STATES) {

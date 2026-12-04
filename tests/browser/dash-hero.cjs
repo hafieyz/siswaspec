@@ -2,6 +2,7 @@
 // even downloaded), the stats start on the first screen, and the example
 // chips are one snapping row that scrolls sideways on its own.
 const { chromium } = require('playwright');
+const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const failures = [];
 const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
@@ -12,6 +13,7 @@ async function load(browser, width) {
     ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"ok":true}' })
     : r.abort());
   await ctx.route(/shopee|susercontent|openstreetmap/, (r) => r.abort());
+  await serveFixtureApi(ctx); // reviews and Q&A come from the API only
   const p = await ctx.newPage();
   const requested = [];
   p.on('request', (r) => requested.push(r.url()));

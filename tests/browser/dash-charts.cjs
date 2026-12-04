@@ -1,6 +1,7 @@
 // Phone Dashboard: tips open on tap, page length, axe. (The four charts this
 // file once covered were removed by the Dashboard AI spec, PR A.)
 const { chromium } = require('playwright');
+const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
 const fs = require('fs');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const failures = [];
@@ -12,6 +13,7 @@ async function load(browser, width) {
     ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"ok":true}' })
     : r.abort());
   await ctx.route(/shopee|susercontent|openstreetmap/, (r) => r.abort());
+  await serveFixtureApi(ctx); // reviews and Q&A come from the API only
   const p = await ctx.newPage();
   await p.goto(SITE + '/index.html'); await p.waitForTimeout(1000);
   return { ctx, p };

@@ -31,9 +31,11 @@ const app = {
         quickMatchStep: 1,
         qmData: { category: '', budget: 4000, priority: '' },
         helpfulVotes: new Set(),
-        // 'seed' | 'local' | 'api'. Tracks where the data on screen came from,
-        // so an offline visit is a known state rather than a mystery.
-        dataSource: 'seed'
+        // 'loading' | 'ok' | 'error', per list. The API is the only source of
+        // reviews and Q&A (docs/specs/real-data-only.md), so until it answers
+        // the lists say so instead of showing an empty state or sample data.
+        reviewsStatus: 'loading',
+        qaStatus: 'loading'
     },
 
     // The 8 course categories, in display order, with their BM labels. The one
@@ -139,6 +141,7 @@ const app = {
 
             switch (act) {
                 case 'tab': this.switchTab(arg); break;
+                case 'reload-data': this.reloadData(); break;
                 case 'subtab': this.switchSubtab(arg); break;
                 case 'shop-focus': this.focusShop(el.getAttribute('data-id')); break;
                 case 'shop-locate': this.locateMe(); break;
@@ -261,28 +264,16 @@ const app = {
     },
 
     loadFromStorage: function() {
-        // Heal data written by the pre-raw-text build. This runs at most once
-        // per browser and rewrites storage in place, so nothing downstream has
-        // to keep guessing whether a given string is escaped.
-        this.migrateEscapedStorage();
+        // Reviews and Q&A come only from the API. Older builds kept a copy of
+        // them here (seeded with sample reviews); remove it so nothing stale or
+        // made-up is ever shown again.
+        this.dropOldCopies();
 
         // localStorage is attacker-writable: any XSS, any browser extension, or
         // the user themselves via devtools can put arbitrary JSON here. OWASP is
         // explicit that these contents must be treated as untrusted input, so
         // everything read back is schema-checked and coerced before it reaches
-        // state. A malformed or hostile payload falls back to seed data instead
-        // of propagating through the render path.
-        this.state.allSubmissions = this.readStored(
-            'siswaSpecs_submissions',
-            raw => this.coerceSubmissions(raw),
-            () => [...SEED_DATA.laptopSubmissions]
-        );
-
-        this.state.qaData = this.readStored(
-            'siswaSpecs_qa',
-            raw => this.coerceQa(raw),
-            () => [...SEED_DATA.qaDiscussions]
-        );
+        // state.
 
         this.state.helpfulVotes = new Set(this.readStored(
             'siswaSpecs_helpful',
@@ -296,14 +287,26 @@ const app = {
             () => ({})
         );
 
-        this.state.compareList = this.readStored(
+        const stored = this.readStored(
             'siswaSpecs_compare',
             raw => (Array.isArray(raw) ? raw.filter(v => typeof v === 'string') : null),
             () => []
-        )
-            // Drop ids that no longer resolve to a submission or a stored listing
-            .filter(id => this.compareItem(id))
-            .slice(0, 3);
+        ).slice(0, this.COMPARE_MAX);
+        // Listings resolve now. Reviews only resolve once the API answers, so
+        // their ids wait in _pendingCompare; refreshFromApi() keeps the ones the
+        // API knows and drops the rest (e.g. the old sample ids).
+        this.state.compareList = stored.filter(id => this.compareItem(id));
+        this._pendingCompare = stored.filter(id => !id.startsWith(this.COMPARE_LISTING_PREFIX) && !this.compareItem(id));
+    },
+
+    OLD_COPY_KEYS: ['siswaSpecs_submissions', 'siswaSpecs_qa', 'siswaSpecs_schema'],
+
+    dropOldCopies: function() {
+        try {
+            this.OLD_COPY_KEYS.forEach(k => localStorage.removeItem(k));
+        } catch (e) {
+            // Storage unavailable: there is nothing to remove either.
+        }
     },
 
     // --- Shopee listings in Bandingkan (added by the AI advisor) ----------
@@ -433,80 +436,6 @@ const app = {
         this.renderCompareView();
     },
 
-    // --- One-time migration ----------------------------------------------
-    // The previous build HTML-escaped text before storing it. This build stores
-    // raw text, so that old data would otherwise render as visible entities.
-    //
-    // This MUST be a one-shot migration, not a decode on every read. Decoding
-    // on read cannot tell legacy escaped data from text a user legitimately
-    // typed: someone writing "&amp;" in a review under this build would have it
-    // silently rewritten to "&" on the next load, and the same transform would
-    // also corrupt API responses, which were never escaped. So it runs once,
-    // gated on a version marker, and rewrites storage in place.
-    STORAGE_SCHEMA_KEY: 'siswaSpecs_schema',
-    STORAGE_SCHEMA_VERSION: '2',
-
-    migrateEscapedStorage: function() {
-        let done;
-        try {
-            done = localStorage.getItem(this.STORAGE_SCHEMA_KEY);
-        } catch (e) {
-            return; // storage unavailable; nothing to migrate
-        }
-        if (done === this.STORAGE_SCHEMA_VERSION) return;
-
-        try {
-            ['siswaSpecs_submissions', 'siswaSpecs_qa'].forEach(key => {
-                const raw = localStorage.getItem(key);
-                if (!raw) return;
-                const parsed = JSON.parse(raw);
-                localStorage.setItem(key, JSON.stringify(this.decodeDeep(parsed)));
-            });
-            localStorage.setItem(this.STORAGE_SCHEMA_KEY, this.STORAGE_SCHEMA_VERSION);
-        } catch (e) {
-            // Corrupt or unwritable storage: leave it alone. The coercion layer
-            // falls back to seed data, and marking the version anyway would skip
-            // a retry on the next load.
-        }
-    },
-
-    // Walks a parsed structure and decodes strings. Depth-capped so a hostile
-    // deeply-nested payload cannot blow the stack during migration.
-    decodeDeep: function(node, depth) {
-        const d = depth || 0;
-        if (d > 6) return node;
-        if (typeof node === 'string') return this.decodeStoredEntities(node);
-        if (Array.isArray(node)) return node.map(v => this.decodeDeep(v, d + 1));
-        if (node && typeof node === 'object') {
-            const out = {};
-            Object.keys(node).forEach(k => { out[k] = this.decodeDeep(node[k], d + 1); });
-            return out;
-        }
-        return node;
-    },
-
-    // Reverses the old escaper. Loops because that build added a layer per
-    // save, so a visitor who voted repeatedly accumulated many. Bounded at 12
-    // and breaks as soon as a pass changes nothing.
-    //
-    // Deliberately NOT innerHTML-based: handing stored text to the HTML parser
-    // to decode it is the exact sink this change set removed. Only the five
-    // entities the old escaper emitted are decoded.
-    decodeStoredEntities: function(v) {
-        let out = v;
-        for (let i = 0; i < 12; i++) {
-            const next = out
-                .replace(/&lt;/g, '<')
-                .replace(/&gt;/g, '>')
-                .replace(/&quot;/g, '"')
-                .replace(/&#39;/g, "'")
-                .replace(/&amp;/g, '&');
-            if (next === out) break;
-            out = next;
-        }
-        return out;
-    },
-
     // Parse one key, hand it to a validator, fall back on any failure.
     readStored: function(key, validate, fallback) {
         let raw;
@@ -574,7 +503,9 @@ const app = {
                 createdAt: this.cleanStr(s.createdAt, 40)
             };
         }).filter(Boolean);
-        return out.length ? out : null;
+        // An empty list is a real answer (no reviews yet). A non-empty list in
+        // which no row survives is a broken response, not "no reviews".
+        return raw.length && !out.length ? null : out;
     },
 
     coerceQa: function(raw) {
@@ -620,11 +551,12 @@ const app = {
     },
 
     saveToStorage: function() {
+        // Review picks still waiting for the API are kept, so saving before it
+        // answers does not lose them.
+        const pending = (this._pendingCompare || []).filter(id => !this.state.compareList.includes(id));
         const writes = [
-            ['siswaSpecs_submissions', this.state.allSubmissions],
-            ['siswaSpecs_qa', this.state.qaData],
             ['siswaSpecs_helpful', Array.from(this.state.helpfulVotes)],
-            ['siswaSpecs_compare', this.state.compareList],
+            ['siswaSpecs_compare', this.state.compareList.concat(pending).slice(0, this.COMPARE_MAX)],
             ['siswaSpecs_compareListings', this.compareListingsInUse()]
         ];
         try {
@@ -682,48 +614,76 @@ const app = {
             settle(this.apiFetch('/api/submissions')),
             settle(this.apiFetch('/api/qa'))
         ]).then(([subsRes, qaRes]) => {
-            let changed = false;
-
             // Each endpoint is applied independently: if submissions load and
-            // Q&A fails, the visitor still gets fresh submissions instead of
-            // both silently falling back.
-            if (subsRes.ok && Array.isArray(subsRes.body)) {
-                const clean = this.coerceSubmissions(subsRes.body);
-                if (clean && clean.length) {
-                    this.state.allSubmissions = clean;
-                    changed = true;
-                }
+            // Q&A fails, the visitor still gets the reviews. An empty list is a
+            // real answer (no reviews yet), not a failure.
+            const subs = subsRes.ok && Array.isArray(subsRes.body) ? this.coerceSubmissions(subsRes.body) : null;
+            if (subs) {
+                this.state.allSubmissions = subs;
+                this.state.reviewsStatus = 'ok';
+            } else {
+                this.state.reviewsStatus = 'error';
             }
 
-            if (qaRes.ok && Array.isArray(qaRes.body)) {
-                const clean = this.coerceQa(qaRes.body);
-                if (clean) {
-                    this.state.qaData = clean;
-                    changed = true;
-                }
+            const qa = qaRes.ok && Array.isArray(qaRes.body) ? this.coerceQa(qaRes.body) : null;
+            if (qa) {
+                this.state.qaData = qa;
+                this.state.qaStatus = 'ok';
+            } else {
+                this.state.qaStatus = 'error';
             }
 
-            if (changed) {
-                this.state.dataSource = 'api';
-                // Drop compare selections whose ids no longer exist server-side.
+            if (subs) {
+                // Review picks from storage or an older visit: keep the ones the
+                // API knows, drop the rest.
+                const pending = this._pendingCompare || [];
+                this._pendingCompare = [];
                 this.state.compareList = this.state.compareList
-                    .filter(id => this.compareItem(id));
-                this.renderAll();
-                // A shared #/compare link may name submissions that only exist
-                // server-side. Now that the real data is in, resolve it.
+                    .concat(pending.filter(id => !this.state.compareList.includes(id)))
+                    .filter(id => this.compareItem(id))
+                    .slice(0, this.COMPARE_MAX);
+                this.saveToStorage();
+            }
+            this.renderAll();
+            if (subs) {
+                // A shared #/compare link may name reviews that only the API
+                // knows. Now that the real data is in, resolve it.
                 this.retryPendingShortlist();
                 this.renderCompareCounter();
-                // Re-apply the route: a deep link into a specific question needs
-                // its anchor to exist, and renderAll() just rebuilt the list.
-                const r = this.parseHash(window.location.hash);
-                if (r.tab === 'qa' && r.id) this.focusQuestion(r.id);
+                this.renderCompareView();
             }
-            return changed;
+            // Re-apply the route: a deep link into a specific question needs
+            // its anchor to exist, and renderAll() just rebuilt the list.
+            const r = this.parseHash(window.location.hash);
+            if (qa && r.tab === 'qa' && r.id) this.focusQuestion(r.id);
+            return !!(subs || qa);
         }).catch(() => {
-            // Offline, DNS failure, CSP block, API down: the already-rendered
-            // local data stands. No error screen, no empty state.
+            // A render error must not leave the lists stuck on "Memuatkan".
             return false;
         });
+    },
+
+    // Cuba lagi: one more try at whichever list failed. Each press is one try,
+    // never a loop.
+    reloadData: function() {
+        if (this.state.reviewsStatus === 'error') this.state.reviewsStatus = 'loading';
+        if (this.state.qaStatus === 'error') this.state.qaStatus = 'loading';
+        this.renderAll();
+        return this.refreshFromApi();
+    },
+
+    // The loading / error block shown in place of a list whose data is not in.
+    // kind: 'reviews' | 'qa'.
+    dataStatusBlock: function(kind, tag) {
+        const status = kind === 'qa' ? this.state.qaStatus : this.state.reviewsStatus;
+        const what = kind === 'qa' ? 'Soalan' : 'Ulasan';
+        if (status === 'loading') {
+            return this.el(tag || 'p', { class: 'data-status full-width text-center', role: 'status', text: `Memuatkan ${what.toLowerCase()}…` });
+        }
+        return this.el(tag || 'div', { class: 'data-status data-status-error full-width text-center', role: 'status' }, [
+            this.el('p', { text: `${what} tidak dapat dimuatkan sekarang.` }),
+            this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'reload-data', text: 'Cuba lagi' })
+        ]);
     },
 
     // --- Teroka sub-panes: kedai + model ---------------------------------
@@ -1832,9 +1792,15 @@ const app = {
 
     // --- Dashboard ---
     renderDashboard: function() {
-        const reviewsCount = this.state.allSubmissions.length;
-        const unis = new Set(this.state.allSubmissions.map(s => s.university)).size;
-        const avgRating = (this.state.allSubmissions.reduce((acc, s) => acc + s.rating, 0) / reviewsCount || 0).toFixed(1);
+        // Real numbers only. "–" while the API has not answered or is down, and
+        // for the average when there is nothing to average.
+        const ready = this.state.reviewsStatus === 'ok';
+        const subs = this.state.allSubmissions;
+        const reviewsCount = ready ? subs.length : '–';
+        const unis = ready ? new Set(subs.map(s => s.university)).size : '–';
+        const avgRating = ready && subs.length
+            ? (subs.reduce((acc, s) => acc + s.rating, 0) / subs.length).toFixed(1)
+            : '–';
 
         // A re-render with the same value leaves a running count-up alone (the
         // Dashboard renders twice on load); a new value replaces it.
@@ -1845,8 +1811,7 @@ const app = {
             el.textContent = value;
         };
         setStat('stat-reviews', reviewsCount);
-        const noteCount = document.getElementById('stats-note-count');
-        if (noteCount) noteCount.textContent = reviewsCount;
+        this.renderStatsNote();
         setStat('stat-universities', unis);
         setStat('stat-rating', avgRating);
         if (typeof Motion !== 'undefined') {
@@ -2051,6 +2016,27 @@ const app = {
         head.addEventListener('touchcancel', end);
     },
 
+    // The line under the stats: "Berdasarkan N ulasan graduan", or an invite
+    // when there are none yet, or the API-down message.
+    renderStatsNote: function() {
+        const lead = document.getElementById('stats-note-lead');
+        if (!lead) return;
+        const status = this.state.reviewsStatus;
+        const n = this.state.allSubmissions.length;
+        lead.textContent = '';
+        if (status === 'error') {
+            lead.textContent = 'Ulasan tidak dapat dimuatkan sekarang';
+        } else if (status === 'ok' && n === 0) {
+            lead.textContent = 'Belum ada ulasan graduan';
+        } else {
+            this.append(lead, [
+                this.el('span', { class: 'stats-note-long', text: 'Berdasarkan ' }),
+                this.el('span', { id: 'stats-note-count', text: status === 'ok' ? String(n) : '–' }),
+                ' ulasan graduan'
+            ]);
+        }
+    },
+
     renderExploreView: function() {
         const search = document.getElementById('search-input').value.toLowerCase();
         const category = document.getElementById('filter-category').value;
@@ -2075,7 +2061,27 @@ const app = {
 
         const grid = document.getElementById('explore-grid');
         grid.innerHTML = '';
-        
+
+        if (this.state.reviewsStatus !== 'ok') {
+            grid.appendChild(this.dataStatusBlock('reviews'));
+            return;
+        }
+
+        // No reviews at all yet: invite the first one rather than suggesting
+        // the filters went wrong.
+        if (this.state.allSubmissions.length === 0) {
+            grid.appendChild(this.el('div', { class: 'full-width text-center empty-cat' }, [
+                this.el('p', { text: 'Belum ada ulasan graduan. Jadilah yang pertama.' }),
+                this.el('p', { class: 'empty-cat-actions' }, [
+                    this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'tab', 'data-arg': 'share', text: 'Kongsi pengalaman anda' }),
+                    typeof advisor !== 'undefined' && advisor.enabled()
+                        ? this.el('button', { type: 'button', class: 'btn-link', 'data-act': 'ai-open', text: 'Tanya AI tentang laptop untuk kursus anda' })
+                        : null
+                ])
+            ]));
+            return;
+        }
+
         if (filtered.length === 0) {
             // A category with no reviews at all (the 4 added in Phase 3b start
             // empty) says so and points to Kongsi and the AI, instead of
@@ -2440,7 +2446,7 @@ const app = {
         // Stay quiet on the first pass: the retry after the API response is the
         // one that knows whether an id is genuinely gone. Warning now would fire
         // on every shared link, including the ones about to resolve fine.
-        if (unresolved && this.state.dataSource === 'api') {
+        if (unresolved && this.state.reviewsStatus === 'ok') {
             this.showToast('Sebahagian laptop dalam pautan itu tidak dijumpai lagi.');
         }
     },
@@ -2972,7 +2978,18 @@ const app = {
         const note = document.getElementById('leaderboard-insufficient');
         note.innerHTML = '';
         note.classList.toggle('hidden', ranking.length >= 3);
-        if (ranking.length < 3) {
+        if (this.state.reviewsStatus !== 'ok') {
+            note.appendChild(this.dataStatusBlock('reviews'));
+        } else if (all.length === 0) {
+            note.appendChild(this.el('h3', { text: 'Belum ada ulasan graduan' }));
+            note.appendChild(this.el('p', {
+                text: `Jadilah yang pertama. Universiti disenaraikan selepas ${min} sumbangan.`
+            }));
+            note.appendChild(this.el('button', {
+                type: 'button', class: 'btn-primary', 'data-act': 'tab', 'data-arg': 'share',
+                text: 'Kongsi spesifikasi anda'
+            }));
+        } else if (ranking.length < 3) {
             note.appendChild(this.el('h3', { text: 'Data belum mencukupi' }));
             note.appendChild(this.el('p', {
                 text: ranking.length === 0
@@ -3577,10 +3594,15 @@ const app = {
         const questions = [...this.state.qaData]
             .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
+        if (this.state.qaStatus !== 'ok') {
+            list.appendChild(this.dataStatusBlock('qa'));
+            return;
+        }
+
         if (!questions.length) {
             const empty = document.createElement('p');
             empty.className = 'qa-empty';
-            empty.textContent = 'Belum ada soalan. Jadi yang pertama bertanya.';
+            empty.textContent = 'Belum ada soalan. Tanya soalan pertama.';
             list.appendChild(empty);
             return;
         }
