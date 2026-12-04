@@ -1,0 +1,102 @@
+# Try one Lazada Affiliate API call with this repo's secrets and report what
+# comes back (field names, a few rows) in the job summary, with keys, tokens
+# and tracking IDs masked. Manual only: Actions → Lazada API probe → Run.
+# Mode "scan" instead pages through the product feed and lists where laptops
+# are (category numbers, names, prices, stock, commission). Mode "laptops"
+# reads every product in categoryL1 54 and keeps those named "laptop" or
+# "notebook": top 50 in the summary, the full list as a CSV artifact.
+#
+# Needs the repository secrets LAZADA_APP_KEY, LAZADA_APP_SECRET and
+# LAZADA_USER_TOKEN (from adsense.lazada.com.my → Integration → Open API).
+# Used to learn the API's shape before building the daily models.json refresh.
+name: Lazada API probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'probe = one call to api_path; scan = page through the feed looking for laptops; laptops = every laptop in categoryL1 54, as CSV'
+        type: choice
+        options: [probe, scan, laptops]
+        default: probe
+      api_path:
+        description: 'API path for probe, e.g. /marketing/product/feed (scan ignores it)'
+        required: false
+        default: '/marketing/product/feed'
+      params:
+        description: 'Business parameters as JSON, e.g. {"offerType":1,"page":1,"limit":20} (scan uses offerType and any filters)'
+        required: false
+        default: '{}'
+      token_param:
+        description: 'Name the User Token is sent under ("none" to leave it out)'
+        required: false
+        default: 'userToken'
+      method:
+        description: 'HTTP method'
+        type: choice
+        options: [GET, POST]
+        default: GET
+      pages:
+        description: 'scan only: pages of 50 to read (max 20)'
+        required: false
+        default: '10'
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Unit tests
+        run: node --test .github/scripts/lazada.test.mjs
+
+      - name: Probe
+        if: inputs.mode == 'probe'
+        env:
+          LAZADA_APP_KEY: ${{ secrets.LAZADA_APP_KEY }}
+          LAZADA_APP_SECRET: ${{ secrets.LAZADA_APP_SECRET }}
+          LAZADA_USER_TOKEN: ${{ secrets.LAZADA_USER_TOKEN }}
+          API_PATH: ${{ inputs.api_path }}
+          PARAMS: ${{ inputs.params }}
+          TOKEN_PARAM: ${{ inputs.token_param }}
+          METHOD: ${{ inputs.method }}
+        # Inputs go through env, never straight into the script text.
+        run: >-
+          node .github/scripts/lazada.mjs probe
+          --path "$API_PATH" --params "$PARAMS"
+          --token-param "$TOKEN_PARAM" --method "$METHOD"
+
+      - name: Scan
+        if: inputs.mode == 'scan'
+        env:
+          LAZADA_APP_KEY: ${{ secrets.LAZADA_APP_KEY }}
+          LAZADA_APP_SECRET: ${{ secrets.LAZADA_APP_SECRET }}
+          LAZADA_USER_TOKEN: ${{ secrets.LAZADA_USER_TOKEN }}
+          PARAMS: ${{ inputs.params }}
+          PAGES: ${{ inputs.pages }}
+        run: node .github/scripts/lazada.mjs scan --params "$PARAMS" --pages "$PAGES"
+
+      - name: Laptops
+        if: inputs.mode == 'laptops'
+        env:
+          LAZADA_APP_KEY: ${{ secrets.LAZADA_APP_KEY }}
+          LAZADA_APP_SECRET: ${{ secrets.LAZADA_APP_SECRET }}
+          LAZADA_USER_TOKEN: ${{ secrets.LAZADA_USER_TOKEN }}
+        run: node .github/scripts/lazada.mjs laptops --out lazada-laptops.csv
+
+      - name: Keep the laptop list
+        if: inputs.mode == 'laptops' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lazada-laptops
+          path: lazada-laptops.csv
+          if-no-files-found: ignore
+          retention-days: 14
