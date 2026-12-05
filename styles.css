@@ -922,18 +922,19 @@ body:has(.shortlist-bar:not(.hidden)) .main-content {
     font-weight: 600;
     margin-bottom: var(--space-2xs);
     display: flex;
-    align-items: baseline;
+    align-items: flex-start;
 }
 
-/* A flex item's baseline is its bottom edge; nudge the icon down to sit on
-   the text. The margin (not gap) also works where phones make h3 inline. */
+/* Centred on the first line of the title. Baseline alignment let the icon
+   poke above a wrapped title and make it taller than its neighbours, so the
+   tip text under it no longer lined up. The margin (not gap) also works where
+   phones make h3 inline. */
 .tip-icon {
     flex: none;
     width: 1.1em;
     height: 1.1em;
+    margin-top: calc((1lh - 1.1em) / 2);
     margin-right: var(--space-xs);
-    position: relative;
-    top: 0.15em;
     color: var(--accent-deep);
 }
 
@@ -3010,6 +3011,8 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     .tip-card { padding: 0 var(--space-md); }
     .tip-card summary { cursor: pointer; list-style-position: outside; margin-left: 1.1em; }
     .tip-card summary h3 { display: inline; margin: 0; }
+    /* Inline title: nudge the icon down to sit on the text, as before. */
+    .tip-card summary .tip-icon { margin-top: 0; position: relative; top: 0.15em; }
     .tip-card p { padding-bottom: var(--space-md); }
 }
 

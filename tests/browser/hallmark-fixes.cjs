@@ -49,6 +49,18 @@ const EMOJI = /\p{Extended_Pictographic}/u;
   const browser = await chromium.launch();
   const { ctx, p, errors } = await load(browser, 1280, 800);
 
+  // Tip titles: a title that wraps to two lines (CI's fonts wrap one that
+  // fits here) keeps the same height, so the tip text still lines up. The
+  // line icon must not poke above the first line and make that title taller.
+  const tipH = await p.$$eval('.tip-card h3', (hs) => {
+    const t = hs[3].lastChild, was = t.textContent;
+    t.textContent = was + ' dan Pelajar Jarak Jauh';
+    const out = hs.map((h) => Math.round(h.getBoundingClientRect().height));
+    t.textContent = was;
+    return out;
+  });
+  check(new Set(tipH).size === 1, `a two-line tip title is as tall as a one-line one (${tipH.join(', ')})`);
+
   // 1. Focus ring is instant: nothing transitions while the card has focus.
   const ring = await p.evaluate(() => {
     const box = document.createElement('div');
