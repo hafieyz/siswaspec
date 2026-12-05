@@ -20,8 +20,10 @@ course. Inspiration: the 21st.dev "prompt bond" component, with a laptop theme.
    - "Sains Komputer bawah RM2500" → "Saya pelajar Sains Komputer, bajet bawah RM2500."
    - "MacBook untuk Senibina?" → "Sesuai ke MacBook untuk pelajar Senibina?"
    A chip sends its full question at once.
-4. **Floaters:** small laptops, RAM, GPU and CPU chips, Shopee/Lazada price tags
-   (no amounts) and course icons. About 10 on desktop and 5 on phones, kept to
+4. **Floaters:** small 3D pictures from Microsoft Fluent Emoji (MIT; licence
+   in `assets/floaters/LICENSE.txt`): laptop, desktop computer, keyboard,
+   mouse, a price tag (no amount), shopping bags and course icons (graduation
+   cap, gear, set square, microscope). About 10 on desktop and 5 on phones, kept to
    the edges so they never cover the Headline or the Ask box. Decorative only:
    `aria-hidden`, not clickable, not focusable.
    - They drift slowly and lean toward the pointer on desktop.
@@ -50,9 +52,9 @@ course. Inspiration: the 21st.dev "prompt bond" component, with a laptop theme.
 
 ## Build
 
-- The Floaters and background are a React island, `hero-floaters`. Desktop
-  lazy-loads the existing vendor three.js. Phones and reduced motion use
-  CSS/SVG only. No new 3D libraries.
+- The Floaters are a React island, `hero-floaters`, that loads after the
+  page has loaded. Its pictures are small WebP files; phones load only their
+  five. No 3D libraries: three.js is not used.
 - The Ask box and chips stay plain HTML in `index.html`, restyled, so asking
   works before any island JS loads.
 - Islands JS stays within the 120 KB gzip budget. The Lighthouse mobile score
@@ -82,3 +84,11 @@ Browser tests:
 
 Update the existing hero assertions (dash-hero, design-fixes, motion-site,
 phone-split, dash-ai, motion-hero, real-data, shop-cards) to the new markup.
+
+## Changes after the first preview (2026-12-05)
+
+The owner found the drawn Floaters and the three.js models cheap-looking and
+chose the Fluent Emoji 3D pictures from a mockup. No free premium RAM, CPU or
+GPU pictures exist, so those were replaced by keyboard, mouse and desktop
+computer. The price tag no longer names Shopee or Lazada. Without the 3D
+models there is no three.js on desktop.
