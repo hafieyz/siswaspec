@@ -14,9 +14,6 @@
  *   slides to the next of HINTS; after one round it rests on the first. It
  *   stops once the visitor types, pauses while the tab is hidden, and never
  *   runs with reduced motion or in the Compact hero.
- * - Send button flame (owner, 2026-12-05): on mouse hover a hot spot follows
- *   the pointer and flames flare at the nearer edge; a tap gives a short
- *   flare. Nothing with reduced motion or while the button is disabled.
  * - Advisor down: the Headline stays and "Cuba Quick Match" replaces the box.
  * - The Komuniti menu is a disclosure: click/Enter/Space toggles it, Escape
  *   and an outside click close it.
@@ -89,33 +86,6 @@ const hero = {
         box.classList.remove('is-rolling');
         const roll = box.querySelector('.hero-hint-roll');
         if (roll) roll.innerHTML = '<span class="hero-hint"></span>', roll.firstChild.textContent = this.HINTS[0];
-    },
-
-    initFlame: function() {
-        const btn = document.querySelector('#hero-ask .hero-ask-send');
-        const wrap = btn && btn.closest('.hero-send-wrap');
-        if (!wrap) return;
-        const still = () => btn.disabled || (typeof Motion !== 'undefined' ? Motion.reduced() : matchMedia('(prefers-reduced-motion: reduce)').matches);
-        btn.addEventListener('pointermove', (e) => {
-            if (e.pointerType !== 'mouse' || still()) return;
-            const r = btn.getBoundingClientRect();
-            if (!r.width) return;
-            const x = e.clientX - r.left, n = x / r.width;
-            btn.style.setProperty('--mx', x.toFixed(1) + 'px');
-            wrap.style.setProperty('--flame-x', n >= 0.5 ? '88%' : '12%');
-            // Strongest at the edges, none in the middle (as in the original).
-            wrap.style.setProperty('--flame-o', Math.pow(Math.min(1, Math.abs(n - 0.5) * 2), 1.6).toFixed(3));
-            wrap.classList.add('is-hot');
-        });
-        btn.addEventListener('pointerleave', () => { wrap.classList.remove('is-hot'); wrap.style.setProperty('--flame-o', '0'); });
-        btn.addEventListener('pointerdown', (e) => {
-            if (e.pointerType === 'mouse' || still()) return;
-            wrap.classList.remove('is-flaring');
-            void wrap.offsetWidth; // restart the flare on a quick second tap
-            wrap.classList.add('is-flaring');
-            clearTimeout(this._flareTimer);
-            this._flareTimer = setTimeout(() => wrap.classList.remove('is-flaring'), 750);
-        });
     },
 
     MAX_LINES: 3,
@@ -293,7 +263,6 @@ const hero = {
 
         this.initMotion();
         this.initRoll();
-        this.initFlame();
         this.syncCompact(); // on load: no motion
         this.fit();
     },
