@@ -1320,15 +1320,15 @@ const app = {
             }
 
             // Rating and sales count are the seller's own numbers, shown only
-            // when Shopee actually reported them. A "0.0 ⭐" on a brand-new
+            // when Shopee actually reported them. A "0.0 ★" on a brand-new
             // listing reads as a bad product rather than as no data yet.
             const bits = [];
             // Clamped, not just checked for >0. A rating is on a 0-5 scale, so a
-            // stored 99 is corrupt data, and rendering "⭐ 99.0" would present
+            // stored 99 is corrupt data, and rendering "★ 99.0" would present
             // that corruption to the reader as if it were a real score.
             // Lazada's feed has no rating or sales count to show.
             if (shop === 'shopee' && typeof m.ratingStar === 'number' && m.ratingStar > 0) {
-                bits.push(`⭐ ${Math.min(5, m.ratingStar).toFixed(1)}`);
+                bits.push(`★ ${Math.min(5, m.ratingStar).toFixed(1)}`);
             }
             if (shop === 'shopee' && typeof m.sold === 'number' && m.sold > 0) {
                 bits.push(`${this.formatSold(m.sold)} terjual`);
@@ -1355,13 +1355,13 @@ const app = {
                 const cta = document.createElement('span');
                 cta.className = 'btn-secondary model-cta';
                 cta.setAttribute('aria-hidden', 'true');
-                cta.textContent = `Lihat di ${shopLabel} →`;
+                cta.textContent = `Lihat di ${shopLabel}`;
                 card.appendChild(cta);
                 // Phones show this small cue instead of the full-width button.
                 const cue = document.createElement('span');
                 cue.className = 'model-cue';
                 cue.setAttribute('aria-hidden', 'true');
-                cue.textContent = `${shopLabel} ↗`;
+                cue.append(shopLabel, this.lineIcon('external', 'cue-icon'));
                 card.appendChild(cue);
 
                 // The accessible name has to carry what the visual layout
@@ -1646,7 +1646,7 @@ const app = {
         const icon = document.getElementById('theme-toggle-icon');
         // Show the destination, not the current state: in dark mode the button
         // offers the sun, because that is what pressing it does.
-        if (icon) icon.textContent = isDark ? '☀' : '☾';
+        if (icon) icon.replaceChildren(this.lineIcon(isDark ? 'sun' : 'moon'));
     },
 
     // --- Utility ---
@@ -1734,7 +1734,11 @@ const app = {
                     ['circle', { cx: 7.5, cy: 11, r: 1 }], ['circle', { cx: 10, cy: 7, r: 1 }], ['circle', { cx: 15, cy: 7, r: 1 }]],
         briefcase: [['rect', { x: 3, y: 7, width: 18, height: 13, rx: 2 }], ['path', { d: 'M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2' }], ['path', { d: 'M3 13h18' }]],
         cloud:     [['path', { d: 'M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.6 4.2 4.2 0 0 0 7 18z' }]],
-        monitor:   [['rect', { x: 3, y: 4, width: 18, height: 12, rx: 1 }], ['path', { d: 'M8 20h8M12 16v4' }]]
+        monitor:   [['rect', { x: 3, y: 4, width: 18, height: 12, rx: 1 }], ['path', { d: 'M8 20h8M12 16v4' }]],
+        external:  [['path', { d: 'M14 4h6v6' }], ['path', { d: 'M20 4l-9 9' }], ['path', { d: 'M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5' }]],
+        thumb:     [['path', { d: 'M7 10v11' }], ['path', { d: 'M7 10l4-8a3 3 0 0 1 3 3v4h5.5a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.1 21H7' }], ['path', { d: 'M3 10h4v11H3z' }]],
+        moon:      [['path', { d: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z' }]],
+        sun:       [['circle', { cx: 12, cy: 12, r: 4 }], ['path', { d: 'M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4' }]]
     },
 
     lineIcon: function(name, cls) {
@@ -2151,7 +2155,7 @@ const app = {
                 type: 'button',
                 'data-act': 'vote',
                 'data-id': s.id
-            }, ['👍 Helpful ', this.el('span', { id: 'help-count-' + s.id, text: s.helpfulCount })]);
+            }, [this.lineIcon('thumb', 'btn-icon'), 'Helpful ', this.el('span', { id: 'help-count-' + s.id, text: s.helpfulCount })]);
 
             const checkbox = this.el('input', {
                 type: 'checkbox',
@@ -2276,10 +2280,10 @@ const app = {
         const totalHelpful = userSubs.reduce((acc, s) => acc + s.helpfulCount, 0);
         const frag = document.createDocumentFragment();
         if (userSubs.length >= 5) {
-            frag.appendChild(this.el('span', { class: 'badge', text: '🌟 Top Contributor' }));
+            frag.appendChild(this.el('span', { class: 'badge', text: 'Top Contributor' }));
         }
         if (totalHelpful >= 10) {
-            frag.appendChild(this.el('span', { class: 'badge badge-trusted', text: '💎 Trusted' }));
+            frag.appendChild(this.el('span', { class: 'badge badge-trusted', text: 'Trusted' }));
         }
         return frag;
     },
@@ -2996,13 +3000,13 @@ const app = {
             // DOM order 1, 2, 3 so screen readers and the stacked phone layout
             // read the winner first; CSS places them 2-1-3 on wider screens.
             const places = [
-                { data: ranking[0], class: 'gold', icon: '🥇', label: 'Tempat pertama' },
-                { data: ranking[1], class: 'silver', icon: '🥈', label: 'Tempat kedua' },
-                { data: ranking[2], class: 'bronze', icon: '🥉', label: 'Tempat ketiga' }
+                { data: ranking[0], class: 'gold', place: '1', label: 'Tempat pertama' },
+                { data: ranking[1], class: 'silver', place: '2', label: 'Tempat kedua' },
+                { data: ranking[2], class: 'bronze', place: '3', label: 'Tempat ketiga' }
             ];
             places.forEach(p => {
                 podium.appendChild(this.el('div', { class: 'podium-bar ' + p.class }, [
-                    this.el('div', { class: 'trophy', role: 'img', 'aria-label': p.label, text: p.icon }),
+                    this.el('div', { class: 'trophy', role: 'img', 'aria-label': p.label, text: p.place }),
                     this.el('div', { class: 'podium-uni' }, [uniLink(p.data.name)]),
                     this.el('div', { class: 'podium-score', text: Math.round(p.data.score) })
                 ]));
@@ -3049,7 +3053,7 @@ const app = {
                 this.el('td', null, [uniLink(r.name)]),
                 this.el('td', { text: r.count }),
                 this.el('td', { text: r.helpful }),
-                this.el('td', { text: '⭐ ' + r.avg }),
+                this.el('td', { text: r.avg }),
                 this.el('td', null, [this.el('strong', { text: Math.round(r.score) })])
             ]));
         });

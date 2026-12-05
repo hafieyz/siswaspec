@@ -54,7 +54,7 @@ const fixture = {
 
   const cards = await p.$$eval('#model-grid .model-card', (els) => els.map((e) => ({
     text: e.textContent, href: e.getAttribute('href'),
-    cta: (e.querySelector('.model-cta') || {}).textContent, cue: (e.querySelector('.model-cue') || {}).textContent,
+    cta: (e.querySelector('.model-cta') || {}).textContent, cue: (e.querySelector('.model-cue') || {}).textContent, cueIcon: !!e.querySelector('.model-cue svg'),
     meta: (e.querySelector('.model-meta') || {}).textContent || '', label: e.getAttribute('aria-label'),
     img: (e.querySelector('.model-thumb img') || {}).src || null, placeholder: !!e.querySelector('.model-thumb.is-placeholder'),
   })));
@@ -63,13 +63,13 @@ const fixture = {
   const by = Object.fromEntries(Object.entries(NAMES).map(([id, n]) => [id, cards.find((c) => c.text.toLowerCase().includes(n.toLowerCase()))]));
   check(cards.length === 4, `Semua shows all 4 listings (${cards.length})`);
   const lz = by['lz-3'];
-  check(lz && lz.cta === 'Lihat di Lazada →' && lz.cue === 'Lazada ↗', 'a Lazada card says "Lihat di Lazada →" and, on phones, "Lazada ↗"');
+  check(lz && lz.cta === 'Lihat di Lazada' && lz.cue === 'Lazada' && lz.cueIcon, 'a Lazada card says "Lihat di Lazada" and, on phones, "Lazada" with an external-link icon (no glued arrows)');
   check(lz && lz.href === 'https://s.lazada.com.my/s.AAA', 'a Lazada card links to its tracking link');
-  check(lz && !lz.meta.includes('⭐') && !lz.text.includes('⭐'), 'a Lazada card has no rating line');
+  check(lz && !lz.meta.includes('★') && !lz.text.includes('★'), 'a Lazada card has no rating line');
   check(lz && /buka di Lazada/.test(lz.label), 'its accessible name says it opens Lazada');
   const sp = by['m-1:1'];
-  check(sp && sp.cta === 'Lihat di Shopee →' && sp.cue === 'Shopee ↗' && sp.meta.includes('⭐ 4.8') && /buka di Shopee/.test(sp.label), 'a Shopee row without shop is shown as Shopee, as before');
-  check(by['m-2:2'] && by['m-2:2'].cta === 'Lihat di Shopee →', 'a shop: shopee row is shown as Shopee');
+  check(sp && sp.cta === 'Lihat di Shopee' && sp.cue === 'Shopee' && sp.meta.includes('★ 4.8') && /buka di Shopee/.test(sp.label), 'a Shopee row without shop is shown as Shopee, as before');
+  check(by['m-2:2'] && by['m-2:2'].cta === 'Lihat di Shopee', 'a shop: shopee row is shown as Shopee');
   check(lz && lz.img === 'https://my-live-01.slatic.net/p/a.jpg', 'the Lazada photo is shown');
   check(by['lz-4'] && by['lz-4'].img === null && by['lz-4'].placeholder, 'a photo on another host shows the placeholder');
   check(!requested.some((u) => u.includes('evil.example')), 'the off-host photo is never requested');
