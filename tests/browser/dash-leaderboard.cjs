@@ -1,5 +1,6 @@
-// Dashboard AI spec, PR A: the graduate charts are gone, the Leaderboard sits
-// on the Dashboard (top 10, the rest folded) and the old page is retired.
+// Dashboard AI spec, PR A: the graduate charts are gone and the Leaderboard
+// shows the top 10 with the rest folded. Since 2026-12-05 it lives on its own
+// Leaderboard page again (Utama is the hero only; leaderboard-page.cjs).
 const { chromium } = require('playwright');
 const { page, check } = require('./motion-chat.cjs');
 const failures = [];
@@ -28,9 +29,10 @@ const ok = (cond, what) => { if (!cond) failures.push(what); check(cond, what); 
   }, [n, u]);
   for (const width of [360, 1366]) {
     const t = await page(browser, { width });
+    await t.p.evaluate(() => app.switchTab('leaderboard')); await t.p.waitForTimeout(500);
     await seed(t.p, 11, 2);
     const order = await t.p.evaluate(() => {
-      const v = document.getElementById('view-dashboard');
+      const v = document.getElementById('view-leaderboard');
       const pos = (el) => el ? el.getBoundingClientRect().top + scrollY : -1;
       return { stats: pos(v.querySelector('.stats-grid, .stat-card')), lb: pos(document.getElementById('dash-leaderboard')), tips: pos(document.getElementById('tips-container')) };
     });
@@ -52,44 +54,32 @@ const ok = (cond, what) => { if (!cond) failures.push(what); check(cond, what); 
     if (width === 360) {
       // Page length (Ruling, Task 2): today's data (no university ranked yet)
       // stays within 2.0 screens (1.86 with the charts); a full top 10 within 2.75.
-      const screens = () => t.p.evaluate(() => { document.querySelectorAll('#tips-container details, #leaderboard-more').forEach((d) => { d.open = false; }); return document.querySelector('#view-dashboard').getBoundingClientRect().height / 780; });
+      const screens = () => t.p.evaluate(() => { document.querySelectorAll('#tips-container details, #leaderboard-more').forEach((d) => { d.open = false; }); return document.querySelector('#view-leaderboard').getBoundingClientRect().height / 780; });
       await seed(t.p, 11, 2);
       const full = await screens();
-      ok(full <= 2.75, `phone Dashboard with a full top 10 is ${full.toFixed(2)} screens (≤ 2.75)`);
+      ok(full <= 2.75, `phone Leaderboard page with a full top 10 is ${full.toFixed(2)} screens (≤ 2.75)`);
       await t.p.reload(); await t.p.waitForTimeout(800);
       const today = await screens();
-      ok(today <= 2.0, `phone Dashboard with today's data is ${today.toFixed(2)} screens (≤ 2.0)`);
+      ok(today <= 2.0, `phone Leaderboard page with today's data is ${today.toFixed(2)} screens (≤ 2.0)`);
     }
     await t.ctx.close();
   }
 
-  // ---- Task 3: the Leaderboard page is retired; old links still work
+  // ---- Old links: #/leaderboard is the page again; anything after it too
   {
     const t = await page(browser, { width: 360 });
-    ok(!(await t.p.$('#tab-leaderboard')), 'no Leaderboard header tab');
-    ok(!(await t.p.$('#view-leaderboard')), 'no Leaderboard page');
-    const rows = await t.p.$$eval('.more-item', (els) => els.map((e) => e.textContent.trim()));
-    ok(rows.length > 0 && !rows.some((r) => /^Leaderboard/.test(r)), '"Lagi" sheet has no Leaderboard row: ' + rows.join(' · '));
     const SITE = process.env.SITE || 'http://127.0.0.1:8765';
     const lands = async (hash, what) => {
       await t.p.goto(SITE + '/index.html' + hash);
       await t.p.waitForTimeout(1200);
-      const st = await t.p.evaluate(() => {
-        const r = document.getElementById('dash-leaderboard').getBoundingClientRect();
-        return { hash: location.hash, shown: !document.getElementById('view-dashboard').classList.contains('hidden'), top: Math.round(r.top), vh: innerHeight };
-      });
-      ok(st.hash === '#/dashboard' && st.shown && st.top >= 0 && st.top < st.vh, `${what} lands on the Dashboard at the Leaderboard ${JSON.stringify(st)}`);
+      const st = await t.p.evaluate(() => ({ hash: location.hash, shown: !document.getElementById('view-leaderboard').classList.contains('hidden') }));
+      ok(st.hash === '#/leaderboard' && st.shown, `${what} opens the Leaderboard page ${JSON.stringify(st)}`);
     };
     await lands('#/leaderboard', '#/leaderboard');
     await lands('#/leaderboard/x', '#/leaderboard/x');
-    // From another tab.
-    await t.p.evaluate(() => app.switchTab('explore')); await t.p.waitForTimeout(500);
-    await t.p.evaluate(() => { location.hash = '#/leaderboard'; }); await t.p.waitForTimeout(1200);
-    const st = await t.p.evaluate(() => ({ hash: location.hash, top: Math.round(document.getElementById('dash-leaderboard').getBoundingClientRect().top), vh: innerHeight }));
-    ok(st.hash === '#/dashboard' && st.top >= 0 && st.top < st.vh, 'from Teroka, #/leaderboard lands on the Leaderboard section ' + JSON.stringify(st));
-    // One Back press from a #/leaderboard landing leaves the site.
+    // One Back press from a #/leaderboard/x landing leaves the site (no extra history entry).
     await t.p.goto('about:blank');
-    await t.p.goto(SITE + '/index.html#/leaderboard'); await t.p.waitForTimeout(1000);
+    await t.p.goto(SITE + '/index.html#/leaderboard/x'); await t.p.waitForTimeout(1000);
     await t.p.goBack(); await t.p.waitForTimeout(500);
     ok(t.p.url() === 'about:blank', 'one Back press leaves the site: ' + t.p.url());
     await t.ctx.close();

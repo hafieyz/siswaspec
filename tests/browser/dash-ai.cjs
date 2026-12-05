@@ -33,9 +33,9 @@ const cards3 = () => tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('
       && document.getElementById('hero').getAnimations({ subtree: true }).every((x) => x.playState !== 'running' || x.effect.getTiming().iterations === Infinity), null, { timeout: 3000 }).catch(() => {});
     const pos = await t.p.evaluate(() => {
       const y = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect().top + scrollY : -1; };
-      return { hero: y('#hero-ask'), ans: y('#ai-answer'), stats: y('.stat-card') };
+      return { hero: y('#hero-ask'), ans: y('#ai-answer') };
     });
-    ok(pos.ans > pos.hero && pos.stats > pos.ans, 'answer sits between the hero box and the stats ' + JSON.stringify(pos));
+    ok(pos.ans > pos.hero, 'answer sits under the hero box ' + JSON.stringify(pos));
     ok((await t.p.textContent('#ai-question').catch(() => '')).trim() === 'Saya pelajar Kejuruteraan.', 'question line shows what was asked');
     ok(/Jawapan pertama\./.test(await t.p.textContent('#ai-log').catch(() => '')), 'reply text in the answer area');
     ok(await t.p.getAttribute('#hero-input', 'placeholder') === 'Tanya susulan…', 'placeholder becomes "Tanya susulan…"');
@@ -140,13 +140,14 @@ const cards3 = () => tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('
     await t.ctx.close();
   }
   {
-    // Phone bottom bar, then counting.
+    // A "Tanya AI" link (the bar's Tanya AI became Leaderboard on 2026-12-05;
+    // the links in Teroka still call focusAsk('nav')), then counting.
     const t = await page(browser, { width: 360, bodies: [run(cards3(), say('Tiga pilihan.')), run(say('Kedua.')), run(say('Ketiga.'))] });
     await spyBeacons(t);
     await t.p.evaluate(() => app.switchTab('explore'));
     await t.p.waitForFunction(() => !document.getElementById('view-explore').classList.contains('hidden'));
-    await t.p.click('#bottom-nav-ai');
-    ok(await landed(t), 'phone: bottom-bar Tanya AI lands on the Dashboard, focused in the box');
+    await t.p.evaluate(() => advisor.focusAsk('nav'));
+    ok(await landed(t), 'phone: a Tanya AI link lands on Utama, focused in the box');
     await resetBeacons(t);
     await askBox(t, 'Senibina RM3500');
     ok(JSON.stringify(await beacons(t)) === '["ask_from_nav"]', 'a question after Tanya AI counts ask_from_nav only ' + JSON.stringify(await beacons(t)));
@@ -168,8 +169,7 @@ const cards3 = () => tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('
     ok(JSON.stringify(await beacons(t)) === '["hero_prompt"]', 'a plain hero question counts hero_prompt only ' + JSON.stringify(await beacons(t)));
     await t.p.evaluate(() => app.switchTab('explore'));
     await t.p.waitForFunction(() => !document.getElementById('view-explore').classList.contains('hidden'));
-    await t.p.click('.nav-tabs .nav-ai');
-    ok(await landed(t), 'desktop: header Tanya AI lands on the Dashboard, focused in the box');
+    ok(!(await t.p.$('.nav-tabs .nav-ai')), 'desktop: no Tanya AI in the header (Leaderboard took its place)');
     await t.p.evaluate(() => app.switchTab('quickmatch'));
     await t.p.waitForFunction(() => !document.getElementById('view-quickmatch').classList.contains('hidden'));
     await t.p.click('#view-quickmatch [data-act="ai-open"]');
@@ -177,7 +177,7 @@ const cards3 = () => tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('
     await resetBeacons(t);
     await askBox(t, 'Tak pasti kursus');
     ok(JSON.stringify(await beacons(t)) === '["ask_from_quickmatch"]', 'a question after Quick Match counts ask_from_quickmatch ' + JSON.stringify(await beacons(t)));
-    ok(await t.p.evaluate(() => [...document.querySelectorAll('#bottom-nav-ai, .nav-ai')].every((b) => !b.hasAttribute('aria-expanded') && !b.hasAttribute('aria-controls'))), 'Tanya AI buttons no longer claim to control a panel');
+    ok(await t.p.evaluate(() => [...document.querySelectorAll('[data-act="ai-open"]')].every((b) => !b.hasAttribute('aria-expanded') && !b.hasAttribute('aria-controls'))), 'Tanya AI links do not claim to control a panel');
     ok(t.errors.length === 0, 'no page errors ' + t.errors.join(' | '));
     await t.ctx.close();
   }
@@ -266,7 +266,7 @@ const cards3 = () => tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('
     await t.p.reload();
     await t.p.waitForTimeout(800);
     if (label === 'unavailable') {
-      ok(!(await shown(t, '#hero-ask')) && !(await shown(t, '.hero-chip')) && !(await shown(t, '#bottom-nav-ai')), 'advisor down on a fresh visit: box, chips and Tanya AI all hidden');
+      ok(!(await shown(t, '#hero-ask')) && !(await shown(t, '.hero-chip')), 'advisor down on a fresh visit: box and chips hidden');
     } else {
       ok(await shown(t, '#ai-answer') && /Had harian AI telah dicapai/.test(await t.p.textContent('#ai-answer')), 'capped: the capped text shows under the box');
     }

@@ -243,6 +243,7 @@ h5 { font-size: var(--text-sm); font-weight: 600; }
    jump to it), but it keeps the section-heading size it had as an h2. Only the
    Dashboard hero uses the display size. */
 h1.view-title { font-size: var(--text-lg); }
+#leaderboard-page-title { margin-bottom: var(--space-md); }
 
 p { color: var(--ink-2); }
 
@@ -325,18 +326,6 @@ strong { font-weight: 600; }
     background: var(--accent-wash);
     font-weight: 600;
 }
-
-/* Tanya AI: a permanent way into the chat. A marigold dot rather than a fill,
-   so it stands out without competing with the page's main action. */
-.nav-ai { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--ink); font-weight: 600; }
-.nav-ai::before {
-    content: "";
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 50%;
-    background: var(--accent);
-}
-.nav-ai.hidden { display: none; }
 
 /* Komuniti menu */
 .nav-group { position: relative; }
@@ -469,7 +458,8 @@ strong { font-weight: 600; }
 
 /* One short Headline, one big Ask box, three Example chips; decorative
    Floaters around them (the hero-floaters island) on a still, soft gradient.
-   About 75% of the first screen on desktop, so the stats peek out below. */
+   Utama is the hero only (2026-12-05), so before a question it fills the
+   screen under the header (and above the bottom bar on phones). */
 .hero {
     --hero-glow-1: oklch(76% 0.150 78 / 0.16);
     --hero-glow-2: oklch(52% 0.130 52 / 0.10);
@@ -478,9 +468,9 @@ strong { font-weight: 600; }
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     place-items: center;
-    min-height: max(26rem, 74svh);
+    --hero-above: calc(59px + var(--space-xl)); /* header + the page's top padding */
+    min-height: max(26rem, calc(100svh - var(--hero-above) - var(--space-lg)));
     padding: var(--space-xl) var(--space-md);
-    margin-bottom: var(--space-lg);
     border: 1px solid var(--rule-2);
     border-radius: calc(var(--radius-lg) * 2);
     background:
@@ -694,9 +684,13 @@ strong { font-weight: 600; }
 .hero.is-leaving .ai-answer { display: none; }
 .hero.is-moving { overflow: hidden; }
 
+/* Utama has nothing under the hero: no footer, a short bottom margin. */
+body:has(#view-dashboard:not(.hidden)) .site-footer { display: none; }
+body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--space-lg); }
+
 /* Below desktop width the Floaters sit in a band above the Headline. */
 @media (max-width: 899px) {
-    .hero { min-height: 0; padding: 4.25rem var(--space-md) var(--space-lg); }
+    .hero { padding: 4.25rem var(--space-md) var(--space-lg); }
     .hero-copy { width: min(40rem, 100%); }
 }
 
@@ -704,7 +698,13 @@ strong { font-weight: 600; }
    edges (negative margin = its padding) so it reads as scrollable. The page
    itself never scrolls sideways. */
 @media (max-width: 640px) {
-    .hero { padding: 4rem var(--space-sm) var(--space-md); border-radius: var(--radius-lg); }
+    .hero {
+        --hero-above: calc(59px + var(--space-lg));
+        min-height: max(24rem, calc(100svh - var(--hero-above) - var(--space-md) - var(--bottom-nav-h) - env(safe-area-inset-bottom, 0px)));
+        padding: 4rem var(--space-sm) var(--space-md);
+        border-radius: var(--radius-lg);
+    }
+    body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--space-md); }
     .hero.is-compact { padding: 0; }
     .hero.is-compact .hero-copy { padding: var(--space-sm); }
     .hero.is-compact .ai-answer { padding: var(--space-sm) var(--space-sm) var(--space-md); }
@@ -2901,23 +2901,16 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
         -webkit-tap-highlight-color: transparent;
     }
     .bottom-nav-item.hidden { display: none; }
-    /* "Quick Match" is the longest label: a bigger share keeps it whole at 360px. */
-    .bottom-nav-item[data-arg="quickmatch"] { flex-grow: 1.4; }
+    /* "Quick Match" and "Leaderboard" are the longest labels: a bigger share
+       keeps them whole at 360px. */
+    .bottom-nav-item[data-arg="quickmatch"],
+    .bottom-nav-item[data-arg="leaderboard"] { flex-grow: 1.4; }
     .bottom-nav-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .bottom-nav-item[aria-current="page"],
     .bottom-nav-item.active { color: var(--accent-deep); font-weight: 600; }
     .bottom-nav-item[aria-current="page"] svg,
     .bottom-nav-item.active svg { stroke-width: 2.4; }
     .bottom-nav-item:focus-visible { outline: 2px solid var(--accent-deep); outline-offset: -4px; border-radius: var(--radius-md, 8px); }
-    /* The chat is the main action: a filled circle behind its icon. */
-    .bottom-nav-ai svg {
-        box-sizing: content-box;
-        padding: 5px;
-        margin-block: -5px;   /* the circle grows outward; the label stays in line */
-        border-radius: 50%;
-        background: var(--accent);
-        color: var(--on-accent);
-    }
 
     .more-sheet-body { gap: 0 !important; padding-top: 0 !important; }
     .more-item {

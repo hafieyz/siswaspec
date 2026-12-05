@@ -31,9 +31,9 @@ course. Inspiration: the 21st.dev "prompt bond" component, with a laptop theme.
      they used to gather into the Ask box).
    - With reduced motion they stand still.
 5. **Background:** a soft gradient that doesn't move, in light and dark.
-6. **Size:** about 75% of the first screen on desktop, with the Dashboard stats
-   peeking out below. On phones the Headline, Ask box and chips fit without
-   scrolling.
+6. **Size:** fills the screen under the header (above the bottom bar on
+   phones), since Utama is the hero only (amended 2026-12-05; it used to take
+   about 75% so the stats peeked out below).
 7. **Removed:** the Quick Match link in the hero and the big 3D laptop picture.
    Delete `hero3d.js` and `assets/hero-laptop-{light,dark}.webp`. Keep
    `vendor/three-0.170.0.module.min.js`.
@@ -102,3 +102,26 @@ chose the Fluent Emoji 3D pictures from a mockup. No free premium RAM, CPU or
 GPU pictures exist, so those were replaced by keyboard, mouse and desktop
 computer. The price tag no longer names Shopee or Lazada. Without the 3D
 models there is no three.js on desktop.
+
+## Utama is the hero only (2026-12-05)
+
+The owner's decision, after the unified hero-to-chat box shipped:
+
+- **Utama** shows only the hero, filling the screen. After a question it is
+  the Compact hero as above. No footer on Utama; the AI cards keep their own
+  affiliate note ("Pautan afiliat …") and the "AI boleh silap" line.
+- **Leaderboard page** (`#/leaderboard`), headed "Leaderboard": the stat
+  cards and the "Berdasarkan n ulasan graduan · Kongsi ulasan anda" line,
+  then Leaderboard Universiti, then Tip Pelajar Baharu. It keeps the footer.
+  This brings back the page the Dashboard AI work retired, on purpose: with
+  the hero alone on Utama the rest needed a home. Old `#/leaderboard` links,
+  with anything after them, open it.
+- **Navigation:** Leaderboard takes Tanya AI's place in the header (Utama,
+  Teroka, Quick Match, Bandingkan, Leaderboard, Komuniti) and in the phones'
+  bottom bar (Utama, Teroka, Leaderboard, Quick Match, Lagi). The other
+  "Tanya AI tentang laptop …" links still open Utama with the cursor in the
+  Ask box, and phones keep the "Tanya lagi" pill.
+- **Measurement:** `ask_from_nav` stops firing from the header and bar
+  (the links in Teroka still count it). `hero_view` is unchanged. Merge on or
+  after 2026-12-12, once the 2026-12-11 baseline is recorded.
+- Tests: `leaderboard-page.cjs`.

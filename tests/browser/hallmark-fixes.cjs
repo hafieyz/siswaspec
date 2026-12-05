@@ -115,8 +115,9 @@ const EMOJI = /\p{Extended_Pictographic}/u;
     const s = await probe(p, html, sel, []);
     check(s.h >= 44, `5. desktop: ${sel} is at least 44px tall (${Math.round(s.h)}px)`);
   }
-  const kongsi = await p.$eval('.stats-note .btn-link, #dashboard .btn-link[data-arg="share"]', (e) => e.getBoundingClientRect().height);
-  check(kongsi >= 44, `5. desktop: "Kongsi ulasan anda" on Utama is at least 44px tall (${Math.round(kongsi)}px)`);
+  await p.evaluate(() => app.switchTab('leaderboard')); await p.waitForTimeout(500);
+  const kongsi = await p.$eval('.stats-note .btn-link', (e) => e.getBoundingClientRect().height);
+  check(kongsi >= 44, `5. desktop: "Kongsi ulasan anda" on the Leaderboard page is at least 44px tall (${Math.round(kongsi)}px)`);
 
   // 6. Progress bar: no width transition; step 2 shows two thirds.
   await p.evaluate(() => app.switchTab('share'));

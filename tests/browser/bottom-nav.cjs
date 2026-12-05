@@ -1,5 +1,6 @@
 // Mobile round PR 3: the phone bottom bar and the "Lagi" sheet. Since the
-// Dashboard AI spec, Tanya AI lands in the Dashboard's ask box.
+// Dashboard AI spec, Tanya AI lands in the Dashboard's ask box. Since
+// 2026-12-05 Leaderboard takes Tanya AI's slot in the bar and the header.
 const { chromium } = require('playwright');
 const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
@@ -42,7 +43,7 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
   const { p, errors } = await open(browser);
   check(await shown(p, '#bottom-nav'), 'bar is visible on a phone');
   const items = await p.$$eval('#bottom-nav .bottom-nav-item', (els) => els.filter((e) => e.offsetParent !== null).map((e) => e.textContent.trim()));
-  check(items.join('|') === 'Utama|Teroka|Tanya AI|Quick Match|Lagi', 'five items in order: ' + items.join(' · '));
+  check(items.join('|') === 'Utama|Teroka|Leaderboard|Quick Match|Lagi', 'five items in order: ' + items.join(' · '));
   for (const sel of ['.menu-toggle', '#theme-toggle', '#nav-tabs']) check(!(await shown(p, sel)), `${sel} hidden on a phone`);
   const bar = await p.$eval('#bottom-nav', (e) => { const r = e.getBoundingClientRect(); return { bottom: r.bottom, h: r.height }; });
   check(Math.abs(bar.bottom - 780) < 1 && bar.h >= 44, `bar sits at the bottom edge, ${bar.h}px tall`);
@@ -96,12 +97,16 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
   check(!after1024.open && !after1024.locked, 'widening past 640px closes the sheet and unlocks the page');
   await p.setViewportSize({ width: 360, height: 780 }); await p.waitForTimeout(200);
 
-  // ---- Tanya AI and the bar: it lands in the Dashboard box (no chat panel)
+  // ---- Leaderboard took Tanya AI's slot (2026-12-05); a Tanya AI link
+  // elsewhere still lands in the Utama box (no chat panel)
+  await p.click('#bottom-nav [data-arg="leaderboard"]'); await p.waitForTimeout(400);
+  check(await shown(p, '#view-leaderboard') && await p.$eval('#bottom-nav [data-arg="leaderboard"]', (e) => e.getAttribute('aria-current')) === 'page', 'Leaderboard opens its page and is marked current');
+  check(!(await p.$('#bottom-nav-ai')), 'no Tanya AI item in the bar');
   await p.evaluate(() => app.switchTab('explore')); await p.waitForTimeout(300);
-  await p.click('#bottom-nav-ai');
+  await p.evaluate(() => advisor.focusAsk('nav'));
   await p.waitForFunction(() => document.activeElement && document.activeElement.id === 'hero-input', null, { timeout: 2000 }).catch(() => {});
-  check(await focused(p) === 'hero-input' && await shown(p, '#view-dashboard'), 'Tanya AI lands focused in the Dashboard box');
-  check(!(await p.$('#ai-panel')) && !(await p.$eval('#bottom-nav-ai', (e) => e.hasAttribute('aria-expanded'))), 'no chat panel, and Tanya AI is a plain button');
+  check(await focused(p) === 'hero-input' && await shown(p, '#view-dashboard'), 'a Tanya AI link lands focused in the Utama box');
+  check(!(await p.$('#ai-panel')), 'no chat panel');
   check(await shown(p, '#bottom-nav'), 'the bar stays while asking');
   // Back with a sheet open: the sheet closes and the page is usable (review finding).
   await p.evaluate(() => app.switchTab('explore')); await p.waitForTimeout(300);
@@ -123,9 +128,9 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
   // ---- bar-without-ai
   const off = await open(browser, { ai: false });
   const offItems = await off.p.$$eval('#bottom-nav .bottom-nav-item', (els) => els.filter((e) => e.offsetParent !== null).map((e) => ({ t: e.textContent.trim(), w: e.getBoundingClientRect().width })));
-  check(offItems.map((i) => i.t).join('|') === 'Utama|Teroka|Quick Match|Lagi', 'AI off: four items, no Tanya AI');
+  check(offItems.map((i) => i.t).join('|') === 'Utama|Teroka|Leaderboard|Quick Match|Lagi', 'AI off: the same five items (Leaderboard is not an AI item)');
   const total = offItems.reduce((a, i) => a + i.w, 0);
-  check(Math.abs(total - 360) < 2, `AI off: the four items fill the width (${Math.round(total)}px)`);
+  check(Math.abs(total - 360) < 2, `AI off: the items fill the width (${Math.round(total)}px)`);
   await off.ctx.close();
 
   // ---- Desktop unchanged
@@ -135,9 +140,9 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
   await desk.p.evaluate(() => app.switchTab('explore')); await desk.p.waitForTimeout(400);
   check(await shown(desk.p, '#nav-tabs') && await shown(desk.p, '#theme-toggle') && !(await desk.p.$('#ai-fab')), 'desktop: nav tabs and theme toggle there; no floating chat button');
   await desk.p.evaluate(() => app.switchTab('explore')); await desk.p.waitForTimeout(300);
-  await desk.p.click('.nav-tabs .nav-ai');
-  await desk.p.waitForFunction(() => document.activeElement && document.activeElement.id === 'hero-input', null, { timeout: 2000 }).catch(() => {});
-  check(await focused(desk.p) === 'hero-input', 'desktop: header Tanya AI lands focused in the Dashboard box');
+  check(!(await desk.p.$('.nav-tabs .nav-ai')), 'desktop: no Tanya AI in the header');
+  await desk.p.click('#tab-leaderboard'); await desk.p.waitForTimeout(400);
+  check(await shown(desk.p, '#view-leaderboard'), 'desktop: the header Leaderboard opens its page');
   await desk.ctx.close();
 
   // The Kedai map never draws over the bottom bar or the header when it

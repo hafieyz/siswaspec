@@ -22,6 +22,8 @@ async function load(browser, width) {
 (async () => {
   const browser = await chromium.launch();
   const { ctx, p } = await load(browser, 360);
+  // The tips are on the Leaderboard page since 2026-12-05.
+  await p.evaluate(() => app.switchTab('leaderboard')); await p.waitForTimeout(600);
   // Tips: titles only, open on tap.
   const tips = await p.$$eval('#tips-container .tip-card', (els) => els.map((e) => ({ tag: e.tagName, open: e.open })));
   check(tips.length > 0 && tips.every((t) => t.tag === 'DETAILS' && !t.open), `${tips.length} tips start closed`);
@@ -30,8 +32,8 @@ async function load(browser, width) {
 
   // Page length: from 4.9 screens to 2.5 or less.
   await p.evaluate(() => { document.querySelectorAll('#tips-container details').forEach((d) => { d.open = false; }); });
-  const screens = await p.evaluate(() => document.querySelector('#view-dashboard').getBoundingClientRect().height / 780);
-  check(screens <= 2.5, `Dashboard is ${screens.toFixed(2)} screens long (target 2.5 or less)`);
+  const screens = await p.evaluate(() => document.querySelector('#view-leaderboard').getBoundingClientRect().height / 780);
+  check(screens <= 2.5, `Leaderboard page is ${screens.toFixed(2)} screens long (target 2.5 or less)`);
 
   // axe with a tip open.
   await p.click('#tips-container .tip-card:first-child summary');
