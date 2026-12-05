@@ -55,7 +55,7 @@ const go = async (p, hash) => { await p.evaluate((h) => { location.hash = h; }, 
     check(await text(t.p, '#stat-universities') === '0', 'Dashboard universities count is 0');
     check(await text(t.p, '#stat-rating') === '–', `Dashboard average rating is "–" (${await text(t.p, '#stat-rating')})`);
     const note = await text(t.p, '.stats-note');
-    check(/^Belum ada ulasan graduan · Kongsi ulasan anda$/.test(note), `stats note invites the first review (${note})`);
+    check(/^Belum ada ulasan graduan\. Kongsi ulasan anda$/.test(note), `stats note invites the first review (${note})`);
     check(await t.p.$eval('#podium', (e) => e.classList.contains('hidden') && !e.children.length), 'no empty podium');
     const lb = await text(t.p, '#leaderboard-insufficient');
     check(/Belum ada ulasan graduan/.test(lb) && await t.p.$('#leaderboard-insufficient [data-arg="share"]') !== null, `Leaderboard invites a first review (${lb.slice(0, 80)})`);

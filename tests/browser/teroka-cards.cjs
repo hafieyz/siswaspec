@@ -26,12 +26,12 @@ async function load(browser, width, height = 780) {
     const widths = await p.$$eval('.subtab-strip .subtab', (els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
     check(Math.max(...widths) - Math.min(...widths) <= 2, `${width}px: tabs are equal width (${widths.join('/')})`);
 
-    const spec = await p.$eval('.laptop-card .specs-line', (e) => ({ text: e.textContent, lines: Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)) }));
-    check(spec.lines === 1 && /·/.test(spec.text), `${width}px: specs on one line ("${spec.text}")`);
+    const spec = await p.$eval('.laptop-card .specs-line', (e) => ({ parts: [...e.querySelectorAll('.meta-part')].map((x) => x.textContent), lines: Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)) }));
+    check(spec.lines === 1 && spec.parts.length === 4, `${width}px: specs on one line as separate parts ("${spec.parts.join(' | ')}")`);
     // RAM and storage come first, so they're never the part the ellipsis hides.
     const cutNumbers = await p.$$eval('.laptop-card .specs-line', (els) => els.filter((e) => {
-      const r = document.createRange(); const t = e.firstChild; const end = e.textContent.split(' · ').slice(0, 2).join(' · ').length;
-      r.setStart(t, 0); r.setEnd(t, end); return r.getBoundingClientRect().right > e.getBoundingClientRect().right + 0.5; }).length);
+      const box = e.getBoundingClientRect();
+      return [...e.querySelectorAll('.meta-part')].slice(0, 2).some((x) => x.getBoundingClientRect().right > box.right + 0.5 || x.scrollWidth > x.clientWidth + 1); }).length);
     check(cutNumbers === 0, `${width}px: RAM and storage are never cut off`);
     check(await p.$eval('.laptop-card .specs-list', (e) => getComputedStyle(e).display === 'none'), `${width}px: the long spec list is hidden`);
 
@@ -65,7 +65,7 @@ async function load(browser, width, height = 780) {
     });
     check(row.sameRow, `${width}px: stars are on the model name's row`);
     check(row.metaLines === 1 && Math.abs(row.metaTop - row.nameTop) < row.nameH, `${width}px: reviewer on one line ("${row.meta}")`);
-    check(/^(UM|USM|UKM|UPM|UTM|UiTM|UUM|UMS|UNIMAS|UPSI|UIAM|UniMAP|UTeM) •/.test(row.meta), `${width}px: university shown by its short name`);
+    check(/^(UM|USM|UKM|UPM|UTM|UiTM|UUM|UMS|UNIMAS|UPSI|UIAM|UniMAP|UTeM),/.test(row.meta), `${width}px: university shown by its short name`);
     check(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${width}px: no sideways scroll`);
     await ctx.close();
   }
