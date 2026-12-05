@@ -73,8 +73,7 @@
                      produced a toast and then no lasting sign a shortlist
                      existed. -->
                 <button class="nav-tab" id="tab-compare" data-act="tab" data-arg="compare">Bandingkan<span class="nav-count hidden" id="compare-count" aria-hidden="true"></span></button>
-                <!-- Opens the chat panel; it is not a route. -->
-                <button class="nav-tab nav-ai ai-only hidden" type="button" data-act="ai-open">Tanya AI</button>
+                <button class="nav-tab" id="tab-leaderboard" data-act="tab" data-arg="leaderboard">Leaderboard</button>
                 <!-- Komuniti groups the contributor pages. The group shows as
                      active (CSS :has) when one of its pages is current. On
                      phones the items show inline under a label. -->
@@ -156,6 +155,15 @@
                 </section>
             </div>
 
+        </section>
+
+        <!-- Explore View -->
+        <!-- Leaderboard page (owner's decision, 2026-12-05): Utama is the hero
+             only, so the stats, the leaderboard and the tips moved here. The
+             page was retired once (Dashboard AI spec, PR A) and is back on
+             purpose. Rendered by app.renderDashboard. -->
+        <section id="view-leaderboard" class="view-section hidden" aria-labelledby="leaderboard-page-title">
+            <h1 id="leaderboard-page-title" class="view-title">Leaderboard</h1>
             <div class="stats-row">
                 <div class="stat-card">
                     <div class="stat-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg></div>
@@ -242,7 +250,6 @@
             </div>
         </section>
 
-        <!-- Explore View -->
         <section id="view-explore" class="view-section hidden">
             <!-- Teroka now holds three panes. A sub-tab strip keeps the existing
                  review grid untouched instead of cramming a map and a product
@@ -699,7 +706,7 @@
     <nav id="bottom-nav" class="bottom-nav" aria-label="Navigasi bawah">
         <button type="button" class="bottom-nav-item" data-act="tab" data-arg="dashboard"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span>Utama</span></button>
         <button type="button" class="bottom-nav-item" data-act="tab" data-arg="explore"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Teroka</span></button>
-        <button type="button" class="bottom-nav-item bottom-nav-ai ai-only hidden" id="bottom-nav-ai" data-act="ai-open"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/></svg><span>Tanya AI</span></button>
+        <button type="button" class="bottom-nav-item" data-act="tab" data-arg="leaderboard"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/></svg><span>Leaderboard</span></button>
         <button type="button" class="bottom-nav-item" data-act="tab" data-arg="quickmatch"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.5"/></svg><span>Quick Match</span></button>
         <button type="button" class="bottom-nav-item" id="bottom-nav-more" data-act="more-open"
                 aria-haspopup="dialog" aria-controls="more-sheet" aria-expanded="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.25"/><circle cx="12" cy="12" r="1.25"/><circle cx="19" cy="12" r="1.25"/></svg><span>Lagi</span></button>

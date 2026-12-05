@@ -1,7 +1,7 @@
 // Design-fixes round (from the Dashboard design critique, stacked on Dashboard
 // AI): control border contrast, empty "Tanya", tips alignment, desktop target
 // sizes, skip link and landmarks, Malay wording, "Utama", theme toggle
-// placement, the "Kongsi ulasan anda" line, stats above a 720px fold, axe.
+// placement, the "Kongsi ulasan anda" line, axe.
 const fs = require('fs');
 const { chromium } = require('playwright');
 const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
@@ -81,10 +81,12 @@ async function axe(p) {
     const edge = await p.evaluate(() => { const c = document.querySelector('.nav-container'); return { t: document.getElementById('theme-toggle').getBoundingClientRect().right, c: c.getBoundingClientRect().right - parseFloat(getComputedStyle(c).paddingRight) }; });
     check(edge.c - edge.t <= 2, `theme toggle sits at the right edge (${Math.round(edge.c - edge.t)}px gap)`);
 
-    // Names and wording.
+    // Names and wording. The stats, leaderboard and tips are on the
+    // Leaderboard page since 2026-12-05 (Utama is the hero only).
+    await p.evaluate(() => app.switchTab('leaderboard')); await p.waitForTimeout(600);
     const words = await p.evaluate(() => ({ tab: document.getElementById('tab-dashboard').textContent.trim(),
-      tips: [...document.querySelectorAll('#view-dashboard .section-title')].map((h) => h.textContent.trim()),
-      text: document.getElementById('view-dashboard').innerText + ' ' + document.getElementById('leaderboard-formula-body').textContent,
+      tips: [...document.querySelectorAll('#view-leaderboard .section-title')].map((h) => h.textContent.trim()),
+      text: document.getElementById('view-leaderboard').innerText + ' ' + document.getElementById('leaderboard-formula-body').textContent,
       topNav: document.querySelector('nav.navbar').getAttribute('aria-label'), bottomNav: document.getElementById('bottom-nav').getAttribute('aria-label') }));
     check(words.tab === 'Utama', `the home tab is "Utama" on desktop (${words.tab})`);
     check(words.tips.includes('Tip Pelajar Baharu') && !/Freshman/i.test(words.text), 'tips heading is "Tip Pelajar Baharu"');
@@ -99,12 +101,9 @@ async function axe(p) {
     await p.keyboard.press('Enter'); await p.waitForTimeout(150);
     check(await p.evaluate(() => document.activeElement && document.activeElement.id === 'main-content'), 'the skip link moves focus to the main content');
 
-    // Stats line with Kongsi, and the stat cards peeking out above a 720px
-    // fold (the hero redesign spec gives the hero ~75% of the first screen).
+    // Stats line with Kongsi (Leaderboard page; the reload above kept it).
     const note = await p.evaluate(() => { const n = document.querySelector('.stats-note'); return n && { text: n.textContent.replace(/\s+/g, ' ').trim(), reviews: String(app.state.allSubmissions.length) }; });
     check(note && note.text.startsWith(`Berdasarkan ${note.reviews} ulasan graduan`) && /Kongsi ulasan anda/.test(note.text), `stats line names the review count and Kongsi (${note && note.text})`);
-    const statsTop = await p.$eval('.stats-row', (e) => e.getBoundingClientRect().top + window.scrollY);
-    check(statsTop + 40 <= 720, `1280×720: the stat cards peek out above the fold (top ${Math.round(statsTop)}px)`);
 
     // Tips: desktop titles take the same height, so the text lines up.
     const rows = await p.$$eval('.tip-card', (cs) => { const by = {}; cs.forEach((c) => { const k = Math.round(c.getBoundingClientRect().top); (by[k] = by[k] || []).push(Math.round(c.querySelector('p').getBoundingClientRect().top)); }); return Object.values(by); });
@@ -131,6 +130,7 @@ async function axe(p) {
       const label = await p.evaluate(() => document.querySelector('#bottom-nav [data-arg="dashboard"]').textContent.trim());
       check(label === 'Utama', `the home tab is "Utama" on phones (${label})`);
       // A wrapped tip title keeps its second line under the first, not under the marker.
+      await p.evaluate(() => app.switchTab('leaderboard')); await p.waitForTimeout(600);
       const lines = await p.evaluate(() => {
         const h = [...document.querySelectorAll('.tip-card summary h3')].find((x) => /Perniagaan/.test(x.textContent));
         const r = document.createRange(); r.selectNodeContents(h);

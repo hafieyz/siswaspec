@@ -19,8 +19,12 @@ _Avoid_: Product, model
 
 ## Dashboard
 
+**Leaderboard page**:
+The page with the review stats, the university leaderboard and the new-student tips, reached from "Leaderboard" in the header and the bottom bar.
+_Avoid_: Stats page, ranking page
+
 **Hero**:
-The top of the Dashboard: the **Headline**, the **Ask box**, the **Example chips** and the **Floaters**.
+All of Utama (the Dashboard): the **Headline**, the **Ask box**, the **Example chips** and the **Floaters**. The stats, the university leaderboard and the tips are on the **Leaderboard page**.
 _Avoid_: Banner, landing section
 
 **Headline**:

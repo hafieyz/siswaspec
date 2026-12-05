@@ -39,7 +39,9 @@ async function load(browser, { width = 1280, height = 720, scheme = 'light', red
     document.addEventListener('siswaspec:island-mounted', (e) => window.__mounted.push(e.detail && e.detail.name));
   });
   if (init) await p.addInitScript(init);
-  await p.goto(SITE + '/index.html');
+  // A long page, so the probe at the end starts well off screen. (Utama is
+  // the hero only since 2026-12-05 and fits one screen.)
+  await p.goto(SITE + '/index.html#/leaderboard');
   await p.waitForTimeout(1200);
   return { ctx, p, errors, requested };
 }

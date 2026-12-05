@@ -138,7 +138,7 @@ const running = (p, sel) => p.evaluate((s) => {
     ok(await t.p.evaluate(() => window.__vt) === 1, 'switching tab cross-fades');
     ok(await t.p.evaluate(() => !document.getElementById('view-explore').classList.contains('hidden') && document.getElementById('view-dashboard').classList.contains('hidden')), 'the new view is shown after the fade');
     // Review Focus 5: things that switch tab and then use the new view.
-    await t.p.evaluate(() => app.switchTab('dashboard'));
+    await t.p.evaluate(() => app.switchTab('leaderboard'));
     await t.p.waitForTimeout(400);
     await t.p.click('.stats-note [data-act="tab"][data-arg="share"]');
     await t.p.waitForTimeout(1000);
