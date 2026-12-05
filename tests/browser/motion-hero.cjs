@@ -1,6 +1,6 @@
-// Motion round PR 2 (docs/specs/motion-round.md, A3/A4): the hero box's idle
-// glow and the rotating example placeholders in the hero box (the only input
-// since the Dashboard AI spec removed the chat panel).
+// Motion round PR 2 (docs/specs/motion-round.md, A3): the hero box's idle
+// glow. The rotating example placeholders (A4) gave way to a fixed placeholder
+// and the Example chips in the hero redesign (docs/specs/hero-redesign.md).
 const { chromium } = require('playwright');
 const { page, run, say, check } = require('./motion-chat.cjs');
 const failures = [];
@@ -63,50 +63,35 @@ const rot = (t, sel) => t.p.evaluate((s) => {
     await t.ctx.close();
   }
 
-  // Rotating placeholders.
+  // The placeholder (hero redesign spec): fixed, no rotating examples, since
+  // the Example chips show what to ask.
   {
     const t = await page(browser, { bodies: [run(say('Okay.'))] });
+    await t.p.waitForTimeout(3500); // the old rotator ticked every 3s
     const a = await rot(t, '#hero-input');
-    ok(a.text && a.placeholder === '', 'hero rotator shows an example and hides the real placeholder ' + JSON.stringify(a));
-    // The rotator ticks every 3s; allow a slow machine up to 6s to show the next one.
-    let b = a;
-    for (let i = 0; i < 24 && !(b.text && b.text !== a.text); i++) { await t.p.waitForTimeout(250); b = await rot(t, '#hero-input'); }
-    ok(b.text && b.text !== a.text, 'hero example changes within 6s: ' + JSON.stringify([a.text, b.text]));
-    ok(await t.p.evaluate(() => { const o = document.querySelector('#hero-input + .ph-rotator'); return o ? o.getAttribute('aria-hidden') : null; }) === 'true', 'rotator is aria-hidden');
-    await t.p.focus('#hero-input');
-    const c = await rot(t, '#hero-input');
-    ok(c.text === null && c.placeholder === 'Cth: Senibina, bajet RM3500', 'focus stops the rotator and restores the placeholder ' + JSON.stringify(c));
+    ok(a.text === null && a.placeholder === 'Kursus apa, bajet berapa?', 'hero box: a fixed placeholder, no rotating examples ' + JSON.stringify(a));
     ok(await t.p.getByLabel('Tanya tentang laptop untuk kursus anda').evaluate((el) => el.id) === 'hero-input', 'hero input keeps its label');
+    // An example chip asks; the box then reads "Tanya susulan…".
+    await t.p.click('.hero-chip');
+    await t.p.waitForTimeout(500);
+    ok((await rot(t, '#hero-input')).placeholder === 'Tanya susulan…', 'after the first question the box reads "Tanya susulan…"');
     ok(t.errors.length === 0, 'no page errors ' + JSON.stringify(t.errors));
     await t.ctx.close();
   }
   {
-    // A question asked without focusing the box (an example chip) stops the
-    // examples too, and the box then reads "Tanya susulan…".
-    const t = await page(browser, { bodies: [run(say('Okay.'))] });
-    ok(!!(await rot(t, '#hero-input')).text, 'examples rotate before the first question');
-    await t.p.click('.hero-chip');
-    await t.p.waitForTimeout(500);
-    const e = await rot(t, '#hero-input');
-    ok(e.text === null && e.placeholder === 'Tanya susulan…', 'after the first question: no examples, "Tanya susulan…" ' + JSON.stringify(e));
-    await t.ctx.close();
-  }
-  {
-    // A restored conversation: no examples rotating.
+    // A restored conversation reads "Tanya susulan…" at once.
     const t = await page(browser);
     await t.p.evaluate(() => { advisor.state.items.push({ kind: 'user', text: 'hai' }); advisor.save(); });
     await t.p.reload();
     await t.p.waitForTimeout(500);
-    const f = await rot(t, '#hero-input');
-    ok(f.text === null && f.placeholder === 'Tanya susulan…', 'a restored conversation has no rotator ' + JSON.stringify(f));
+    ok((await rot(t, '#hero-input')).placeholder === 'Tanya susulan…', 'a restored conversation reads "Tanya susulan…"');
     await t.ctx.close();
   }
   {
-    // Reduced motion: no rotators, original placeholders, no glow animation.
+    // Reduced motion: no glow animation.
     const t = await page(browser, { reduced: true });
     await t.p.waitForTimeout(300);
-    ok(await t.p.$$eval('.ph-rotator', (e) => e.length) === 0, 'reduced: no rotators');
-    ok((await rot(t, '#hero-input')).placeholder === 'Cth: Senibina, bajet RM3500', 'reduced: hero placeholder unchanged');
+    ok((await rot(t, '#hero-input')).placeholder === 'Kursus apa, bajet berapa?', 'reduced: same placeholder');
     ok((await heroState(t)).running === 0, 'reduced: hero glow not animating');
     await t.ctx.close();
   }

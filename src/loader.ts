@@ -11,6 +11,7 @@ type IslandModule = { default: ComponentType };
 // Every island, by its data-island name. A name not listed here is an error.
 const islands: Record<string, () => Promise<IslandModule>> = {
   probe: () => import('./islands/probe/Probe'),
+  'hero-floaters': () => import('./islands/hero-floaters/HeroFloaters'),
 };
 
 async function load(el: HTMLElement, name: string): Promise<void> {
@@ -24,6 +25,17 @@ async function load(el: HTMLElement, name: string): Promise<void> {
     el.dataset.islandState = 'failed';
     console.error(`[islands] ${name} failed to load; keeping the fallback`, err);
   }
+}
+
+// Decorative islands wait until the page has loaded and the browser is idle,
+// so their JS never competes with the fonts and the first paint (the hero's
+// Headline is the Lighthouse LCP element).
+const AFTER_LOAD = new Set(['hero-floaters']);
+
+function afterLoad(cb: () => void): void {
+  const idle = () => (typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(cb, { timeout: 3000 }) : setTimeout(cb, 300));
+  if (document.readyState === 'complete') idle();
+  else window.addEventListener('load', idle, { once: true });
 }
 
 function start(): void {
@@ -44,7 +56,8 @@ function start(): void {
       return;
     }
     el.dataset.islandState = 'waiting';
-    io.observe(el);
+    if (AFTER_LOAD.has(name)) afterLoad(() => io.observe(el));
+    else io.observe(el);
   });
 }
 

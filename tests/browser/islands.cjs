@@ -72,11 +72,12 @@ const snapshot = (p) => p.evaluate(() => {
     const placeholder = await p.$eval('[data-island="probe"]', (e) => ({ hidden: e.getAttribute('aria-hidden'), w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height }));
     check(placeholder.hidden === 'true' && placeholder.w <= 1 && placeholder.h <= 1, `the probe is invisible and hidden from screen readers (${JSON.stringify(placeholder)})`);
     check(requested.some((u) => /\/islands\/loader\.js$/.test(u)), 'the island loader is loaded');
-    check(await state(p) !== 'mounted' && !requested.some((u) => /\/islands\/(probe|mount|jsx-runtime)/i.test(u)), 'the probe is not loaded until it comes near the screen');
+    check(await state(p) !== 'mounted' && !requested.some((u) => /\/islands\/Probe-/.test(u)), 'the probe is not loaded until it comes near the screen');
 
     await scrollToProbe(p);
     check(await state(p) === 'mounted', `the probe mounts near the screen (${await state(p)})`);
-    check(JSON.stringify(await p.evaluate(() => window.__mounted)) === '["probe"]', 'the bridge announces siswaspec:island-mounted with its name');
+    // (the hero's Floaters island mounts too, at the top of the page)
+    check(JSON.stringify(await p.evaluate(() => window.__mounted.filter((n) => n !== 'hero-floaters'))) === '["probe"]', 'the bridge announces siswaspec:island-mounted with its name');
     check(await p.$('[data-island="probe"] [data-probe-fallback]') === null, 'the mounted island replaces its fallback markup');
 
     const probe = await p.$eval('[data-probe]', (e) => { const cs = getComputedStyle(e); return { color: cs.color, font: cs.fontFamily, mt: cs.marginTop, pad: cs.paddingTop, deco: cs.textDecorationLine, theme: e.dataset.probeTheme, reduced: e.dataset.reduced, merged: e.className }; });

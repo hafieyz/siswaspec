@@ -462,67 +462,104 @@ strong { font-weight: 600; }
     padding: var(--space-lg);
 }
 
-/* ---------- Hero ---------- */
+/* ---------- Hero (docs/specs/hero-redesign.md) ---------- */
 
-/* AI-first hero: the question box is the page's main action, the laptop on
-   the right is the one memorable visual. Copy left, visual right on desktop;
-   stacked with a small still image on phones. */
+/* One short Headline, one big Ask box, three Example chips; decorative
+   Floaters around them (the hero-floaters island) on a still, soft gradient.
+   About 75% of the first screen on desktop, so the stats peek out below. */
 .hero {
+    --hero-glow-1: oklch(76% 0.150 78 / 0.16);
+    --hero-glow-2: oklch(52% 0.130 52 / 0.10);
+    position: relative;
+    isolation: isolate;
     display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    place-items: center;
+    min-height: max(26rem, 74svh);
+    padding: var(--space-xl) var(--space-md);
+    margin-bottom: var(--space-lg);
+    border: 1px solid var(--rule-2);
+    border-radius: calc(var(--radius-lg) * 2);
+    background:
+        radial-gradient(60% 70% at 12% 0%, var(--hero-glow-1), transparent 70%),
+        radial-gradient(55% 65% at 92% 100%, var(--hero-glow-2), transparent 70%),
+        linear-gradient(180deg, var(--card), var(--paper));
+    overflow: hidden;
+}
+:root[data-theme="dark"] .hero {
+    --hero-glow-1: oklch(76% 0.150 78 / 0.12);
+    --hero-glow-2: oklch(60% 0.120 52 / 0.12);
+}
+
+.hero-copy {
+    position: relative;
+    z-index: 1;
+    width: min(40rem, 58%);
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: var(--space-xl);
-    padding: var(--space-md) 0 var(--space-xl);
-    border-bottom: 1px solid var(--rule);
-    margin-bottom: var(--space-lg);
+    text-align: center;
 }
 
-.hero h1 { max-width: 20ch; margin-bottom: var(--space-sm); text-wrap: balance; }
-
-.hero-lede {
-    max-width: 52ch;
-    font-size: var(--text-base);
+.hero-headline {
+    max-width: none;
     margin-bottom: var(--space-lg);
+    font-size: clamp(2rem, 1.1rem + 2.6vw, 3.5rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
 }
+.hero-accent { color: var(--accent-deep); white-space: nowrap; }
+:root[data-theme="dark"] .hero-accent { color: var(--accent); }
 
 .hero-ask {
+    width: 100%;
     display: flex;
+    align-items: flex-end;
     gap: var(--space-2xs);
-    padding: 0.375rem;
+    padding: 0.5rem 0.5rem 0.5rem 1.25rem;
     background: var(--card);
     border: 1px solid var(--control-border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-card);
+    border-radius: 28px;
+    box-shadow: 0 10px 30px oklch(24.5% 0.020 68 / 0.10);
     transition: border-color var(--dur-fast) var(--ease-out);
+    text-align: left;
 }
-/* The box, not the input, carries hover and focus: the same ring the site's
-   other inputs use, drawn once around the whole control. */
+/* The box, not the textarea, carries hover and focus: the same ring the
+   site's other inputs use, drawn once around the whole control. */
 .hero-ask:hover { border-color: var(--muted); }
 .hero-ask:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px var(--focus-ring); }
 
-/* Element+attribute+class, to outrank the global input[type="text"] rules
-   (border, background, focus ring) that would draw a second box inside. */
-.hero-ask input[type="text"],
-.hero-ask input[type="text"]:hover,
-.hero-ask input[type="text"]:focus {
-    border: 0;
-    box-shadow: none;
-    outline: none;
-}
-.hero-ask input[type="text"] {
+/* Id + element, to outrank the global textarea rules (border, background,
+   focus ring, 96px minimum) that would draw a second box inside. hero.js
+   grows the height to 3 lines. */
+#hero-input,
+#hero-input:hover,
+#hero-input:focus {
     flex: 1;
     min-width: 0;
+    min-height: 0;
+    height: auto;
     border: 0;
+    border-radius: 0;
     background: transparent;
-    padding: 0.625rem 0.75rem;
+    box-shadow: none;
+    outline: none;
+    resize: none;
+    overflow-y: hidden;
+    padding: 0.625rem 0;
     font: inherit;
-    font-size: var(--text-base);
+    font-size: 1.125rem;
+    line-height: 1.5;
     color: var(--ink);
 }
-/* The container shows focus (focus-within); a second ring inside it would
-   double up. */
-.hero-ask input::placeholder { color: var(--muted); }
-.hero-ask-send { padding-inline: var(--space-lg); }
+#hero-input::placeholder { color: var(--muted); }
+.hero-ask-send {
+    flex-shrink: 0;
+    min-height: 48px;
+    padding-inline: var(--space-lg);
+    border-radius: var(--radius-pill);
+}
 /* Empty "Tanya": the box border and a line under it say what to write. */
 .hero-ask.is-empty { border-color: var(--accent-deep); }
 .hero-ask-hint { margin-top: var(--space-2xs); font-size: var(--text-sm); color: var(--accent-deep); }
@@ -530,16 +567,20 @@ strong { font-weight: 600; }
 
 .hero-chips {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    justify-content: center;
     gap: var(--space-xs);
-    margin-top: var(--space-sm);
+    max-width: 100%;
+    margin-top: var(--space-md);
 }
 .hero-chip {
+    flex-shrink: 0;
+    white-space: nowrap;
     min-height: 36px;
     padding: 0.375rem 0.875rem;
     border: 1px solid var(--control-border);
     border-radius: var(--radius-pill);
-    background: transparent;
+    background: var(--card);
     color: var(--ink-2);
     font: inherit;
     font-size: var(--text-sm);
@@ -550,60 +591,105 @@ strong { font-weight: 600; }
 }
 .hero-chip:hover { border-color: var(--accent-deep); color: var(--ink); background: var(--accent-wash); }
 
-.hero-alt {
-    margin-top: var(--space-md);
-    font-size: var(--text-sm);
-    color: var(--muted);
+/* Advisor down: one big way forward instead of the Ask box. */
+.hero-fallback-btn {
+    min-height: 56px;
+    padding: 0.875rem 2rem;
+    border-radius: var(--radius-pill);
+    font-size: var(--text-lg);
 }
 
-/* Fixed 4:3 box, so swapping the still image for the live canvas never moves
-   the layout. */
-.hero-visual {
-    position: relative;
-    aspect-ratio: 4 / 3;
-    width: 100%;
-}
-.hero-still,
-.hero-canvas {
+/* ---- Floaters (the hero-floaters island; decorative, aria-hidden) ---- */
+.hero-floaters { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.floaters { position: absolute; inset: 0; }
+.floater {
+    --floater-ink: var(--ink-2);
+    --floater-face: var(--card);
+    --floater-wash: var(--accent-wash);
     position: absolute;
-    inset: 0;
+    translate: -50% -50%;
+    transition: transform 600ms cubic-bezier(0.55, 0, 0.8, 0.2), opacity 600ms ease-in;
+    animation: floater-in 700ms var(--ease-out) backwards;
+}
+.floater-lean {
+    transform: translate3d(calc(var(--px, 0) * var(--depth, 0) * 18px), calc(var(--py, 0) * var(--depth, 0) * 12px), 0);
+    transition: transform 500ms var(--ease-out);
+}
+.floater-drift { animation: floater-drift var(--dur, 12s) ease-in-out var(--delay, 0s) infinite alternate; }
+.floater-svg {
+    display: block;
     width: 100%;
-    height: 100%;
+    height: auto;
+    opacity: 0.9;
+    filter: drop-shadow(0 6px 10px oklch(24.5% 0.020 68 / 0.10));
 }
-.hero-still { object-fit: contain; transition: opacity var(--dur-mid) var(--ease-out); }
-.hero-still-dark { display: none; }
-:root[data-theme="dark"] .hero-still-light { display: none; }
-:root[data-theme="dark"] .hero-still-dark { display: block; }
-.hero-canvas { opacity: 0; transition: opacity var(--dur-mid) var(--ease-out); }
-/* The live scene's first frame matches the still, so this crossfade only
-   smooths over antialiasing differences; nothing visibly moves. */
-.hero-visual.is-live .hero-canvas { opacity: 1; }
-.hero-visual.is-live .hero-still { opacity: 0; }
+.floaters[data-state="gathering"] .floater { transform: translate(var(--gx, 0), var(--gy, 0)) scale(0.2); opacity: 0; }
+/* Desktop: the three.js models replace the drawings of the solid ones. */
+.floaters[data-3d="live"] [data-solid] .floater-svg { visibility: hidden; }
+.floaters-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.floaters[data-motion="still"] .floater,
+.floaters[data-motion="still"] .floater-drift { animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) {
+    .floater, .floater-drift, .floater-lean { animation: none; transition: none; }
+}
+@keyframes floater-drift {
+    0% { transform: translate(0, 0) rotate(-3deg); }
+    50% { transform: translate(6px, -10px) rotate(2deg); }
+    100% { transform: translate(-5px, 5px) rotate(4deg); }
+}
+@keyframes floater-in { from { opacity: 0; scale: 0.8; } }
 
-/* While the hero's question box is on screen it is the way into the chat, so
-   the floating button steps aside. hero.js sets the class. */
+/* ---- Compact hero: after the first question the Ask box sits on top of the
+   Answer. The Headline stays for screen readers only. ---- */
+.hero.is-compact {
+    min-height: 0;
+    display: block;
+    padding: 0;
+    margin-bottom: var(--space-sm);
+    border: 0;
+    border-radius: 0;
+    background: none;
+    overflow: visible;
+}
+.hero.is-compact .hero-copy { width: 100%; }
+.hero.is-compact .hero-headline {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+.hero.is-compact .hero-floaters,
+.hero.is-compact .hero-chips { display: none; }
 
+/* Below desktop width the Floaters sit in a band above the Headline. */
 @media (max-width: 899px) {
-    .hero { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
-    /* Phones: the question box comes first; the still image is a small accent
-       under it, not a block that pushes the stats off screen. */
-    .hero-visual { max-width: 300px; margin-inline: auto; }
+    .hero { min-height: 0; padding: 4.25rem var(--space-md) var(--space-lg); }
+    .hero-copy { width: min(40rem, 100%); }
 }
 
-/* Phones: the chips become one swipeable row instead of a four-line stack.
-   The row bleeds to the screen edges (negative margin = the page gutter) so
-   it reads as scrollable; the page itself never scrolls sideways. */
+/* Phones: the chips become one swipeable row; the row bleeds to the hero's
+   edges (negative margin = its padding) so it reads as scrollable. The page
+   itself never scrolls sideways. */
 @media (max-width: 640px) {
+    .hero { padding: 4rem var(--space-sm) var(--space-md); border-radius: var(--radius-lg); }
+    .hero-headline { font-size: clamp(1.75rem, 1rem + 4vw, 2.25rem); margin-bottom: var(--space-md); }
+    .hero-ask { padding-left: 1rem; border-radius: 24px; }
+    #hero-input, #hero-input:hover, #hero-input:focus { font-size: 16px; }
     .hero-chips {
-        flex-wrap: nowrap;
+        justify-content: flex-start;
         overflow-x: auto;
-        margin-inline: calc(-1 * var(--space-md));
-        padding: 0.125rem var(--space-md);
+        margin-inline: calc(-1 * var(--space-sm));
+        padding: 0.125rem var(--space-sm);
         scrollbar-width: none;
-        scroll-padding-inline: var(--space-md);
+        scroll-padding-inline: var(--space-sm);
+        align-self: stretch;
+        max-width: none;
     }
     .hero-chips::-webkit-scrollbar { display: none; }
-    .hero-chip { flex-shrink: 0; white-space: nowrap; }
     .hero-ask-send { padding-inline: var(--space-md); }
 }
 
@@ -2850,11 +2936,8 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
 }
 
 /* ---- Mobile round: Dashboard (spec: "Dashboard") ----
-   Phones: no laptop picture (a 1px <picture> source stops the download), so
-   the stats reach the first screen; the example chips snap and fade at the
-   edge they continue past. Checked by tests/browser/dash-hero.cjs. */
+   Phones: the example chips snap and fade at the edge they continue past. Checked by tests/browser/dash-hero.cjs. */
 @media (max-width: 640px) {
-    .hero-visual { display: none; }
     .hero-chips {
         scroll-snap-type: x mandatory;
         -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
@@ -3370,12 +3453,10 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
 .skip-link:focus { top: var(--space-sm); outline: 2px solid var(--focus); outline-offset: 2px; }
 #main-content:focus { outline: none; }
 
-/* Desktop and touch laptops (design critique): nav tabs and the hero's
-   "Cuba Quick Match" link are 40px targets. Phones keep their own sizes
-   (bottom bar, sheet). */
+/* Desktop and touch laptops (design critique): nav tabs are 40px targets.
+   Phones keep their own sizes (bottom bar, sheet). */
 @media (min-width: 721px) {
     .nav-tab { min-height: 40px; display: inline-flex; align-items: center; }
-    .hero-alt .btn-link { min-height: 40px; display: inline-flex; align-items: center; }
 }
 
 /* Desktop: the theme toggle sits at the right edge of the header instead of
@@ -3393,9 +3474,3 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     .stats-note { margin-top: 0; }
 }
 
-/* Desktop: the three stat cards end above the fold of a 1280x720 screen
-   (design critique), by trimming the space around the hero. */
-@media (min-width: 721px) {
-    #view-dashboard .hero { padding-top: 0; padding-bottom: var(--space-md); margin-bottom: var(--space-md); }
-    #view-dashboard .hero-alt { margin-top: var(--space-xs); }
-}
