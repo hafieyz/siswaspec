@@ -2,6 +2,7 @@
 // clean name, price · rating · sold, shop, "Shopee ↗"), clean names load only
 // when the Model tab first opens, and a broken photo leaves a placeholder.
 const { chromium } = require('playwright');
+const { serveFreshModels } = require('../fixtures/fresh-models.cjs');
 const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
 const fs = require('fs');
 const path = require('path');
@@ -14,6 +15,7 @@ const specs = JSON.parse(fs.readFileSync(path.join(__dirname, '../../data/model-
 
 async function load(browser, width) {
   const ctx = await browser.newContext({ viewport: { width, height: 780 } });
+  await serveFreshModels(ctx);
   await ctx.route(/railway\.app/, (r) => r.request().url().endsWith('/event') ? r.fulfill({ status: 204 }) : r.abort());
   await ctx.route(/shopee\.com/, (r) => r.abort());
   // Every photo loads except the cheapest listing's, to see the placeholder.

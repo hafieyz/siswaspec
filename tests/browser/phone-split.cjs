@@ -1,6 +1,7 @@
 // Mobile round PR 1: every event and the first chat message say whether the
 // window was phone-width (<= 640px), and Teroka Model listing clicks are counted.
 const { chromium } = require('playwright');
+const { serveFreshModels } = require('../fixtures/fresh-models.cjs');
 const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const failures = [];
@@ -8,6 +9,7 @@ const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'o
 
 async function page(browser, width) {
   const ctx = await browser.newContext({ viewport: { width, height: 800 } });
+  await serveFreshModels(ctx);
   const sent = { events: [], agent: [] };
   await ctx.route(/railway\.app/, async (r) => {
     const url = r.request().url();

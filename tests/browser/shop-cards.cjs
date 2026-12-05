@@ -13,8 +13,10 @@ const CSP = fs.readFileSync(path.join(__dirname, '../../_headers'), 'utf8').matc
 
 const fixture = {
   // As the Lazada fetch writes it: the shown date stays Shopee's (older) one.
-  generated_at: '2026-07-30T22:31:23+00:00',
-  shopee_generated_at: '2026-07-30T22:31:23+00:00',
+  // Shopee 20 days old: stale enough to warn, inside the 60-day limit after
+  // which a shop's listings are hidden (stale-shop.cjs).
+  generated_at: new Date(Date.now() - 20 * 864e5).toISOString(),
+  shopee_generated_at: new Date(Date.now() - 20 * 864e5).toISOString(),
   lazada_generated_at: new Date().toISOString(),
   models: [
     { id: 'm-1:1', name: 'ASUS Vivobook 14 i5 Shopee', priceRm: 2100, url: 'https://shopee.com.my/a', ratingStar: 4.8, sold: 120, shopName: 'ASUS Shopee Store' },
@@ -76,10 +78,10 @@ const fixture = {
   check(cspErrors.length === 0, `no CSP errors (${cspErrors.length}) ${cspErrors[0] || ''}`);
 
   const fresh = await p.textContent('#model-freshness');
-  check(/Harga Shopee diambil \d+ hari lepas \(30 Jul 2026\)/.test(fresh) && /Harga Lazada diambil hari ini/.test(fresh) && /Semak di kedai/.test(fresh),
+  check(/Harga Shopee diambil 20 hari lepas \(/.test(fresh) && /Harga Lazada diambil hari ini/.test(fresh) && /Semak di kedai/.test(fresh),
     `freshness gives each shop its own date: "${fresh}"`);
   const attrib = await p.textContent('#model-attrib');
-  check(/Shopee 2026-07-30/.test(attrib) && /Lazada \d{4}-\d{2}-\d{2}/.test(attrib) && !/Harga di Shopee/.test(attrib), `footnote dates both shops: "${attrib}"`);
+  check(/Shopee \d{4}-\d{2}-\d{2}/.test(attrib) && /Lazada \d{4}-\d{2}-\d{2}/.test(attrib) && !/Harga di Shopee/.test(attrib), `footnote dates both shops: "${attrib}"`);
 
   const count = async (arg) => {
     await p.click(`[data-act="shop-filter"][data-arg="${arg}"]`); await p.waitForTimeout(200);
