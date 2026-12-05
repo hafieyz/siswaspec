@@ -28,6 +28,9 @@ const cards3 = () => tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('
     ok(!(await shown(t, '#ai-answer')), 'answer area hidden before asking');
     await askBox(t, 'Saya pelajar Kejuruteraan.');
     ok(await shown(t, '#ai-answer'), 'answer area shows after asking');
+    // The hero slides into the Compact hero (hero.js); measure where it lands.
+    await t.p.waitForFunction(() => document.getElementById('hero').classList.contains('is-compact')
+      && document.getElementById('hero').getAnimations({ subtree: true }).every((x) => x.playState !== 'running' || x.effect.getTiming().iterations === Infinity), null, { timeout: 3000 }).catch(() => {});
     const pos = await t.p.evaluate(() => {
       const y = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect().top + scrollY : -1; };
       return { hero: y('#hero-ask'), ans: y('#ai-answer'), stats: y('.stat-card') };

@@ -242,8 +242,8 @@ const advisor = {
         const input = document.getElementById('hero-input');
         if (origin === 'hero' && input) input.value = '';
         this.state.items.push({ kind: 'user', text: text });
-        // The hero's Floaters gather into the Ask box (hero-floaters island)
-        // and the hero goes Compact (hero.js). Bridge event, src/lib/bridge.ts.
+        // Arms the hero's motion into the Compact hero (hero.js). Bridge
+        // event, src/lib/bridge.ts.
         document.dispatchEvent(new CustomEvent('siswaspec:asking', { detail: { text: text.slice(0, 120) } }));
         this.save();
         this.renderLog();

@@ -626,7 +626,6 @@ strong { font-weight: 600; }
     filter: drop-shadow(0 10px 14px oklch(24.5% 0.020 68 / 0.14));
 }
 :root[data-theme="dark"] .floater-img { filter: drop-shadow(0 10px 16px oklch(0% 0 0 / 0.45)); }
-.floaters[data-state="gathering"] .floater { transform: translate(var(--gx, 0), var(--gy, 0)) scale(0.2); opacity: 0; }
 .floaters[data-motion="still"] .floater,
 .floaters[data-motion="still"] .floater-drift { animation: none; transition: none; }
 @media (prefers-reduced-motion: reduce) {
@@ -639,19 +638,34 @@ strong { font-weight: 600; }
 }
 @keyframes floater-in { from { opacity: 0; scale: 0.8; } }
 
-/* ---- Compact hero: after the first question the Ask box sits on top of the
-   Answer. The Headline stays for screen readers only. ---- */
+/* ---- Compact hero: after the first question everything stays in the same
+   box (owner's "unified hero to chat" prototype, 2026-12-05). The Ask box
+   spans the top with a thin divider under it, the Answer follows inside the
+   box, and the box grows with it: the page scrolls, nothing scrolls inside.
+   The Headline stays for screen readers only. hero.js animates the switch.
+   ---- */
 .hero.is-compact {
     min-height: 0;
     display: block;
+    /* The full hero's place-items: center would also centre (and shrink)
+       block children in browsers with block-layout alignment. */
+    place-items: normal;
     padding: 0;
-    margin-bottom: var(--space-sm);
+    overflow: visible;
+}
+.hero.is-compact .hero-copy {
+    width: 100%;
+    align-items: stretch;
+    padding: var(--space-md) var(--space-lg);
+    border-bottom: 1px solid var(--rule);
+}
+.hero.is-compact .ai-answer {
+    margin: 0;
+    padding: var(--space-md) var(--space-lg) var(--space-lg);
     border: 0;
     border-radius: 0;
     background: none;
-    overflow: visible;
 }
-.hero.is-compact .hero-copy { width: 100%; }
 .hero.is-compact .hero-headline {
     position: absolute;
     width: 1px;
@@ -664,6 +678,21 @@ strong { font-weight: 600; }
 }
 .hero.is-compact .hero-floaters,
 .hero.is-compact .hero-chips { display: none; }
+/* The full hero has no Answer under its chips, except to say the student is
+   out of messages before asking (limited/capped). */
+.hero:not(.is-compact) .ai-answer { width: min(40rem, 100%); margin: var(--space-lg) 0 0; }
+/* The switch (hero.js): the Headline, chips and Floaters fade out before the
+   Ask box moves up, and fade back in after it moves down. The Answer waits
+   for the new layout. is-moving clips the box while its height animates. */
+.hero-headline, .hero-chips, .hero-floaters { transition: opacity 200ms var(--ease-out); }
+.hero.is-leaving .hero-headline,
+.hero.is-leaving .hero-chips,
+.hero.is-leaving .hero-floaters,
+.hero.is-entering .hero-headline,
+.hero.is-entering .hero-chips,
+.hero.is-entering .hero-floaters { opacity: 0; }
+.hero.is-leaving .ai-answer { display: none; }
+.hero.is-moving { overflow: hidden; }
 
 /* Below desktop width the Floaters sit in a band above the Headline. */
 @media (max-width: 899px) {
@@ -676,6 +705,9 @@ strong { font-weight: 600; }
    itself never scrolls sideways. */
 @media (max-width: 640px) {
     .hero { padding: 4rem var(--space-sm) var(--space-md); border-radius: var(--radius-lg); }
+    .hero.is-compact { padding: 0; }
+    .hero.is-compact .hero-copy { padding: var(--space-sm); }
+    .hero.is-compact .ai-answer { padding: var(--space-sm) var(--space-sm) var(--space-md); }
     .hero-headline { font-size: clamp(1.75rem, 1rem + 4vw, 2.25rem); margin-bottom: var(--space-md); }
     .hero-ask { padding-left: 1rem; border-radius: 24px; }
     #hero-input, #hero-input:hover, #hero-input:focus { font-size: 16px; }

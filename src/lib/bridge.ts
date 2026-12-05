@@ -53,13 +53,3 @@ export function onThemeChange(cb: (theme: Theme) => void, root: Element = docume
 export function heroCompact(doc: Document = document): boolean {
   return !!doc.getElementById('hero')?.classList.contains('is-compact');
 }
-
-/** The Ask box's centre, in px relative to `el`'s top-left; null if absent or hidden. */
-export function askBoxCenter(el: Element, doc: Document = document): { x: number; y: number } | null {
-  const box = doc.getElementById('hero-ask');
-  if (!box) return null;
-  const b = box.getBoundingClientRect();
-  if (!b.width || !b.height) return null;
-  const r = el.getBoundingClientRect();
-  return { x: b.left + b.width / 2 - r.left, y: b.top + b.height / 2 - r.top };
-}

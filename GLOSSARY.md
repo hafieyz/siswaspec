@@ -40,7 +40,7 @@ A laptop-themed piece (a laptop, a RAM or GPU chip, a price tag, a course icon) 
 _Avoid_: Blob, particle, decoration
 
 **Compact hero**:
-The **Hero** after the first question: the **Ask box** stays and the **Answer** appears right under it, without the **Headline** and **Floaters**.
+The **Hero** after the first question: the same box, with the **Ask box** at its top and the **Answer** right under it inside the box, without the **Headline**, chips and **Floaters**.
 _Avoid_: Chat mode, collapsed hero
 
 **Answer**:
