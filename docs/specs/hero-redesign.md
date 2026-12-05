@@ -150,3 +150,23 @@ The owner's decision, after the 21st.dev "placeholders and vanish input"
   berapa?"; the changing text is a visual layer, `aria-hidden`.
 - Plain JS in hero.js (no framer-motion), so it works before any island loads.
 - No new tracking event. Tests: `hero-hint.cjs`.
+
+## Send button (2026-12-05)
+
+The owner's decision, after the 21st.dev "flame button". The effect is
+rebuilt on the existing button in CSS and a few lines of hero.js: no React
+component, no lucide-react, so the Ask box still works before any island
+loads.
+
+- **Label:** "Tanya" with an arrow on desktop; on phones (≤640px) the arrow
+  alone, still named "Tanya" for screen readers.
+- **Size:** looks 40px (round on phones), but takes taps across 44px, the
+  site's minimum: the amber is painted inside a 2px transparent border.
+- **Colour:** stays amber like the site's other main buttons.
+- **Effect:** on mouse hover a hot spot follows the pointer inside the button
+  and flames flare at the nearer edge (none in the middle). On touch, a
+  short flare on tap. None with reduced motion or while the button is
+  disabled. It replaces the site's primary-button shimmer on this button.
+- It only sends; it never opens a link (the original opened x.com).
+- Only the Ask box's button (also in the Compact hero). Tests:
+  `flame-send.cjs`.
