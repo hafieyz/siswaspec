@@ -831,10 +831,9 @@ const app = {
                 card.appendChild(h);
 
                 const meta = document.createElement('span');
-                meta.className = 'shop-meta';
+                meta.className = 'shop-meta meta-row';
                 const bits = [s.city, s.state].filter(Boolean).join(', ');
-                meta.textContent = s._km !== undefined
-                    ? `${bits} · ${s._km.toFixed(1)} km` : bits;
+                this.append(meta, this.metaParts([bits, s._km !== undefined ? `${s._km.toFixed(1)} km` : null]));
                 card.appendChild(meta);
 
                 if (s.note || s.hours || s.phone) {
@@ -1046,7 +1045,7 @@ const app = {
             const sp = this.priceAge(dates.shopee);
             const lz = this.priceAge(dates.lazada);
             if (sp && lz) {
-                const staleNote = (a) => (a.days >= this.MODEL_STALE_DAYS ? ' — mungkin sudah berubah' : '');
+                const staleNote = (a) => (a.days >= this.MODEL_STALE_DAYS ? ', mungkin sudah berubah' : '');
                 el.textContent = `Harga Shopee diambil ${sp.text}${staleNote(sp)}. Harga Lazada diambil ${lz.text}${staleNote(lz)}.`
                     + (sp.days >= this.MODEL_STALE_DAYS || lz.days >= this.MODEL_STALE_DAYS ? ' Semak di kedai sebelum membuat keputusan.' : '');
                 return;
@@ -1058,7 +1057,7 @@ const app = {
             return;
         }
         el.textContent = one.days >= this.MODEL_STALE_DAYS
-            ? `Harga diambil ${one.text} — mungkin sudah berubah. Semak di kedai sebelum membuat keputusan.`
+            ? `Harga diambil ${one.text}, mungkin sudah berubah. Semak di kedai sebelum membuat keputusan.`
             : `Harga diambil ${one.text}.`;
     },
 
@@ -1314,8 +1313,8 @@ const app = {
             // titles we couldn't name.
             if (m.specNote && !displayName) {
                 const sp = document.createElement('p');
-                sp.className = 'model-spec';
-                sp.textContent = m.specNote;
+                sp.className = 'model-spec meta-row is-one-line';
+                this.append(sp, this.metaParts(this.tidySpecNote(m.specNote)));
                 card.appendChild(sp);
             }
 
@@ -1335,8 +1334,8 @@ const app = {
             }
             if (bits.length) {
                 const meta = document.createElement('p');
-                meta.className = 'model-meta';
-                meta.textContent = bits.join(' · ');
+                meta.className = 'model-meta meta-row is-one-line';
+                this.append(meta, this.metaParts(bits));
                 card.appendChild(meta);
             }
 
@@ -1367,7 +1366,7 @@ const app = {
                 // The accessible name has to carry what the visual layout
                 // conveys: which product, and that this leaves the site.
                 card.setAttribute('aria-label',
-                    `${tidy || m.name} — buka di ${shopLabel} (pautan afiliat)`);
+                    `${tidy || m.name}, buka di ${shopLabel} (pautan afiliat)`);
             }
             grid.appendChild(card);
         });
@@ -1739,6 +1738,26 @@ const app = {
         thumb:     [['path', { d: 'M7 10v11' }], ['path', { d: 'M7 10l4-8a3 3 0 0 1 3 3v4h5.5a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.1 21H7' }], ['path', { d: 'M3 10h4v11H3z' }]],
         moon:      [['path', { d: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z' }]],
         sun:       [['circle', { cx: 12, cy: 12, r: 4 }], ['path', { d: 'M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4' }]]
+    },
+
+    // Short facts as separate spans in a .meta-row (spaced by CSS), instead
+    // of one string joined with " · " (Hallmark audit 2026-12-05).
+    metaParts: function(parts) {
+        return parts.filter(p => p !== null && p !== undefined && p !== '').map(t => this.el('span', { class: 'meta-part', text: t }));
+    },
+
+    // Shopee spec hints arrive in capitals ("I7-13620", "RYZEN9", "ULTRA7",
+    // "RAM 16GB · SSD 1TB"). Split them and give chips their real names.
+    tidySpecNote: function(note) {
+        const chip = (t) => {
+            let m;
+            if ((m = /^(?:CORE ?)?I([3579])(-\w+)?$/i.exec(t))) return `Core i${m[1]}${m[2] || ''}`;
+            if ((m = /^RYZEN ?(\d)(.*)$/i.exec(t))) return `Ryzen ${m[1]}${m[2]}`;
+            if ((m = /^(?:CORE ?)?ULTRA ?(\d)(.*)$/i.exec(t))) return `Core Ultra ${m[1]}${m[2]}`;
+            if ((m = /^M([1-4])(.*)$/i.exec(t))) return `Apple M${m[1]}${m[2]}`;
+            return t;
+        };
+        return String(note || '').split(/\s*[·|,]\s*/).map(s => s.trim()).filter(Boolean).map(chip);
     },
 
     lineIcon: function(name, cls) {
@@ -2176,7 +2195,7 @@ const app = {
                 ]),
 
                 // Phones show this one line instead of the list below (mobile round PR 5).
-                this.el('p', { class: 'specs-line', text: this.specsLine(s) }),
+                this.el('p', { class: 'specs-line meta-row is-one-line' }, this.metaParts(this.specsLine(s))),
                 this.el('ul', { class: 'specs-list' }, [
                     this.el('li', null, [this.el('strong', { text: 'CPU:' }), ' ' + s.cpu]),
                     this.el('li', null, [this.el('strong', { text: 'GPU:' }), ' ' + (s.gpu || 'Integrated')]),
@@ -2201,7 +2220,7 @@ const app = {
                         this.el('p', { class: 'user-meta' }, [
                             this.el('span', { class: 'uni-full', text: s.university }),
                             this.el('span', { class: 'uni-short', text: this.uniShort(s.university) }),
-                            ' • ', s.course
+                            ', ', s.course
                         ])
                     ])
                 ]),
@@ -2231,12 +2250,12 @@ const app = {
         return Object.prototype.hasOwnProperty.call(this.UNI_SHORT, name) ? this.UNI_SHORT[name] : String(name || '');
     },
 
-    // "16GB · 1TB · Ryzen 7 5800H · RTX 4060": RAM and storage first so a long
-    // chip name is what the ellipsis cuts, never the numbers students compare.
+    // ["16GB", "1TB", "Ryzen 7 5800H", "RTX 4060"]: RAM and storage first so a
+    // long chip name is what the ellipsis cuts, never the numbers students compare.
     specsLine: function(s) {
         const chip = (t) => String(t || '').replace(/\b(AMD|Intel|NVIDIA|GeForce|Core)\b\s*/gi, '').replace(/\s+/g, ' ').trim();
         const storage = s.storageGb >= 1024 && s.storageGb % 1024 === 0 ? (s.storageGb / 1024) + 'TB' : s.storageGb + 'GB';
-        return [s.ramGb + 'GB', storage, chip(s.cpu), s.gpu ? chip(s.gpu) : 'Integrated'].join(' · ');
+        return [s.ramGb + 'GB', storage, chip(s.cpu), s.gpu ? chip(s.gpu) : 'Integrated'];
     },
 
     // ---- "Baca lagi" on clamped review quotes (mobile round spec, "Review cards") ----
@@ -3069,7 +3088,7 @@ const app = {
                 uniLink(r.name),
                 this.el('span', {
                     class: 'unranked-count',
-                    text: `${r.count} sumbangan · perlu ${need} lagi`
+                    text: `${r.count} sumbangan, perlu ${need} lagi`
                 })
             ]));
         });
@@ -3107,7 +3126,7 @@ const app = {
             this.el('li', { class: 'modal-sub-item' }, [
                 this.el('strong', { text: s.laptopBrand + ' ' + s.laptopModel }),
                 this.el('br'),
-                this.el('small', { text: s.course + ' — oleh ' + s.name })
+                this.el('small', { text: s.course + ', oleh ' + s.name })
             ])
         )));
         // Remember who opened the dialog so focus can go back there on close,
@@ -3599,7 +3618,7 @@ const app = {
             s.scoreParts.forEach(p => {
                 const li = document.createElement('li');
                 const sign = p.delta >= 0 ? '+' : '−';
-                li.textContent = `${sign}${Math.abs(p.delta)} — ${p.label}`;
+                li.textContent = `${sign}${Math.abs(p.delta)}: ${p.label}`;
                 if (p.delta < 0) li.className = 'part-negative';
                 ul.appendChild(li);
             });
@@ -3680,7 +3699,7 @@ const app = {
             const time = document.createElement('time');
             time.className = 'qa-date';
             time.setAttribute('datetime', String(qa.createdAt));
-            time.textContent = ' · ' + when;
+            time.textContent = when;
             meta.appendChild(time);
         }
         item.appendChild(meta);
@@ -3847,7 +3866,7 @@ const app = {
         // Always print the count, including 0. Hiding it at zero made the pill
         // look like a static tag rather than a control with a tally.
         const n = Number(ans.helpfulCount) || 0;
-        btn.textContent = `Berguna · ${n}`;
+        btn.textContent = `Berguna ${n}`;
         btn.setAttribute('aria-label',
             voted ? `Tarik balik undi berguna. ${n} undi sekarang.`
                   : `Tanda jawapan ini berguna. ${n} undi sekarang.`);

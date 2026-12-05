@@ -13,14 +13,14 @@ const SEED_DATA = {
     {
       id: 't2',
       title: 'Windows Wajib untuk Kejuruteraan',
-      content: 'Pilih Windows — SolidWorks, AutoCAD, dan MATLAB versi penuh hanya disokong di Windows. macOS bukan pilihan untuk kursus kejuruteraan.',
+      content: 'Pilih Windows. SolidWorks, AutoCAD, dan MATLAB versi penuh hanya disokong di Windows. macOS bukan pilihan untuk kursus kejuruteraan.',
       category: 'Engineering',
       icon: 'wrench'
     },
     {
       id: 't3',
       title: 'Skrin Warna Tepat untuk Seni Reka',
-      content: 'Utamakan skrin IPS 100% sRGB — warna tepat lebih penting daripada GPU berkuasa untuk kerja graphic design dan ilustrasi digital.',
+      content: 'Utamakan skrin IPS 100% sRGB: warna tepat lebih penting daripada GPU berkuasa untuk kerja graphic design dan ilustrasi digital.',
       category: 'Art-Design',
       icon: 'palette'
     },
@@ -34,14 +34,14 @@ const SEED_DATA = {
     {
       id: 't5',
       title: 'Backup ke Cloud Setiap Hari',
-      content: 'Sentiasa buat backup ke cloud — kehilangan assignment menjelang tarikh hantar sangat menyakitkan. Guna Google Drive, OneDrive, atau GitHub.',
+      content: 'Sentiasa buat backup ke cloud. Kehilangan assignment menjelang tarikh hantar sangat menyakitkan. Guna Google Drive, OneDrive, atau GitHub.',
       category: 'General',
       icon: 'cloud'
     },
     {
       id: 't6',
       title: 'Labur dalam External Monitor',
-      content: 'Beli external monitor 24 inci untuk productivity — pelaburan terbaik selepas laptop. Dual screen meningkatkan workflow anda 2x ganda.',
+      content: 'Beli external monitor 24 inci untuk productivity, pelaburan terbaik selepas laptop. Dual screen meningkatkan workflow anda 2x ganda.',
       category: 'General',
       icon: 'monitor'
     }

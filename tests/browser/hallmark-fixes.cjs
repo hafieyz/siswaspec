@@ -8,6 +8,8 @@
 // Then site-wide (owner's follow-up): no emoji or symbol glyphs used as icons
 // on any tab (trophies, Helpful, badges, ratings, theme and menu buttons),
 // and no arrows glued to the Shopee / Lazada buttons.
+// Round 3: focus ring contrast, no " · " joins, no decorative dot, no prose
+// dashes, three font weights, balanced headings, tidy spec notes.
 const { chromium } = require('playwright');
 const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
@@ -83,6 +85,7 @@ const EMOJI = /\p{Extended_Pictographic}/u;
     ['<span class="qa-tag">CS</span>', '.qa-tag'],
     ['<span class="qa-answer-count">2 jawapan</span>', '.qa-answer-count'],
     ['<button class="answer-vote">Membantu</button>', '.answer-vote'],
+    ['<span class="brand-badge">Apple</span>', '.brand-badge'],
   ];
   for (const [html, sel] of labels) {
     const s = await probe(p, html, sel, ['textTransform', 'letterSpacing']);
@@ -185,6 +188,102 @@ const EMOJI = /\p{Extended_Pictographic}/u;
       await p.evaluate(() => app.switchTab('explore')); await p.click('#subtab-reviews'); await p.waitForTimeout(600);
       const help = await p.$eval('.btn-helpful', (e) => ({ svg: !!e.querySelector('svg[aria-hidden="true"]'), text: e.textContent.replace(/\s+/g, ' ').trim() }));
       check(help.svg && /^Helpful \d+$/.test(help.text), `the Helpful button has a line icon, no emoji ("${help.text}")`);
+    }
+    await ctx.close();
+  }
+
+  // ---- Round 3 ----
+  {
+    const { ctx, p, errors } = await load(browser, 1280, 800);
+    // 2. The model card focus ring is at least 3:1 against the page, light and dark.
+    for (const scheme of ['light', 'dark']) {
+      if (scheme === 'dark') { await p.click('#theme-toggle'); await p.waitForTimeout(150); }
+      const c = await p.evaluate(() => {
+        const rgb = (col) => { const cv = document.createElement('canvas'); cv.width = cv.height = 1; const x = cv.getContext('2d'); x.fillStyle = col; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+        const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+        const box = document.createElement('div'); box.innerHTML = '<a class="model-card model-card-link" href="#x">M</a>';
+        document.querySelector('main').appendChild(box); const a = box.querySelector('a'); a.focus();
+        const ring = getComputedStyle(a).outlineColor; const bg = getComputedStyle(document.body).backgroundColor; box.remove();
+        const [h, l] = [lum(rgb(ring)), lum(rgb(bg))].sort((m, n) => n - m);
+        return Math.round(((h + 0.05) / (l + 0.05)) * 100) / 100;
+      });
+      check(c >= 3, `2. ${scheme}: model card focus ring is at least 3:1 against the page (${c}:1)`);
+    }
+    await p.click('#theme-toggle'); await p.waitForTimeout(150);
+
+    // 4. No decorative dot before the Quick Match source line.
+    const dot = await probe(p, '<p class="qm-source">Berdasarkan ulasan graduan</p>', '.qm-source', []);
+    const before = await p.evaluate(() => { const e = document.createElement('p'); e.className = 'qm-source'; document.querySelector('main').appendChild(e); const c = getComputedStyle(e, '::before').content; e.remove(); return c; });
+    check(before === 'none' || before === 'normal', `4. no decorative dot before the Quick Match source line (${before})`);
+
+    // 6. Headings balance their lines; three font weights at most.
+    const wrap = await p.evaluate(() => ['h1', 'h2', 'h3'].map((t) => { const e = document.createElement(t); document.querySelector('main').appendChild(e); const cs = getComputedStyle(e); const v = cs.textWrapStyle || cs.textWrap; e.remove(); return v; }));
+    check(wrap.every((v) => /balance/.test(v)), `6. h1-h3 balance their lines (${wrap.join(', ')})`);
+    const weights = new Set();
+    const collect = () => p.evaluate(() => {
+      const out = new Set();
+      for (const el of document.querySelectorAll('body *')) {
+        if (el.closest('footer, script, style')) continue;
+        if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+        const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
+        out.add(getComputedStyle(el).fontWeight);
+      }
+      return [...out];
+    });
+    (await collect()).forEach((w) => weights.add(w));
+    for (const tab of ['quickmatch', 'compare', 'share', 'qa']) { await p.evaluate((t) => app.switchTab(t), tab); await p.waitForTimeout(250); (await collect()).forEach((w) => weights.add(w)); }
+    await p.evaluate(() => app.switchTab('explore'));
+    for (const sub of ['reviews', 'models', 'shops']) { await p.click('#subtab-' + sub); await p.waitForTimeout(600); (await collect()).forEach((w) => weights.add(w)); }
+    check(weights.size <= 3, `6. three font weights at most in running text (${[...weights].sort().join(', ')})`);
+
+    // 6. Spec notes read as specs: "Core i7", not "I7".
+    await p.click('#subtab-models'); await p.waitForTimeout(500);
+    const notes = await p.$$eval('#model-grid .model-spec', (els) => els.map((e) => e.textContent.trim()));
+    check(notes.length > 0 && !notes.some((t) => /\b(I[3579](-\d+)?|RYZEN ?\d|ULTRA ?\d|COREI\d)\b/.test(t)), `6. spec notes are tidied (${notes.slice(0, 4).join(' | ')})`);
+    check(notes.some((t) => /Core i7/.test(t)), '6. "I7" reads as "Core i7"');
+    check(errors.length === 0, `round 3: no page errors (${errors.join(' | ')})`);
+    await ctx.close();
+  }
+
+  // 3 and 5. No " · " joins and no prose dashes in visible text, at desktop
+  // and phone, on every tab (a lone "–" standing for "no value yet" is fine).
+  for (const [w, h] of [[1280, 800], [390, 844]]) {
+    const { ctx, p } = await load(browser, w, h);
+    await p.evaluate(() => {
+      const base = app.state.allSubmissions[0] || {};
+      ['Uni A', 'Uni B', 'Uni C'].forEach((u, k) => { for (let i = 0; i < 3; i++) app.state.allSubmissions.push({ ...base, id: `d-${k}-${i}`, university: u, name: `T ${k}${i}` }); });
+      app.state.allSubmissions.push({ ...base, id: 'd-x', university: 'Uni D', name: 'T x' });
+      app.renderLeaderboard();
+    });
+    const found = { dots: [], dashes: [], pseudo: [] };
+    const scan = async (where) => {
+      const r = await p.evaluate(() => {
+        const dots = [], dashes = [], pseudo = [];
+        const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        for (let n; (n = walk.nextNode());) {
+          const el = n.parentElement;
+          if (!el || el.closest('script, style, .hidden, .card-review, .qa-question-text, .answer-text, .card-quote')) continue;
+          const b = el.getBoundingClientRect(); if (!b.width || !b.height || getComputedStyle(el).visibility === 'hidden') continue;
+          const t = n.textContent;
+          if (t.includes('·')) dots.push(t.trim().slice(0, 50));
+          if (/[—–]/.test(t) && !/^[—–]$/.test(t.trim())) dashes.push(t.trim().slice(0, 60));
+        }
+        for (const el of document.querySelectorAll('.model-meta, .user-meta, .qm-source')) {
+          const c = getComputedStyle(el, '::before').content; if (/·|●/.test(c)) pseudo.push(el.className + ' ' + c);
+        }
+        return { dots, dashes, pseudo };
+      });
+      for (const k of Object.keys(found)) if (r[k].length) found[k].push(`${where}: ${r[k].slice(0, 3).join(' | ')}`);
+    };
+    await scan('dashboard');
+    for (const tab of ['quickmatch', 'compare', 'share', 'qa']) { await p.evaluate((t) => app.switchTab(t), tab); await p.waitForTimeout(250); await scan(tab); }
+    await p.evaluate(() => app.switchTab('explore'));
+    for (const sub of ['reviews', 'models', 'shops']) { await p.click('#subtab-' + sub); await p.waitForTimeout(700); await scan('explore/' + sub); }
+    check(found.dots.length === 0 && found.pseudo.length === 0, `3. ${w}px: no " · " joins on any tab${found.dots.length + found.pseudo.length ? ' (' + found.dots.concat(found.pseudo).join('; ') + ')' : ''}`);
+    check(found.dashes.length === 0, `5. ${w}px: no prose dashes on any tab${found.dashes.length ? ' (' + found.dashes.join('; ') + ')' : ''}`);
+    if (w === 1280) {
+      const head = await p.evaluate(() => [document.title, ...[...document.querySelectorAll('meta[property^="og:"], meta[name^="twitter:"]')].map((m) => m.content || '')].filter((t) => /[—–]/.test(t)));
+      check(head.length === 0, `5. page title and share titles have no dashes (${head.join(' | ')})`);
     }
     await ctx.close();
   }
