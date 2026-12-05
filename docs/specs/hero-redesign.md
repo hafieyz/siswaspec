@@ -1,0 +1,94 @@
+# Hero redesign
+
+Status: approved 2026-12-04 (grilling Q1–Q24). Pilot round of the React +
+Tailwind move (ADR 0012, amended).
+
+## Why
+
+The Dashboard opens with too much text and nothing that catches the eye. A new
+visitor should know at a glance what to do: ask about a laptop for their
+course. Inspiration: the 21st.dev "prompt bond" component, with a laptop theme.
+
+## What the visitor sees (terms in `GLOSSARY.md`)
+
+1. **Headline:** "Laptop untuk kursus anda." with "Tanya je." in the accent
+   colour. No lede paragraph.
+2. **Ask box:** large, centred, pill shaped. Placeholder "Kursus apa, bajet
+   berapa?". It grows to 3 lines. The button says "Tanya".
+3. **Example chips:** three on one line:
+   - "Kejuruteraan, RM3000" → "Saya pelajar Kejuruteraan, bajet RM3000."
+   - "Sains Komputer bawah RM2500" → "Saya pelajar Sains Komputer, bajet bawah RM2500."
+   - "MacBook untuk Senibina?" → "Sesuai ke MacBook untuk pelajar Senibina?"
+   A chip sends its full question at once.
+4. **Floaters:** small 3D pictures from Microsoft Fluent Emoji (MIT; licence
+   in `assets/floaters/LICENSE.txt`): laptop, desktop computer, keyboard,
+   mouse, a price tag (no amount), shopping bags and course icons (graduation
+   cap, gear, set square, microscope). About 10 on desktop and 5 on phones, kept to
+   the edges so they never cover the Headline or the Ask box. Decorative only:
+   `aria-hidden`, not clickable, not focusable.
+   - They drift slowly and lean toward the pointer on desktop.
+   - On send they gather into the Ask box and fade.
+   - With reduced motion they stand still.
+5. **Background:** a soft gradient that doesn't move, in light and dark.
+6. **Size:** about 75% of the first screen on desktop, with the Dashboard stats
+   peeking out below. On phones the Headline, Ask box and chips fit without
+   scrolling.
+7. **Removed:** the Quick Match link in the hero and the big 3D laptop picture.
+   Delete `hero3d.js` and `assets/hero-laptop-{light,dark}.webp`. Keep
+   `vendor/three-0.170.0.module.min.js`.
+
+## States
+
+- **Full hero:** as above, on first load.
+- **Compact hero**, after the first question:
+  - The Headline and Floaters go.
+  - The Ask box stays at the top and the Answer appears right under it.
+  - "Mula semula" restores the full hero.
+  - Phones keep the "Tanya lagi" pill.
+  - A visitor who comes back mid-conversation opens straight in the Compact hero.
+- **Advisor down** (not enabled or unreachable):
+  - The Headline stays, with a big "Cuba Quick Match" button in place of the Ask box.
+  - The Floaters stay.
+
+## Build
+
+- The Floaters are a React island, `hero-floaters`, that loads after the
+  page has loaded. Its pictures are small WebP files; phones load only their
+  five. No 3D libraries: three.js is not used.
+- The Ask box and chips stay plain HTML in `index.html`, restyled, so asking
+  works before any island JS loads.
+- Islands JS stays within the 120 KB gzip budget. The Lighthouse mobile score
+  stays at or above the baseline of 70. No CSP changes.
+- Only the hero changes. Rollback is by reverting the PR, with no flags.
+
+## Measurement
+
+- The separate `hero_view` PRs (site and advisor) ship first.
+- Record the baseline (questions per view, phone and desktop) around
+  2026-12-11.
+- Merge this redesign only after the baseline, and compare around 2026-12-18.
+
+## Tests
+
+Browser tests:
+- Full hero layout and copy.
+- A chip sends its full question.
+- The Ask box grows to 3 lines.
+- The Floaters are `aria-hidden` and can't be clicked or focused.
+- The Floaters stand still with reduced motion.
+- Compact hero after the first question, and "Mula semula" returns.
+- A returning mid-conversation visitor gets the Compact hero.
+- The advisor-down state.
+- No horizontal scroll and everything fits on a phone.
+- Light and dark.
+
+Update the existing hero assertions (dash-hero, design-fixes, motion-site,
+phone-split, dash-ai, motion-hero, real-data, shop-cards) to the new markup.
+
+## Changes after the first preview (2026-12-05)
+
+The owner found the drawn Floaters and the three.js models cheap-looking and
+chose the Fluent Emoji 3D pictures from a mockup. No free premium RAM, CPU or
+GPU pictures exist, so those were replaced by keyboard, mouse and desktop
+computer. The price tag no longer names Shopee or Lazada. Without the 3D
+models there is no three.js on desktop.

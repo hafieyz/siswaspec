@@ -83,11 +83,12 @@ owner → merge on the owner's say-so. Rollback = revert the PR.
    check, audit), baselines recorded, Dependabot, `bridge.ts`, the loader,
    the reduced-motion hook, and one invisible test island proving mounting,
    styles, dark mode and the fallback.
-2. **Pilot.** One self-contained section (Leaderboard podium, tips, or Quick
-   Match result cards) with a 21st.dev component the owner picks.
+2. **Pilot.** The Dashboard hero (`docs/specs/hero-redesign.md`, ADR 0012
+   amendment), after a 21st.dev component the owner picked.
 3. **Further rounds** in the order of the owner's UI/UX instructions.
 4. **AI answer area** (streaming, steps, cards, counts) once the pattern is
-   proven.
+   proven. The hero pilot only moves where the Answer sits (under the Ask
+   box in the Compact hero).
 5. **Shell** (header, nav, footer) last; turns on Tailwind preflight (new ADR).
 
 ## Implementation notes (round 1)
