@@ -114,6 +114,28 @@ const cards3 = () => tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('
     await t.p.waitForFunction(() => document.activeElement && document.activeElement.id === 'hero-input', null, { timeout: 2000 }).catch(() => {});
     return t.p.evaluate(() => !document.getElementById('view-dashboard').classList.contains('hidden') && document.activeElement.id === 'hero-input');
   };
+  // hero_view (hero redesign spec): once per page load, when the Dashboard shows.
+  {
+    const t = await page(browser);
+    await spyBeacons(t);
+    await t.p.waitForTimeout(300);
+    const views = () => t.p.evaluate(() => window.__beacons.filter((n) => n === 'hero_view').length);
+    ok(await views() === 1, 'landing on the Dashboard counts one hero_view (' + await views() + ')');
+    await t.p.evaluate(() => app.switchTab('explore'));
+    await t.p.waitForFunction(() => !document.getElementById('view-explore').classList.contains('hidden'));
+    await t.p.evaluate(() => app.switchTab('dashboard'));
+    await t.p.waitForFunction(() => !document.getElementById('view-dashboard').classList.contains('hidden'));
+    await t.p.waitForTimeout(300);
+    ok(await views() === 1, 'coming back to the Dashboard in the same page load counts no second view (' + await views() + ')');
+    await t.p.evaluate(() => { location.hash = '#/explore'; });
+    await t.p.reload();
+    await t.p.waitForTimeout(800);
+    ok(await views() === 0, 'a page load that opens on Teroka counts no hero_view (' + await views() + ')');
+    await t.p.evaluate(() => app.switchTab('dashboard'));
+    await t.p.waitForTimeout(500);
+    ok(await views() === 1, '...until the Dashboard is shown (' + await views() + ')');
+    await t.ctx.close();
+  }
   {
     // Phone bottom bar, then counting.
     const t = await page(browser, { width: 360, bodies: [run(cards3(), say('Tiga pilihan.')), run(say('Kedua.')), run(say('Ketiga.'))] });
