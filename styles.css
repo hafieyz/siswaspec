@@ -2113,6 +2113,11 @@ input[type="range"]::-moz-range-thumb {
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--paper-2);
+    /* Leaflet gives its panes and controls z-index 400-1000. Without a
+       stacking context of its own the map drew over the sticky header
+       (z-index 50) and the phone bottom bar (150) when scrolled under them.
+       Checked by tests/browser/bottom-nav.cjs. */
+    isolation: isolate;
 }
 
 /* OSM tiles are raster PNGs from a third party, so no token can recolour them.
