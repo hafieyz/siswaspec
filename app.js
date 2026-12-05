@@ -1724,6 +1724,34 @@ const app = {
     // text to be parsed as markup. This is why the app stores raw text:
     // escaping at rest would show up as literal "&amp;" on screen here.
 
+    // Line icons (24px grid, 2px stroke, the bottom bar's style) instead of
+    // emoji, which look different on every phone (Hallmark audit 2026-12-05).
+    // Decorative: aria-hidden, the text beside each one says what it is.
+    LINE_ICONS: {
+        laptop:    [['rect', { x: 4, y: 5, width: 16, height: 11, rx: 1 }], ['path', { d: 'M2 19h20' }]],
+        wrench:    [['path', { d: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z' }]],
+        palette:   [['path', { d: 'M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.2 0-1.1.9-2 2-2h2.3A4.7 4.7 0 0 0 21 9.8C21 6 17 3 12 3z' }],
+                    ['circle', { cx: 7.5, cy: 11, r: 1 }], ['circle', { cx: 10, cy: 7, r: 1 }], ['circle', { cx: 15, cy: 7, r: 1 }]],
+        briefcase: [['rect', { x: 3, y: 7, width: 18, height: 13, rx: 2 }], ['path', { d: 'M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2' }], ['path', { d: 'M3 13h18' }]],
+        cloud:     [['path', { d: 'M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.6 4.2 4.2 0 0 0 7 18z' }]],
+        monitor:   [['rect', { x: 3, y: 4, width: 18, height: 12, rx: 1 }], ['path', { d: 'M8 20h8M12 16v4' }]]
+    },
+
+    lineIcon: function(name, cls) {
+        const NS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(NS, 'svg');
+        const base = { 'aria-hidden': 'true', focusable: 'false', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+            'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+        if (cls) base.class = cls;
+        Object.keys(base).forEach(k => svg.setAttribute(k, String(base[k])));
+        (this.LINE_ICONS[name] || []).forEach(([tag, attrs]) => {
+            const n = document.createElementNS(NS, tag);
+            Object.keys(attrs).forEach(k => n.setAttribute(k, String(attrs[k])));
+            svg.appendChild(n);
+        });
+        return svg;
+    },
+
     // el('div', { class: 'card', 'data-id': id }, 'text' | node | [children])
     el: function(tag, attrs, children) {
         const node = document.createElement(tag);
@@ -1836,7 +1864,7 @@ const app = {
         const tipsOpen = !window.matchMedia(this.SHEET_QUERY).matches;
         SEED_DATA.survivalTips.forEach((tip, i) => {
             const card = this.el('details', { class: 'tip-card' }, [
-                this.el('summary', null, [this.el('h3', null, [this.el('span', { text: tip.icon }), ' ', tip.title])]),
+                this.el('summary', null, [this.el('h3', null, [this.lineIcon(tip.icon, 'tip-icon'), tip.title])]),
                 this.el('p', { text: tip.content })
             ]);
             card.open = i < wasOpen.length ? wasOpen[i] : tipsOpen;
@@ -2734,7 +2762,7 @@ const app = {
             li.classList.toggle('is-current', k === n);
             li.classList.toggle('is-done', k < n);
         });
-        document.getElementById('share-progress-fill').style.width = `${(n / 3) * 100}%`;
+        document.getElementById('share-progress-fill').style.transform = `scaleX(${n / 3})`;
         document.getElementById('share-step-status').textContent = `Langkah ${n} daripada 3: ${this.SHARE_STEPS[n - 1]}`;
         document.getElementById('share-back').classList.toggle('hidden', n === 1);
         document.getElementById('share-next').classList.toggle('hidden', n === 3);
