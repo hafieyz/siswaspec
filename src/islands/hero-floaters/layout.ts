@@ -1,7 +1,8 @@
 // Where the Floaters sit (spec: docs/specs/hero-redesign.md). Positions are
 // the Floater's centre, as a share of the hero box. Desktop keeps them in the
 // side margins (the content column is at most 58% wide, centred); phones put
-// five in the band above the Headline. tests/browser/dash-hero.cjs checks
+// five in a band above the Headline and five in a mirrored band below the
+// chips (owner's request, 2026-12-05). tests/browser/dash-hero.cjs checks
 // that none covers the Headline, the Ask box or the chips.
 //
 // The pictures are Microsoft Fluent Emoji 3D (MIT, assets/floaters/LICENSE.txt).
@@ -18,6 +19,7 @@ export interface Floater {
   kind: Kind;
   x: number;     // % of the hero's width
   y: number;     // % of the hero's height (desktop) or px from its top (phone)
+  fromBottom?: boolean; // phone only: y counts from the hero's bottom instead
   size: number;  // px, the Floater's width (the pictures are square)
   depth: number; // 0..1: how far it leans toward the pointer
   dur: number;   // s, one drift loop
@@ -42,4 +44,10 @@ export const PHONE: Floater[] = [
   { id: 'cap', kind: 'graduation-cap', x: 51, y: 24, size: 36, depth: 0, dur: 15 },
   { id: 'bags', kind: 'shopping-bags', x: 72, y: 18, size: 36, depth: 0, dur: 13 },
   { id: 'mouse', kind: 'computer-mouse', x: 91, y: 26, size: 32, depth: 0, dur: 11 },
+  // The bottom band mirrors the top one.
+  { id: 'keyboard', kind: 'keyboard', x: 9, y: 26, size: 44, depth: 0, dur: 11, fromBottom: true },
+  { id: 'gear', kind: 'gear', x: 30, y: 18, size: 34, depth: 0, dur: 15, fromBottom: true },
+  { id: 'desktop', kind: 'desktop-computer', x: 51, y: 24, size: 38, depth: 0, dur: 12, fromBottom: true },
+  { id: 'ruler', kind: 'triangular-ruler', x: 72, y: 18, size: 34, depth: 0, dur: 16, fromBottom: true },
+  { id: 'microscope', kind: 'microscope', x: 91, y: 26, size: 36, depth: 0, dur: 14, fromBottom: true },
 ];
