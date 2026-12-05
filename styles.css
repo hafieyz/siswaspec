@@ -521,7 +521,9 @@ strong { font-weight: 600; }
 /* The box, not the textarea, carries hover and focus: the same ring the
    site's other inputs use, drawn once around the whole control. */
 .hero-ask:hover { border-color: var(--muted); }
-.hero-ask:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px var(--focus-ring); }
+/* The box's ring only while the cursor is in the text area: keyboard focus
+   on "Tanya" shows the button's own ring alone (Hallmark audit 2026-12-05). */
+.hero-ask:has(#hero-input:focus) { border-color: var(--focus); box-shadow: 0 0 0 3px var(--focus-ring); }
 
 /* Id + element, to outrank the global textarea rules (border, background,
    focus ring, 96px minimum) that would draw a second box inside. hero.js
@@ -571,11 +573,16 @@ strong { font-weight: 600; }
 .hero-hint.is-out { position: absolute; inset: 0; animation: hero-hint-out 300ms var(--ease-out) both; }
 @keyframes hero-hint-in { from { transform: translateY(60%); opacity: 0; } }
 @keyframes hero-hint-out { to { transform: translateY(-80%); opacity: 0; } }
-.hero-ask-send {
+/* Id-scoped so the general .btn-primary rules further down (6px radius,
+   13px label, 44px) don't win (Hallmark audit 2026-12-05): a pill nests in
+   the pill box; as tall as one line of the text area (its line plus its
+   padding), so it sits centred; a 14px label at every width. */
+#hero-ask .hero-ask-send {
     flex-shrink: 0;
-    min-height: 48px;
-    padding-inline: var(--space-lg);
+    min-height: max(44px, calc(1.125rem * 1.5 + 1.25rem));
+    padding-inline: 1.25rem;
     border-radius: var(--radius-pill);
+    font-size: 0.875rem;
 }
 /* Empty "Tanya": the box border and a line under it say what to write. */
 .hero-ask.is-empty { border-color: var(--accent-deep); }
@@ -738,6 +745,7 @@ body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--spa
     .hero-headline { font-size: clamp(1.75rem, 1rem + 4vw, 2.25rem); margin-bottom: var(--space-md); }
     .hero-ask { padding-left: 1rem; border-radius: 24px; }
     #hero-input, #hero-input:hover, #hero-input:focus { font-size: 16px; }
+    #hero-ask .hero-ask-send { min-height: max(44px, calc(16px * 1.5 + 1.25rem)); } /* one line of the 16px text area */
     .hero-hint-roll { font-size: 16px; height: 24px; } /* the box's phone size, one line */
     .hero-chips {
         justify-content: flex-start;
@@ -750,7 +758,7 @@ body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--spa
         max-width: none;
     }
     .hero-chips::-webkit-scrollbar { display: none; }
-    .hero-ask-send { padding-inline: var(--space-md); }
+    #hero-ask .hero-ask-send { padding-inline: var(--space-md); }
 }
 
 /* ---------- Buttons ---------- */
@@ -807,6 +815,16 @@ body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--spa
 }
 
 .btn-secondary:hover { color: var(--ink); border-color: var(--accent-deep); }
+
+/* Disabled looks disabled (Hallmark audit 2026-12-05, gates 26b and 39a):
+   dimmed, a not-allowed cursor and the native attribute; no hover, press or
+   shimmer. */
+.btn-primary:disabled,
+.btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary:disabled:hover,
+.btn-primary:disabled:active { background: var(--accent); border-color: var(--accent); }
+.btn-secondary:disabled:hover,
+.btn-secondary:disabled:active { color: var(--ink-2); border-color: var(--rule-strong); }
 
 .btn-submit { margin-top: var(--space-lg); width: 100%; margin-left: 0; }
 
@@ -3354,6 +3372,8 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     transition-timing-function: var(--ease-out);
 }
 .btn-primary:active, .btn-secondary:active, .hero-chip:active, .ai-chip:active { transform: scale(0.97); }
+.btn-primary:disabled:active, .btn-secondary:disabled:active { transform: none; }
+.btn-primary:disabled::after { animation: none !important; }
 
 /* C3/C6. Rise-in (scroll) and stagger-in (Quick Match). The animation only
    fills backwards, so once it ends a card's own hover transform works. */

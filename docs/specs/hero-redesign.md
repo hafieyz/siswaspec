@@ -150,3 +150,20 @@ The owner's decision, after the 21st.dev "placeholders and vanish input"
   berapa?"; the changing text is a visual layer, `aria-hidden`.
 - Plain JS in hero.js (no framer-motion), so it works before any island loads.
 - No new tracking event. Tests: `hero-hint.cjs`.
+
+## Tanya button fixes (Hallmark audit, 2026-12-05)
+
+The owner approved the fixes from a Hallmark audit of the button:
+
+- **Disabled looks disabled**, site-wide for main and secondary buttons:
+  dimmed to half, a not-allowed cursor, the native attribute; no hover,
+  press or shimmer (gates 26b, 39a). Tanya is disabled when the advisor is
+  limited, capped or unavailable.
+- **A pill** that nests in the pill-shaped box (F15). Its own rules are
+  scoped to `#hero-ask`, because the general button rules further down the
+  stylesheet used to win (6px corners, 13px label).
+- **As tall as one line of the text area**, so it sits centred (F12, 39a):
+  47px on desktop, 44px on phones; never under 44px.
+- **A 14px label** at every width.
+- **One focus ring:** the box's ring shows only while the cursor is in the
+  text area. Tests: `tanya-button.cjs`.
