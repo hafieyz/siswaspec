@@ -7,8 +7,10 @@
  *   starts a new line.
  * - Compact hero: once there is a question, everything stays in the same box
  *   (owner's "unified hero to chat" prototype, 2026-12-05). The Headline,
- *   chips and Floaters fade out, then the Ask box slides to the top and the
- *   Answer shows under it, inside the box. "Mula semula" plays it in reverse.
+ *   chips and Floaters fade out, then the Ask box slides down to the bottom
+ *   and the Answer shows above it, inside the box (Answer screen: the Ask box
+ *   sticks to the bottom of the screen, like an AI chat). "Mula semula" plays
+ *   it in reverse.
  *   No motion on page load (a returning visitor) or with reduced motion.
  * - Changing hint (owner, 2026-12-05): every ROLL_MS the empty box's hint
  *   slides to the next of HINTS; after one round it rests on the first. It
@@ -91,6 +93,7 @@ const hero = {
     MAX_LINES: 3,
     FADE_MS: 200,  // the Headline, chips and Floaters (styles.css, .is-leaving)
     SLIDE_MS: 450, // the Ask box and the box's height; ~650ms in all
+    TYPING_LINGER_MS: 300, // the bottom bar's return after the box loses focus
 
     // Grow the Ask box with its text, up to MAX_LINES; past that it scrolls.
     fit: function() {
@@ -186,6 +189,18 @@ const hero = {
         height.finished.then(() => el.classList.remove('is-moving'), () => {});
     },
 
+    // The Compact hero's Ask box sticks above the compare bar while that is up
+    // (styles.css, --shortlist-live-h). Its height varies with the window.
+    watchShortlist: function() {
+        const bar = document.getElementById('shortlist-bar');
+        if (!bar || typeof ResizeObserver === 'undefined') return;
+        const set = () => document.documentElement.style.setProperty('--shortlist-live-h',
+            (bar.classList.contains('hidden') ? 0 : bar.getBoundingClientRect().height) + 'px');
+        new ResizeObserver(set).observe(bar);
+        new MutationObserver(set).observe(bar, { attributes: true, attributeFilter: ['class'] });
+        set();
+    },
+
     // The advisor is off or down before any question: show Quick Match.
     setDown: function(on) {
         const el = document.getElementById('hero');
@@ -207,6 +222,20 @@ const hero = {
             if (!text) { this.setEmpty(true); if (input) input.focus(); return; }
             this.setEmpty(false);
             advisor.ask(text, 'hero');
+        });
+        // Phones hide the bottom bar while the box has focus (styles.css,
+        // is-typing). It comes back a moment after the box loses focus: a tap
+        // on a chip right above the box moves focus on press, and the bar
+        // coming back at once would shift the chip away before the release.
+        document.addEventListener('focusin', (e) => {
+            if (e.target.id !== 'hero-input') return;
+            clearTimeout(this._typingTimer);
+            document.body.classList.add('is-typing');
+        });
+        document.addEventListener('focusout', (e) => {
+            if (e.target.id !== 'hero-input') return;
+            clearTimeout(this._typingTimer);
+            this._typingTimer = setTimeout(() => document.body.classList.remove('is-typing'), this.TYPING_LINGER_MS);
         });
         // Typing clears the empty-box message and grows the box.
         document.addEventListener('input', (e) => { if (e.target.id === 'hero-input') { this.setEmpty(false); this.fit(); } });
@@ -263,6 +292,7 @@ const hero = {
 
         this.initMotion();
         this.initRoll();
+        this.watchShortlist();
         this.syncCompact(); // on load: no motion
         this.fit();
     },

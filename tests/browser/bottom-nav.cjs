@@ -107,7 +107,9 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
   await p.waitForFunction(() => document.activeElement && document.activeElement.id === 'hero-input', null, { timeout: 2000 }).catch(() => {});
   check(await focused(p) === 'hero-input' && await shown(p, '#view-dashboard'), 'a Tanya AI link lands focused in the Utama box');
   check(!(await p.$('#ai-panel')), 'no chat panel');
-  check(await shown(p, '#bottom-nav'), 'the bar stays while asking');
+  check(!(await shown(p, '#bottom-nav')), 'the bar steps aside while the Ask box has focus (Answer screen)');
+  await p.evaluate(() => document.activeElement.blur()); await p.waitForTimeout(450);
+  check(await shown(p, '#bottom-nav'), 'and comes back once it loses focus');
   // Back with a sheet open: the sheet closes and the page is usable (review finding).
   await p.evaluate(() => app.switchTab('explore')); await p.waitForTimeout(300);
   await p.click('#filter-open'); await p.waitForTimeout(250);
