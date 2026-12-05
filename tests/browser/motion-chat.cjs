@@ -21,7 +21,7 @@ const say = (t) => [
   { type: 'TEXT_MESSAGE_END', messageId: 'm' + t.length }];
 const run = (...parts) => sse({ type: 'RUN_STARTED' }, ...parts.flat(), { type: 'RUN_FINISHED' });
 
-async function page(browser, { width = 1366, bodies = [], reduced = false, storage = null } = {}) {
+async function page(browser, { width = 1366, bodies = [], reduced = false, storage = null, before = null } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height: 800 }, reducedMotion: reduced ? 'reduce' : 'no-preference' });
   const sent = { events: [], agent: [] };
   const queue = [...bodies];
@@ -46,6 +46,7 @@ async function page(browser, { width = 1366, bodies = [], reduced = false, stora
   p.setDefaultTimeout(15000);
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
+  if (before) await before(p); // e.g. p.clock.install() before any script runs
   await p.goto(SITE + '/index.html');
   await p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 15000 }).catch(() => {});
   return { ctx, p, sent, errors };
@@ -60,7 +61,7 @@ async function askAndWait(t, text) {
 }
 const chipLabels = (t) => t.p.$$eval('.ai-followups .ai-chip', (els) => els.map((e) => e.textContent.trim()));
 
-module.exports = { sse, L, tool, say, run, page, askAndWait, chipLabels, check };
+module.exports = { sse, L, tool, say, run, page, askAndWait, chipLabels, check, failures };
 
 (async () => {
   if (require.main !== module) return;

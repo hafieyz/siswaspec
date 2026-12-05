@@ -120,8 +120,13 @@
 
                     <form class="hero-ask ai-only hidden" id="hero-ask" data-act="hero-ask">
                         <label for="hero-input" class="sr-only">Tanya tentang laptop untuk kursus anda</label>
-                        <textarea id="hero-input" rows="1" maxlength="500" autocomplete="off" enterkeyhint="send"
-                                  placeholder="Kursus apa, bajet berapa?"></textarea>
+                        <div class="hero-input-wrap">
+                            <textarea id="hero-input" rows="1" maxlength="500" autocomplete="off" enterkeyhint="send"
+                                      placeholder="Kursus apa, bajet berapa?"></textarea>
+                            <!-- Changing hint (hero.js): a visual layer over the empty box;
+                                 screen readers keep the placeholder above. -->
+                            <span class="hero-hint-roll" aria-hidden="true"><span class="hero-hint">Kursus apa, bajet berapa?</span></span>
+                        </div>
                         <button type="submit" class="btn-primary hero-ask-send">Tanya</button>
                     </form>
                     <p id="hero-ask-hint" class="hero-ask-hint ai-only" aria-live="polite" hidden>Tulis kursus dan bajet anda, atau pilih contoh di bawah.</p>

@@ -10,6 +10,10 @@
  *   chips and Floaters fade out, then the Ask box slides to the top and the
  *   Answer shows under it, inside the box. "Mula semula" plays it in reverse.
  *   No motion on page load (a returning visitor) or with reduced motion.
+ * - Changing hint (owner, 2026-12-05): every ROLL_MS the empty box's hint
+ *   slides to the next of HINTS; after one round it rests on the first. It
+ *   stops once the visitor types, pauses while the tab is hidden, and never
+ *   runs with reduced motion or in the Compact hero.
  * - Advisor down: the Headline stays and "Cuba Quick Match" replaces the box.
  * - The Komuniti menu is a disclosure: click/Enter/Space toggles it, Escape
  *   and an outside click close it.
@@ -24,6 +28,64 @@ const hero = {
         box.classList.toggle('is-empty', on);
         if (on) { input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', 'hero-ask-hint'); }
         else { input.removeAttribute('aria-invalid'); input.removeAttribute('aria-describedby'); }
+    },
+
+    HINTS: ['Kursus apa, bajet berapa?', 'Perubatan, RM3000?', 'Perlu GPU untuk Senibina?',
+        'RAM berapa, Data Sains?', 'Ringan untuk Perakaunan?', 'Multimedia, RM2000?'],
+    ROLL_MS: 3000,
+
+    initRoll: function() {
+        const box = document.getElementById('hero-ask');
+        const input = document.getElementById('hero-input');
+        const roll = box && box.querySelector('.hero-hint-roll');
+        if (!box || !input || !roll) return;
+        const reduced = typeof Motion !== 'undefined' ? Motion.reduced() : matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced || input.value) return;
+        this._rollIdx = 0;
+        this._rolling = true;
+        box.classList.add('is-rolling');
+        input.addEventListener('input', () => { if (input.value) this.stopRoll(); });
+        document.addEventListener('visibilitychange', () => {
+            clearTimeout(this._rollTimer);
+            if (!document.hidden && this._rolling) this.scheduleRoll();
+        });
+        this.scheduleRoll();
+    },
+
+    scheduleRoll: function() {
+        clearTimeout(this._rollTimer);
+        this._rollTimer = setTimeout(() => this.rollNext(), this.ROLL_MS);
+    },
+
+    rollNext: function() {
+        if (!this._rolling || document.hidden) return;
+        const box = document.getElementById('hero-ask');
+        if (this._target) return this.stopRoll();
+        if (!box || box.classList.contains('hidden')) return this.scheduleRoll();
+        const roll = box.querySelector('.hero-hint-roll');
+        const old = roll.querySelector('.hero-hint:not(.is-out)');
+        this._rollIdx = (this._rollIdx + 1) % this.HINTS.length;
+        const next = document.createElement('span');
+        next.className = 'hero-hint is-in';
+        next.textContent = this.HINTS[this._rollIdx];
+        if (old) { old.classList.add('is-out'); old.addEventListener('animationend', () => old.remove(), { once: true }); }
+        roll.appendChild(next);
+        next.addEventListener('animationend', () => next.classList.remove('is-in'), { once: true });
+        if (this._rollIdx === 0) {
+            // One round done: rest on the first hint (the real placeholder).
+            this._rolling = false;
+            next.addEventListener('animationend', () => this.stopRoll(), { once: true });
+        } else this.scheduleRoll();
+    },
+
+    stopRoll: function() {
+        this._rolling = false;
+        clearTimeout(this._rollTimer);
+        const box = document.getElementById('hero-ask');
+        if (!box) return;
+        box.classList.remove('is-rolling');
+        const roll = box.querySelector('.hero-hint-roll');
+        if (roll) roll.innerHTML = '<span class="hero-hint"></span>', roll.firstChild.textContent = this.HINTS[0];
     },
 
     MAX_LINES: 3,
@@ -54,6 +116,7 @@ const hero = {
             && advisor.state.items.some(it => it.kind === 'user');
         if (want === this._target) return;
         this._target = want;
+        if (want) this.stopRoll();
         const animate = this._armed && Date.now() - this._armed < 3000 && !(typeof Motion !== 'undefined' && Motion.reduced())
             && el.getBoundingClientRect().height > 0;
         this._armed = 0;
@@ -199,6 +262,7 @@ const hero = {
         });
 
         this.initMotion();
+        this.initRoll();
         this.syncCompact(); // on load: no motion
         this.fit();
     },
