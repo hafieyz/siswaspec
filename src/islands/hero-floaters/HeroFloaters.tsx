@@ -1,21 +1,18 @@
-// The hero's Floaters (spec: docs/specs/hero-redesign.md): small laptops,
-// parts, price tags and course icons around the Headline. Decorative only:
-// the placeholder is aria-hidden and nothing here takes clicks or focus.
+// The hero's Floaters (spec: docs/specs/hero-redesign.md): small 3D pictures
+// of laptops, computer parts, price tags and course icons around the Headline
+// (Microsoft Fluent Emoji 3D, MIT). Decorative only: the placeholder is
+// aria-hidden, the pictures have empty alt, nothing takes clicks or focus.
 //
 // - They drift slowly (CSS) and, on desktop, lean toward the pointer.
 // - When a question is sent they gather into the Ask box and fade; hero.js
 //   waits for that before it makes the hero Compact (which hides them).
-// - Reduced motion: they stand still, never gather, and three.js never loads.
-// - Desktop: the solid ones (laptop, RAM, GPU, CPU) become three.js models
-//   (scene3d.ts); until then, or without WebGL, their drawings show.
+// - Reduced motion: they stand still and never gather.
+// - Only the current layout's pictures load (5 on phones, 10 on desktop).
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { askBoxCenter, heroCompact, on } from '@/lib/bridge';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import { useReducedMotion } from '@/lib/useReducedMotion';
-import { useTheme } from '@/lib/useTheme';
-import { ICONS } from './icons';
-import { DESKTOP, PHONE, SOLID } from './layout';
-import type { Scene } from './scene3d';
+import { DESKTOP, PHONE, src } from './layout';
 
 const DESKTOP_QUERY = '(min-width: 900px)';
 
@@ -23,12 +20,8 @@ export default function HeroFloaters() {
   const desktop = useMediaQuery(DESKTOP_QUERY);
   const finePointer = useMediaQuery('(hover: hover) and (pointer: fine)');
   const reduced = useReducedMotion();
-  const theme = useTheme();
   const root = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const scene = useRef<Scene | null>(null);
   const [state, setState] = useState<'idle' | 'gathering'>('idle');
-  const [live3d, setLive3d] = useState(false);
   const list = desktop ? DESKTOP : PHONE;
 
   // Gather into the Ask box on send; back to rest when the full hero returns.
@@ -79,45 +72,9 @@ export default function HeroFloaters() {
     };
   }, [desktop, finePointer, reduced]);
 
-  // Desktop 3D, after the page has loaded and the browser is idle.
-  useEffect(() => {
-    if (!desktop || reduced) return;
-    let cancelled = false;
-    const go = async () => {
-      const { startScene, webglAvailable } = await import('./scene3d');
-      if (cancelled || !webglAvailable() || !root.current || !canvas.current) return;
-      try {
-        const s = await startScene(root.current, canvas.current, theme);
-        if (cancelled) { s.dispose(); return; }
-        scene.current = s;
-        setLive3d(true);
-      } catch (err) {
-        console.warn('[hero-floaters] 3D unavailable; keeping the drawings', err);
-      }
-    };
-    const idle = (cb: () => void) => {
-      if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(cb, { timeout: 2000 });
-      else setTimeout(cb, 200);
-    };
-    const start = () => idle(() => { void go(); });
-    if (document.readyState === 'complete') start(); else window.addEventListener('load', start, { once: true });
-    return () => {
-      cancelled = true;
-      window.removeEventListener('load', start);
-      scene.current?.dispose();
-      scene.current = null;
-      setLive3d(false);
-    };
-    // The theme is not a dependency: the effect below applies it to the
-    // running scene without restarting it.
-  }, [desktop, reduced]);
-
-  useEffect(() => { scene.current?.setTheme(theme); }, [theme]);
-
   return (
-    <div ref={root} className="floaters" data-state={state} data-3d={live3d ? 'live' : 'off'} data-motion={reduced ? 'still' : 'on'}>
+    <div ref={root} className="floaters" data-state={state} data-motion={reduced ? 'still' : 'on'}>
       {list.map((f) => {
-        const Icon = ICONS[f.kind];
         const style = {
           left: `${f.x}%`,
           top: desktop ? `${f.y}%` : `${f.y}px`,
@@ -127,14 +84,15 @@ export default function HeroFloaters() {
           '--delay': `${-(f.x % f.dur)}s`, // start mid-loop, each at its own point
         } as CSSProperties;
         return (
-          <div key={f.id} className="floater" data-floater={f.id} data-kind={f.kind} data-solid={desktop && SOLID.has(f.kind) ? '' : undefined} style={style}>
+          <div key={f.id} className="floater" data-floater={f.id} data-kind={f.kind} style={style}>
             <div className="floater-lean">
-              <div className="floater-drift"><Icon /></div>
+              <div className="floater-drift">
+                <img className="floater-img" src={src(f.kind)} alt="" width={f.size} height={f.size} decoding="async" draggable={false} />
+              </div>
             </div>
           </div>
         );
       })}
-      {desktop && !reduced && <canvas ref={canvas} className="floaters-canvas" />}
     </div>
   );
 }

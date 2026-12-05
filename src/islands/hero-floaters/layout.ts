@@ -3,41 +3,43 @@
 // side margins (the content column is at most 58% wide, centred); phones put
 // five in the band above the Headline. tests/browser/dash-hero.cjs checks
 // that none covers the Headline, the Ask box or the chips.
+//
+// The pictures are Microsoft Fluent Emoji 3D (MIT, assets/floaters/LICENSE.txt).
 
 export type Kind =
-  | 'laptop' | 'ram' | 'gpu' | 'cpu'                 // drawn in 3D on desktop
-  | 'tag-shopee' | 'tag-lazada'                      // price tags, no amounts
-  | 'icon-gear' | 'icon-code' | 'icon-ruler' | 'icon-cap'; // course icons
+  | 'laptop' | 'desktop-computer' | 'keyboard' | 'computer-mouse' // computers
+  | 'label' | 'shopping-bags'                                     // prices, shops
+  | 'graduation-cap' | 'gear' | 'triangular-ruler' | 'microscope'; // courses
 
-export const SOLID: ReadonlySet<Kind> = new Set<Kind>(['laptop', 'ram', 'gpu', 'cpu']);
+export const src = (kind: Kind) => `assets/floaters/${kind}.webp`;
 
 export interface Floater {
   id: string;
   kind: Kind;
   x: number;     // % of the hero's width
   y: number;     // % of the hero's height (desktop) or px from its top (phone)
-  size: number;  // px, the Floater's width
+  size: number;  // px, the Floater's width (the pictures are square)
   depth: number; // 0..1: how far it leans toward the pointer
   dur: number;   // s, one drift loop
 }
 
 export const DESKTOP: Floater[] = [
-  { id: 'laptop-a', kind: 'laptop', x: 9, y: 16, size: 64, depth: 0.9, dur: 13 },
-  { id: 'ram', kind: 'ram', x: 16, y: 40, size: 60, depth: 0.6, dur: 11 },
-  { id: 'gear', kind: 'icon-gear', x: 5, y: 54, size: 40, depth: 0.4, dur: 15 },
-  { id: 'shopee', kind: 'tag-shopee', x: 12, y: 72, size: 62, depth: 0.7, dur: 12 },
-  { id: 'cap', kind: 'icon-cap', x: 5, y: 90, size: 42, depth: 0.5, dur: 14 },
-  { id: 'gpu', kind: 'gpu', x: 90, y: 16, size: 64, depth: 0.8, dur: 12 },
-  { id: 'ruler', kind: 'icon-ruler', x: 96, y: 36, size: 38, depth: 0.4, dur: 16 },
-  { id: 'lazada', kind: 'tag-lazada', x: 86, y: 50, size: 62, depth: 0.7, dur: 13 },
-  { id: 'cpu', kind: 'cpu', x: 94, y: 68, size: 46, depth: 0.6, dur: 11 },
-  { id: 'laptop-b', kind: 'laptop', x: 86, y: 87, size: 56, depth: 0.9, dur: 14 },
+  { id: 'laptop', kind: 'laptop', x: 8, y: 16, size: 84, depth: 0.9, dur: 13 },
+  { id: 'keyboard', kind: 'keyboard', x: 16, y: 40, size: 70, depth: 0.6, dur: 11 },
+  { id: 'gear', kind: 'gear', x: 5, y: 54, size: 52, depth: 0.4, dur: 15 },
+  { id: 'label', kind: 'label', x: 12, y: 72, size: 64, depth: 0.7, dur: 12 },
+  { id: 'cap', kind: 'graduation-cap', x: 5, y: 89, size: 62, depth: 0.5, dur: 14 },
+  { id: 'desktop', kind: 'desktop-computer', x: 90, y: 16, size: 76, depth: 0.8, dur: 12 },
+  { id: 'ruler', kind: 'triangular-ruler', x: 96, y: 36, size: 54, depth: 0.4, dur: 16 },
+  { id: 'bags', kind: 'shopping-bags', x: 86, y: 50, size: 66, depth: 0.7, dur: 13 },
+  { id: 'mouse', kind: 'computer-mouse', x: 94, y: 68, size: 52, depth: 0.6, dur: 11 },
+  { id: 'microscope', kind: 'microscope', x: 86, y: 87, size: 62, depth: 0.9, dur: 14 },
 ];
 
 export const PHONE: Floater[] = [
-  { id: 'laptop-a', kind: 'laptop', x: 9, y: 26, size: 34, depth: 0, dur: 13 },
-  { id: 'shopee', kind: 'tag-shopee', x: 30, y: 16, size: 50, depth: 0, dur: 12 },
-  { id: 'code', kind: 'icon-code', x: 51, y: 28, size: 26, depth: 0, dur: 15 },
-  { id: 'lazada', kind: 'tag-lazada', x: 72, y: 16, size: 50, depth: 0, dur: 13 },
-  { id: 'cpu', kind: 'cpu', x: 91, y: 26, size: 28, depth: 0, dur: 11 },
+  { id: 'laptop', kind: 'laptop', x: 9, y: 26, size: 44, depth: 0, dur: 13 },
+  { id: 'label', kind: 'label', x: 30, y: 18, size: 36, depth: 0, dur: 12 },
+  { id: 'cap', kind: 'graduation-cap', x: 51, y: 24, size: 36, depth: 0, dur: 15 },
+  { id: 'bags', kind: 'shopping-bags', x: 72, y: 18, size: 36, depth: 0, dur: 13 },
+  { id: 'mouse', kind: 'computer-mouse', x: 91, y: 26, size: 32, depth: 0, dur: 11 },
 ];

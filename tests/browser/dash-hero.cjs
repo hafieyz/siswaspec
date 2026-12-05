@@ -1,5 +1,5 @@
 // Hero redesign (docs/specs/hero-redesign.md): Headline, Ask box, Example
-// chips and Floaters; the Compact hero after the first question; the
+// chips and Floaters (Microsoft Fluent Emoji 3D images, MIT); the Compact hero after the first question; the
 // advisor-down state; desktop, phones, light, dark and reduced motion.
 const { chromium } = require('playwright');
 const { page, run, say } = require('./motion-chat.cjs');
@@ -76,7 +76,9 @@ async function noOverlap(t, tag) {
     check(fl.hidden === 'true' && fl.pe === 'none' && fl.focusable === 0, `${tag}: Floaters are aria-hidden, not clickable, not focusable`);
     check(fl.n === 10, `${tag}: 10 Floaters on desktop (${fl.n})`);
     check(fl.drifting, `${tag}: Floaters drift`);
-    check((await requestsOf(t)).some((u) => /three-0\.170\.0/.test(u)), `${tag}: desktop loads the vendor three.js`);
+    const imgs = await t.p.$$eval('[data-floater] img', (els) => els.map((e) => ({ src: e.getAttribute('src'), ok: e.complete && e.naturalWidth > 0, alt: e.getAttribute('alt') })));
+    check(imgs.length === 10 && imgs.every((i) => /^assets\/floaters\/[a-z-]+\.webp$/.test(i.src) && i.ok && i.alt === ''), `${tag}: every Floater is a loaded 3D image with empty alt`);
+    check(!(await requestsOf(t)).some((u) => /three-0\.170\.0/.test(u)), `${tag}: no three.js`);
     check(!(await requestsOf(t)).some((u) => /hero3d\.js|hero-laptop-/.test(u)), `${tag}: the old 3D laptop and pictures are gone`);
     await noOverlap(t, tag);
 
@@ -149,7 +151,6 @@ async function noOverlap(t, tag) {
     await mounted(t); await t.p.waitForTimeout(400);
     const moving = await t.p.evaluate(() => [...document.querySelectorAll('[data-floater]')].some((f) => f.getAnimations({ subtree: true }).some((a) => a.playState === 'running')));
     check(!moving, 'reduced: the Floaters stand still');
-    check(!(await requestsOf(t)).some((u) => /three-0\.170\.0/.test(u)), 'reduced: no three.js');
     check(await t.p.$$eval('[data-floater]', (e) => e.length) === 10, 'reduced: the Floaters are still there');
     await t.p.click('.hero-chip >> nth=1');
     await t.p.waitForTimeout(100);
@@ -164,7 +165,8 @@ async function noOverlap(t, tag) {
     await t.p.setViewportSize({ width, height: 780 });
     await mounted(t); await t.p.waitForTimeout(500);
     check(await t.p.$$eval('[data-floater]', (e) => e.length) === 5, `${tag}: 5 Floaters on phones`);
-    check(!(await requestsOf(t)).some((u) => /three-0\.170\.0|hero3d\.js|hero-laptop-/.test(u)), `${tag}: no three.js or hero pictures downloaded`);
+    check(!(await requestsOf(t)).some((u) => /three-0\.170\.0|hero3d\.js|hero-laptop-/.test(u)), `${tag}: no three.js or old hero pictures downloaded`);
+    check((await requestsOf(t)).filter((u) => /assets\/floaters\//.test(u)).length === 5, `${tag}: only the 5 phone Floater images are downloaded`);
     const chipsBottom = (await rect(t, '.hero-chips')).bottom;
     check(chipsBottom < 780, `${tag}: Headline, Ask box and chips fit without scrolling (chips end at ${Math.round(chipsBottom)}px)`);
     check((await rect(t, '.stats-row')).top < 780, `${tag}: the stats start on the first screen`);
