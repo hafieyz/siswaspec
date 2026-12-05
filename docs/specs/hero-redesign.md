@@ -23,8 +23,12 @@ course. Inspiration: the 21st.dev "prompt bond" component, with a laptop theme.
 4. **Floaters:** small 3D pictures from Microsoft Fluent Emoji (MIT; licence
    in `assets/floaters/LICENSE.txt`): laptop, desktop computer, keyboard,
    mouse, a price tag (no amount), shopping bags and course icons (graduation
-   cap, gear, set square, microscope). About 10 on desktop and 5 on phones, kept to
-   the edges so they never cover the Headline or the Ask box. Decorative only:
+   cap, gear, set square, microscope). 10 on desktop and on phones, kept to
+   the edges so they never cover the Headline or the Ask box. Phones put 5 in a
+   band above the Headline and 5 in a mirrored band at the bottom of the hero
+   (amended 2026-12-05; phones used to have only the top 5). On phones every
+   picture keeps at least 20px inside the hero's border, and the drift is
+   bigger and quicker so the movement shows on a small screen. Decorative only:
    `aria-hidden`, not clickable, not focusable.
    - They drift slowly and lean toward the pointer on desktop.
    - On send they fade out with the Headline and chips (amended 2026-12-05;
@@ -63,8 +67,7 @@ course. Inspiration: the 21st.dev "prompt bond" component, with a laptop theme.
 ## Build
 
 - The Floaters are a React island, `hero-floaters`, that loads after the
-  page has loaded. Its pictures are small WebP files; phones load only their
-  five. No 3D libraries: three.js is not used.
+  page has loaded. Its pictures are small WebP files (about 42 KB for all ten). No 3D libraries: three.js is not used.
 - The Ask box and chips stay plain HTML in `index.html`, restyled, so asking
   works before any island JS loads.
 - Islands JS stays within the 120 KB gzip budget. The Lighthouse mobile score

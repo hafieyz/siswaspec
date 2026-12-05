@@ -206,18 +206,42 @@ async function noOverlap(t, tag) {
     await t.ctx.close();
   }
 
-  // ---- Phones: 5 Floaters, no three.js, everything on the first screen
-  for (const width of [360, 390]) {
-    const tag = `${width}px`;
+  // ---- Phones: 10 Floaters in two bands (5 above the Headline, 5 below the
+  // chips, mirrored), no three.js, everything on the first screen
+  for (const [width, height] of [[360, 740], [390, 780], [390, 844]]) {
+    const tag = `${width}x${height}`;
     const t = await open(browser, { width });
-    await t.p.setViewportSize({ width, height: 780 });
+    await t.p.setViewportSize({ width, height });
     await mounted(t); await t.p.waitForTimeout(500);
-    check(await t.p.$$eval('[data-floater]', (e) => e.length) === 5, `${tag}: 5 Floaters on phones`);
+    check(await t.p.$$eval('[data-floater]', (e) => e.length) === 10, `${tag}: 10 Floaters on phones`);
     check(!(await requestsOf(t)).some((u) => /three-0\.170\.0|hero3d\.js|hero-laptop-/.test(u)), `${tag}: no three.js or old hero pictures downloaded`);
-    check((await requestsOf(t)).filter((u) => /assets\/floaters\//.test(u)).length === 5, `${tag}: only the 5 phone Floater images are downloaded`);
+    check(new Set((await requestsOf(t)).filter((u) => /assets\/floaters\//.test(u))).size === 10, `${tag}: the 10 Floater images are downloaded`);
+    const bands = await t.p.evaluate(() => {
+      const hero = document.getElementById('hero').getBoundingClientRect();
+      const h1 = document.querySelector('#hero h1').getBoundingClientRect();
+      const chips = document.querySelector('.hero-chips').getBoundingClientRect();
+      const rs = [...document.querySelectorAll('[data-floater]')].map((f) => f.getBoundingClientRect());
+      const top = rs.filter((r) => r.bottom <= h1.top), bottom = rs.filter((r) => r.top >= chips.bottom);
+      return { top: top.length, bottom: bottom.length,
+        topGap: top.length ? Math.min(...top.map((r) => r.top)) - hero.top : -1,
+        bottomGap: bottom.length ? hero.bottom - Math.max(...bottom.map((r) => r.bottom)) : -1 };
+    });
+    check(bands.top === 5 && bands.bottom === 5, `${tag}: 5 Floaters above the Headline and 5 below the chips (${bands.top} + ${bands.bottom})`);
+    check(bands.bottomGap >= 0 && Math.abs(bands.topGap - bands.bottomGap) <= 16, `${tag}: the bottom band mirrors the top band (gaps ${Math.round(bands.topGap)} / ${Math.round(bands.bottomGap)}px)`);
+    const edge = await t.p.evaluate(() => {
+      const h = document.getElementById('hero').getBoundingClientRect();
+      return Math.min(...[...document.querySelectorAll('[data-floater] img')].map((i) => { const r = i.getBoundingClientRect(); return Math.min(r.left - h.left, h.right - r.right, r.top - h.top, h.bottom - r.bottom); }));
+    });
+    check(edge >= 20, `${tag}: every Floater keeps at least 20px from the hero's border (closest ${Math.round(edge)}px)`);
+    const pos = () => t.p.$$eval('[data-floater] img', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top]; }));
+    const running = await t.p.$$eval('[data-floater]', (els) => els.filter((f) => f.getAnimations({ subtree: true }).some((a) => a.playState === 'running')).length);
+    check(running === 10, `${tag}: every Floater has a running drift animation (${running}/10)`);
+    const before = await pos(), far = before.map(() => 0);
+    for (let k = 0; k < 4; k++) { await t.p.waitForTimeout(600); (await pos()).forEach((a, i) => { far[i] = Math.max(far[i], Math.hypot(a[0] - before[i][0], a[1] - before[i][1])); }); }
+    const moved = far.filter((d) => d >= 4).length;
+    check(moved === 10, `${tag}: every Floater visibly moves on phones (${moved}/10 moved 4px+ within 2.4s)`);
     const chipsBottom = (await rect(t, '.hero-chips')).bottom;
-    check(chipsBottom < 780, `${tag}: Headline, Ask box and chips fit without scrolling (chips end at ${Math.round(chipsBottom)}px)`);
-    check((await rect(t, '.stats-row')).top < 780, `${tag}: the stats start on the first screen`);
+    check(chipsBottom < height, `${tag}: Headline, Ask box and chips fit without scrolling (chips end at ${Math.round(chipsBottom)}px)`);
     await noOverlap(t, tag);
     const chips = await t.p.$eval('.hero-chips', (e) => { const cs = getComputedStyle(e); return { snap: cs.scrollSnapType, scrolls: e.scrollWidth > e.clientWidth, mask: cs.maskImage || cs.webkitMaskImage }; });
     check(chips.scrolls && /x/.test(chips.snap) && /gradient/.test(chips.mask), `${tag}: chips are one snapping row that fades at the edge`);

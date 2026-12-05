@@ -1,7 +1,8 @@
 // Where the Floaters sit (spec: docs/specs/hero-redesign.md). Positions are
 // the Floater's centre, as a share of the hero box. Desktop keeps them in the
 // side margins (the content column is at most 58% wide, centred); phones put
-// five in the band above the Headline. tests/browser/dash-hero.cjs checks
+// five in a band above the Headline and five in a mirrored band below the
+// chips (owner's request, 2026-12-05). tests/browser/dash-hero.cjs checks
 // that none covers the Headline, the Ask box or the chips.
 //
 // The pictures are Microsoft Fluent Emoji 3D (MIT, assets/floaters/LICENSE.txt).
@@ -18,6 +19,7 @@ export interface Floater {
   kind: Kind;
   x: number;     // % of the hero's width
   y: number;     // % of the hero's height (desktop) or px from its top (phone)
+  fromBottom?: boolean; // phone only: y counts from the hero's bottom instead
   size: number;  // px, the Floater's width (the pictures are square)
   depth: number; // 0..1: how far it leans toward the pointer
   dur: number;   // s, one drift loop
@@ -37,9 +39,18 @@ export const DESKTOP: Floater[] = [
 ];
 
 export const PHONE: Floater[] = [
-  { id: 'laptop', kind: 'laptop', x: 9, y: 26, size: 44, depth: 0, dur: 13 },
-  { id: 'label', kind: 'label', x: 30, y: 18, size: 36, depth: 0, dur: 12 },
-  { id: 'cap', kind: 'graduation-cap', x: 51, y: 24, size: 36, depth: 0, dur: 15 },
-  { id: 'bags', kind: 'shopping-bags', x: 72, y: 18, size: 36, depth: 0, dur: 13 },
-  { id: 'mouse', kind: 'computer-mouse', x: 91, y: 26, size: 32, depth: 0, dur: 11 },
+  // Kept at least 20px inside the hero's border, drift included (owner,
+  // 2026-12-05: "give the image some space"). Shorter loops than desktop so
+  // the movement is visible on a small screen.
+  { id: 'laptop', kind: 'laptop', x: 16, y: 58, size: 40, depth: 0, dur: 7 },
+  { id: 'label', kind: 'label', x: 33, y: 52, size: 34, depth: 0, dur: 6 },
+  { id: 'cap', kind: 'graduation-cap', x: 50, y: 56, size: 34, depth: 0, dur: 8 },
+  { id: 'bags', kind: 'shopping-bags', x: 67, y: 52, size: 34, depth: 0, dur: 7 },
+  { id: 'mouse', kind: 'computer-mouse', x: 84, y: 58, size: 30, depth: 0, dur: 6 },
+  // The bottom band mirrors the top one.
+  { id: 'keyboard', kind: 'keyboard', x: 16, y: 58, size: 40, depth: 0, dur: 6, fromBottom: true },
+  { id: 'gear', kind: 'gear', x: 33, y: 52, size: 32, depth: 0, dur: 8, fromBottom: true },
+  { id: 'desktop', kind: 'desktop-computer', x: 50, y: 56, size: 36, depth: 0, dur: 7, fromBottom: true },
+  { id: 'ruler', kind: 'triangular-ruler', x: 67, y: 52, size: 32, depth: 0, dur: 8, fromBottom: true },
+  { id: 'microscope', kind: 'microscope', x: 84, y: 58, size: 34, depth: 0, dur: 6, fromBottom: true },
 ];
