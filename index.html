@@ -127,7 +127,12 @@
                                  screen readers keep the placeholder above. -->
                             <span class="hero-hint-roll" aria-hidden="true"><span class="hero-hint">Kursus apa, bajet berapa?</span></span>
                         </div>
-                        <button type="submit" class="btn-primary hero-ask-send">Tanya</button>
+                        <!-- Send button with a flame effect (hero.js initFlame): "Tanya" + arrow on
+                             desktop, the arrow alone on phones (still named "Tanya"). -->
+                        <span class="hero-send-wrap">
+                            <span class="hero-send-glow" aria-hidden="true"></span>
+                            <button type="submit" class="btn-primary hero-ask-send"><span class="hero-send-label">Tanya</span><svg class="hero-send-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+                        </span>
                     </form>
                     <p id="hero-ask-hint" class="hero-ask-hint ai-only" aria-live="polite" hidden>Tulis kursus dan bajet anda, atau pilih contoh di bawah.</p>
                     <div class="hero-chips ai-only hidden" role="group" aria-label="Contoh soalan">

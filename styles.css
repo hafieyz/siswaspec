@@ -571,11 +571,71 @@ strong { font-weight: 600; }
 .hero-hint.is-out { position: absolute; inset: 0; animation: hero-hint-out 300ms var(--ease-out) both; }
 @keyframes hero-hint-in { from { transform: translateY(60%); opacity: 0; } }
 @keyframes hero-hint-out { to { transform: translateY(-80%); opacity: 0; } }
-.hero-ask-send {
-    flex-shrink: 0;
-    min-height: 48px;
-    padding-inline: var(--space-lg);
+/* Send button (spec "Send button", after the 21st.dev "flame button",
+   rebuilt without React): amber, 40px; on hover a hot spot follows the
+   pointer (--mx) and flames flare at the nearer edge (--flame-x, --flame-o,
+   set by hero.js); on touch a short flare. None with reduced motion. */
+.hero-send-wrap { position: relative; flex-shrink: 0; display: inline-flex; isolation: isolate; }
+.hero-send-glow {
+    position: absolute;
+    inset: -4px; /* 6px round the painted 40px, past the 2px clear border */
+    z-index: -1;
     border-radius: var(--radius-pill);
+    pointer-events: none;
+    background: radial-gradient(ellipse 44% 85% at var(--flame-x, 88%) 50%,
+        rgb(255 214 130) 0%, rgb(255 106 45 / 0.95) 28%, rgb(255 45 85 / 0.5) 50%,
+        rgb(255 45 85 / 0.12) 68%, transparent 80%);
+    filter: blur(7px) saturate(1.4);
+    opacity: var(--flame-o, 0);
+    transition: opacity 250ms var(--ease-out);
+}
+#hero-ask .hero-ask-send {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    /* Looks 40px, takes taps across 44px (the site's minimum): the amber is
+       painted inside a 2px transparent border. */
+    height: 44px;
+    min-height: 44px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    padding: 0 1rem 0 1.125rem;
+    border-radius: var(--radius-pill);
+    font-size: var(--text-sm);
+}
+#hero-ask .hero-ask-send:hover, #hero-ask .hero-ask-send:active, #hero-ask .hero-ask-send:disabled { border-color: transparent; background-clip: padding-box; }
+.hero-send-arrow { flex-shrink: 0; transition: translate var(--dur-fast) var(--ease-out); }
+/* Replaces the site's primary-button shimmer (which uses ::after too). */
+#hero-ask .hero-ask-send::after {
+    content: '';
+    position: absolute;
+    inset: auto;
+    transform: none;
+    animation: none;
+    z-index: -1;
+    top: 50%;
+    left: calc(var(--mx, 50%) - 60.5px);
+    width: 121px;
+    height: 121px;
+    translate: 0 -50%;
+    border-radius: 50%;
+    background: radial-gradient(50% 50% at 50% 50%, #fffff5 3.5%, rgb(255 106 45) 26.5%,
+        #ffda9f 37.5%, rgb(255 106 45 / 0.5) 49%, rgb(255 45 85 / 0) 92.5%);
+    opacity: 0;
+    transition: opacity 150ms ease-out;
+    pointer-events: none;
+}
+#hero-ask .hero-send-wrap.is-hot .hero-ask-send::after { opacity: 1; }
+.hero-send-wrap.is-hot .hero-send-arrow { translate: 2px 0; }
+.hero-send-wrap.is-flaring .hero-send-glow { --flame-x: 50%; animation: hero-send-flare 700ms ease-out; }
+@keyframes hero-send-flare { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .hero-send-glow, #hero-ask .hero-ask-send::after { display: none; }
+    .hero-send-arrow { transition: none; }
 }
 /* Empty "Tanya": the box border and a line under it say what to write. */
 .hero-ask.is-empty { border-color: var(--accent-deep); }
@@ -750,7 +810,10 @@ body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--spa
         max-width: none;
     }
     .hero-chips::-webkit-scrollbar { display: none; }
-    .hero-ask-send { padding-inline: var(--space-md); }
+    /* Phones: a 40px round arrow button; the word stays for screen readers. */
+    #hero-ask .hero-ask-send { width: 44px; padding: 0; border-radius: 50%; }
+    .hero-send-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .hero-send-arrow { width: 18px; height: 18px; }
 }
 
 /* ---------- Buttons ---------- */
