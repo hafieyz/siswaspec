@@ -979,8 +979,24 @@ const app = {
 
         this.loadJson('data/models.json').then(data => {
             const rows = Array.isArray(data && data.models) ? data.models : [];
-            this.state.models = rows.filter(m =>
-                m && typeof m.name === 'string' && m.name.length > 0);
+            // Each shop's own fetch date. Old files carry only generated_at,
+            // which was Shopee's.
+            const shopDate = {
+                shopee: data && (typeof data.shopee_generated_at === 'string' ? data.shopee_generated_at : data.generated_at),
+                lazada: data && typeof data.lazada_generated_at === 'string' ? data.lazada_generated_at : null,
+            };
+            // A shop whose prices are older than MODEL_MAX_AGE_DAYS is left out
+            // entirely: a months-old price is a wrong price. It comes back by
+            // itself once that shop's data is fetched again.
+            const tooOld = (shop) => {
+                const age = this.priceAge(shopDate[shop]);
+                return !!age && age.days > this.MODEL_MAX_AGE_DAYS;
+            };
+            const named = rows.filter(m => m && typeof m.name === 'string' && m.name.length > 0);
+            this.state.hiddenShops = ['shopee', 'lazada'].filter(shop =>
+                tooOld(shop) && named.some(m => this.shopOf(m) === shop));
+            this.state.models = named.filter(m => this.state.hiddenShops.indexOf(this.shopOf(m)) === -1);
+            this.state.modelsAllStale = named.length > 0 && this.state.models.length === 0;
             this._modelsLoaded = true;
             // The image CDN host lives in the data envelope (and in the CSP), not
             // repeated on 300 rows. Only accept the known Shopee host: a hostile
@@ -996,25 +1012,38 @@ const app = {
             // Shopee and Lazada rows are fetched on different days. When both are
             // listed, each shop's prices get their own date.
             const hasShop = (shop) => this.state.models.some(m => this.shopOf(m) === shop);
+            const listed = ['shopee', 'lazada'].filter(hasShop);
             const dates = data && typeof data.shopee_generated_at === 'string' && typeof data.lazada_generated_at === 'string'
-                && hasShop('shopee') && hasShop('lazada')
+                && listed.length === 2
                 ? { shopee: data.shopee_generated_at, lazada: data.lazada_generated_at } : null;
+            // With one shop left, its own date is the one that covers every price.
+            const onlyDate = listed.length === 1 ? shopDate[listed[0]] : (data && data.generated_at);
+            // The Semua / Shopee / Lazada chips only mean something with two shops.
+            const filter = document.querySelector('.shop-filter');
+            if (filter) filter.hidden = listed.length < 2;
+            if (listed.length < 2) this.state.shopFilter = 'all';
             const attrib = document.getElementById('model-attrib');
             if (attrib) {
                 const parts = [];
                 if (dates) {
                     parts.push(`Harga dikemas kini: Shopee ${dates.shopee.slice(0, 10)}, Lazada ${dates.lazada.slice(0, 10)}.`);
-                } else if (data && data.generated_at) {
-                    parts.push(`Harga dikemas kini ${String(data.generated_at).slice(0, 10)}.`);
+                } else if (onlyDate) {
+                    parts.push(`Harga dikemas kini ${String(onlyDate).slice(0, 10)}.`);
                 }
-                if (data && data.source) parts.push(`Sumber: ${data.source}.`);
+                // The source line names the Shopee API; drop it when Shopee is hidden.
+                if (data && data.source && hasShop('shopee')) parts.push(`Sumber: ${data.source}.`);
                 parts.push('Harga di kedai boleh berubah.');
                 if (data && data.has_product_links === false) {
                     parts.push('Link terus ke produk belum tersedia, cari nama model di Shopee.');
                 }
                 attrib.textContent = parts.join(' ');
             }
-            this.renderModelFreshness(data && data.generated_at, dates);
+            this.renderModelFreshness(onlyDate, dates);
+            const fresh = document.getElementById('model-freshness');
+            if (fresh && this.state.hiddenShops.length && !this.state.modelsAllStale) {
+                const names = this.state.hiddenShops.map(s => (s === 'lazada' ? 'Lazada' : 'Shopee')).join(' dan ');
+                fresh.textContent += ` Senarai ${names} disembunyikan kerana harganya lebih ${this.MODEL_MAX_AGE_DAYS} hari.`;
+            }
             this.renderModels();
         }).catch(() => {
             const grid = document.getElementById('model-grid');
@@ -1028,6 +1057,9 @@ const app = {
     // wording stops being neutral and says the prices are probably stale,
     // because a quietly outdated price is the same failure as a wrong one.
     MODEL_STALE_DAYS: 7,
+    // Past this, a shop's listings are hidden rather than shown with a warning.
+    // The advisor uses the same limit for Quick Match and the AI.
+    MODEL_MAX_AGE_DAYS: 60,
 
     // How many cards are drawn per page. 60 was already the cap; it stays,
     // because 345 cards means 345 lazy-loaded thumbnails and a scroll the
@@ -1238,7 +1270,9 @@ const app = {
             p.className = 'muted-note';
             p.textContent = this.state.models.length
                 ? 'Tiada model sepadan dengan carian anda.'
-                : 'Senarai model belum tersedia.';
+                : this.state.modelsAllStale
+                    ? `Tiada senarai dengan harga terkini. Harga yang ada sudah lebih ${this.MODEL_MAX_AGE_DAYS} hari dan disembunyikan supaya anda tidak tersalah banding.`
+                    : 'Senarai model belum tersedia.';
             grid.appendChild(p);
             return;
         }

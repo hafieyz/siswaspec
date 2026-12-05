@@ -963,6 +963,7 @@ body:has(.shortlist-bar:not(.hidden)) .main-content {
 /* Semua / Shopee / Lazada on Teroka Model. Same look as the hero chips; the
    chosen shop is aria-pressed, shown as a filled chip. */
 .shop-filter { display: flex; flex-wrap: wrap; gap: var(--space-xs, 0.375rem); }
+.shop-filter[hidden] { display: none; }
 .shop-chip {
     min-height: 36px;
     padding: 0.375rem 0.875rem;

@@ -12,6 +12,7 @@
 // dashes, three font weights, balanced headings, tidy spec notes.
 const { chromium } = require('playwright');
 const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
+const { serveFreshModels } = require('../fixtures/fresh-models.cjs');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const failures = [];
 const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
@@ -23,6 +24,7 @@ async function load(browser, width, height) {
     : r.abort());
   await ctx.route(/shopee|susercontent|openstreetmap|slatic/, (r) => r.abort());
   await serveFixtureApi(ctx);
+  await serveFreshModels(ctx); // the real Shopee rows, dated today so they are not hidden
   const p = await ctx.newPage();
   const errors = [];
   p.on('pageerror', (e) => errors.push(String(e)));
