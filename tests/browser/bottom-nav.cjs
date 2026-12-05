@@ -140,6 +140,34 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
   check(await focused(desk.p) === 'hero-input', 'desktop: header Tanya AI lands focused in the Dashboard box');
   await desk.ctx.close();
 
+  // The Kedai map never draws over the bottom bar or the header when it
+  // scrolls under them (Leaflet's own z-indexes, 400-1000, must stay inside
+  // the map). Checked where the zoom control (z-index 800) is.
+  {
+    const { ctx, p } = await open(browser, { width: 390 });
+    await p.evaluate(() => app.switchTab('explore'));
+    await p.click('#subtab-shops');
+    await p.waitForSelector('#shop-map .leaflet-control-attribution', { timeout: 10000 });
+    // Scroll so a Leaflet control sits behind the bar, then ask what is on top there.
+    const onTop = async (control, bar) => {
+      const c = await p.$eval(control, (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + window.scrollY + r.height / 2 }; });
+      const barY = await p.$eval(bar, (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; });
+      await p.evaluate((y) => window.scrollTo(0, y), c.y - barY);
+      await p.waitForTimeout(150);
+      return p.evaluate(({ control, x, y, bar }) => {
+        const r = document.querySelector(control).getBoundingClientRect();
+        return { behind: r.top <= y && r.bottom >= y, bar: !!document.elementFromPoint(x, y)?.closest(bar) };
+      }, { control, x: c.x, y: barY, bar });
+    };
+    const low = await onTop('#shop-map .leaflet-control-attribution', '#bottom-nav');
+    check(low.behind, 'setup: a map control is scrolled behind the bottom bar');
+    check(low.bar, 'phone: the Kedai map scrolls under the bottom bar, not over it');
+    const high = await onTop('#shop-map .leaflet-control-zoom', '.navbar');
+    check(high.behind, 'setup: a map control is scrolled behind the header');
+    check(high.bar, 'phone: the Kedai map scrolls under the header, not over it');
+    await ctx.close();
+  }
+
   await browser.close();
   if (failures.length) { console.log(`\n${failures.length} failed`); process.exit(1); }
   console.log('\nall passed');
