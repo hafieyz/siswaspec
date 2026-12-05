@@ -26,7 +26,9 @@ course. Inspiration: the 21st.dev "prompt bond" component, with a laptop theme.
    cap, gear, set square, microscope). 10 on desktop and on phones, kept to
    the edges so they never cover the Headline or the Ask box. Phones put 5 in a
    band above the Headline and 5 in a mirrored band at the bottom of the hero
-   (amended 2026-12-05; phones used to have only the top 5). Decorative only:
+   (amended 2026-12-05; phones used to have only the top 5). On phones every
+   picture keeps at least 20px inside the hero's border, and the drift is
+   bigger and quicker so the movement shows on a small screen. Decorative only:
    `aria-hidden`, not clickable, not focusable.
    - They drift slowly and lean toward the pointer on desktop.
    - On send they fade out with the Headline and chips (amended 2026-12-05;

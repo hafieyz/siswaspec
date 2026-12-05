@@ -228,6 +228,18 @@ async function noOverlap(t, tag) {
     });
     check(bands.top === 5 && bands.bottom === 5, `${tag}: 5 Floaters above the Headline and 5 below the chips (${bands.top} + ${bands.bottom})`);
     check(bands.bottomGap >= 0 && Math.abs(bands.topGap - bands.bottomGap) <= 16, `${tag}: the bottom band mirrors the top band (gaps ${Math.round(bands.topGap)} / ${Math.round(bands.bottomGap)}px)`);
+    const edge = await t.p.evaluate(() => {
+      const h = document.getElementById('hero').getBoundingClientRect();
+      return Math.min(...[...document.querySelectorAll('[data-floater] img')].map((i) => { const r = i.getBoundingClientRect(); return Math.min(r.left - h.left, h.right - r.right, r.top - h.top, h.bottom - r.bottom); }));
+    });
+    check(edge >= 20, `${tag}: every Floater keeps at least 20px from the hero's border (closest ${Math.round(edge)}px)`);
+    const pos = () => t.p.$$eval('[data-floater] img', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top]; }));
+    const running = await t.p.$$eval('[data-floater]', (els) => els.filter((f) => f.getAnimations({ subtree: true }).some((a) => a.playState === 'running')).length);
+    check(running === 10, `${tag}: every Floater has a running drift animation (${running}/10)`);
+    const before = await pos(), far = before.map(() => 0);
+    for (let k = 0; k < 4; k++) { await t.p.waitForTimeout(600); (await pos()).forEach((a, i) => { far[i] = Math.max(far[i], Math.hypot(a[0] - before[i][0], a[1] - before[i][1])); }); }
+    const moved = far.filter((d) => d >= 4).length;
+    check(moved === 10, `${tag}: every Floater visibly moves on phones (${moved}/10 moved 4px+ within 2.4s)`);
     const chipsBottom = (await rect(t, '.hero-chips')).bottom;
     check(chipsBottom < height, `${tag}: Headline, Ask box and chips fit without scrolling (chips end at ${Math.round(chipsBottom)}px)`);
     await noOverlap(t, tag);

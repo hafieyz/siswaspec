@@ -621,10 +621,13 @@ strong { font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
     .floater, .floater-drift, .floater-lean { animation: none; transition: none; }
 }
+/* --drift scales the movement; phones move further so it shows on a small
+   screen (the phone layout keeps room for it inside the border). */
+@media (max-width: 899px) { .floaters { --drift: 1.4; } }
 @keyframes floater-drift {
     0% { transform: translate(0, 0) rotate(-3deg); }
-    50% { transform: translate(6px, -10px) rotate(2deg); }
-    100% { transform: translate(-5px, 5px) rotate(4deg); }
+    50% { transform: translate(calc(6px * var(--drift, 1)), calc(-10px * var(--drift, 1))) rotate(2deg); }
+    100% { transform: translate(calc(-5px * var(--drift, 1)), calc(5px * var(--drift, 1))) rotate(4deg); }
 }
 @keyframes floater-in { from { opacity: 0; scale: 0.8; } }
 
