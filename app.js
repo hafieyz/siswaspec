@@ -831,10 +831,9 @@ const app = {
                 card.appendChild(h);
 
                 const meta = document.createElement('span');
-                meta.className = 'shop-meta';
+                meta.className = 'shop-meta meta-row';
                 const bits = [s.city, s.state].filter(Boolean).join(', ');
-                meta.textContent = s._km !== undefined
-                    ? `${bits} · ${s._km.toFixed(1)} km` : bits;
+                this.append(meta, this.metaParts([bits, s._km !== undefined ? `${s._km.toFixed(1)} km` : null]));
                 card.appendChild(meta);
 
                 if (s.note || s.hours || s.phone) {
@@ -1078,7 +1077,7 @@ const app = {
             const sp = this.priceAge(dates.shopee);
             const lz = this.priceAge(dates.lazada);
             if (sp && lz) {
-                const staleNote = (a) => (a.days >= this.MODEL_STALE_DAYS ? ' — mungkin sudah berubah' : '');
+                const staleNote = (a) => (a.days >= this.MODEL_STALE_DAYS ? ', mungkin sudah berubah' : '');
                 el.textContent = `Harga Shopee diambil ${sp.text}${staleNote(sp)}. Harga Lazada diambil ${lz.text}${staleNote(lz)}.`
                     + (sp.days >= this.MODEL_STALE_DAYS || lz.days >= this.MODEL_STALE_DAYS ? ' Semak di kedai sebelum membuat keputusan.' : '');
                 return;
@@ -1090,7 +1089,7 @@ const app = {
             return;
         }
         el.textContent = one.days >= this.MODEL_STALE_DAYS
-            ? `Harga diambil ${one.text} — mungkin sudah berubah. Semak di kedai sebelum membuat keputusan.`
+            ? `Harga diambil ${one.text}, mungkin sudah berubah. Semak di kedai sebelum membuat keputusan.`
             : `Harga diambil ${one.text}.`;
     },
 
@@ -1348,29 +1347,29 @@ const app = {
             // titles we couldn't name.
             if (m.specNote && !displayName) {
                 const sp = document.createElement('p');
-                sp.className = 'model-spec';
-                sp.textContent = m.specNote;
+                sp.className = 'model-spec meta-row is-one-line';
+                this.append(sp, this.metaParts(this.tidySpecNote(m.specNote)));
                 card.appendChild(sp);
             }
 
             // Rating and sales count are the seller's own numbers, shown only
-            // when Shopee actually reported them. A "0.0 ⭐" on a brand-new
+            // when Shopee actually reported them. A "0.0 ★" on a brand-new
             // listing reads as a bad product rather than as no data yet.
             const bits = [];
             // Clamped, not just checked for >0. A rating is on a 0-5 scale, so a
-            // stored 99 is corrupt data, and rendering "⭐ 99.0" would present
+            // stored 99 is corrupt data, and rendering "★ 99.0" would present
             // that corruption to the reader as if it were a real score.
             // Lazada's feed has no rating or sales count to show.
             if (shop === 'shopee' && typeof m.ratingStar === 'number' && m.ratingStar > 0) {
-                bits.push(`⭐ ${Math.min(5, m.ratingStar).toFixed(1)}`);
+                bits.push(`★ ${Math.min(5, m.ratingStar).toFixed(1)}`);
             }
             if (shop === 'shopee' && typeof m.sold === 'number' && m.sold > 0) {
                 bits.push(`${this.formatSold(m.sold)} terjual`);
             }
             if (bits.length) {
                 const meta = document.createElement('p');
-                meta.className = 'model-meta';
-                meta.textContent = bits.join(' · ');
+                meta.className = 'model-meta meta-row is-one-line';
+                this.append(meta, this.metaParts(bits));
                 card.appendChild(meta);
             }
 
@@ -1389,19 +1388,19 @@ const app = {
                 const cta = document.createElement('span');
                 cta.className = 'btn-secondary model-cta';
                 cta.setAttribute('aria-hidden', 'true');
-                cta.textContent = `Lihat di ${shopLabel} →`;
+                cta.textContent = `Lihat di ${shopLabel}`;
                 card.appendChild(cta);
                 // Phones show this small cue instead of the full-width button.
                 const cue = document.createElement('span');
                 cue.className = 'model-cue';
                 cue.setAttribute('aria-hidden', 'true');
-                cue.textContent = `${shopLabel} ↗`;
+                cue.append(shopLabel, this.lineIcon('external', 'cue-icon'));
                 card.appendChild(cue);
 
                 // The accessible name has to carry what the visual layout
                 // conveys: which product, and that this leaves the site.
                 card.setAttribute('aria-label',
-                    `${tidy || m.name} — buka di ${shopLabel} (pautan afiliat)`);
+                    `${tidy || m.name}, buka di ${shopLabel} (pautan afiliat)`);
             }
             grid.appendChild(card);
         });
@@ -1680,7 +1679,7 @@ const app = {
         const icon = document.getElementById('theme-toggle-icon');
         // Show the destination, not the current state: in dark mode the button
         // offers the sun, because that is what pressing it does.
-        if (icon) icon.textContent = isDark ? '☀' : '☾';
+        if (icon) icon.replaceChildren(this.lineIcon(isDark ? 'sun' : 'moon'));
     },
 
     // --- Utility ---
@@ -1757,6 +1756,58 @@ const app = {
     // string, so there is no escaping step to forget and no way for stored
     // text to be parsed as markup. This is why the app stores raw text:
     // escaping at rest would show up as literal "&amp;" on screen here.
+
+    // Line icons (24px grid, 2px stroke, the bottom bar's style) instead of
+    // emoji, which look different on every phone (Hallmark audit 2026-12-05).
+    // Decorative: aria-hidden, the text beside each one says what it is.
+    LINE_ICONS: {
+        laptop:    [['rect', { x: 4, y: 5, width: 16, height: 11, rx: 1 }], ['path', { d: 'M2 19h20' }]],
+        wrench:    [['path', { d: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z' }]],
+        palette:   [['path', { d: 'M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.2 0-1.1.9-2 2-2h2.3A4.7 4.7 0 0 0 21 9.8C21 6 17 3 12 3z' }],
+                    ['circle', { cx: 7.5, cy: 11, r: 1 }], ['circle', { cx: 10, cy: 7, r: 1 }], ['circle', { cx: 15, cy: 7, r: 1 }]],
+        briefcase: [['rect', { x: 3, y: 7, width: 18, height: 13, rx: 2 }], ['path', { d: 'M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2' }], ['path', { d: 'M3 13h18' }]],
+        cloud:     [['path', { d: 'M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.6 4.2 4.2 0 0 0 7 18z' }]],
+        monitor:   [['rect', { x: 3, y: 4, width: 18, height: 12, rx: 1 }], ['path', { d: 'M8 20h8M12 16v4' }]],
+        external:  [['path', { d: 'M14 4h6v6' }], ['path', { d: 'M20 4l-9 9' }], ['path', { d: 'M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5' }]],
+        thumb:     [['path', { d: 'M7 10v11' }], ['path', { d: 'M7 10l4-8a3 3 0 0 1 3 3v4h5.5a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.1 21H7' }], ['path', { d: 'M3 10h4v11H3z' }]],
+        moon:      [['path', { d: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z' }]],
+        sun:       [['circle', { cx: 12, cy: 12, r: 4 }], ['path', { d: 'M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4' }]]
+    },
+
+    // Short facts as separate spans in a .meta-row (spaced by CSS), instead
+    // of one string joined with " · " (Hallmark audit 2026-12-05).
+    metaParts: function(parts) {
+        return parts.filter(p => p !== null && p !== undefined && p !== '').map(t => this.el('span', { class: 'meta-part', text: t }));
+    },
+
+    // Shopee spec hints arrive in capitals ("I7-13620", "RYZEN9", "ULTRA7",
+    // "RAM 16GB · SSD 1TB"). Split them and give chips their real names.
+    tidySpecNote: function(note) {
+        const chip = (t) => {
+            let m;
+            if ((m = /^(?:CORE ?)?I([3579])(-\w+)?$/i.exec(t))) return `Core i${m[1]}${m[2] || ''}`;
+            if ((m = /^RYZEN ?(\d)(.*)$/i.exec(t))) return `Ryzen ${m[1]}${m[2]}`;
+            if ((m = /^(?:CORE ?)?ULTRA ?(\d)(.*)$/i.exec(t))) return `Core Ultra ${m[1]}${m[2]}`;
+            if ((m = /^M([1-4])(.*)$/i.exec(t))) return `Apple M${m[1]}${m[2]}`;
+            return t;
+        };
+        return String(note || '').split(/\s*[·|,]\s*/).map(s => s.trim()).filter(Boolean).map(chip);
+    },
+
+    lineIcon: function(name, cls) {
+        const NS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(NS, 'svg');
+        const base = { 'aria-hidden': 'true', focusable: 'false', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+            'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+        if (cls) base.class = cls;
+        Object.keys(base).forEach(k => svg.setAttribute(k, String(base[k])));
+        (this.LINE_ICONS[name] || []).forEach(([tag, attrs]) => {
+            const n = document.createElementNS(NS, tag);
+            Object.keys(attrs).forEach(k => n.setAttribute(k, String(attrs[k])));
+            svg.appendChild(n);
+        });
+        return svg;
+    },
 
     // el('div', { class: 'card', 'data-id': id }, 'text' | node | [children])
     el: function(tag, attrs, children) {
@@ -1870,7 +1921,7 @@ const app = {
         const tipsOpen = !window.matchMedia(this.SHEET_QUERY).matches;
         SEED_DATA.survivalTips.forEach((tip, i) => {
             const card = this.el('details', { class: 'tip-card' }, [
-                this.el('summary', null, [this.el('h3', null, [this.el('span', { text: tip.icon }), ' ', tip.title])]),
+                this.el('summary', null, [this.el('h3', null, [this.lineIcon(tip.icon, 'tip-icon'), tip.title])]),
                 this.el('p', { text: tip.content })
             ]);
             card.open = i < wasOpen.length ? wasOpen[i] : tipsOpen;
@@ -2157,7 +2208,7 @@ const app = {
                 type: 'button',
                 'data-act': 'vote',
                 'data-id': s.id
-            }, ['👍 Helpful ', this.el('span', { id: 'help-count-' + s.id, text: s.helpfulCount })]);
+            }, [this.lineIcon('thumb', 'btn-icon'), 'Helpful ', this.el('span', { id: 'help-count-' + s.id, text: s.helpfulCount })]);
 
             const checkbox = this.el('input', {
                 type: 'checkbox',
@@ -2178,7 +2229,7 @@ const app = {
                 ]),
 
                 // Phones show this one line instead of the list below (mobile round PR 5).
-                this.el('p', { class: 'specs-line', text: this.specsLine(s) }),
+                this.el('p', { class: 'specs-line meta-row is-one-line' }, this.metaParts(this.specsLine(s))),
                 this.el('ul', { class: 'specs-list' }, [
                     this.el('li', null, [this.el('strong', { text: 'CPU:' }), ' ' + s.cpu]),
                     this.el('li', null, [this.el('strong', { text: 'GPU:' }), ' ' + (s.gpu || 'Integrated')]),
@@ -2203,7 +2254,7 @@ const app = {
                         this.el('p', { class: 'user-meta' }, [
                             this.el('span', { class: 'uni-full', text: s.university }),
                             this.el('span', { class: 'uni-short', text: this.uniShort(s.university) }),
-                            ' • ', s.course
+                            ', ', s.course
                         ])
                     ])
                 ]),
@@ -2233,12 +2284,12 @@ const app = {
         return Object.prototype.hasOwnProperty.call(this.UNI_SHORT, name) ? this.UNI_SHORT[name] : String(name || '');
     },
 
-    // "16GB · 1TB · Ryzen 7 5800H · RTX 4060": RAM and storage first so a long
-    // chip name is what the ellipsis cuts, never the numbers students compare.
+    // ["16GB", "1TB", "Ryzen 7 5800H", "RTX 4060"]: RAM and storage first so a
+    // long chip name is what the ellipsis cuts, never the numbers students compare.
     specsLine: function(s) {
         const chip = (t) => String(t || '').replace(/\b(AMD|Intel|NVIDIA|GeForce|Core)\b\s*/gi, '').replace(/\s+/g, ' ').trim();
         const storage = s.storageGb >= 1024 && s.storageGb % 1024 === 0 ? (s.storageGb / 1024) + 'TB' : s.storageGb + 'GB';
-        return [s.ramGb + 'GB', storage, chip(s.cpu), s.gpu ? chip(s.gpu) : 'Integrated'].join(' · ');
+        return [s.ramGb + 'GB', storage, chip(s.cpu), s.gpu ? chip(s.gpu) : 'Integrated'];
     },
 
     // ---- "Baca lagi" on clamped review quotes (mobile round spec, "Review cards") ----
@@ -2282,10 +2333,10 @@ const app = {
         const totalHelpful = userSubs.reduce((acc, s) => acc + s.helpfulCount, 0);
         const frag = document.createDocumentFragment();
         if (userSubs.length >= 5) {
-            frag.appendChild(this.el('span', { class: 'badge', text: '🌟 Top Contributor' }));
+            frag.appendChild(this.el('span', { class: 'badge', text: 'Top Contributor' }));
         }
         if (totalHelpful >= 10) {
-            frag.appendChild(this.el('span', { class: 'badge badge-trusted', text: '💎 Trusted' }));
+            frag.appendChild(this.el('span', { class: 'badge badge-trusted', text: 'Trusted' }));
         }
         return frag;
     },
@@ -2768,7 +2819,7 @@ const app = {
             li.classList.toggle('is-current', k === n);
             li.classList.toggle('is-done', k < n);
         });
-        document.getElementById('share-progress-fill').style.width = `${(n / 3) * 100}%`;
+        document.getElementById('share-progress-fill').style.transform = `scaleX(${n / 3})`;
         document.getElementById('share-step-status').textContent = `Langkah ${n} daripada 3: ${this.SHARE_STEPS[n - 1]}`;
         document.getElementById('share-back').classList.toggle('hidden', n === 1);
         document.getElementById('share-next').classList.toggle('hidden', n === 3);
@@ -3002,13 +3053,13 @@ const app = {
             // DOM order 1, 2, 3 so screen readers and the stacked phone layout
             // read the winner first; CSS places them 2-1-3 on wider screens.
             const places = [
-                { data: ranking[0], class: 'gold', icon: '🥇', label: 'Tempat pertama' },
-                { data: ranking[1], class: 'silver', icon: '🥈', label: 'Tempat kedua' },
-                { data: ranking[2], class: 'bronze', icon: '🥉', label: 'Tempat ketiga' }
+                { data: ranking[0], class: 'gold', place: '1', label: 'Tempat pertama' },
+                { data: ranking[1], class: 'silver', place: '2', label: 'Tempat kedua' },
+                { data: ranking[2], class: 'bronze', place: '3', label: 'Tempat ketiga' }
             ];
             places.forEach(p => {
                 podium.appendChild(this.el('div', { class: 'podium-bar ' + p.class }, [
-                    this.el('div', { class: 'trophy', role: 'img', 'aria-label': p.label, text: p.icon }),
+                    this.el('div', { class: 'trophy', role: 'img', 'aria-label': p.label, text: p.place }),
                     this.el('div', { class: 'podium-uni' }, [uniLink(p.data.name)]),
                     this.el('div', { class: 'podium-score', text: Math.round(p.data.score) })
                 ]));
@@ -3055,7 +3106,7 @@ const app = {
                 this.el('td', null, [uniLink(r.name)]),
                 this.el('td', { text: r.count }),
                 this.el('td', { text: r.helpful }),
-                this.el('td', { text: '⭐ ' + r.avg }),
+                this.el('td', { text: r.avg }),
                 this.el('td', null, [this.el('strong', { text: Math.round(r.score) })])
             ]));
         });
@@ -3071,7 +3122,7 @@ const app = {
                 uniLink(r.name),
                 this.el('span', {
                     class: 'unranked-count',
-                    text: `${r.count} sumbangan · perlu ${need} lagi`
+                    text: `${r.count} sumbangan, perlu ${need} lagi`
                 })
             ]));
         });
@@ -3109,7 +3160,7 @@ const app = {
             this.el('li', { class: 'modal-sub-item' }, [
                 this.el('strong', { text: s.laptopBrand + ' ' + s.laptopModel }),
                 this.el('br'),
-                this.el('small', { text: s.course + ' — oleh ' + s.name })
+                this.el('small', { text: s.course + ', oleh ' + s.name })
             ])
         )));
         // Remember who opened the dialog so focus can go back there on close,
@@ -3601,7 +3652,7 @@ const app = {
             s.scoreParts.forEach(p => {
                 const li = document.createElement('li');
                 const sign = p.delta >= 0 ? '+' : '−';
-                li.textContent = `${sign}${Math.abs(p.delta)} — ${p.label}`;
+                li.textContent = `${sign}${Math.abs(p.delta)}: ${p.label}`;
                 if (p.delta < 0) li.className = 'part-negative';
                 ul.appendChild(li);
             });
@@ -3682,7 +3733,7 @@ const app = {
             const time = document.createElement('time');
             time.className = 'qa-date';
             time.setAttribute('datetime', String(qa.createdAt));
-            time.textContent = ' · ' + when;
+            time.textContent = when;
             meta.appendChild(time);
         }
         item.appendChild(meta);
@@ -3849,7 +3900,7 @@ const app = {
         // Always print the count, including 0. Hiding it at zero made the pill
         // look like a static tag rather than a control with a tally.
         const n = Number(ans.helpfulCount) || 0;
-        btn.textContent = `Berguna · ${n}`;
+        btn.textContent = `Berguna ${n}`;
         btn.setAttribute('aria-label',
             voted ? `Tarik balik undi berguna. ${n} undi sekarang.`
                   : `Tanda jawapan ini berguna. ${n} undi sekarang.`);

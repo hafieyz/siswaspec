@@ -776,7 +776,7 @@ const advisor = {
             head.appendChild(this.thumbPlaceholder());
         }
         const title = this.cardTitle(l.displayName, name);
-        if (href) head.setAttribute('aria-label', `${title} — buka di ${shopLabel} (pautan afiliat)`);
+        if (href) head.setAttribute('aria-label', `${title}, buka di ${shopLabel} (pautan afiliat)`);
         head.appendChild(app.el('div', { class: 'ai-card-title' }, [
             app.el('h3', { text: title, title: title !== name ? name : null }),
             app.el('p', { class: 'ai-card-shop', text: shopLabel }),
@@ -795,7 +795,7 @@ const advisor = {
         if (typeof specs.cpu === 'string') bits.push(specs.cpu.slice(0, 60));
         if (typeof specs.gpu === 'string') bits.push(specs.gpu.slice(0, 60));
         if (this.OS_LABELS[specs.os]) bits.push(this.OS_LABELS[specs.os]);
-        if (bits.length) card.appendChild(app.el('p', { class: 'ai-card-specs', text: bits.join(' · ') }));
+        if (bits.length) card.appendChild(app.el('p', { class: 'ai-card-specs meta-row' }, app.metaParts(bits)));
         if (specs.multiVariant === true) {
             card.appendChild(app.el('p', { class: 'ai-card-hint', text: 'Harga untuk varian termurah; spesifikasi di atas ialah varian itu.' }));
         }

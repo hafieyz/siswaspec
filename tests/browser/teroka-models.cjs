@@ -1,5 +1,5 @@
 // Mobile round PR 5: Teroka Model rows on phones are compact (72px photo,
-// clean name, price · rating · sold, shop, "Shopee ↗"), clean names load only
+// clean name, price · rating · sold, shop, "Shopee" + icon), clean names load only
 // when the Model tab first opens, and a broken photo leaves a placeholder.
 const { chromium } = require('playwright');
 const { serveFreshModels } = require('../fixtures/fresh-models.cjs');
@@ -55,7 +55,7 @@ async function load(browser, width) {
   check(rows.every((r) => r.thumb && r.thumbW >= 64 && r.thumbW <= 80), 'every row has a ~72px photo slot');
   check(rows[0].placeholder && named[0].m.id === cheapest.id, 'a broken photo leaves a placeholder in its slot');
   check(rows.every((r) => r.nameLines <= 2), 'names are at most 2 lines');
-  check(rows.every((r) => r.cue), 'each row shows the "Shopee ↗" cue');
+  check(rows.every((r) => r.cue), 'each row shows the "Shopee" cue');
   const perScreen = 780 / (rows.reduce((a, r) => a + r.h, 0) / rows.length);
   check(perScreen >= 3.5, `about 4 rows per screen (${perScreen.toFixed(1)})`);
 
@@ -102,7 +102,7 @@ async function load(browser, width) {
   const d = await load(browser, 1366);
   await d.p.click('#subtab-models'); await d.p.waitForSelector('#model-grid .model-card'); await d.p.waitForTimeout(800);
   const dk = await d.p.$eval('#model-grid .model-card-link', (e) => ({ cta: getComputedStyle(e.querySelector('.model-cta')).display !== 'none', cue: getComputedStyle(e.querySelector('.model-cue')).display === 'none' }));
-  check(dk.cta && dk.cue, 'desktop: cards keep "Lihat di Shopee →", no small cue');
+  check(dk.cta && dk.cue, 'desktop: cards keep "Lihat di Shopee", no small cue');
   await d.ctx.close();
   await browser.close();
   if (failures.length) { console.log(`\n${failures.length} failed`); process.exit(1); }

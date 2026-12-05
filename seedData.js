@@ -8,42 +8,42 @@ const SEED_DATA = {
       title: 'RAM 16GB Minimum untuk CS',
       content: 'RAM 16GB adalah minimum untuk menjalankan IDE, Docker, dan virtual machine serentak. Jangan berkompromi dengan 8GB untuk kursus Sains Komputer.',
       category: 'CS',
-      icon: '💻'
+      icon: 'laptop'
     },
     {
       id: 't2',
       title: 'Windows Wajib untuk Kejuruteraan',
-      content: 'Pilih Windows — SolidWorks, AutoCAD, dan MATLAB versi penuh hanya disokong di Windows. macOS bukan pilihan untuk kursus kejuruteraan.',
+      content: 'Pilih Windows. SolidWorks, AutoCAD, dan MATLAB versi penuh hanya disokong di Windows. macOS bukan pilihan untuk kursus kejuruteraan.',
       category: 'Engineering',
-      icon: '⚙️'
+      icon: 'wrench'
     },
     {
       id: 't3',
       title: 'Skrin Warna Tepat untuk Seni Reka',
-      content: 'Utamakan skrin IPS 100% sRGB — warna tepat lebih penting daripada GPU berkuasa untuk kerja graphic design dan ilustrasi digital.',
+      content: 'Utamakan skrin IPS 100% sRGB: warna tepat lebih penting daripada GPU berkuasa untuk kerja graphic design dan ilustrasi digital.',
       category: 'Art-Design',
-      icon: '🎨'
+      icon: 'palette'
     },
     {
       id: 't4',
       title: 'Ringan & Tahan Lama untuk Perniagaan',
       content: 'Laptop ringan di bawah 1.5kg dengan bateri 10 jam ideal untuk kuliah sepanjang hari. Anda tak perlukan spec gaming untuk kursus business.',
       category: 'Business-Humanities',
-      icon: '💼'
+      icon: 'briefcase'
     },
     {
       id: 't5',
       title: 'Backup ke Cloud Setiap Hari',
-      content: 'Sentiasa buat backup ke cloud — kehilangan assignment menjelang tarikh hantar sangat menyakitkan. Guna Google Drive, OneDrive, atau GitHub.',
+      content: 'Sentiasa buat backup ke cloud. Kehilangan assignment menjelang tarikh hantar sangat menyakitkan. Guna Google Drive, OneDrive, atau GitHub.',
       category: 'General',
-      icon: '☁️'
+      icon: 'cloud'
     },
     {
       id: 't6',
       title: 'Labur dalam External Monitor',
-      content: 'Beli external monitor 24 inci untuk productivity — pelaburan terbaik selepas laptop. Dual screen meningkatkan workflow anda 2x ganda.',
+      content: 'Beli external monitor 24 inci untuk productivity, pelaburan terbaik selepas laptop. Dual screen meningkatkan workflow anda 2x ganda.',
       category: 'General',
-      icon: '🖥️'
+      icon: 'monitor'
     }
   ],
 

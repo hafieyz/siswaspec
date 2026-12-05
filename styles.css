@@ -229,6 +229,7 @@ h5 {
     line-height: 1.15;
     /* long Malay compounds ("Rekomendasi") must break rather than overflow */
     overflow-wrap: anywhere;
+    text-wrap: balance; /* no one-word last lines */
     min-width: 0;
 }
 
@@ -425,13 +426,15 @@ strong { font-weight: 600; }
     background: var(--paper-3);
 }
 
-/* The glyph swaps between ☾ and ☀, which have different metrics. A fixed
-   inline-block stops the button jittering by a pixel on every press. */
+/* Line icons (moon / sun, swapped by app.js) in a fixed box, so the button
+   never shifts between the two. */
 .theme-toggle-icon {
-    display: inline-block;
-    width: 1em;
-    text-align: center;
+    display: inline-flex;
+    width: 1.25rem;
+    height: 1.25rem;
 }
+.theme-toggle-icon svg,
+.menu-toggle svg { display: block; width: 1.25rem; height: 1.25rem; }
 
 /* ---------- Layout ---------- */
 
@@ -692,6 +695,25 @@ strong { font-weight: 600; }
 
 /* ---------- Buttons ---------- */
 
+/* Short facts side by side (price, rating, sold; RAM, storage, chip),
+   spaced apart instead of joined with " · " (Hallmark audit 2026-12-05).
+   .is-one-line keeps them on one row; the later parts give way first. */
+.meta-row { display: flex; flex-wrap: wrap; column-gap: var(--space-sm); row-gap: 0; }
+.meta-row.is-one-line { flex-wrap: nowrap; overflow: hidden; }
+.meta-row.is-one-line > .meta-part { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta-row.is-one-line > .meta-part:nth-child(-n+2) { flex: none; }
+
+/* 44px tall at every width, not just on phones (Hallmark audit 2026-12-05):
+   touch laptops and tablets past 640px get the same target. */
+.btn-primary,
+.btn-secondary,
+.btn-link {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
 .btn-primary,
 .btn-secondary {
     font-family: inherit;
@@ -733,10 +755,10 @@ strong { font-weight: 600; }
 .btn-link {
     font-family: inherit;
     font-size: var(--text-sm);
-    font-weight: 500;
+    font-weight: 400;
     background: none;
     border: none;
-    padding: 0.25rem 0;
+    padding: 0;
     color: var(--accent-deep);
     text-decoration: underline;
     text-underline-offset: 2px;
@@ -847,7 +869,8 @@ body:has(.shortlist-bar:not(.hidden)) .main-content {
     padding: var(--space-md) var(--space-md) var(--space-md);
 }
 
-.stat-icon { font-size: var(--text-base); opacity: 0.55; margin-bottom: var(--space-2xs); }
+.stat-icon { color: var(--ink); opacity: 0.55; margin-bottom: var(--space-2xs); }
+.stat-icon svg { display: block; width: 1.25rem; height: 1.25rem; }
 
 .stat-value {
     font-family: var(--font-display);
@@ -899,8 +922,20 @@ body:has(.shortlist-bar:not(.hidden)) .main-content {
     font-weight: 600;
     margin-bottom: var(--space-2xs);
     display: flex;
-    gap: var(--space-xs);
-    align-items: baseline;
+    align-items: flex-start;
+}
+
+/* Centred on the first line of the title. Baseline alignment let the icon
+   poke above a wrapped title and make it taller than its neighbours, so the
+   tip text under it no longer lined up. The margin (not gap) also works where
+   phones make h3 inline. */
+.tip-icon {
+    flex: none;
+    width: 1.1em;
+    height: 1.1em;
+    margin-top: calc((1lh - 1.1em) / 2);
+    margin-right: var(--space-xs);
+    color: var(--accent-deep);
 }
 
 .tip-card p { font-size: var(--text-sm); }
@@ -1051,8 +1086,6 @@ input[type="range"]::-moz-range-thumb {
 
 .brand-badge {
     font-size: var(--text-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
     color: var(--muted);
     font-weight: 600;
 }
@@ -1078,7 +1111,7 @@ input[type="range"]::-moz-range-thumb {
 
 .specs-list strong { color: var(--ink); font-weight: 600; }
 
-.card-stars { font-size: var(--text-base); letter-spacing: 0.05em; }
+.card-stars { font-size: var(--text-base); }
 
 .card-review {
     font-size: var(--text-sm);
@@ -1103,8 +1136,6 @@ input[type="range"]::-moz-range-thumb {
     align-self: flex-start;
     font-size: var(--text-xs);
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     color: var(--success);
     border: 1px solid var(--success);
     border-radius: var(--radius-pill);
@@ -1181,6 +1212,9 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .btn-helpful {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
     background: none;
     border: 1px solid var(--rule-strong);
     border-radius: var(--radius-pill);
@@ -1195,6 +1229,7 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .btn-helpful:hover { color: var(--ink); border-color: var(--accent-deep); }
+.btn-icon { flex: none; width: 1em; height: 1em; }
 
 .btn-helpful.voted {
     color: var(--success);
@@ -1240,8 +1275,6 @@ input[type="range"]::-moz-range-thumb {
 .form-section-title {
     grid-column: 1 / -1;
     font-size: var(--text-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
     color: var(--accent-deep);
     font-weight: 700;
     padding-top: var(--space-md);
@@ -1356,10 +1389,8 @@ input[type="range"]::-moz-range-thumb {
     margin: 0 0 0.5rem;
     font-size: var(--text-xs);
     font-weight: 600;
-    letter-spacing: 0.02em;
     color: var(--text-secondary);
 }
-.qm-source::before { content: '●'; margin-right: 0.375rem; }
 .qm-source-reviews::before { color: var(--success); }
 .qm-source-specs::before { color: var(--accent-deep); }
 .qm-spec-cards { grid-column: 1 / -1; max-width: 46rem; }
@@ -1567,8 +1598,6 @@ input[type="range"]::-moz-range-thumb {
 .compare-table th,
 .ranking-table th {
     font-size: var(--text-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
     color: var(--muted);
     font-weight: 700;
     background: var(--paper-2);
@@ -1603,8 +1632,6 @@ input[type="range"]::-moz-range-thumb {
 
 .qa-tag {
     font-size: var(--text-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
     color: var(--accent-deep);
     font-weight: 700;
 }
@@ -1655,8 +1682,6 @@ input[type="range"]::-moz-range-thumb {
 
 .qa-answer-count {
     font-size: var(--text-xs);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
     color: var(--muted);
     font-weight: 600;
 }
@@ -1697,7 +1722,6 @@ input[type="range"]::-moz-range-thumb {
 .answer-vote {
     font-size: var(--text-xs);
     font-family: inherit;
-    letter-spacing: 0.04em;
     color: var(--ink-2);
     background: transparent;
     border: 1px solid var(--muted);
@@ -1793,7 +1817,21 @@ input[type="range"]::-moz-range-thumb {
 .podium-bar.silver,
 .podium-bar.bronze { border-color: var(--rule); }
 
-.trophy { font-size: var(--text-lg); }
+/* The place number in a ring, tinted by place (was medal emoji). */
+.trophy {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    border: 2px solid var(--rule-strong);
+    font-size: var(--text-base);
+    font-weight: 700;
+    color: var(--ink-2);
+}
+.podium-bar.gold .trophy { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.podium-bar.bronze .trophy { border-color: var(--accent-deep); color: var(--accent-deep); }
 
 .podium-uni { font-size: var(--text-sm); font-weight: 600; }
 
@@ -1955,7 +1993,7 @@ input[type="range"]::-moz-range-thumb {
     padding: 0.625rem var(--space-md);
     border-radius: var(--radius);
     font-size: var(--text-sm);
-    font-weight: 500;
+    font-weight: 600;
     opacity: 0;
     pointer-events: none;
     transition: opacity var(--dur-mid) var(--ease-out),
@@ -2072,7 +2110,7 @@ input[type="range"]::-moz-range-thumb {
     color: var(--text-muted);
     font-family: inherit;
     font-size: var(--text-sm);
-    font-weight: 500;
+    font-weight: 400;
     padding: 0.5rem var(--space-md);
     cursor: pointer;
     white-space: nowrap;
@@ -2270,18 +2308,20 @@ input[type="range"]::-moz-range-thumb {
     transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.model-card-link:hover,
-.model-card-link:focus-visible {
+.model-card-link:hover {
     border-color: var(--accent);
     transform: translateY(-2px);
     box-shadow: var(--shadow-card);
 }
 
-/* Keyboard users get the same visible ring the rest of the site uses; without
-   an explicit rule the transform above can clip the default outline. */
+/* Keyboard focus: the site's ring and the accent border, with no lift or
+   shadow and no transition, so the ring appears at once (a fade-in loses a
+   keyboard user's place; Hallmark audit 2026-12-05). */
 .model-card-link:focus-visible {
-    outline: 2px solid var(--accent);
+    border-color: var(--accent);
+    outline: 2px solid var(--focus); /* the site's ring: 3:1 or better, light and dark */
     outline-offset: 2px;
+    transition: none;
 }
 
 /* Fixed aspect box so 300 mixed-size listing photos do not make the grid
@@ -2343,7 +2383,7 @@ input[type="range"]::-moz-range-thumb {
 
 .qa-actions .btn-secondary { margin-left: 0; }
 
-.qa-date { color: var(--muted); font-size: var(--text-xs); }
+.qa-date { color: var(--muted); font-size: var(--text-xs); margin-left: var(--space-xs); }
 
 /* Marks the question a shared link pointed at. A left rule plus a tinted band,
    not colour alone, so the target is identifiable without colour vision. */
@@ -2584,9 +2624,10 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
 .share-progress-steps li.is-current span { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #1a1408); }
 .share-progress-steps li.is-done span { border-color: var(--accent-deep); color: var(--accent-deep); }
 .share-progress-track { height: 4px; border-radius: 2px; background: var(--rule); overflow: hidden; }
-.share-progress-fill { display: block; height: 100%; width: 33.3%; background: var(--accent); transition: width var(--dur-fast, 160ms) var(--ease-out, ease-out); }
+/* Grows by transform (scaleX, set by app.js), not width: no layout work per frame. */
+.share-progress-fill { display: block; height: 100%; width: 100%; transform: scaleX(0.3333); transform-origin: left center; background: var(--accent); transition: transform var(--dur-fast, 160ms) var(--ease-out, ease-out); }
 
-.field-error { margin: 0.375rem 0 0; font-size: var(--text-sm); color: var(--danger); font-weight: 500; }
+.field-error { margin: 0.375rem 0 0; font-size: var(--text-sm); color: var(--danger); font-weight: 600; }
 .field-error::before { content: '! '; font-weight: 700; }
 #share-form [aria-invalid="true"] { border-color: var(--danger); }
 #share-form .star-rating-input[aria-invalid="true"] { outline: 1px solid var(--danger); outline-offset: 4px; border-radius: var(--radius); }
@@ -2898,9 +2939,9 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
 
 /* ---- Mobile round: compact compare bar (spec: "Compare bar") ----
    Desktop shows words; phones get one row above the bottom bar:
-   "2 dipilih · [Bandingkan →] [share] [✕]". Checked by
+   "2 dipilih · [Bandingkan] [share] [✕]". Checked by
    tests/browser/shortlist-phone.cjs. */
-.sb-icon, .sb-arrow { display: none; }
+.sb-icon { display: none; }
 
 @media (max-width: 640px) {
     :root { --shortlist-h: 3.75rem; }
@@ -2919,7 +2960,6 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     .sb-word { display: none; }
     .shortlist-bar-actions { flex-wrap: nowrap; justify-content: flex-end; gap: var(--space-2xs); margin-left: auto; }
     .shortlist-bar-actions > button { margin: 0; }
-    .sb-arrow { display: inline; }
     .sb-compare { gap: 0.3em; }
     .sb-icon { display: block; }
     .sb-text { display: none; }
@@ -2972,6 +3012,8 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     .tip-card { padding: 0 var(--space-md); }
     .tip-card summary { cursor: pointer; list-style-position: outside; margin-left: 1.1em; }
     .tip-card summary h3 { display: inline; margin: 0; }
+    /* Inline title: nudge the icon down to sit on the text, as before. */
+    .tip-card summary .tip-icon { margin-top: 0; position: relative; top: 0.15em; }
     .tip-card p { padding-bottom: var(--space-md); }
 }
 
@@ -2996,14 +3038,13 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     /* Reviewer on one line: name, badge · UiTM • course (the course ellipsizes).
        The initial avatar only repeated the name's first letter. */
     .card-user .avatar { display: none; }
-    .card-user .user-info { display: flex; align-items: center; gap: var(--space-2xs); min-width: 0; flex: 1; }
+    .card-user .user-info { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; flex: 1; }
     .card-user .user-name { flex-wrap: nowrap; white-space: nowrap; flex-shrink: 0; max-width: 65%; overflow: hidden; }
     .card-user .user-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-    .card-user .user-meta::before { content: "· "; }
     .uni-full { display: none; }
     .uni-short { display: inline; }
     .specs-line {
-        display: block;
+        display: flex;
         margin: var(--space-2xs) 0 var(--space-xs);
         font-size: var(--text-sm);
         color: var(--ink-2);
@@ -3032,7 +3073,7 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
    Every card keeps its photo slot; a missing photo shows a laptop outline.
    Phones: one compact row per listing, about 4 per screen:
      [photo] clean name (2 lines)
-             RM 1,299 · ⭐ 4.7 · 72 terjual
+             RM 1,299   ★ 4.7   72 terjual
              shop name                Shopee ↗
    The whole row stays the link. Checked by tests/browser/teroka-models.cjs. */
 .model-thumb.is-placeholder {
@@ -3060,13 +3101,15 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
         overflow: hidden;
     }
     .model-price { grid-column: 2; grid-row: 2; font-size: var(--text-sm); white-space: nowrap; }
-    .model-meta { grid-column: 3 / -1; grid-row: 2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .model-meta::before { content: "· "; }
+    .model-meta { grid-column: 3 / -1; grid-row: 2; margin-left: var(--space-xs); }
     .model-spec { grid-column: 2 / -1; grid-row: 3; font-size: var(--text-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .model-shop { grid-column: 2 / 4; grid-row: 4; }
     .model-cta { display: none; }
+    .cue-icon { flex: none; width: 0.9em; height: 0.9em; }
     .model-cue {
-        display: inline;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25em;
         grid-column: 4; grid-row: 4;
         font-size: var(--text-xs);
         font-weight: 600;
