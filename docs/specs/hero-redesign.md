@@ -128,3 +128,25 @@ The owner's decision, after the unified hero-to-chat box shipped:
   (the links in Teroka still count it). `hero_view` is unchanged. Merge on or
   after 2026-12-12, once the 2026-12-11 baseline is recorded.
 - Tests: `leaderboard-page.cjs`.
+
+## Changing hint (2026-12-05)
+
+The owner's decision, after the 21st.dev "placeholders and vanish input"
+(Aceternity, MIT). Only the changing hint is taken: no vanish effect on send
+(it would clash with the Compact slide), and the Example chips stay.
+
+- The empty Ask box's hint changes every 3s: the current one slides up and
+  fades, the next slides in from below (about 0.3s). The six, in order:
+  "Kursus apa, bajet berapa?", "Perubatan, RM3000?", "Perlu GPU untuk
+  Senibina?", "RAM berapa, Data Sains?", "Ringan untuk Perakaunan?",
+  "Multimedia, RM2000?". None repeats a chip; each fits one line beside
+  "Tanya" on a 360px phone (the drafts were shortened to fit).
+- One round (about 18s), then it rests on "Kursus apa, bajet berapa?".
+- It stops for good once the visitor types; it pauses while the tab is
+  hidden; it never changes with reduced motion or in the Compact hero
+  ("Tanya susulan…" stays).
+- Tapping the hint only puts the cursor in the box.
+- Screen readers keep the box's own placeholder, "Kursus apa, bajet
+  berapa?"; the changing text is a visual layer, `aria-hidden`.
+- Plain JS in hero.js (no framer-motion), so it works before any island loads.
+- No new tracking event. Tests: `hero-hint.cjs`.

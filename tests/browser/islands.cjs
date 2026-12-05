@@ -61,7 +61,9 @@ async function axe(p) {
 // Computed styles of the old page's elements (outside islands).
 const snapshot = (p) => p.evaluate(() => {
   const props = ['display', 'margin-top', 'margin-bottom', 'padding-top', 'padding-left', 'border-top-width', 'border-top-style', 'font-family', 'font-size', 'line-height', 'color', 'background-color', 'box-sizing', 'list-style-type', 'text-decoration-line'];
-  return [...document.querySelectorAll('body *')].filter((e) => !e.closest('[data-island]') && !/^(SCRIPT|STYLE|LINK)$/.test(e.tagName)).slice(0, 400)
+  // The changing hint's inner spans come and go over time (hero.js), which
+  // would shift every later element; the hint layer itself is still compared.
+  return [...document.querySelectorAll('body *')].filter((e) => !e.closest('[data-island]') && !e.matches('.hero-hint-roll *') && !/^(SCRIPT|STYLE|LINK)$/.test(e.tagName)).slice(0, 400)
     .map((e) => { const cs = getComputedStyle(e); return e.tagName + (e.id ? '#' + e.id : '') + ' ' + props.map((k) => cs.getPropertyValue(k)).join('|'); });
 });
 
