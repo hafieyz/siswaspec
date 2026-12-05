@@ -74,10 +74,8 @@ async function axe(p) {
     await p.fill('#hero-input', '');
 
     // Desktop targets.
-    const sizes = await p.evaluate(() => ({ tabs: [...document.querySelectorAll('#nav-tabs > .nav-tab:not(.hidden), #nav-komuniti-toggle')].map((t) => Math.round(t.getBoundingClientRect().height)),
-      qm: Math.round(document.querySelector('.hero-alt .btn-link').getBoundingClientRect().height) }));
+    const sizes = await p.evaluate(() => ({ tabs: [...document.querySelectorAll('#nav-tabs > .nav-tab:not(.hidden), #nav-komuniti-toggle')].map((t) => Math.round(t.getBoundingClientRect().height)) }));
     check(sizes.tabs.every((h) => h >= 40), `desktop nav tabs are at least 40px tall (${sizes.tabs.join(', ')})`);
-    check(sizes.qm >= 40, `"Cuba Quick Match" is at least 40px tall (${sizes.qm})`);
 
     // Theme toggle at the right edge of the header.
     const edge = await p.evaluate(() => { const c = document.querySelector('.nav-container'); return { t: document.getElementById('theme-toggle').getBoundingClientRect().right, c: c.getBoundingClientRect().right - parseFloat(getComputedStyle(c).paddingRight) }; });
@@ -101,11 +99,12 @@ async function axe(p) {
     await p.keyboard.press('Enter'); await p.waitForTimeout(150);
     check(await p.evaluate(() => document.activeElement && document.activeElement.id === 'main-content'), 'the skip link moves focus to the main content');
 
-    // Stats line with Kongsi, and the stat cards above a 720px fold.
+    // Stats line with Kongsi, and the stat cards peeking out above a 720px
+    // fold (the hero redesign spec gives the hero ~75% of the first screen).
     const note = await p.evaluate(() => { const n = document.querySelector('.stats-note'); return n && { text: n.textContent.replace(/\s+/g, ' ').trim(), reviews: String(app.state.allSubmissions.length) }; });
     check(note && note.text.startsWith(`Berdasarkan ${note.reviews} ulasan graduan`) && /Kongsi ulasan anda/.test(note.text), `stats line names the review count and Kongsi (${note && note.text})`);
-    const statsBottom = await p.$eval('.stats-row', (e) => e.getBoundingClientRect().bottom + window.scrollY);
-    check(statsBottom <= 720, `1280×720: the stat cards end above the fold (${Math.round(statsBottom)}px)`);
+    const statsTop = await p.$eval('.stats-row', (e) => e.getBoundingClientRect().top + window.scrollY);
+    check(statsTop + 40 <= 720, `1280×720: the stat cards peek out above the fold (top ${Math.round(statsTop)}px)`);
 
     // Tips: desktop titles take the same height, so the text lines up.
     const rows = await p.$$eval('.tip-card', (cs) => { const by = {}; cs.forEach((c) => { const k = Math.round(c.getBoundingClientRect().top); (by[k] = by[k] || []).push(Math.round(c.querySelector('p').getBoundingClientRect().top)); }); return Object.values(by); });

@@ -140,10 +140,10 @@ const running = (p, sel) => p.evaluate((s) => {
     // Review Focus 5: things that switch tab and then use the new view.
     await t.p.evaluate(() => app.switchTab('dashboard'));
     await t.p.waitForTimeout(400);
-    await t.p.click('.hero-alt [data-act="tab"][data-arg="quickmatch"]');
+    await t.p.click('.stats-note [data-act="tab"][data-arg="share"]');
     await t.p.waitForTimeout(1000);
-    ok(await t.p.evaluate(() => !document.getElementById('view-quickmatch').classList.contains('hidden')), '"Cuba Quick Match" lands on Quick Match');
-    ok(await t.p.evaluate(() => document.activeElement === document.body || !!document.activeElement.closest('#view-quickmatch, .nav-tabs, .bottom-nav, .hero-alt')), 'focus is not stranded in a hidden view: ' + await t.p.evaluate(() => document.activeElement.id || document.activeElement.className));
+    ok(await t.p.evaluate(() => !document.getElementById('view-share').classList.contains('hidden')), '"Kongsi ulasan anda" lands on Kongsi');
+    ok(await t.p.evaluate(() => document.activeElement === document.body || !!document.activeElement.closest('#view-share, .nav-tabs, .bottom-nav, .stats-note')), 'focus is not stranded in a hidden view: ' + await t.p.evaluate(() => document.activeElement.id || document.activeElement.className));
     await t.ctx.close();
   }
   {

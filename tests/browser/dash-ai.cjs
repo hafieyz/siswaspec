@@ -54,7 +54,7 @@ const cards3 = () => tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('
     await t.p.waitForTimeout(100);
     ok(!(await shown(t, '#ai-answer')), '"Mula semula" hides the answer area');
     ok(await t.p.evaluate(() => { const s = JSON.parse(sessionStorage.getItem('siswaSpecs_aiChat') || '{}'); return Array.isArray(s.items) && s.items.length === 0; }), '"Mula semula" clears the stored conversation');
-    ok(await t.p.getAttribute('#hero-input', 'placeholder') === 'Cth: Senibina, bajet RM3500', 'placeholder back to the example');
+    ok(await t.p.getAttribute('#hero-input', 'placeholder') === 'Kursus apa, bajet berapa?', 'placeholder back to the start');
     ok(t.errors.length === 0, 'no page errors ' + t.errors.join(' | '));
     await t.ctx.close();
   }

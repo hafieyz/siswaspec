@@ -101,8 +101,6 @@ const fixture = {
 
   const disc = (await p.textContent('.ai-disclaimer')).trim();
   check(disc === 'AI boleh silap. Sahkan spesifikasi dan harga di kedai sebelum beli.', `disclaimer: "${disc}"`);
-  const lede = await p.textContent('.hero-lede');
-  check(lede.includes('harga terkini di Shopee dan Lazada'), 'hero lede names Shopee and Lazada');
   const notice = await p.textContent('#model-disclosure');
   check(notice.includes('program afiliat Shopee dan Lazada'), 'the Model notice names both programs');
 

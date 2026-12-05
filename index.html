@@ -108,37 +108,33 @@
 
         <!-- Dashboard View -->
         <section id="view-dashboard" class="view-section active">
-            <!-- AI-first hero (spec: docs/specs/ui-ux-redesign.md, Phase 2).
-                 The prompt hands its text to the existing chat panel
-                 (advisor.ask), so there is only one chat implementation. The
-                 laptop on the right is a still image; hero3d.js swaps in a live
-                 three.js scene on desktop when motion and WebGL allow. -->
+            <!-- Hero (spec: docs/specs/hero-redesign.md). The Ask box hands its
+                 text to advisor.ask, so there is one chat implementation. The
+                 Floaters are a decorative React island; the hero works fully
+                 before it loads. After the first question the hero goes Compact
+                 (hero.js): the Headline and Floaters go, the Ask box stays. -->
             <div class="hero" id="hero">
+                <div class="hero-floaters" data-island="hero-floaters" aria-hidden="true"></div>
                 <div class="hero-copy">
-                    <h1>Laptop yang sesuai dengan kursus anda, dalam satu soalan</h1>
-                    <p class="hero-lede">Beritahu kursus dan bajet anda. Tanya SiswaSpecs semak keperluan perisian kursus, harga terkini di Shopee dan Lazada, kemudian cadangkan tiga laptop.</p>
+                    <h1 class="hero-headline">Laptop untuk kursus anda. <span class="hero-accent">Tanya je.</span></h1>
 
                     <form class="hero-ask ai-only hidden" id="hero-ask" data-act="hero-ask">
                         <label for="hero-input" class="sr-only">Tanya tentang laptop untuk kursus anda</label>
-                        <input type="text" id="hero-input" maxlength="500" autocomplete="off"
-                               placeholder="Cth: Senibina, bajet RM3500">
+                        <textarea id="hero-input" rows="1" maxlength="500" autocomplete="off" enterkeyhint="send"
+                                  placeholder="Kursus apa, bajet berapa?"></textarea>
                         <button type="submit" class="btn-primary hero-ask-send">Tanya</button>
                     </form>
                     <p id="hero-ask-hint" class="hero-ask-hint ai-only" aria-live="polite" hidden>Tulis kursus dan bajet anda, atau pilih contoh di bawah.</p>
                     <div class="hero-chips ai-only hidden" role="group" aria-label="Contoh soalan">
-                        <button type="button" class="hero-chip" data-act="hero-chip" data-prompt="Saya pelajar Kejuruteraan, bajet RM3000.">Kejuruteraan, bajet RM3000</button>
+                        <button type="button" class="hero-chip" data-act="hero-chip" data-prompt="Saya pelajar Kejuruteraan, bajet RM3000.">Kejuruteraan, RM3000</button>
                         <button type="button" class="hero-chip" data-act="hero-chip" data-prompt="Saya pelajar Sains Komputer, bajet bawah RM2500.">Sains Komputer bawah RM2500</button>
-                        <button type="button" class="hero-chip" data-act="hero-chip" data-prompt="Boleh guna MacBook untuk kursus Senibina?">Boleh guna MacBook untuk Senibina?</button>
-                        <button type="button" class="hero-chip" data-act="hero-chip" data-prompt="Saya pelajar Perakaunan, nak laptop ringan dan bateri tahan lama.">Laptop ringan untuk Perakaunan</button>
+                        <button type="button" class="hero-chip" data-act="hero-chip" data-prompt="Sesuai ke MacBook untuk pelajar Senibina?">MacBook untuk Senibina?</button>
                     </div>
 
-                    <p class="hero-alt">Lebih suka soalan berpandu?
-                        <button type="button" class="btn-link" data-act="tab" data-arg="quickmatch">Cuba Quick Match</button></p>
-                </div>
-                <div class="hero-visual" id="hero-visual" aria-hidden="true">
-                    <!-- Phones hide the picture; the 1px source stops them downloading it. -->
-                    <picture><source media="(max-width: 640px)" srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"><img class="hero-still hero-still-light" src="assets/hero-laptop-light.webp" alt="" width="560" height="420" decoding="async"></picture>
-                    <picture><source media="(max-width: 640px)" srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"><img class="hero-still hero-still-dark" src="assets/hero-laptop-dark.webp" alt="" width="560" height="420" decoding="async"></picture>
+                    <!-- Advisor down (or switched off): Quick Match takes the Ask box's place. -->
+                    <div class="hero-fallback hidden">
+                        <button type="button" class="btn-primary hero-fallback-btn" data-act="tab" data-arg="quickmatch">Cuba Quick Match</button>
+                    </div>
                 </div>
             </div>
 

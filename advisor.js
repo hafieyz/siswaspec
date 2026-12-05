@@ -59,7 +59,7 @@ const advisor = {
     },
 
     init: function() {
-        if (!this.enabled()) return;
+        if (!this.enabled()) { if (typeof hero !== 'undefined') hero.setDown(true); return; }
         document.querySelectorAll('.ai-only').forEach(n => n.classList.remove('hidden'));
         this.load();
         this.bindEvents();
@@ -69,7 +69,7 @@ const advisor = {
     },
 
     // The hero box's own placeholder, put back by "Mula semula".
-    PLACEHOLDER_START: 'Cth: Senibina, bajet RM3500',
+    PLACEHOLDER_START: 'Kursus apa, bajet berapa?',
     PLACEHOLDER_FOLLOWUP: 'Tanya susulan…',
 
     load: function() {
@@ -196,6 +196,7 @@ const advisor = {
         if (this.state.items.some(it => it.kind === 'user')) { this.setStatus('unavailable'); return; }
         this.state.status = 'unavailable';
         document.querySelectorAll('.ai-only').forEach(el => el.classList.add('hidden'));
+        if (typeof hero !== 'undefined') hero.setDown(true);
     },
 
     // -------------------------------------------------------------- send --
@@ -238,13 +239,12 @@ const advisor = {
             this._source = null;
         }
         this.clearFollowups();
-        if (typeof hero !== 'undefined' && hero._rotator) { hero._rotator.stop(); hero._rotator = null; }
         const input = document.getElementById('hero-input');
         if (origin === 'hero' && input) input.value = '';
         this.state.items.push({ kind: 'user', text: text });
-        // Lets the hero laptop show the question on its screen while the
-        // answer is being prepared (see announceTopPick for the answer).
-        document.dispatchEvent(new CustomEvent('siswaspecs:asking', { detail: { text: text.slice(0, 120) } }));
+        // The hero's Floaters gather into the Ask box (hero-floaters island)
+        // and the hero goes Compact (hero.js). Bridge event, src/lib/bridge.ts.
+        document.dispatchEvent(new CustomEvent('siswaspec:asking', { detail: { text: text.slice(0, 120) } }));
         this.save();
         this.renderLog();
         this.run();
@@ -402,23 +402,9 @@ const advisor = {
             this.state.items.push({ kind: 'cards', payload: payload });
             this.save();
             this.renderLog();
-            this.announceTopPick(payload.listings[0]);
         } else if (name === 'add_to_compare' && payload && payload.listing) {
             app.addListingToCompare(payload.listing); // app.js shows the toast
         }
-    },
-
-    // Tell anything listening (the hero's 3D laptop) what the top pick is. A
-    // DOM event keeps this module free of any dependency on the 3D scene.
-    announceTopPick: function(l) {
-        if (!l || typeof l !== 'object' || typeof l.name !== 'string') return;
-        const price = Number(l.priceRm);
-        document.dispatchEvent(new CustomEvent('siswaspecs:recommendation', {
-            detail: {
-                name: (app.tidyModelName(l.name) || l.name).slice(0, 80),
-                priceRm: Number.isFinite(price) ? price : null
-            }
-        }));
     },
 
     compare: function(id) {
@@ -535,6 +521,7 @@ const advisor = {
         const input = document.getElementById('hero-input');
         const users = this.state.items.filter(it => it.kind === 'user');
         if (input && !input.value && users.length) input.value = users[users.length - 1].text;
+        if (typeof hero !== 'undefined') hero.fit();
         const known = this.ERRORS[code] ? code : 'error';
         this._lastCode = known;
         const status = ['limited', 'capped', 'unavailable'].includes(known) ? known : 'error';
@@ -660,10 +647,10 @@ const advisor = {
             toggle.setAttribute('aria-expanded', this._historyOpen ? 'true' : 'false');
         }
         this.renderHistory(history);
+        if (typeof hero !== 'undefined') hero.syncCompact();
         if (this._updateAgain) this._updateAgain();
         const input = document.getElementById('hero-input');
-        const rotating = typeof hero !== 'undefined' && hero._rotator;
-        if (input && !rotating) input.setAttribute('placeholder', q ? this.PLACEHOLDER_FOLLOWUP : this.PLACEHOLDER_START);
+        if (input) input.setAttribute('placeholder', q ? this.PLACEHOLDER_FOLLOWUP : this.PLACEHOLDER_START);
     },
 
     // Earlier turns, compact: the question, the reply text, and how many
