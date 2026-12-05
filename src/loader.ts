@@ -1,6 +1,7 @@
 // The island loader (ADR 0007): the only new script every page loads, so it
 // stays tiny and imports no React. It finds <div data-island="<name>">
-// placeholders and loads each island only when it comes near the screen. If
+// placeholders and, once the page has loaded, loads each island only when it
+// comes near the screen. If
 // anything fails, the placeholder keeps its old markup and data-island-state
 // reads "failed".
 import type { ComponentType } from 'react';
@@ -27,11 +28,12 @@ async function load(el: HTMLElement, name: string): Promise<void> {
   }
 }
 
-// Decorative islands wait until the page has loaded and the browser is idle,
-// so their JS never competes with the fonts and the first paint (the hero's
-// Headline is the Lighthouse LCP element).
-const AFTER_LOAD = new Set(['hero-floaters']);
-
+// Islands wait until the page has loaded and the browser is idle, then load
+// as they come near the screen. Their JS (React) must never compete with the
+// fonts and the first paint: the hero's Headline is the Lighthouse LCP
+// element, and on a short page (before the reviews arrive) even the invisible
+// probe at the bottom counts as near the screen. Every island has working
+// markup underneath, so nothing the visitor needs waits for this.
 function afterLoad(cb: () => void): void {
   const idle = () => (typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(cb, { timeout: 3000 }) : setTimeout(cb, 300));
   if (document.readyState === 'complete') idle();
@@ -56,8 +58,7 @@ function start(): void {
       return;
     }
     el.dataset.islandState = 'waiting';
-    if (AFTER_LOAD.has(name)) afterLoad(() => io.observe(el));
-    else io.observe(el);
+    afterLoad(() => io.observe(el));
   });
 }
 
