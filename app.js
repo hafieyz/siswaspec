@@ -4118,4 +4118,4 @@ const app = {
 // Start App
 document.addEventListener('DOMContentLoaded', () => app.init());
 // Phones have no hover: primary buttons shimmer once when first seen (motion round, C1).
-document.addEventListener('DOMContentLoaded', () => { if (typeof Motion !== 'undefined') Motion.shimmerOnce(document.querySelectorAll('.btn-primary:not(.hero-ask-send)')); /* the Ask box's button has its flame */ });
+document.addEventListener('DOMContentLoaded', () => { if (typeof Motion !== 'undefined') Motion.shimmerOnce(document.querySelectorAll('.btn-primary')); });

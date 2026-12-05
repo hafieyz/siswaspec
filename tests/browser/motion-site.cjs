@@ -91,22 +91,14 @@ const running = (p, sel) => p.evaluate((s) => {
 
   // ---- Buttons: shimmer and press
   {
-    // The Ask box's send button has its own flame effect instead (flame-send.cjs),
-    // so the shimmer is checked on Quick Match's "Seterusnya".
-    const showQm = (p) => p.evaluate(() => { app.switchTab('quickmatch'); document.getElementById('qm-step-1').classList.add('hidden'); document.getElementById('qm-step-2').classList.remove('hidden'); });
-    const QM = '#qm-step-2 .btn-primary';
     const t = await page(browser, { width: 1366 });
-    await showQm(t.p); await t.p.waitForTimeout(300);
-    await t.p.hover(QM);
+    await t.p.hover('#hero-ask .btn-primary');
     await t.p.waitForTimeout(80);
-    ok((await running(t.p, QM)).includes('shimmer'), 'desktop: hovering a primary button plays the shimmer');
-    await t.p.hover('#hero-ask .hero-ask-send').catch(() => {});
+    ok((await running(t.p, '#hero-ask .btn-primary')).includes('shimmer'), 'desktop: hovering a primary button plays the shimmer');
     await t.ctx.close();
     const ph = await page(browser, { width: 360 });
     await ph.p.waitForTimeout(400);
-    ok(!(await ph.p.evaluate(() => document.querySelector('#hero-ask .hero-ask-send').classList.contains('shimmer-once'))), 'phone: the Ask box\'s send button doesn\'t shimmer (it has the flame)');
-    await showQm(ph.p); await ph.p.waitForTimeout(400);
-    ok(await ph.p.evaluate((q) => document.querySelector(q).classList.contains('shimmer-once'), QM), 'phone: a primary button shimmers once when it first shows');
+    ok(await ph.p.evaluate(() => document.querySelector('#hero-ask .btn-primary').classList.contains('shimmer-once')), 'phone: a primary button shimmers once when it first shows');
     await ph.ctx.close();
   }
 
