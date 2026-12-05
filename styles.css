@@ -1975,12 +1975,6 @@ input[type="range"]::-moz-range-thumb {
 @media (max-width: 860px) {
     .qa-container { grid-template-columns: minmax(0, 1fr); }
     .qa-form-panel { position: static; }
-
-    /* Map above list on narrow screens. Both get shorter so the map does not
-       eat the whole viewport and hide the list that follows it. */
-    .shops-layout { grid-template-columns: minmax(0, 1fr); }
-    #shop-map { height: 300px; }
-    .shop-list { max-height: none; }
 }
 
 @media (max-width: 720px) {
@@ -2194,6 +2188,17 @@ input[type="range"]::-moz-range-thumb {
     scrollbar-width: thin;
     scrollbar-color: var(--border-strong) transparent;
     padding-right: 4px;
+}
+
+/* Map above list on narrow screens. The map gets shorter so it does not eat
+   the whole screen and hide the list that follows it. This block must come
+   after the rules above: in the 860px block near the top of the file it lost
+   to them on source order, and phones showed map and list side by side.
+   Checked by tests/browser/bottom-nav.cjs. */
+@media (max-width: 860px) {
+    .shops-layout { grid-template-columns: minmax(0, 1fr); }
+    #shop-map { height: 300px; }
+    .shop-list { max-height: none; }
 }
 
 .shop-list::-webkit-scrollbar { width: 8px; }
