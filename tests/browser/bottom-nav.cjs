@@ -6,8 +6,8 @@ const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const failures = [];
 const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
 
-async function open(browser, { width = 360, ai = true } = {}) {
-  const ctx = await browser.newContext({ viewport: { width, height: 780 } });
+async function open(browser, { width = 360, height = 780, ai = true } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height } });
   await ctx.route(/railway\.app/, (r) => {
     const url = r.request().url();
     if (url.endsWith('/health')) return ai
@@ -143,8 +143,9 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
   // The Kedai map never draws over the bottom bar or the header when it
   // scrolls under them (Leaflet's own z-indexes, 400-1000, must stay inside
   // the map). Checked where the zoom control (z-index 800) is.
+  // A short screen, so the bottom of the map can still sit behind the bar.
   {
-    const { ctx, p } = await open(browser, { width: 390 });
+    const { ctx, p } = await open(browser, { width: 390, height: 560 });
     await p.evaluate(() => app.switchTab('explore'));
     await p.click('#subtab-shops');
     await p.waitForSelector('#shop-map .leaflet-control-attribution', { timeout: 10000 });
@@ -159,6 +160,15 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
         return { behind: r.top <= y && r.bottom >= y, bar: !!document.elementFromPoint(x, y)?.closest(bar) };
       }, { control, x: c.x, y: barY, bar });
     };
+    // Phone: the map sits on top and the shop list below it, full width.
+    const lay = await p.evaluate(() => {
+      const m = document.querySelector('#shop-map').getBoundingClientRect();
+      const l = document.querySelector('#shop-list').getBoundingClientRect();
+      return { mapBottom: m.bottom, listTop: l.top, mapW: m.width, listW: l.width, vw: document.documentElement.clientWidth, mapH: m.height };
+    });
+    check(lay.listTop >= lay.mapBottom, `phone: the shop list is below the map (map ends ${Math.round(lay.mapBottom)}, list starts ${Math.round(lay.listTop)})`);
+    check(lay.mapW > lay.vw * 0.8 && lay.listW > lay.vw * 0.8, `phone: map and list are full width (${Math.round(lay.mapW)} / ${Math.round(lay.listW)} of ${lay.vw})`);
+    check(lay.mapH <= 320, `phone: the map is short so the list shows below it (${Math.round(lay.mapH)}px)`);
     const low = await onTop('#shop-map .leaflet-control-attribution', '#bottom-nav');
     check(low.behind, 'setup: a map control is scrolled behind the bottom bar');
     check(low.bar, 'phone: the Kedai map scrolls under the bottom bar, not over it');
