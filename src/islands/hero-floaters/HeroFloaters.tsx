@@ -4,12 +4,11 @@
 // aria-hidden, the pictures have empty alt, nothing takes clicks or focus.
 //
 // - They drift slowly (CSS) and, on desktop, lean toward the pointer.
-// - When a question is sent they gather into the Ask box and fade; hero.js
-//   waits for that before it makes the hero Compact (which hides them).
-// - Reduced motion: they stand still and never gather.
+// - When a question is sent they fade out with the Headline (hero.js and
+//   styles.css); they used to gather into the Ask box (removed 2026-12-05).
+// - Reduced motion: they stand still.
 // - Only the current layout's pictures load (5 on phones, 10 on desktop).
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { askBoxCenter, heroCompact, on } from '@/lib/bridge';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { DESKTOP, PHONE, src } from './layout';
@@ -21,31 +20,7 @@ export default function HeroFloaters() {
   const finePointer = useMediaQuery('(hover: hover) and (pointer: fine)');
   const reduced = useReducedMotion();
   const root = useRef<HTMLDivElement>(null);
-  const [state, setState] = useState<'idle' | 'gathering'>('idle');
   const list = desktop ? DESKTOP : PHONE;
-
-  // Gather into the Ask box on send; back to rest when the full hero returns.
-  useEffect(() => {
-    const offAsk = on('siswaspec:asking', () => {
-      const el = root.current;
-      if (!el || reduced || heroCompact()) return;
-      const c = askBoxCenter(el);
-      if (!c) return;
-      const r = el.getBoundingClientRect();
-      el.querySelectorAll<HTMLElement>('[data-floater]').forEach((f) => {
-        const b = f.getBoundingClientRect();
-        f.style.setProperty('--gx', `${c.x - (b.left - r.left + b.width / 2)}px`);
-        f.style.setProperty('--gy', `${c.y - (b.top - r.top + b.height / 2)}px`);
-      });
-      setState('gathering');
-    });
-    const offMode = on('siswaspec:hero-mode', ({ compact }) => {
-      if (compact) return;
-      root.current?.querySelectorAll<HTMLElement>('[data-floater]').forEach((f) => { f.style.removeProperty('--gx'); f.style.removeProperty('--gy'); });
-      setState('idle');
-    });
-    return () => { offAsk(); offMode(); };
-  }, [reduced]);
 
   // Desktop with a mouse: lean toward the pointer (CSS reads --px / --py).
   useEffect(() => {
@@ -73,7 +48,7 @@ export default function HeroFloaters() {
   }, [desktop, finePointer, reduced]);
 
   return (
-    <div ref={root} className="floaters" data-state={state} data-motion={reduced ? 'still' : 'on'}>
+    <div ref={root} className="floaters" data-motion={reduced ? 'still' : 'on'}>
       {list.map((f) => {
         const style = {
           left: `${f.x}%`,

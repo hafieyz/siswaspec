@@ -27,7 +27,8 @@ course. Inspiration: the 21st.dev "prompt bond" component, with a laptop theme.
    the edges so they never cover the Headline or the Ask box. Decorative only:
    `aria-hidden`, not clickable, not focusable.
    - They drift slowly and lean toward the pointer on desktop.
-   - On send they gather into the Ask box and fade.
+   - On send they fade out with the Headline and chips (amended 2026-12-05;
+     they used to gather into the Ask box).
    - With reduced motion they stand still.
 5. **Background:** a soft gradient that doesn't move, in light and dark.
 6. **Size:** about 75% of the first screen on desktop, with the Dashboard stats
@@ -40,12 +41,21 @@ course. Inspiration: the 21st.dev "prompt bond" component, with a laptop theme.
 ## States
 
 - **Full hero:** as above, on first load.
-- **Compact hero**, after the first question:
-  - The Headline and Floaters go.
-  - The Ask box stays at the top and the Answer appears right under it.
-  - "Mula semula" restores the full hero.
-  - Phones keep the "Tanya lagi" pill.
-  - A visitor who comes back mid-conversation opens straight in the Compact hero.
+- **Compact hero**, after the first question (amended 2026-12-05, owner's
+  prototype "unified hero to chat"): everything stays inside the same hero box.
+  - On send, in one motion of about 650ms: the Headline, chips and Floaters
+    fade out, then the Ask box slides to the top of the box and widens to its
+    full width, with a thin divider under it.
+  - The Answer appears under the Ask box, inside the box. The box keeps its
+    border and background, and grows with the Answer; the page scrolls, there
+    is no scroll area inside the box. The Ask box does not stick to the screen.
+  - Only the latest turn shows; "Sebelum ini (n)" and "Mula semula" sit inside
+    the box between the Ask box and the Answer.
+  - The placeholder becomes "Tanya susulan…".
+  - "Mula semula" plays the same motion in reverse and restores the full hero.
+  - No motion for a visitor who comes back mid-conversation (they open
+    straight in the Compact hero) or with reduced motion (an instant switch).
+  - Phones behave the same, and keep the "Tanya lagi" pill.
 - **Advisor down** (not enabled or unreachable):
   - The Headline stays, with a big "Cuba Quick Match" button in place of the Ask box.
   - The Floaters stay.

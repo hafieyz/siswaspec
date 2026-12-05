@@ -1,5 +1,5 @@
 // Hero redesign (docs/specs/hero-redesign.md): Headline, Ask box, Example
-// chips and Floaters (Microsoft Fluent Emoji 3D images, MIT); the Compact hero after the first question; the
+// chips and Floaters (Microsoft Fluent Emoji 3D images, MIT); the Compact hero after the first question (the same box); the
 // advisor-down state; desktop, phones, light, dark and reduced motion.
 const { chromium } = require('playwright');
 const { page, run, say } = require('./motion-chat.cjs');
@@ -24,6 +24,20 @@ const requestsOf = (t) => t.p.evaluate(() => performance.getEntriesByType('resou
 const mounted = (t) => t.p.waitForFunction(() => document.querySelector('[data-island="hero-floaters"]')?.dataset.islandState === 'mounted', null, { timeout: 10000 }).then(() => true, () => false);
 const rect = (t, sel) => t.p.$eval(sel, (e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; });
 const visible = (t, sel) => t.p.$eval(sel, (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 2 && r.height > 2 && cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) > 0.05; }).catch(() => false);
+
+// Records, every frame, whether the hero fades its Headline (is-leaving), the
+// Ask box slides (a running animation on it) or the Floaters gather.
+const watchMotion = (t) => t.p.evaluate(() => {
+  window.__motion = { leaving: false, slide: false, gathered: false };
+  const tick = () => {
+    const h = document.getElementById('hero'), a = document.getElementById('hero-ask'), f = document.querySelector('.floaters');
+    if (h && h.classList.contains('is-leaving')) window.__motion.leaving = true;
+    if (a && a.getAnimations().some((x) => x.playState === 'running')) window.__motion.slide = true;
+    if (f && f.dataset.state === 'gathering') window.__motion.gathered = true;
+    requestAnimationFrame(tick);
+  };
+  tick();
+});
 
 // Floaters never sit on the Headline, the Ask box or the chips.
 async function noOverlap(t, tag) {
@@ -116,45 +130,79 @@ async function noOverlap(t, tag) {
     await t.ctx.close();
   }
 
-  // ---- A chip sends its full question; the hero goes Compact; Mula semula
+  // ---- A chip sends its full question; the Compact hero is the same box
+  // (owner's "unified hero to chat" prototype, 2026-12-05): the Headline,
+  // chips and Floaters fade, the Ask box slides to the top, the Answer shows
+  // under it inside the box. "Mula semula" plays it in reverse.
   {
     const t = await open(browser, { width: 1366, bodies: [run(say('Baik.'))] });
     await mounted(t); await t.p.waitForTimeout(300);
+    await watchMotion(t);
     await t.p.click('.hero-chip >> nth=0');
-    const gathered = await t.p.waitForFunction(() => document.querySelector('.floaters')?.dataset.state === 'gathering', null, { timeout: 1500 }).then(() => true, () => false);
-    check(gathered, 'on send the Floaters gather into the Ask box');
     await t.p.waitForFunction(() => document.getElementById('hero').classList.contains('is-compact'), null, { timeout: 3000 }).catch(() => {});
     await t.p.waitForFunction(() => advisor.state.status !== 'streaming', null, { timeout: 10000 }).catch(() => {});
-    await t.p.waitForTimeout(800);
+    await t.p.waitForTimeout(900);
+    let seen = await t.p.evaluate(() => window.__motion);
     check(JSON.stringify(t.sent.agent[0] || {}).includes(CHIPS[0][1]), 'the chip sends its full question');
     check(await t.p.$eval('#hero', (e) => e.classList.contains('is-compact')), 'Compact hero after the first question');
+    check(seen.leaving, 'on send the Headline, chips and Floaters fade out first');
+    check(seen.slide, 'then the Ask box slides to the top (animated)');
+    check(!seen.gathered, 'the Floaters no longer gather into the Ask box');
     check(!(await visible(t, '#hero h1')) && !(await visible(t, '.hero-floaters')) && !(await visible(t, '.hero-chips')), 'Compact: the Headline, Floaters and chips go');
     check(await t.p.$eval('#hero h1', (e) => e.textContent.includes('Laptop untuk kursus anda')), 'Compact: the Headline is still there for screen readers');
     check(await visible(t, '#hero-ask') && await visible(t, '#ai-answer'), 'Compact: the Ask box stays and the Answer shows');
-    const gap = (await rect(t, '#ai-answer')).top - (await rect(t, '#hero-ask')).bottom;
+    const box = await t.p.evaluate(() => {
+      const h = document.getElementById('hero'), cs = getComputedStyle(h), a = document.getElementById('hero-ask');
+      return { inside: h.contains(document.getElementById('ai-answer')), border: cs.borderTopWidth, bg: cs.backgroundImage,
+        overflowY: cs.overflowY, scrolls: h.scrollHeight > h.clientHeight + 1, pos: getComputedStyle(a).position,
+        hw: h.getBoundingClientRect().width, aw: a.getBoundingClientRect().width, ph: document.getElementById('hero-input').getAttribute('placeholder') };
+    });
+    check(box.inside, 'Compact: the Answer is inside the hero box');
+    check(box.border !== '0px' && box.bg !== 'none', `Compact: the box keeps its border and background (${box.border}, ${box.bg.slice(0, 20)})`);
+    check(!/auto|scroll/.test(box.overflowY) && !box.scrolls, `Compact: the box grows with the Answer, no scroll area inside (${box.overflowY})`);
+    check(!/sticky|fixed/.test(box.pos), `Compact: the Ask box does not stick to the screen (${box.pos})`);
+    const aw = await t.p.$eval('#ai-answer', (e) => e.getBoundingClientRect().width);
+    check(aw > box.hw * 0.95, `Compact: the Answer fills the box's width (${Math.round(aw)} of ${Math.round(box.hw)}px)`);
+    check(box.aw > box.hw * 0.85, `Compact: the Ask box widens to the box (${Math.round(box.aw)} of ${Math.round(box.hw)}px)`);
+    check(box.ph === 'Tanya susulan…', `Compact: the placeholder is "Tanya susulan…" (${box.ph})`);
+    const [hr, ar, an] = [await rect(t, '#hero'), await rect(t, '#hero-ask'), await rect(t, '#ai-answer')];
+    const gap = an.top - ar.bottom;
     check(gap >= 0 && gap < 80, `Compact: the Answer sits right under the Ask box (${Math.round(gap)}px)`);
+    check(ar.top >= hr.top && ar.top - hr.top < 60 && an.bottom <= hr.bottom + 1, `Compact: the Ask box is at the top of the box and the Answer ends inside it (${Math.round(ar.top - hr.top)}px, ${Math.round(hr.bottom - an.bottom)}px)`);
+    check(await t.p.$eval('#hero', (h) => h.contains(document.querySelector('[data-act="ai-new"]'))), 'Compact: "Mula semula" is inside the box');
 
-    // A returning visitor mid-conversation opens straight in the Compact hero.
+    // A returning visitor mid-conversation opens straight in the Compact hero, without motion.
     await t.p.reload();
+    await watchMotion(t);
+    await t.p.waitForTimeout(600);
+    seen = await t.p.evaluate(() => window.__motion);
     check(await t.p.$eval('#hero', (e) => e.classList.contains('is-compact')), 'a returning mid-conversation visitor opens in the Compact hero');
+    check(!seen.slide && !seen.leaving, 'the returning visitor sees no motion');
 
     await t.p.click('[data-act="ai-new"]');
-    await t.p.waitForTimeout(800);
-    check(!(await t.p.$eval('#hero', (e) => e.classList.contains('is-compact'))) && await visible(t, '#hero h1') && await visible(t, '.hero-floaters'), '"Mula semula" restores the full hero');
+    await t.p.waitForTimeout(1000);
+    seen = await t.p.evaluate(() => window.__motion);
+    check(seen.slide, '"Mula semula" plays the motion in reverse');
+    check(!(await t.p.$eval('#hero', (e) => e.classList.contains('is-compact'))) && await visible(t, '#hero h1') && await visible(t, '.hero-floaters') && await visible(t, '.hero-chips'), '"Mula semula" restores the full hero');
+    check(await t.p.$eval('#hero-input', (e) => e.getAttribute('placeholder')) === 'Kursus apa, bajet berapa?', '"Mula semula" puts the first placeholder back');
     check(t.errors.length === 0, `compact: no page errors ${t.errors.join(' | ')}`);
     await t.ctx.close();
   }
 
-  // ---- Reduced motion: still Floaters, no gathering, straight to Compact
+  // ---- Reduced motion: still Floaters, an instant switch, no motion at all
   {
     const t = await open(browser, { width: 1366, reduced: true, bodies: [run(say('Baik.'))] });
     await mounted(t); await t.p.waitForTimeout(400);
     const moving = await t.p.evaluate(() => [...document.querySelectorAll('[data-floater]')].some((f) => f.getAnimations({ subtree: true }).some((a) => a.playState === 'running')));
     check(!moving, 'reduced: the Floaters stand still');
     check(await t.p.$$eval('[data-floater]', (e) => e.length) === 10, 'reduced: the Floaters are still there');
+    await watchMotion(t);
     await t.p.click('.hero-chip >> nth=1');
     await t.p.waitForTimeout(100);
-    check(await t.p.$eval('#hero', (e) => e.classList.contains('is-compact')) && await t.p.$eval('.floaters', (e) => e.dataset.state !== 'gathering'), 'reduced: Compact at once, without the gather');
+    check(await t.p.$eval('#hero', (e) => e.classList.contains('is-compact')), 'reduced: Compact at once');
+    await t.p.waitForTimeout(600);
+    const seen = await t.p.evaluate(() => window.__motion);
+    check(!seen.slide && !seen.leaving && !seen.gathered, 'reduced: no fade, no slide, no gather');
     await t.ctx.close();
   }
 

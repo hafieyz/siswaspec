@@ -5,10 +5,11 @@
  *   Answer appears under the box. The box is the only input there is.
  * - The Ask box is a textarea that grows to 3 lines. Enter sends, Shift+Enter
  *   starts a new line.
- * - Compact hero: once there is a question, the Headline, chips and Floaters
- *   go and the Ask box stays on top of the Answer. "Mula semula" brings the
- *   full hero back. After a live question the Floaters first gather into the
- *   box (the hero-floaters island), so the switch waits for that.
+ * - Compact hero: once there is a question, everything stays in the same box
+ *   (owner's "unified hero to chat" prototype, 2026-12-05). The Headline,
+ *   chips and Floaters fade out, then the Ask box slides to the top and the
+ *   Answer shows under it, inside the box. "Mula semula" plays it in reverse.
+ *   No motion on page load (a returning visitor) or with reduced motion.
  * - Advisor down: the Headline stays and "Cuba Quick Match" replaces the box.
  * - The Komuniti menu is a disclosure: click/Enter/Space toggles it, Escape
  *   and an outside click close it.
@@ -26,7 +27,8 @@ const hero = {
     },
 
     MAX_LINES: 3,
-    GATHER_MS: 650, // matches the Floaters' gather in the hero-floaters island
+    FADE_MS: 200,  // the Headline, chips and Floaters (styles.css, .is-leaving)
+    SLIDE_MS: 450, // the Ask box and the box's height; ~650ms in all
 
     // Grow the Ask box with its text, up to MAX_LINES; past that it scrolls.
     fit: function() {
@@ -42,16 +44,31 @@ const hero = {
     },
 
     // Compact once the conversation has a question. advisor.renderLog calls
-    // this after every change; a returning visitor gets it on load, at once.
+    // this after every change (each streamed word too), so it only acts on a
+    // change of target. Only a student's own action moves it (a question, or
+    // "Mula semula"); a conversation restored on load switches at once.
     syncCompact: function() {
         const el = document.getElementById('hero');
         if (!el) return;
         const want = typeof advisor !== 'undefined' && advisor.enabled()
             && advisor.state.items.some(it => it.kind === 'user');
-        clearTimeout(this._compactTimer);
-        const wait = want && !el.classList.contains('is-compact') ? (this._gatherUntil || 0) - Date.now() : 0;
-        if (wait > 0) { this._compactTimer = setTimeout(() => this.setCompact(true), wait); return; }
-        this.setCompact(want);
+        if (want === this._target) return;
+        this._target = want;
+        const animate = this._armed && Date.now() - this._armed < 3000 && !(typeof Motion !== 'undefined' && Motion.reduced())
+            && el.getBoundingClientRect().height > 0;
+        this._armed = 0;
+        if (animate) this.animateTo(want); else this.finish(want);
+    },
+
+    // Cancels any switch under way and lands in the given state.
+    finish: function(on) {
+        const el = document.getElementById('hero');
+        clearTimeout(this._fadeTimer);
+        clearTimeout(this._enterTimer);
+        (this._anims || []).forEach(a => a.cancel());
+        this._anims = [];
+        el.classList.remove('is-leaving', 'is-entering', 'is-moving');
+        this.setCompact(on);
     },
 
     setCompact: function(on) {
@@ -59,6 +76,51 @@ const hero = {
         if (!el || el.classList.contains('is-compact') === on) return;
         el.classList.toggle('is-compact', on);
         document.dispatchEvent(new CustomEvent('siswaspec:hero-mode', { detail: { compact: on } }));
+    },
+
+    // To Compact: fade the Headline, chips and Floaters, then swap the layout
+    // and slide. Back to full: swap and slide at once, then fade them in.
+    animateTo: function(on) {
+        const el = document.getElementById('hero');
+        this.finish(!on);
+        if (on) {
+            el.classList.add('is-leaving');
+            this._fadeTimer = setTimeout(() => {
+                el.classList.remove('is-leaving');
+                this.slide(() => this.setCompact(true));
+            }, this.FADE_MS);
+        } else {
+            el.classList.add('is-entering');
+            this.slide(() => this.setCompact(false));
+            this._enterTimer = setTimeout(() => el.classList.remove('is-entering'), this.SLIDE_MS);
+        }
+    },
+
+    // FLIP: measure the box and the Ask box, change the layout, then animate
+    // from the old place and size to the new one.
+    slide: function(change) {
+        const el = document.getElementById('hero');
+        const ask = document.getElementById('hero-ask');
+        const before = { box: el.getBoundingClientRect(), ask: ask.getBoundingClientRect() };
+        change();
+        const after = { box: el.getBoundingClientRect(), ask: ask.getBoundingClientRect() };
+        if (typeof el.animate !== 'function') return;
+        const timing = { duration: this.SLIDE_MS, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' };
+        el.classList.add('is-moving');
+        const dx = before.ask.left - after.ask.left;
+        const dy = before.ask.top - after.ask.top;
+        const height = el.animate([{ height: before.box.height + 'px' }, { height: after.box.height + 'px' }], timing);
+        const move = ask.animate([
+            { transform: `translate(${dx}px, ${dy}px)`, width: before.ask.width + 'px' },
+            { transform: 'none', width: after.ask.width + 'px' }
+        ], timing);
+        const answer = document.getElementById('ai-answer');
+        const anims = [height, move];
+        if (answer && answer.offsetParent !== null) {
+            anims.push(answer.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { ...timing, delay: 120, fill: 'backwards' }));
+        }
+        this._anims = anims;
+        height.finished.then(() => el.classList.remove('is-moving'), () => {});
     },
 
     // The advisor is off or down before any question: show Quick Match.
@@ -92,15 +154,11 @@ const hero = {
             const form = document.getElementById('hero-ask');
             if (form) form.requestSubmit();
         });
-        // A live question: the Floaters gather first (not with reduced motion,
-        // and only when they are there to see), then the hero goes Compact.
-        document.addEventListener('siswaspec:asking', () => {
-            const fl = document.querySelector('.hero-floaters');
-            const shown = fl && fl.dataset.islandState === 'mounted' && fl.getBoundingClientRect().height > 0;
-            const reduced = typeof Motion !== 'undefined' && Motion.reduced();
-            this._gatherUntil = shown && !reduced ? Date.now() + this.GATHER_MS : 0;
-            setTimeout(() => this.fit(), 0); // the box was just cleared
-        });
+        // "Mula semula" is the student's own action: arm the motion before the
+        // advisor's click handler resets the conversation (capture phase).
+        document.addEventListener('click', (e) => { if (e.target.closest('[data-act="ai-new"]')) this._armed = Date.now(); }, true);
+        // A live question clears the box: fit it back to one line.
+        document.addEventListener('siswaspec:asking', () => { this._armed = Date.now(); setTimeout(() => this.fit(), 0); });
 
         document.addEventListener('click', (e) => {
             const el = e.target.closest('[data-act]');
@@ -141,7 +199,7 @@ const hero = {
         });
 
         this.initMotion();
-        this.syncCompact();
+        this.syncCompact(); // on load: no motion
         this.fit();
     },
 

@@ -112,7 +112,8 @@
                  text to advisor.ask, so there is one chat implementation. The
                  Floaters are a decorative React island; the hero works fully
                  before it loads. After the first question the hero goes Compact
-                 (hero.js): the Headline and Floaters go, the Ask box stays. -->
+                 (hero.js): the same box, with the Ask box at its top and the
+                 Answer under it; the Headline, chips and Floaters go. -->
             <div class="hero" id="hero">
                 <div class="hero-floaters" data-island="hero-floaters" aria-hidden="true"></div>
                 <div class="hero-copy">
@@ -136,24 +137,25 @@
                         <button type="button" class="btn-primary hero-fallback-btn" data-act="tab" data-arg="quickmatch">Cuba Quick Match</button>
                     </div>
                 </div>
+                <!-- Dashboard AI spec, PR B: the Dashboard is where Tanya SiswaSpecs
+                     answers. Only the latest turn shows; earlier turns fold under
+                     "Sebelum ini". It sits inside the hero box, under the Ask
+                     box, which is the only input (Compact hero). -->
+                <section id="ai-answer" class="ai-answer hidden" aria-label="Jawapan Tanya SiswaSpecs">
+                    <div class="ai-answer-head">
+                        <button type="button" id="ai-history-toggle" class="btn-link hidden" data-act="ai-history"
+                                aria-expanded="false" aria-controls="ai-history">Sebelum ini (0)</button>
+                        <button type="button" class="btn-link" data-act="ai-new">Mula semula</button>
+                    </div>
+                    <div id="ai-history" class="ai-history hidden"></div>
+                    <p id="ai-question" class="ai-question"></p>
+                    <div id="ai-status" class="ai-status hidden" aria-live="polite"></div>
+                    <div id="ai-log" class="ai-log"></div>
+                    <div id="ai-live" class="sr-only" aria-live="polite"></div>
+                    <p class="ai-disclaimer">AI boleh silap. Sahkan spesifikasi dan harga di kedai sebelum beli.</p>
+                </section>
             </div>
 
-            <!-- Dashboard AI spec, PR B: the Dashboard is where Tanya SiswaSpecs
-                 answers. Only the latest turn shows; earlier turns fold under
-                 "Sebelum ini". The hero box above is the only input. -->
-            <section id="ai-answer" class="ai-answer hidden" aria-label="Jawapan Tanya SiswaSpecs">
-                <div class="ai-answer-head">
-                    <button type="button" id="ai-history-toggle" class="btn-link hidden" data-act="ai-history"
-                            aria-expanded="false" aria-controls="ai-history">Sebelum ini (0)</button>
-                    <button type="button" class="btn-link" data-act="ai-new">Mula semula</button>
-                </div>
-                <div id="ai-history" class="ai-history hidden"></div>
-                <p id="ai-question" class="ai-question"></p>
-                <div id="ai-status" class="ai-status hidden" aria-live="polite"></div>
-                <div id="ai-log" class="ai-log"></div>
-                <div id="ai-live" class="sr-only" aria-live="polite"></div>
-                <p class="ai-disclaimer">AI boleh silap. Sahkan spesifikasi dan harga di kedai sebelum beli.</p>
-            </section>
             <div class="stats-row">
                 <div class="stat-card">
                     <div class="stat-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg></div>
