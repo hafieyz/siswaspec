@@ -98,6 +98,9 @@ test('toModelRow builds the site row', () => {
 test('toModelRow keeps only images on the Lazada hosts', () => {
     assert.ok(LAZADA_IMAGE_HOSTS.includes('my-live-01.slatic.net'));
     assert.ok(LAZADA_IMAGE_HOSTS.includes('filebroker-cdn.lazada.com.my'));
+    // The fetch report of 2026-12-06 put all 87 photos left out on this host.
+    assert.equal(toModelRow({ ...feed, pictures: ['https://sg-test-11.slatic.net/p/a.jpg'] }, 'u').imageUrl, 'https://sg-test-11.slatic.net/p/a.jpg');
+    assert.equal(toModelRow({ ...feed, pictures: ['https://sg-test-11.slatic.net.evil.example/a.jpg'] }, 'u').imageUrl, null);
     assert.equal(toModelRow({ ...feed, pictures: ['https://filebroker-cdn.lazada.com.my/a.png'] }, 'u').imageUrl, 'https://filebroker-cdn.lazada.com.my/a.png');
     assert.equal(toModelRow({ ...feed, pictures: ['https://evil.example/a.jpg'] }, 'u').imageUrl, null);
     assert.equal(toModelRow({ ...feed, pictures: ['http://my-live-01.slatic.net/a.jpg'] }, 'u').imageUrl, null);
