@@ -119,12 +119,27 @@ const COPY = '#hero .hero-copy';
     // A follow-up chip: one scroll to the new question, cursor back in the box.
     // "Sebelum ini" is open, so the earlier turn sits above the new question.
     await t.p.evaluate(() => { advisor._historyOpen = true; window.scrollTo(0, document.documentElement.scrollHeight); }); await t.p.waitForTimeout(200);
+    // What happened, for a failure message: scroll positions and the
+    // scroll call itself.
+    await t.p.evaluate(() => {
+      window.__trace = [];
+      const t0 = performance.now(), at = () => Math.round(performance.now() - t0);
+      window.addEventListener('scroll', () => window.__trace.push(`${at()}ms y=${Math.round(scrollY)}`), { passive: true });
+      const orig = advisor.scrollToQuestion.bind(advisor);
+      advisor.scrollToQuestion = function () {
+        const head = document.querySelector('#ai-answer .ai-answer-head');
+        window.__trace.push(`${at()}ms call y=${Math.round(scrollY)} head=${head ? Math.round(head.getBoundingClientRect().top) : 'none'} op=${head && head.offsetParent ? 1 : 0} docH=${document.documentElement.scrollHeight}`);
+        orig();
+        window.__trace.push(`${at()}ms after y=${Math.round(scrollY)}`);
+      };
+    });
     await t.p.click('.ai-followups .ai-chip:has-text("Ada lebih murah?")');
     await t.p.waitForTimeout(700);
+    const trace = await t.p.evaluate(() => window.__trace.slice(0, 12).join(' | '));
     const q1 = await t.p.evaluate(() => ({ top: document.querySelector('.ai-answer-head').getBoundingClientRect().top - document.querySelector('.navbar').getBoundingClientRect().bottom })), y1 = await t.p.evaluate(() => scrollY);
     await t.p.waitForFunction(() => advisor.state.status !== 'streaming'); await t.p.waitForTimeout(300);
     const y2 = await t.p.evaluate(() => scrollY);
-    check(q1.top >= 0 && q1.top < 80, `a follow-up scrolls the new question to the top of the screen, under the header (${Math.round(q1.top)}px)`);
+    check(q1.top >= 0 && q1.top < 80, `a follow-up scrolls the new question to the top of the screen, under the header (${Math.round(q1.top)}px; ${trace})`);
     check(Math.abs(y2 - y1) <= 2, `and does not follow the streaming text (${y1} → ${y2})`);
     check(await t.p.evaluate(() => document.activeElement && document.activeElement.id === 'hero-input'), 'desktop, after a chip: the cursor is back in the Ask box');
     await t.ctx.close();
