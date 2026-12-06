@@ -123,7 +123,7 @@ const fixture = {
     return { cards, note: box.querySelector('.ai-cards-note').textContent };
   }, [lzCard, spCard]);
   const [dl, ds] = dash.cards;
-  check(dl.shop === 'Lazada' && ds.shop === 'Shopee', `answer cards are labelled by shop (${dl.shop} / ${ds.shop})`);
+  check(dl.shop === 'Lihat di Lazada ↗' && ds.shop === 'Lihat di Shopee ↗', `answer cards are labelled by shop (${dl.shop} / ${ds.shop})`);
   check(dl.href === 'https://s.lazada.com.my/s.AAA' && /buka di Lazada/.test(dl.label), 'a Lazada answer card links to Lazada');
   check(dl.img === 'https://my-live-01.slatic.net/p/a.jpg', 'a Lazada answer card shows its photo');
   check(ds.img && ds.img.startsWith('https://down-my.img.susercontent.com/file/abcdefgh1234'), 'a Shopee answer card shows its photo as before');

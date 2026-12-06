@@ -57,6 +57,10 @@ async function askAndWait(t, text) {
   await t.p.fill('#hero-input', text);
   await t.p.press('#hero-input', 'Enter');
   await t.p.waitForFunction(() => advisor.state.status !== 'streaming', null, { timeout: 15000 }).catch(() => {});
+  // The switch to the Compact hero (~650ms) moves everything in the box; a
+  // click before it settles lands on the wrong spot.
+  await t.p.waitForFunction(() => { const h = document.getElementById('hero'); return !h || (!/is-leaving|is-moving|is-entering/.test(h.className)
+    && h.getAnimations({ subtree: true }).every((x) => x.playState !== 'running' || x.effect.getTiming().iterations === Infinity)); }, null, { timeout: 3000 }).catch(() => {});
   await t.p.waitForTimeout(150);
 }
 const chipLabels = (t) => t.p.$$eval('.ai-followups .ai-chip', (els) => els.map((e) => e.textContent.trim()));

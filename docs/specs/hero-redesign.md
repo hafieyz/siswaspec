@@ -48,18 +48,20 @@ course. Inspiration: the 21st.dev "prompt bond" component, with a laptop theme.
 - **Compact hero**, after the first question (amended 2026-12-05, owner's
   prototype "unified hero to chat"): everything stays inside the same hero box.
   - On send, in one motion of about 650ms: the Headline, chips and Floaters
-    fade out, then the Ask box slides to the top of the box and widens to its
-    full width, with a thin divider under it.
-  - The Answer appears under the Ask box, inside the box. The box keeps its
+    fade out, then the Ask box slides down to the bottom of the box and widens
+    to its full width.
+  - The Answer appears above the Ask box, inside the box. The box keeps its
     border and background, and grows with the Answer; the page scrolls, there
-    is no scroll area inside the box. The Ask box does not stick to the screen.
-  - Only the latest turn shows; "Sebelum ini (n)" and "Mula semula" sit inside
-    the box between the Ask box and the Answer.
+    is no scroll area inside the box. The Ask box sits at the bottom, like an
+    AI chat (see "Answer screen" below, which replaced "Ask box at the top,
+    does not stick").
+  - Only the latest turn shows, with "Sebelum ini (n)" for earlier turns.
   - The placeholder becomes "Tanya susulan…".
   - "Mula semula" plays the same motion in reverse and restores the full hero.
   - No motion for a visitor who comes back mid-conversation (they open
     straight in the Compact hero) or with reduced motion (an instant switch).
-  - Phones behave the same, and keep the "Tanya lagi" pill.
+  - Phones behave the same. The "Tanya lagi" pill is gone: the Ask box is
+    always on screen.
 - **Advisor down** (not enabled or unreachable):
   - The Headline stays, with a big "Cuba Quick Match" button in place of the Ask box.
   - The Floaters stay.
@@ -123,7 +125,7 @@ The owner's decision, after the unified hero-to-chat box shipped:
   Teroka, Quick Match, Bandingkan, Leaderboard, Komuniti) and in the phones'
   bottom bar (Utama, Teroka, Leaderboard, Quick Match, Lagi). The other
   "Tanya AI tentang laptop …" links still open Utama with the cursor in the
-  Ask box, and phones keep the "Tanya lagi" pill.
+  Ask box.
 - **Measurement:** `ask_from_nav` stops firing from the header and bar
   (the links in Teroka still count it). `hero_view` is unchanged. Merge on or
   after 2026-12-12, once the 2026-12-11 baseline is recorded.
@@ -167,3 +169,54 @@ The owner approved the fixes from a Hallmark audit of the button:
 - **A 14px label** at every width.
 - **One focus ring:** the box's ring shows only while the cursor is in the
   text area. Tests: `tanya-button.cjs`.
+
+## Answer screen (2026-12-05)
+
+The owner approved this after two grill rounds on the Compact hero. It
+replaces "the Ask box at the top, does not stick".
+
+- **The Ask box is at the bottom**, like an AI chat. It sticks to the bottom
+  of the screen inside the hero box while the Answer runs past it, and rests
+  at the end of the box when the Answer is short. It sits on a solid strip in
+  the box's colour with a thin line above it (no divider under it). On phones
+  it sits above the bottom bar; above the compare bar too while that is up
+  (desktop as well).
+- **Order inside the box**, top to bottom:
+  1. "Anda: …" with "↻ Mula semula" on the right of the same row, on phones
+     too. "Mula semula" is an outlined button, 44px tall.
+  2. "Sebelum ini (n)".
+  3. The Answer in the order the advisor streamed it: reply text and cards.
+  4. When every card is over budget, one line above them, written by the site
+     from the `show_laptops` payload (`budgetRm`, each card's `overBudget`):
+     "Tiada dalam bajet RM 3,000. Ini yang paling hampir:". The amount uses
+     the cards' price format.
+  5. The cards and their affiliate note.
+  6. The follow-up chips.
+  7. The disclaimer: just "AI boleh silap." when the turn has cards (their
+     note already says to check the shop); the full sentence otherwise.
+  8. The status line (thinking, limited, capped, unavailable), directly above
+     the Ask box.
+  9. The Ask box.
+  The headline stays first in the page for screen readers, and the Answer
+  comes before the Ask box in reading order too.
+- **"Tanya lagi" is removed** (the pill and its code).
+- **Motion:** on the first question the Ask box slides down (the same
+  ~650ms motion); "Mula semula" plays it in reverse. No motion with reduced
+  motion or for a returning visitor.
+- **Follow-ups scroll once** (instantly, with no scroll anchoring on Utama
+  while the Answer shows, so the page never moves with the stream), so the
+  new "Anda:" line is at the top of the
+  screen under the header. The streaming text is not followed.
+- **Shop link:** the card's grey "Shopee" line reads "Lihat di Shopee ↗" (or
+  Lazada), underlined in the accent colour. The whole card header stays the
+  link.
+- **Reply width:** reply text is at most 65 characters wide. The cards keep
+  their own layout.
+- **Phones while typing:** the bottom bar hides while the Ask box has focus,
+  and the Ask box drops to the edge. The bar comes back 300ms after the box
+  loses focus, so a tap on a chip right above the box is not moved mid-tap.
+- **Cursor after an answer:** back in the Ask box on desktop, never on phones
+  (it would open the keyboard over the Answer). It is never taken from
+  another field or link the student moved to.
+- Tests: `answer-screen.cjs`; `dash-hero.cjs`, `dash-ai.cjs`,
+  `bottom-nav.cjs` and `shop-cards.cjs` updated.

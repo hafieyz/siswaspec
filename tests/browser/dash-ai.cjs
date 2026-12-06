@@ -35,7 +35,7 @@ const cards3 = () => tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('
       const y = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect().top + scrollY : -1; };
       return { hero: y('#hero-ask'), ans: y('#ai-answer') };
     });
-    ok(pos.ans > pos.hero, 'answer sits under the hero box ' + JSON.stringify(pos));
+    ok(pos.ans < pos.hero, 'answer sits above the Ask box (Answer screen) ' + JSON.stringify(pos));
     ok((await t.p.textContent('#ai-question').catch(() => '')).trim() === 'Saya pelajar Kejuruteraan.', 'question line shows what was asked');
     ok(/Jawapan pertama\./.test(await t.p.textContent('#ai-log').catch(() => '')), 'reply text in the answer area');
     ok(await t.p.getAttribute('#hero-input', 'placeholder') === 'Tanya susulan…', 'placeholder becomes "Tanya susulan…"');
@@ -284,39 +284,12 @@ const cards3 = () => tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('
     await settle(t);
     await t.ctx.close();
   }
-  // ---- Task 8: "Tanya lagi" pill on phones
-  const scrollAway = async (t) => {
-    await t.p.evaluate(() => { document.body.style.paddingBottom = '3000px'; const b = document.getElementById('hero-ask'); window.scrollTo(0, b.getBoundingClientRect().bottom + scrollY + 400); });
-    await t.p.waitForTimeout(400);
-  };
+  // ---- Task 8: the "Tanya lagi" pill is gone (Answer screen, 2026-12-05):
+  // the Ask box sticks to the bottom of the screen instead.
   {
     const t = await page(browser, { width: 360, bodies: [run(say('Okay.'))] });
-    await scrollAway(t);
-    ok(!(await shown(t, '#ai-again')), 'phone, no conversation: no "Tanya lagi"');
-    await t.p.evaluate(() => window.scrollTo(0, 0));
     await askBox(t, 'Senibina');
-    await scrollAway(t);
-    ok(await shown(t, '#ai-again'), 'phone, after an answer, box scrolled away: "Tanya lagi" shows');
-    const r = await t.p.evaluate(() => { const a = document.getElementById('ai-again').getBoundingClientRect(); const n = document.getElementById('bottom-nav').getBoundingClientRect(); return { pillBottom: a.bottom, navTop: n.top, text: document.getElementById('ai-again').textContent.trim() }; });
-    ok(r.pillBottom <= r.navTop && r.text === 'Tanya lagi', '"Tanya lagi" sits above the bottom bar ' + JSON.stringify(r));
-    await t.p.click('#ai-again');
-    await t.p.waitForFunction(() => document.activeElement && document.activeElement.id === 'hero-input', null, { timeout: 2000 }).catch(() => {});
-    await t.p.waitForTimeout(600);
-    const inView = await t.p.evaluate(() => { const b = document.getElementById('hero-ask').getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; });
-    ok(await t.p.evaluate(() => document.activeElement.id) === 'hero-input' && inView, 'tapping it focuses the box, in view');
-    ok(!(await shown(t, '#ai-again')), 'and the pill goes once the box is back');
-    await scrollAway(t);
-    await t.p.evaluate(() => app.switchTab('explore'));
-    await t.p.waitForFunction(() => !document.getElementById('view-explore').classList.contains('hidden'));
-    await scrollAway(t);
-    ok(!(await shown(t, '#ai-again')), 'not shown on the Teroka tab');
-    await t.ctx.close();
-  }
-  {
-    const t = await page(browser, { width: 1366, bodies: [run(say('Okay.'))] });
-    await askBox(t, 'Senibina');
-    await scrollAway(t);
-    ok(!(await shown(t, '#ai-again')), 'desktop: no "Tanya lagi"');
+    ok(!(await t.p.$('#ai-again')), 'no "Tanya lagi" pill');
     await t.ctx.close();
   }
 

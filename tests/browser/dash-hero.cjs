@@ -132,8 +132,10 @@ async function noOverlap(t, tag) {
 
   // ---- A chip sends its full question; the Compact hero is the same box
   // (owner's "unified hero to chat" prototype, 2026-12-05): the Headline,
-  // chips and Floaters fade, the Ask box slides to the top, the Answer shows
-  // under it inside the box. "Mula semula" plays it in reverse.
+  // chips and Floaters fade, the Ask box slides down to the bottom and the
+  // Answer shows above it inside the box (Answer screen, 2026-12-05; the
+  // sticking itself is checked in answer-screen.cjs). "Mula semula" plays it
+  // in reverse.
   {
     const t = await open(browser, { width: 1366, bodies: [run(say('Baik.'))] });
     await mounted(t); await t.p.waitForTimeout(300);
@@ -146,7 +148,7 @@ async function noOverlap(t, tag) {
     check(JSON.stringify(t.sent.agent[0] || {}).includes(CHIPS[0][1]), 'the chip sends its full question');
     check(await t.p.$eval('#hero', (e) => e.classList.contains('is-compact')), 'Compact hero after the first question');
     check(seen.leaving, 'on send the Headline, chips and Floaters fade out first');
-    check(seen.slide, 'then the Ask box slides to the top (animated)');
+    check(seen.slide, 'then the Ask box slides to the bottom (animated)');
     check(!seen.gathered, 'the Floaters no longer gather into the Ask box');
     check(!(await visible(t, '#hero h1')) && !(await visible(t, '.hero-floaters')) && !(await visible(t, '.hero-chips')), 'Compact: the Headline, Floaters and chips go');
     check(await t.p.$eval('#hero h1', (e) => e.textContent.includes('Laptop untuk kursus anda')), 'Compact: the Headline is still there for screen readers');
@@ -154,21 +156,20 @@ async function noOverlap(t, tag) {
     const box = await t.p.evaluate(() => {
       const h = document.getElementById('hero'), cs = getComputedStyle(h), a = document.getElementById('hero-ask');
       return { inside: h.contains(document.getElementById('ai-answer')), border: cs.borderTopWidth, bg: cs.backgroundImage,
-        overflowY: cs.overflowY, scrolls: h.scrollHeight > h.clientHeight + 1, pos: getComputedStyle(a).position,
+        overflowY: cs.overflowY, scrolls: h.scrollHeight > h.clientHeight + 1,
         hw: h.getBoundingClientRect().width, aw: a.getBoundingClientRect().width, ph: document.getElementById('hero-input').getAttribute('placeholder') };
     });
     check(box.inside, 'Compact: the Answer is inside the hero box');
     check(box.border !== '0px' && box.bg !== 'none', `Compact: the box keeps its border and background (${box.border}, ${box.bg.slice(0, 20)})`);
     check(!/auto|scroll/.test(box.overflowY) && !box.scrolls, `Compact: the box grows with the Answer, no scroll area inside (${box.overflowY})`);
-    check(!/sticky|fixed/.test(box.pos), `Compact: the Ask box does not stick to the screen (${box.pos})`);
     const aw = await t.p.$eval('#ai-answer', (e) => e.getBoundingClientRect().width);
     check(aw > box.hw * 0.95, `Compact: the Answer fills the box's width (${Math.round(aw)} of ${Math.round(box.hw)}px)`);
     check(box.aw > box.hw * 0.85, `Compact: the Ask box widens to the box (${Math.round(box.aw)} of ${Math.round(box.hw)}px)`);
     check(box.ph === 'Tanya susulan…', `Compact: the placeholder is "Tanya susulan…" (${box.ph})`);
     const [hr, ar, an] = [await rect(t, '#hero'), await rect(t, '#hero-ask'), await rect(t, '#ai-answer')];
-    const gap = an.top - ar.bottom;
-    check(gap >= 0 && gap < 80, `Compact: the Answer sits right under the Ask box (${Math.round(gap)}px)`);
-    check(ar.top >= hr.top && ar.top - hr.top < 60 && an.bottom <= hr.bottom + 1, `Compact: the Ask box is at the top of the box and the Answer ends inside it (${Math.round(ar.top - hr.top)}px, ${Math.round(hr.bottom - an.bottom)}px)`);
+    const gap = ar.top - an.bottom;
+    check(gap >= 0 && gap < 80, `Compact: the Ask box sits right under the Answer (${Math.round(gap)}px)`);
+    check(an.top >= hr.top && an.top - hr.top < 60 && ar.bottom <= hr.bottom + 1 && hr.bottom - ar.bottom < 60, `Compact: the Answer starts at the top of the box and the Ask box ends it (${Math.round(an.top - hr.top)}px, ${Math.round(hr.bottom - ar.bottom)}px)`);
     check(await t.p.$eval('#hero', (h) => h.contains(document.querySelector('[data-act="ai-new"]'))), 'Compact: "Mula semula" is inside the box');
 
     // A returning visitor mid-conversation opens straight in the Compact hero, without motion.

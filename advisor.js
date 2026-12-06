@@ -65,7 +65,6 @@ const advisor = {
         this.bindEvents();
         this.renderLog();
         this.checkHealth();
-        this.watchAsk();
     },
 
     // The hero box's own placeholder, put back by "Mula semula".
@@ -104,7 +103,6 @@ const advisor = {
             const el = e.target.closest('[data-act]');
             if (!el) return;
             switch (el.getAttribute('data-act')) {
-                case 'ai-again': this.focusAsk(null); break;
                 case 'ai-open': this.focusAsk(el.getAttribute('data-source') === 'quickmatch' ? 'quickmatch' : 'nav'); break;
                 case 'ai-retry': this.retry(); break;
                 case 'ai-new': this.newChat(); break;
@@ -140,27 +138,6 @@ const advisor = {
             go();
         };
         requestAnimationFrame(wait);
-    },
-
-    // Phones: once the student has asked and scrolled past the box, a
-    // "Tanya lagi" pill above the bottom bar brings them back to it.
-    watchAsk: function() {
-        const box = document.getElementById('hero-ask');
-        const pill = document.getElementById('ai-again');
-        if (!box || !pill) return;
-        const phone = window.matchMedia('(max-width: 640px)');
-        const update = () => {
-            const show = phone.matches
-                && typeof app !== 'undefined' && app.state.activeTab === 'dashboard'
-                && this.state.items.some(it => it.kind === 'user')
-                && box.getBoundingClientRect().bottom < 0;
-            pill.classList.toggle('is-shown', show);
-        };
-        this._updateAgain = update;
-        if ('IntersectionObserver' in window) new IntersectionObserver(update).observe(box);
-        window.addEventListener('scroll', () => { if (pill.classList.contains('is-shown')) update(); }, { passive: true });
-        window.addEventListener('hashchange', () => requestAnimationFrame(update));
-        phone.addEventListener('change', update);
     },
 
     newChat: function() {
@@ -241,13 +218,40 @@ const advisor = {
         this.clearFollowups();
         const input = document.getElementById('hero-input');
         if (origin === 'hero' && input) input.value = '';
+        const followup = this.state.items.some(it => it.kind === 'user');
         this.state.items.push({ kind: 'user', text: text });
         // Arms the hero's motion into the Compact hero (hero.js). Bridge
         // event, src/lib/bridge.ts.
         document.dispatchEvent(new CustomEvent('siswaspec:asking', { detail: { text: text.slice(0, 120) } }));
         this.save();
         this.renderLog();
+        if (followup) this.scrollToQuestion();
         this.run();
+    },
+
+    // A follow-up: one scroll, so the new "Anda:" line is at the top of the
+    // screen (under the sticky header). The streaming text is not followed.
+    scrollToQuestion: function() {
+        const head = document.querySelector('#ai-answer .ai-answer-head');
+        if (!head || head.offsetParent === null) return;
+        const nav = document.querySelector('.navbar');
+        const below = nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0;
+        const top = window.scrollY + head.getBoundingClientRect().top - below - 8;
+        // Instant: a smooth scroll is cut short when the answer starts to
+        // render while it runs (seen on a slow CI runner).
+        window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+    },
+
+    // After an answer the cursor goes back to the Ask box, on desktop only (on
+    // a phone it would open the keyboard over the answer). Never taken from
+    // another field or link the student moved to meanwhile.
+    refocusAsk: function() {
+        if (this.isPhone()) return;
+        const input = document.getElementById('hero-input');
+        if (!input || input.disabled || input.offsetParent === null) return;
+        const active = document.activeElement;
+        if (active && active !== document.body && active !== input && !(active.closest && active.closest('#ai-answer'))) return;
+        input.focus({ preventScroll: true });
     },
 
     retry: function() {
@@ -386,6 +390,7 @@ const advisor = {
                 this.setStatus('ready');
                 if (this.state.followups.length) this.renderLog();
                 this.announce(ctx);
+                this.refocusAsk();
                 break;
             default: break;
         }
@@ -639,6 +644,10 @@ const advisor = {
             else if (it.kind === 'cards') log.appendChild(this.buildCards(it.payload));
         });
         if (this.state.followups && this.state.followups.length) log.appendChild(this.buildFollowups(this.state.followups));
+        // The cards' own note already says to check the shop; the bottom line
+        // then only says the AI can be wrong.
+        const disc = box.querySelector('.ai-disclaimer');
+        if (disc) disc.textContent = latest.some(it => it.kind === 'cards') ? this.DISCLAIMER_SHORT : this.DISCLAIMER;
         const toggle = document.getElementById('ai-history-toggle');
         if (toggle) {
             toggle.classList.toggle('hidden', !history.length);
@@ -648,7 +657,6 @@ const advisor = {
         }
         this.renderHistory(history);
         if (typeof hero !== 'undefined') hero.syncCompact();
-        if (this._updateAgain) this._updateAgain();
         const input = document.getElementById('hero-input');
         if (input) input.setAttribute('placeholder', q ? this.PLACEHOLDER_FOLLOWUP : this.PLACEHOLDER_START);
     },
@@ -724,8 +732,22 @@ const advisor = {
             + ' Sahkan spesifikasi dan harga di kedai sebelum beli.';
     },
 
+    DISCLAIMER: 'AI boleh silap. Sahkan spesifikasi dan harga di kedai sebelum beli.',
+    DISCLAIMER_SHORT: 'AI boleh silap.',
+
+    // When every card is over the student's budget the site says so above
+    // them, from the payload itself (budgetRm, overBudget), not the AI's words.
+    overBudgetNote: function(payload) {
+        const budget = Number(payload.budgetRm);
+        const ls = (payload.listings || []).filter(l => l && typeof l === 'object');
+        if (!(budget > 0) || !ls.length || !ls.every(l => l.overBudget === true)) return null;
+        return `Tiada dalam bajet ${app.formatPrice(budget)}. Ini yang paling hampir:`;
+    },
+
     buildCards: function(payload) {
         const wrap = app.el('div', { class: 'ai-cards' });
+        const over = this.overBudgetNote(payload);
+        if (over) wrap.appendChild(app.el('p', { class: 'ai-over-note', text: over }));
         payload.listings.forEach(l => { if (l && typeof l === 'object') wrap.appendChild(this.buildCard(l)); });
         const asOf = typeof payload.pricesAsOf === 'string' ? payload.pricesAsOf.slice(0, 10) : '';
         wrap.appendChild(app.el('p', { class: 'ai-cards-note', text: this.cardsNote(payload.listings, asOf, payload.pricesAsOfByShop) }));
@@ -779,7 +801,8 @@ const advisor = {
         if (href) head.setAttribute('aria-label', `${title}, buka di ${shopLabel} (pautan afiliat)`);
         head.appendChild(app.el('div', { class: 'ai-card-title' }, [
             app.el('h3', { text: title, title: title !== name ? name : null }),
-            app.el('p', { class: 'ai-card-shop', text: shopLabel }),
+            // The header is the link; this line says so where people look for it.
+            app.el('p', { class: 'ai-card-shop', text: href ? `Lihat di ${shopLabel} ↗` : shopLabel }),
             app.el('p', { class: 'ai-card-price' }, [
                 Number.isFinite(Number(l.priceRm)) ? app.formatPrice(Number(l.priceRm)) : 'Harga tidak tersedia',
                 l.overBudget === true ? app.el('span', { class: 'ai-badge-over', text: 'Melebihi bajet' }) : null

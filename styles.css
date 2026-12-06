@@ -473,6 +473,9 @@ strong { font-weight: 600; }
     padding: var(--space-xl) var(--space-md);
     border: 1px solid var(--rule-2);
     border-radius: calc(var(--radius-lg) * 2);
+    /* The Headline, the Answer and the Ask box column are separate rows (the
+       Answer comes before the Ask box in reading order); keep them together. */
+    align-content: center;
     background:
         radial-gradient(60% 70% at 12% 0%, var(--hero-glow-1), transparent 70%),
         radial-gradient(55% 65% at 92% 100%, var(--hero-glow-2), transparent 70%),
@@ -495,6 +498,10 @@ strong { font-weight: 600; }
 }
 
 .hero-headline {
+    position: relative;
+    z-index: 1;
+    width: min(40rem, 58%);
+    text-align: center;
     max-width: none;
     margin-bottom: var(--space-lg);
     font-size: clamp(2rem, 1.1rem + 2.6vw, 3.5rem);
@@ -663,29 +670,46 @@ strong { font-weight: 600; }
 @keyframes floater-in { from { opacity: 0; scale: 0.8; } }
 
 /* ---- Compact hero: after the first question everything stays in the same
-   box (owner's "unified hero to chat" prototype, 2026-12-05). The Ask box
-   spans the top with a thin divider under it, the Answer follows inside the
-   box, and the box grows with it: the page scrolls, nothing scrolls inside.
-   The Headline stays for screen readers only. hero.js animates the switch.
+   box (owner's "unified hero to chat" prototype, 2026-12-05). The box grows
+   with the Answer: the page scrolls, nothing scrolls inside. The Headline
+   stays for screen readers only. hero.js animates the switch.
+   Answer screen (owner, 2026-12-05): the Ask box comes after the Answer, like
+   an AI chat. It sticks to the bottom of the screen while the Answer runs
+   past it, and rests at the box's end when the Answer is short. It clears
+   the bottom bar (phones, --ask-clear) and the compare bar
+   (--shortlist-live-h, measured by hero.js). overflow: clip, not hidden,
+   rounds the strip's corners without making the box a scroll area, which
+   would stop the sticking.
    ---- */
 .hero.is-compact {
     min-height: 0;
-    display: block;
+    display: flex;
+    flex-direction: column;
     /* The full hero's place-items: center would also centre (and shrink)
        block children in browsers with block-layout alignment. */
     place-items: normal;
     padding: 0;
-    overflow: visible;
+    overflow: clip;
 }
+/* No scroll anchoring on Utama while the Answer shows: the Answer is rebuilt
+   as it streams, and the browser's anchoring then scrolled the page along
+   with it (on CI, and here with a page ~40px taller than the window). Only
+   the page itself (the scroller) turns it off; excluding the box did not.
+   The page's scrolling here is advisor.scrollToQuestion's alone. */
+html:has(#view-dashboard:not(.hidden) .hero.is-compact) { overflow-anchor: none; }
 .hero.is-compact .hero-copy {
+    position: sticky;
+    bottom: calc(var(--ask-clear, 0px) + var(--shortlist-live-h, 0px));
+    z-index: 2;
     width: 100%;
     align-items: stretch;
     padding: var(--space-md) var(--space-lg);
-    border-bottom: 1px solid var(--rule);
+    background: var(--paper);
+    border-top: 1px solid var(--rule);
 }
 .hero.is-compact .ai-answer {
     margin: 0;
-    padding: var(--space-md) var(--space-lg) var(--space-lg);
+    padding: var(--space-md) var(--space-lg);
     border: 0;
     border-radius: 0;
     background: none;
@@ -704,7 +728,7 @@ strong { font-weight: 600; }
 .hero.is-compact .hero-chips { display: none; }
 /* The full hero has no Answer under its chips, except to say the student is
    out of messages before asking (limited/capped). */
-.hero:not(.is-compact) .ai-answer { width: min(40rem, 100%); margin: var(--space-lg) 0 0; }
+.hero:not(.is-compact) .ai-answer { order: 1; width: min(40rem, 100%); margin: var(--space-lg) 0 0; }
 /* The switch (hero.js): the Headline, chips and Floaters fade out before the
    Ask box moves up, and fade back in after it moves down. The Answer waits
    for the new layout. is-moving clips the box while its height animates. */
@@ -725,7 +749,7 @@ body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--spa
 /* Below desktop width the Floaters sit in a band above the Headline. */
 @media (max-width: 899px) {
     .hero { padding: 4.25rem var(--space-md) var(--space-lg); }
-    .hero-copy { width: min(40rem, 100%); }
+    .hero-copy, .hero-headline { width: min(40rem, 100%); }
 }
 
 /* Phones: the chips become one swipeable row; the row bleeds to the hero's
@@ -741,7 +765,7 @@ body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--spa
     body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--space-md); }
     .hero.is-compact { padding: 0; }
     .hero.is-compact .hero-copy { padding: var(--space-sm); }
-    .hero.is-compact .ai-answer { padding: var(--space-sm) var(--space-sm) var(--space-md); }
+    .hero.is-compact .ai-answer { padding: var(--space-sm); }
     .hero-headline { font-size: clamp(1.75rem, 1rem + 4vw, 2.25rem); margin-bottom: var(--space-md); }
     .hero-ask { padding-left: 1rem; border-radius: 24px; }
     #hero-input, #hero-input:hover, #hero-input:focus { font-size: 16px; }
@@ -2616,7 +2640,9 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
+/* "Lihat di Shopee ↗": the whole header is the link; this line looks like one. */
 .ai-card-shop { margin: 0; font-size: var(--text-sm); color: var(--ink-2); }
+a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: underline; text-underline-offset: 2px; }
 .ai-card-price { margin: 0; font-weight: 600; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .ai-badge-over {
     font-size: var(--text-xs);
@@ -2925,6 +2951,13 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
         border-top: 1px solid var(--rule-strong);
     }
     body.sheet-open .bottom-nav { display: none; }
+    /* Typing in the Ask box (Answer screen): the bar steps aside for the
+       keyboard, and the Ask box and compare bar drop to the edge. hero.js
+       sets is-typing, and clears it a moment after the box loses focus so a
+       tap that moved focus lands before the layout shifts back. */
+    :root { --ask-clear: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px)); }
+    body.is-typing { --ask-clear: 0px; }
+    body.is-typing .bottom-nav { display: none; }
     /* Toasts sit above the bar instead of behind it. */
     .toast { bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + var(--space-sm)); }
 
@@ -3026,6 +3059,7 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
         padding: var(--space-xs) var(--space-md);
         box-shadow: none;
     }
+    body.is-typing .shortlist-bar { bottom: 0; }
     body.sheet-open .shortlist-bar,
     .shortlist-bar-label { white-space: nowrap; }
     .sb-word { display: none; }
@@ -3489,9 +3523,12 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
     border: 1px solid var(--rule);
     border-radius: var(--radius-lg);
 }
-.ai-answer-head { display: flex; justify-content: flex-end; gap: var(--space-md); flex-wrap: wrap; }
-.ai-answer-head .btn-link { min-height: 44px; }
-.ai-answer-head #ai-history-toggle { margin-right: auto; }
+/* The "Anda:" row: the question, and "Mula semula" on its right (phones too). */
+.ai-answer-head { display: flex; align-items: center; gap: var(--space-md); margin: 0 0 var(--space-sm); }
+.ai-answer-head .ai-question { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+#ai-answer .ai-new { flex: none; display: inline-flex; align-items: center; gap: 0.375rem; min-height: 44px; margin: 0; padding: 0 var(--space-md); }
+#ai-answer .ai-new svg { flex: none; }
+#ai-history-toggle { align-self: flex-start; min-height: 44px; margin: 0 0 var(--space-sm); }
 .ai-question {
     margin: 0 0 var(--space-sm);
     font-size: var(--text-sm);
@@ -3499,7 +3536,9 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
 }
 .ai-question::before { content: "Anda: "; font-weight: 600; color: var(--ink); }
 .ai-log { display: flex; flex-direction: column; gap: var(--space-md); }
-.ai-reply { margin: 0; white-space: pre-line; line-height: 1.6; }
+.ai-reply { margin: 0; max-width: 65ch; white-space: pre-line; line-height: 1.6; }
+/* Every card is over the budget: said once, above them (advisor.overBudgetNote). */
+.ai-over-note { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
 .ai-status { padding: var(--space-xs) 0; font-size: var(--text-sm); }
 .ai-status p { margin: 0; }
 .ai-status-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
@@ -3519,43 +3558,11 @@ a.ai-card-head:hover h3 { text-decoration: underline; }
 /* Wide: the three laptops side by side; phones keep them stacked. */
 @media (min-width: 641px) {
     .ai-answer .ai-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: stretch; }
-    .ai-answer .ai-cards-note { grid-column: 1 / -1; }
+    .ai-answer .ai-cards-note, .ai-answer .ai-over-note { grid-column: 1 / -1; }
 }
 @media (max-width: 640px) {
     .ai-answer { padding: var(--space-md); margin: var(--space-md) 0 var(--space-lg); }
 }
-
-/* "Tanya lagi" (Dashboard AI spec): phones only, above the bottom bar, once
-   the student has asked and scrolled past the box. advisor.watchAsk toggles
-   is-shown. */
-.ai-again { display: none; }
-@media (max-width: 640px) {
-    .ai-again.is-shown {
-        display: inline-flex;
-        align-items: center;
-        position: fixed;
-        left: 50%;
-        transform: translateX(-50%);
-        bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + var(--space-sm));
-        z-index: 40;
-        min-height: 44px;
-        padding: 0 var(--space-md);
-        border: 1px solid var(--accent);
-        border-radius: 999px;
-        background: var(--accent);
-        color: var(--on-accent);
-        font: inherit;
-        font-weight: 600;
-        box-shadow: var(--shadow-card);
-        animation: again-in var(--motion-base) var(--ease-out);
-    }
-    body:has(.shortlist-bar:not(.hidden)) .ai-again.is-shown {
-        bottom: calc(var(--bottom-nav-h) + var(--shortlist-h) + env(safe-area-inset-bottom, 0px) + var(--space-sm));
-    }
-    body.sheet-open .ai-again.is-shown { display: none; }
-}
-@keyframes again-in { from { opacity: 0; transform: translate(-50%, 8px); } }
-@media (prefers-reduced-motion: reduce) { .ai-again.is-shown { animation: none; } }
 
 /* Skip link (design critique): off-screen until focused, then the first thing
    on the page. */
