@@ -144,7 +144,10 @@
             <div class="hero" id="hero">
                 <div class="hero-floaters" data-island="hero-floaters" aria-hidden="true"></div>
                 <a href="#/share" id="hero-invite" class="hero-invite"><span class="hero-invite-text">Senior? Kongsi spec laptop anda</span> <svg class="hero-invite-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
-                <h1 class="hero-headline">Laptop yang ngam dengan course anda. <span class="hero-accent">Meh tanya.</span></h1>
+                <!-- "Meh tanya." waves in once, letter by letter (CSS, styles.css "Headline wave").
+                     The letters are hidden from screen readers; the aria-label gives them the
+                     whole Headline instead of single letters. -->
+                <h1 class="hero-headline" aria-label="Laptop yang ngam dengan course anda. Meh tanya.">Laptop yang ngam dengan course anda. <span class="hero-accent"><span aria-hidden="true"><span class="wave-letter" style="--i:0">M</span><span class="wave-letter" style="--i:1">e</span><span class="wave-letter" style="--i:2">h</span> <span class="wave-letter" style="--i:3">t</span><span class="wave-letter" style="--i:4">a</span><span class="wave-letter" style="--i:5">n</span><span class="wave-letter" style="--i:6">y</span><span class="wave-letter" style="--i:7">a</span><span class="wave-letter" style="--i:8">.</span></span></span></h1>
                 <!-- Dashboard AI spec, PR B: the Dashboard is where Tanya SiswaSpecs
                      answers. The whole conversation shows as a Chat thread (hero
                      redesign spec, "Chat thread"), oldest turn first, each turn

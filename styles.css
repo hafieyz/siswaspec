@@ -511,6 +511,21 @@ strong { font-weight: 600; }
 }
 .hero-accent { color: var(--accent-deep); white-space: nowrap; }
 :root[data-theme="dark"] .hero-accent { color: var(--accent); }
+/* Headline wave: "Meh tanya." rises in once on page load, letter by letter,
+   with a slight springy overshoot. CSS so it plays on first paint, with no JS
+   (owner's request, 2026-12-06). index.html sets --i on each letter. */
+.wave-letter {
+    display: inline-block;
+    animation: hero-wave 600ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    animation-delay: calc(150ms + var(--i, 0) * 60ms);
+}
+@keyframes hero-wave {
+    from { opacity: 0; transform: translateY(0.5em) rotate(45deg) scale(0.5); }
+    to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .wave-letter { animation: none; }
+}
 
 .hero-ask {
     width: 100%;
