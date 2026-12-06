@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Every view is a hash route (#/teroka, #/leaderboard ...), which search
+     engines treat as the home page, so the home page is the only URL. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://siswaspecs.com/</loc>
+  </url>
+</urlset>
