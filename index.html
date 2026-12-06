@@ -850,5 +850,8 @@
     <script src="hero.js"></script>
     <!-- Mounts React islands lazily; built by Vite (ADR 0007). -->
     <script type="module" src="islands/loader.js"></script>
+    <!-- Cloudflare Web Analytics: cookieless visit counts (ADR 0015). The one
+         outside script the CSP allows; the site works the same if it is blocked. -->
+    <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "a5a5928954134e19b267d3a6610dc212"}'></script>
 </body>
 </html>

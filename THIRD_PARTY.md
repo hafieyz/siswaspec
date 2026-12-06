@@ -29,3 +29,9 @@ similar); paid components only with the owner's approval.
 ## 21st.dev / shadcn components
 
 None yet.
+
+## Outside services loaded by the page
+
+| Name | Source | Terms | Where used |
+|------|--------|-------|------------|
+| Cloudflare Web Analytics beacon | https://static.cloudflareinsights.com/beacon.min.js | Cloudflare's terms (free service) | End of `index.html` (ADR 0015) |

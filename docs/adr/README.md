@@ -20,6 +20,7 @@ Superseded by NNNN.
 | [0012](0012-rounds-and-rollback.md) | Small rounds, preview before merge, rollback by revert |
 | [0013](0013-merge-gate-is-a-working-rule.md) | The merge gate is a working rule (no branch protection on this plan); amends 0009 |
 | [0014](0014-lazada-sg-image-host.md) | Allow Lazada's Singapore image host (`sg-test-11.slatic.net`) in `img-src` |
+| [0015](0015-cloudflare-web-analytics.md) | Cloudflare Web Analytics: the one outside script (`script-src`, `connect-src`) |
 
 The full plan, guard rails and round list are in
 [docs/specs/react-tailwind.md](../specs/react-tailwind.md).
