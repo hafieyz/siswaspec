@@ -41,7 +41,7 @@ const openModels = async (t) => {
 };
 const card = (name) => `#model-grid .model-card:has(h2:text-is("${name}"))`;
 const day = (iso) => new Date(iso).toLocaleDateString('ms-MY', { day: 'numeric', month: 'short' });
-const message = (name, price, shop, iso, url) => `Laptop ni ok tak?\n${name}\n${price} di ${shop} (harga pada ${day(iso)})\n${url}\n\nJumpa kat SiswaSpecs, cari laptop ikut course:\nhttps://siswaspec.netlify.app`;
+const message = (name, price, shop, iso, url) => `Laptop ni ok tak?\n${name}\n${price} di ${shop} (harga pada ${day(iso)})\n${url}\n\nJumpa kat SiswaSpecs, cari laptop ikut course:\nhttps://siswaspecs.com`;
 const waText = (href) => { const u = new URL(href); return u.origin + u.pathname === 'https://wa.me/' ? u.searchParams.get('text') : null; };
 
 (async () => {

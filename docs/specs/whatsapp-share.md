@@ -60,7 +60,7 @@ RM 3,009 di Lazada (harga pada 6 Dis)
 https://s.lazada.com.my/…
 
 Jumpa kat SiswaSpecs, cari laptop ikut course:
-https://siswaspec.netlify.app
+https://siswaspecs.com
 ```
 
 - The name is the clean name the card shows.

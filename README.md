@@ -10,7 +10,7 @@ di bawah `data/`.
 
 ## Live
 
-- Netlify (frontend): https://siswaspec.netlify.app
+- Netlify (frontend): https://siswaspecs.com (primary domain; https://siswaspec.netlify.app redirects there)
 - Railway (API): https://api-production-60dc.up.railway.app — nilai `API_BASE`,
   mesti kekal selari dengan `connect-src` dalam `_headers` atau CSP akan blok fetch
 

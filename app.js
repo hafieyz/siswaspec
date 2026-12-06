@@ -1855,7 +1855,7 @@ const app = {
     // One message from every card: the laptop, its price and shop with the
     // fetch date, the affiliate link, and the site. No "(pautan affiliate)"
     // note after the link (owner, 2026-12-06).
-    SITE_URL: 'https://siswaspec.netlify.app',
+    SITE_URL: 'https://siswaspecs.com',
     whatsappText: function(o) {
         const shopLabel = o.shop === 'lazada' ? 'Lazada' : 'Shopee';
         const price = Number(o.priceRm);
