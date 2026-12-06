@@ -43,7 +43,8 @@ async function load(browser, width) {
     name: e.querySelector('h2').textContent, title: e.querySelector('h2').title, h: e.getBoundingClientRect().height,
     spec: !!e.querySelector('.model-spec'), thumb: !!e.querySelector('.model-thumb'), placeholder: !!e.querySelector('.model-thumb.is-placeholder'),
     thumbW: e.querySelector('.model-thumb') ? Math.round(e.querySelector('.model-thumb').getBoundingClientRect().width) : 0,
-    cue: e.querySelector('.model-cue') ? getComputedStyle(e.querySelector('.model-cue')).display !== 'none' : false,
+    // The shop button on phones: the shop's name and an icon ("Lihat di" hidden).
+    cue: !!e.querySelector('.model-cta') && getComputedStyle(e.querySelector('.model-cta')).display !== 'none' && getComputedStyle(e.querySelector('.model-cta .cta-long')).display === 'none' && e.querySelector('.model-cta').innerText.trim() === 'Shopee',
     nameLines: Math.round(e.querySelector('h2').getBoundingClientRect().height / parseFloat(getComputedStyle(e.querySelector('h2')).lineHeight)),
   })));
   // Map each shown row back to its listing (sorted by price, cheapest first).
@@ -67,10 +68,11 @@ async function load(browser, width) {
 
   // A keyboard user on a card stays on it when the grid rebuilds (the clean
   // names arriving after the first render do exactly this).
-  await p.focus('#model-grid .model-card-link >> nth=2');
-  const before = await p.evaluate(() => document.activeElement.getAttribute('data-id'));
+  await p.focus('#model-grid .model-card a.model-cta >> nth=2');
+  const cardId = () => p.evaluate(() => { const a = document.activeElement; return a && a.closest('.model-card') && a.classList.contains('model-cta') ? a.closest('.model-card').getAttribute('data-id') : null; });
+  const before = await cardId();
   await p.evaluate(() => app.renderModels()); await p.waitForTimeout(100);
-  check(await p.evaluate(() => document.activeElement.getAttribute('data-id')) === before && before, 'focus stays on the same card when the grid rebuilds');
+  check(await cardId() === before && before, 'focus stays on the same card when the grid rebuilds');
 
   // "Nama Model" sorts by the name you see, not the hidden Shopee title.
   await p.selectOption('#model-sort', 'name'); await p.waitForTimeout(300);
@@ -81,7 +83,7 @@ async function load(browser, width) {
   // A row click counts and opens Shopee.
   const beacons = [];
   await ctx.route(/railway\.app\/event/, (r) => { beacons.push(r.request().postData()); r.fulfill({ status: 204 }); });
-  const [popup] = await Promise.all([ctx.waitForEvent('page', { timeout: 3000 }).catch(() => null), p.click('#model-grid .model-card-link >> nth=1')]);
+  const [popup] = await Promise.all([ctx.waitForEvent('page', { timeout: 3000 }).catch(() => null), p.click('#model-grid .model-card a.model-cta >> nth=1')]);
   await p.waitForTimeout(300);
   check(!!popup && beacons.some((b) => /listing_shopee_click/.test(b)), 'tapping a row counts listing_shopee_click and opens Shopee');
   check(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'no sideways scroll');
@@ -101,7 +103,7 @@ async function load(browser, width) {
   // Desktop: grid of cards with the big button, clean names too.
   const d = await load(browser, 1366);
   await d.p.click('#subtab-models'); await d.p.waitForSelector('#model-grid .model-card'); await d.p.waitForTimeout(800);
-  const dk = await d.p.$eval('#model-grid .model-card-link', (e) => ({ cta: getComputedStyle(e.querySelector('.model-cta')).display !== 'none', cue: getComputedStyle(e.querySelector('.model-cue')).display === 'none' }));
+  const dk = await d.p.$eval('#model-grid .model-card-link', (e) => ({ cta: e.querySelector('.model-cta').innerText.trim() === 'Lihat di Shopee', cue: getComputedStyle(e.querySelector('.model-cta .cta-icon')).display === 'none' }));
   check(dk.cta && dk.cue, 'desktop: cards keep "Lihat di Shopee", no small cue');
   await d.ctx.close();
   await browser.close();

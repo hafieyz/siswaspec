@@ -21,6 +21,10 @@ _Avoid_: Dummy data, demo row
 A laptop for sale on Shopee or Lazada, with its price and specs as of the last fetch.
 _Avoid_: Product, model
 
+**WhatsApp share**:
+Sending a **Listing** to someone on WhatsApp from a card: a message with the laptop, its price, its shop link and the site.
+_Avoid_: Kongsi (that is where a **Senior** writes a **Review**), share button
+
 ## Dashboard
 
 **Leaderboard page**:

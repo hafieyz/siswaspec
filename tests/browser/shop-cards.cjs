@@ -55,9 +55,11 @@ const fixture = {
   await p.waitForSelector('#model-grid .model-card'); await p.waitForTimeout(800);
 
   const cards = await p.$$eval('#model-grid .model-card', (els) => els.map((e) => ({
-    text: e.textContent, href: e.getAttribute('href'),
-    cta: (e.querySelector('.model-cta') || {}).textContent, cue: (e.querySelector('.model-cue') || {}).textContent, cueIcon: !!e.querySelector('.model-cue svg'),
-    meta: (e.querySelector('.model-meta') || {}).textContent || '', label: e.getAttribute('aria-label'),
+    // WhatsApp share spec: the shop link is "Lihat di …" (a.model-cta); on
+    // phones it reads just the shop's name with an external-link icon.
+    text: e.textContent, href: (e.querySelector('a.model-cta') || { getAttribute: () => null }).getAttribute('href'),
+    cta: (e.querySelector('.model-cta') || {}).textContent, cue: ((e.querySelector('.model-cta') || {}).textContent || '').replace('Lihat di ', ''), cueIcon: !!e.querySelector('.model-cta svg'),
+    meta: (e.querySelector('.model-meta') || {}).textContent || '', label: (e.querySelector('a.model-cta') || { getAttribute: () => null }).getAttribute('aria-label'),
     img: (e.querySelector('.model-thumb img') || {}).src || null, placeholder: !!e.querySelector('.model-thumb.is-placeholder'),
   })));
   // Cards found by name (main's Teroka cards carry no data-id).
@@ -97,7 +99,7 @@ const fixture = {
   const labels = await p.$$eval('[data-act="shop-filter"]', (els) => els.map((e) => e.textContent.trim()));
   check(labels.join('/') === 'Semua/Shopee/Lazada', `filter reads Semua / Shopee / Lazada (${labels.join('/')})`);
 
-  await p.click('#model-grid .model-card:has-text("Lenovo IdeaPad Slim 3")'); await p.waitForTimeout(400);
+  await p.click('#model-grid .model-card:has-text("Lenovo IdeaPad Slim 3") a.model-cta'); await p.waitForTimeout(400);
   check(events.includes('listing_lazada_click'), 'clicking a Lazada card counts listing_lazada_click');
   check(!events.includes('listing_shopee_click'), 'and not listing_shopee_click');
 

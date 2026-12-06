@@ -748,8 +748,14 @@ const advisor = {
         const wrap = app.el('div', { class: 'ai-cards' });
         const over = this.overBudgetNote(payload);
         if (over) wrap.appendChild(app.el('p', { class: 'ai-over-note', text: over }));
-        payload.listings.forEach(l => { if (l && typeof l === 'object') wrap.appendChild(this.buildCard(l)); });
         const asOf = typeof payload.pricesAsOf === 'string' ? payload.pricesAsOf.slice(0, 10) : '';
+        // WhatsApp share: each card's message says its own shop's price date.
+        const byShop = payload.pricesAsOfByShop && typeof payload.pricesAsOfByShop === 'object' ? payload.pricesAsOfByShop : {};
+        payload.listings.forEach(l => {
+            if (!l || typeof l !== 'object') return;
+            const d = byShop[app.shopOf(l)];
+            wrap.appendChild(this.buildCard(l, { priceDate: typeof d === 'string' ? d : asOf }));
+        });
         wrap.appendChild(app.el('p', { class: 'ai-cards-note', text: this.cardsNote(payload.listings, asOf, payload.pricesAsOfByShop) }));
         return wrap;
     },
@@ -854,7 +860,11 @@ const advisor = {
                 type: 'button', class: 'btn-link', 'data-act': o.whyAct,
                 'aria-expanded': 'false', 'aria-controls': why.id, text: 'Kenapa ini?'
             }) : null,
-            id ? app.el('button', { type: 'button', class: 'btn-secondary', 'data-act': o.compareAct, 'data-id': id, text: '+ Bandingkan' }) : null
+            id ? app.el('button', { type: 'button', class: 'btn-secondary', 'data-act': o.compareAct, 'data-id': id, text: '+ Bandingkan' }) : null,
+            // WhatsApp share (docs/specs/whatsapp-share.md): Answer cards only,
+            // not Quick Match's copy of the card.
+            href && o.clickSource === 'card' ? app.whatsappButton({ name: title, priceRm: l.priceRm, shop: shop, url: href, date: o.priceDate },
+                'btn-secondary ai-card-whatsapp', 'answer_card_whatsapp_share') : null
         ]);
         card.appendChild(actions);
         card.appendChild(why);

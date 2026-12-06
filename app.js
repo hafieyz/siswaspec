@@ -143,6 +143,7 @@ const app = {
                 case 'tab': this.switchTab(arg); break;
                 case 'reload-data': this.reloadData(); break;
                 case 'subtab': this.switchSubtab(arg); break;
+                case 'listing-compare': this.toggleListingCompare(el.getAttribute('data-id')); break;
                 case 'shop-focus': this.focusShop(el.getAttribute('data-id')); break;
                 case 'shop-locate': this.locateMe(); break;
                 case 'menu': this.toggleMenu(); break;
@@ -969,6 +970,7 @@ const app = {
                 if (typeof dn === 'string' && dn.trim()) names[id] = dn.trim().slice(0, 120);
             });
             this.state.modelDisplayNames = names;
+            this.state.modelSpecs = specs; // Bandingkan from a Teroka card takes its specs
             if (this.state.activeSubtab === 'models') this.renderModels();
         }).catch(() => { this._modelSpecsLoading = false; /* keep the tidied titles; retry next open */ });
     },
@@ -993,6 +995,7 @@ const app = {
                 return !!age && age.days > this.MODEL_MAX_AGE_DAYS;
             };
             const named = rows.filter(m => m && typeof m.name === 'string' && m.name.length > 0);
+            this.state.modelShopDate = shopDate; // WhatsApp share says "harga pada …"
             this.state.hiddenShops = ['shopee', 'lazada'].filter(shop =>
                 tooOld(shop) && named.some(m => this.shopOf(m) === shop));
             this.state.models = named.filter(m => this.state.hiddenShops.indexOf(this.shopOf(m)) === -1);
@@ -1263,6 +1266,9 @@ const app = {
         const focused = document.activeElement && grid.contains(document.activeElement)
             ? document.activeElement.closest('.model-card') : null;
         const refocusId = focused ? focused.getAttribute('data-id') : null;
+        // Which control on the card had focus (shop link, WhatsApp, Bandingkan).
+        const refocusPart = focused ? ['model-cta', 'model-whatsapp', 'model-compare', 'model-card-main']
+            .find(c => document.activeElement.classList.contains(c)) : null;
 
         grid.textContent = '';
         if (!rows.length) {
@@ -1285,23 +1291,38 @@ const app = {
             const shop = this.shopOf(m);
             const shopLabel = shop === 'lazada' ? 'Lazada' : 'Shopee';
             const href = this.safeShopUrl(m.url, shop);
-            const card = document.createElement(href ? 'a' : 'div');
+            // WhatsApp share spec: the card holds three controls (shop link,
+            // WhatsApp, Bandingkan), so it can't be one link any more (a link
+            // can't contain buttons). The photo and name stay one shop link
+            // for the mouse; "Lihat di …" is the named link for keyboards and
+            // screen readers, so the photo link is skipped by both.
+            const card = document.createElement('div');
             card.className = 'model-card' + (href ? ' model-card-link' : '');
             if (m.id !== undefined && m.id !== null) card.setAttribute('data-id', String(m.id));
-            if (href) {
-                card.href = href;
-                card.target = '_blank';
-                // noopener is required with target=_blank: without it the opened
-                // page can reach back through window.opener. sponsored+nofollow
-                // is the correct disclosure for a paid affiliate link.
-                card.rel = 'noopener noreferrer nofollow sponsored';
+            // noopener is required with target=_blank: without it the opened
+            // page can reach back through window.opener. sponsored+nofollow
+            // is the correct disclosure for a paid affiliate link.
+            const shopLink = (cls) => {
+                const a = document.createElement('a');
+                a.className = cls;
+                a.href = href;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer nofollow sponsored';
                 // Counted for the mobile round (phone vs desktop listing clicks).
                 // auxclick catches middle-click (new tab), like the chat cards.
                 const counted = () => {
                     if (typeof advisor !== 'undefined' && advisor.track) advisor.track(shop === 'lazada' ? 'listing_lazada_click' : 'listing_shopee_click');
                 };
-                card.addEventListener('click', counted);
-                card.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
+                a.addEventListener('click', counted);
+                a.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
+                return a;
+            };
+            let main = card;
+            if (href) {
+                main = shopLink('model-card-main');
+                main.tabIndex = -1;
+                main.setAttribute('aria-hidden', 'true');
+                card.appendChild(main);
             }
 
             // The photo slot always exists, so rows stay aligned: a missing or
@@ -1309,7 +1330,7 @@ const app = {
             const thumbUrl = this.modelImageUrl(m);
             const fig = document.createElement('div');
             fig.className = 'model-thumb' + (thumbUrl ? '' : ' is-placeholder');
-            card.appendChild(fig);
+            main.appendChild(fig);
             if (thumbUrl) {
                 const img = document.createElement('img');
                 img.src = thumbUrl;
@@ -1335,13 +1356,13 @@ const app = {
             // it away: search still matches the raw string, and hovering shows
             // it, so tidying can never hide a spec the buyer was looking for.
             if (tidy && tidy !== m.name) h.title = m.name;
-            card.appendChild(h);
+            main.appendChild(h);
 
             const price = document.createElement('p');
             price.className = 'model-price';
             price.textContent = (m.priceRm === null || m.priceRm === undefined)
                 ? 'Harga tidak tersedia' : this.formatPrice(m.priceRm);
-            card.appendChild(price);
+            main.appendChild(price);
 
             // A clean name already says what the laptop is; the note is for
             // titles we couldn't name.
@@ -1349,7 +1370,7 @@ const app = {
                 const sp = document.createElement('p');
                 sp.className = 'model-spec meta-row is-one-line';
                 this.append(sp, this.metaParts(this.tidySpecNote(m.specNote)));
-                card.appendChild(sp);
+                main.appendChild(sp);
             }
 
             // Rating and sales count are the seller's own numbers, shown only
@@ -1370,43 +1391,58 @@ const app = {
                 const meta = document.createElement('p');
                 meta.className = 'model-meta meta-row is-one-line';
                 this.append(meta, this.metaParts(bits));
-                card.appendChild(meta);
+                main.appendChild(meta);
             }
 
             if (m.shopName) {
                 const shop = document.createElement('p');
                 shop.className = 'model-shop';
                 shop.textContent = m.shopName;
-                card.appendChild(shop);
+                main.appendChild(shop);
             }
 
+            // "Lihat di …" (full width), then WhatsApp and Bandingkan (WhatsApp
+            // share spec). Phones put the three in one row.
+            const name = tidy || m.name;
+            const actions = document.createElement('div');
+            actions.className = 'model-actions';
             if (href) {
-                // The card is already a link, so this is a label, not a nested
-                // anchor (which would be invalid HTML). It exists because a
-                // clickable card with no visible call to action leaves the
-                // shopper guessing whether anything happens on click.
-                const cta = document.createElement('span');
-                cta.className = 'btn-secondary model-cta';
-                cta.setAttribute('aria-hidden', 'true');
-                cta.textContent = `Lihat di ${shopLabel}`;
-                card.appendChild(cta);
-                // Phones show this small cue instead of the full-width button.
-                const cue = document.createElement('span');
-                cue.className = 'model-cue';
-                cue.setAttribute('aria-hidden', 'true');
-                cue.append(shopLabel, this.lineIcon('external', 'cue-icon'));
-                card.appendChild(cue);
-
-                // The accessible name has to carry what the visual layout
-                // conveys: which product, and that this leaves the site.
-                card.setAttribute('aria-label',
-                    `${tidy || m.name}, buka di ${shopLabel} (pautan afiliat)`);
+                const cta = shopLink('btn-secondary model-cta');
+                // Phones have room for the shop's name only; the label says the rest.
+                cta.append(this.el('span', null, [this.el('span', { class: 'cta-long', text: 'Lihat di ' }), shopLabel]), this.lineIcon('external', 'cta-icon'));
+                cta.setAttribute('aria-label', `${name}, buka di ${shopLabel} (pautan afiliat)`);
+                actions.appendChild(cta);
+                actions.appendChild(this.whatsappButton({
+                    name: name, priceRm: m.priceRm, shop: shop, url: href,
+                    date: this.state.modelShopDate && this.state.modelShopDate[shop]
+                }, 'btn-secondary model-whatsapp', 'listing_whatsapp_share'));
             }
+            if (m.id !== undefined && m.id !== null) {
+                const cid = this.COMPARE_LISTING_PREFIX + String(m.id);
+                const on = this.state.compareList.includes(cid);
+                const spec = (this.state.modelSpecs || {})[m.id] || {};
+                const btn = this.el('button', {
+                    type: 'button', class: 'btn-secondary model-compare', 'aria-pressed': on ? 'true' : 'false',
+                    'data-act': 'listing-compare', 'data-id': String(m.id)
+                });
+                // Phones say just "Bandingkan"; pressed shows with a tick and colour.
+                btn.append(this.lineIcon(on ? 'check' : 'compare', 'cta-icon'),
+                    this.el('span', null, on ? [this.el('span', { class: 'cta-long', text: 'Dalam ' }), 'Bandingkan'] : 'Bandingkan'));
+                btn.setAttribute('aria-label', `${on ? 'Keluarkan' : 'Tambah'} ${name} ${on ? 'dari' : 'ke'} Bandingkan`);
+                this._listingForCompare = this._listingForCompare || {};
+                this._listingForCompare[m.id] = {
+                    id: cid, name: name, priceRm: m.priceRm, url: href, shop: shop,
+                    cpu: spec.cpu, gpu: spec.gpu, ramGb: spec.ramGb, storageGb: spec.storageGb
+                };
+                actions.appendChild(btn);
+            }
+            if (actions.childNodes.length) card.appendChild(actions);
             grid.appendChild(card);
         });
         if (refocusId !== null) {
             const again = [...grid.querySelectorAll('.model-card')].find(c => c.getAttribute('data-id') === refocusId);
-            if (again) again.focus();
+            const part = again && (again.querySelector('.' + (refocusPart || 'model-cta')) || again.querySelector('a, button'));
+            if (part) part.focus();
         }
 
         this.renderModelMore(rows.length, shown);
@@ -1759,6 +1795,11 @@ const app = {
     // Decorative: aria-hidden, the text beside each one says what it is.
     LINE_ICONS: {
         laptop:    [['rect', { x: 4, y: 5, width: 16, height: 11, rx: 1 }], ['path', { d: 'M2 19h20' }]],
+        // WhatsApp share: a chat bubble with a handset, drawn in the site's line style.
+        whatsapp:  [['path', { d: 'M3.5 20.5l1.3-4A8.5 8.5 0 1 1 8 19.6z' }],
+                    ['path', { d: 'M9 8.6c0 3 2.4 5.9 5.6 6.4l1.2-1.3-1.8-1-.9.8a4.6 4.6 0 0 1-2.4-2.4l.8-.9-1-1.8z' }]],
+        check:     [['path', { d: 'M5 12.5l4.5 4.5L19 7.5' }]],
+        compare:   [['path', { d: 'M8 3v18' }], ['path', { d: 'M16 3v18' }], ['path', { d: 'M3 8h5' }], ['path', { d: 'M16 16h5' }]],
         wrench:    [['path', { d: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z' }]],
         palette:   [['path', { d: 'M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.2 0-1.1.9-2 2-2h2.3A4.7 4.7 0 0 0 21 9.8C21 6 17 3 12 3z' }],
                     ['circle', { cx: 7.5, cy: 11, r: 1 }], ['circle', { cx: 10, cy: 7, r: 1 }], ['circle', { cx: 15, cy: 7, r: 1 }]],
@@ -1804,6 +1845,64 @@ const app = {
             svg.appendChild(n);
         });
         return svg;
+    },
+
+    // ---- WhatsApp share (docs/specs/whatsapp-share.md) ---------------------
+    // One message from every card: the laptop, its price and shop with the
+    // fetch date, the affiliate link (said so), and the site.
+    SITE_URL: 'https://siswaspec.netlify.app',
+    whatsappText: function(o) {
+        const shopLabel = o.shop === 'lazada' ? 'Lazada' : 'Shopee';
+        const price = Number(o.priceRm);
+        const ts = o.date ? Date.parse(o.date) : NaN;
+        const when = Number.isFinite(ts)
+            ? ` (harga pada ${new Date(ts).toLocaleDateString('ms-MY', { day: 'numeric', month: 'short' })})` : '';
+        return [
+            'Laptop ni ok tak?',
+            String(o.name || '').replace(/\s+/g, ' ').trim(),
+            (Number.isFinite(price) && price > 0 ? `${this.formatPrice(price)} di ${shopLabel}` : `Di ${shopLabel}`) + when,
+            `${o.url} (pautan affiliate)`,
+            '',
+            'Jumpa kat SiswaSpecs, cari laptop ikut course:',
+            this.SITE_URL
+        ].join('\n');
+    },
+
+    // A link to wa.me with the message filled in; `event` is counted on tap.
+    whatsappButton: function(o, cls, event) {
+        const a = this.el('a', {
+            class: cls, href: 'https://wa.me/?text=' + encodeURIComponent(this.whatsappText(o)),
+            target: '_blank', rel: 'noopener noreferrer',
+            'aria-label': `Hantar ${String(o.name || '').replace(/\s+/g, ' ').trim()} melalui WhatsApp`
+        });
+        a.append(this.lineIcon('whatsapp', 'cta-icon'), 'WhatsApp');
+        const counted = () => { if (typeof advisor !== 'undefined' && advisor.track) advisor.track(event); };
+        a.addEventListener('click', counted);
+        a.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
+        return a;
+    },
+
+    // Bandingkan on a Teroka card: in, or out again.
+    toggleListingCompare: function(modelId) {
+        const l = this._listingForCompare && this._listingForCompare[modelId];
+        if (!l) return;
+        if (this.state.compareList.includes(l.id)) {
+            this.toggleCompare(l.id, false);
+            this.renderCompareView();
+        } else {
+            const before = this.state.compareList.length;
+            const clean = this.coerceCompareListing(l);
+            if (!clean) { this.showToast('Laptop ini tiada harga, tidak boleh dibandingkan.'); return; }
+            if (before >= this.COMPARE_MAX) {
+                this.showToast(`Maksimum ${this.COMPARE_MAX} laptop sahaja untuk perbandingan.`);
+                return;
+            }
+            this.state.compareListings[clean.id] = clean;
+            this.toggleCompare(clean.id, true);
+            this.renderCompareView();
+            if (typeof advisor !== 'undefined' && advisor.track) advisor.track('listing_compare_add');
+        }
+        this.renderModels();
     },
 
     // el('div', { class: 'card', 'data-id': id }, 'text' | node | [children])
