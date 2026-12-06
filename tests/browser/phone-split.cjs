@@ -46,10 +46,10 @@ async function page(browser, width) {
   await phone.p.keyboard.press('Escape');
   await phone.p.evaluate(() => { app.switchTab('explore'); });
   await phone.p.click('#subtab-models');
-  await phone.p.waitForSelector('#pane-models a.model-card', { timeout: 5000 });
+  await phone.p.waitForSelector('#pane-models .model-card a.model-cta', { timeout: 5000 });
   const [popup] = await Promise.all([
     phone.ctx.waitForEvent('page', { timeout: 3000 }).catch(() => null),
-    phone.p.click('#pane-models a.model-card >> nth=0'),
+    phone.p.click('#pane-models .model-card a.model-cta >> nth=0'),
   ]);
   await phone.p.waitForTimeout(300);
   const listing = phone.sent.events.find((e) => e.name === 'listing_shopee_click');

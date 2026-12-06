@@ -1,0 +1,93 @@
+# WhatsApp share
+
+Status: approved 2026-12-06 (grill-me, rounds 1 to 4). Terms in `GLOSSARY.md`.
+
+## Why
+
+A student who finds a laptop wants a second opinion, often from the parent
+paying for it: "Laptop ni ok tak?". WhatsApp is where that conversation
+happens. A WhatsApp share sends the **Listing** with its affiliate link, so a
+purchase from the shared link still counts for SiswaSpecs, and the message
+names the site so the friend can find it.
+
+## What the visitor sees
+
+### Teroka Listing cards (Model tab)
+
+```
+┌───────────────────────┐
+│       [ photo ]       │  ← photo and name still open the shop
+│ Lenovo IdeaPad Slim 3 │
+│ RM 3,009              │
+│ [   Lihat di Lazada  ]│  ← full width
+│ [WhatsApp][Bandingkan]│  ← side by side, icon + label
+└───────────────────────┘
+```
+
+- The card is no longer one link (a link can't hold buttons). The photo, name
+  and price are a shop link for the mouse; "Lihat di <shop>" is the named link
+  for keyboards and screen readers ("<name>, buka di <shop> (pautan afiliat)"),
+  so the photo link is skipped by both.
+- **Phones** (up to 640px): the compact row stays (photo, name, price, shop
+  name), with one row of three buttons under it, each 44px tall: "<shop> ↗"
+  (the shop's name and an external-link icon), WhatsApp, Bandingkan. The shop
+  button takes the width it needs and the other two share the rest. This
+  replaced the small "Shopee ↗" cue. Owner approved the same layout on phones;
+  one row instead of two keeps about 3 to 4 cards on a screen.
+- **Bandingkan** toggles: the first tap adds the laptop ("Dalam Bandingkan",
+  pressed, tick icon; phones say just "Bandingkan" with the tick and colour),
+  a second tap takes it out. The usual limit and message apply ("Maksimum N
+  laptop sahaja untuk perbandingan."). The laptop goes in with its clean name,
+  price, shop link and the extracted specs; missing specs show "–". A laptop
+  the AI already added shows as pressed. A Listing with no price can't be
+  added and says so.
+
+### Answer cards
+
+The same WhatsApp button, in the card's actions next to "+ Bandingkan". Not on
+Quick Match's copy of the card.
+
+## The message
+
+The WhatsApp button opens `https://wa.me/?text=…` (WhatsApp on a phone,
+WhatsApp Web or the desktop app on a computer) with this message, the same
+from both cards:
+
+```
+Laptop ni ok tak?
+Lenovo IdeaPad Slim 3 15IWC11
+RM 3,009 di Lazada (harga pada 6 Dis)
+https://s.lazada.com.my/… (pautan affiliate)
+
+Jumpa kat SiswaSpecs, cari laptop ikut course:
+https://siswaspec.netlify.app
+```
+
+- The name is the clean name the card shows.
+- The price follows the house style ("RM 3,009"). The date is that shop's last
+  fetch (Teroka: the data file's date for the shop; Answer cards: the advisor's
+  `pricesAsOfByShop`, else `pricesAsOf`), left out when unknown. No price:
+  "Di Lazada".
+- The link is the Listing's own affiliate link, so the commission still
+  counts. "(pautan affiliate)" says so, as the site's cards already do.
+- No course: the AI's course isn't stored where the card can read it. Can be
+  added later.
+- The button says "WhatsApp" with a drawn WhatsApp-style icon (no emoji as
+  icons), and its accessible name is "Hantar <name> melalui WhatsApp".
+
+## Counts (advisor event allowlist, siswaspec-advisor#21)
+
+- `listing_whatsapp_share`: WhatsApp on a Teroka Listing card
+- `answer_card_whatsapp_share`: WhatsApp on an Answer card
+- `listing_compare_add`: Bandingkan on a Teroka Listing card added a laptop
+
+A WhatsApp tap is not a shop click.
+
+## Not in this round
+
+- A SiswaSpecs page for one Listing (Listings change daily; old shares would
+  break).
+- The phone's share menu (Telegram, IG and others).
+- The course in the message.
+
+Tests: `tests/browser/whatsapp-share.cjs`.
