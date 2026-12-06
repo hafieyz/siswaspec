@@ -23,6 +23,7 @@ const fixture = {
     { id: 'm-2:2', shop: 'shopee', name: 'Acer Aspire 5 Shopee', priceRm: 2200, url: 'https://shopee.com.my/b', ratingStar: 4.6, sold: 40 },
     { id: 'lz-3', shop: 'lazada', name: 'Lenovo IdeaPad Slim 3 Lazada', priceRm: 2300, url: 'https://s.lazada.com.my/s.AAA', imageUrl: 'https://my-live-01.slatic.net/p/a.jpg', shopName: 'Lenovo Official' },
     { id: 'lz-4', shop: 'lazada', name: 'HP 15 Laptop Lazada', priceRm: 2400, url: 'https://s.lazada.com.my/s.BBB', imageUrl: 'https://evil.example/b.jpg' },
+    { id: 'lz-5', shop: 'lazada', name: 'Dell Inspiron 15 Lazada', priceRm: 2500, url: 'https://s.lazada.com.my/s.CCC', imageUrl: 'https://sg-test-11.slatic.net/p/c.jpg' },
   ],
 };
 
@@ -63,9 +64,9 @@ const fixture = {
     img: (e.querySelector('.model-thumb img') || {}).src || null, placeholder: !!e.querySelector('.model-thumb.is-placeholder'),
   })));
   // Cards found by name (main's Teroka cards carry no data-id).
-  const NAMES = { 'm-1:1': 'ASUS Vivobook 14', 'm-2:2': 'Acer Aspire 5', 'lz-3': 'Lenovo IdeaPad Slim 3', 'lz-4': 'HP 15 Laptop' };
+  const NAMES = { 'm-1:1': 'ASUS Vivobook 14', 'm-2:2': 'Acer Aspire 5', 'lz-3': 'Lenovo IdeaPad Slim 3', 'lz-4': 'HP 15 Laptop', 'lz-5': 'Dell Inspiron 15' };
   const by = Object.fromEntries(Object.entries(NAMES).map(([id, n]) => [id, cards.find((c) => c.text.toLowerCase().includes(n.toLowerCase()))]));
-  check(cards.length === 4, `Semua shows all 4 listings (${cards.length})`);
+  check(cards.length === 5, `Semua shows all 5 listings (${cards.length})`);
   const lz = by['lz-3'];
   check(lz && lz.cta === 'Lihat di Lazada' && lz.cue === 'Lazada' && lz.cueIcon, 'a Lazada card says "Lihat di Lazada" and, on phones, "Lazada" with an external-link icon (no glued arrows)');
   check(lz && lz.href === 'https://s.lazada.com.my/s.AAA', 'a Lazada card links to its tracking link');
@@ -76,6 +77,7 @@ const fixture = {
   check(by['m-2:2'] && by['m-2:2'].cta === 'Lihat di Shopee', 'a shop: shopee row is shown as Shopee');
   check(lz && lz.img === 'https://my-live-01.slatic.net/p/a.jpg', 'the Lazada photo is shown');
   check(by['lz-4'] && by['lz-4'].img === null && by['lz-4'].placeholder, 'a photo on another host shows the placeholder');
+  check(by['lz-5'] && by['lz-5'].img === 'https://sg-test-11.slatic.net/p/c.jpg' && !by['lz-5'].placeholder, `a photo on sg-test-11.slatic.net is shown (2026-12-06) (${JSON.stringify(by['lz-5'] && { img: by['lz-5'].img, ph: by['lz-5'].placeholder })})`);
   check(!requested.some((u) => u.includes('evil.example')), 'the off-host photo is never requested');
   check(cspErrors.length === 0, `no CSP errors (${cspErrors.length}) ${cspErrors[0] || ''}`);
 
@@ -91,11 +93,11 @@ const fixture = {
     return { n: await p.$$eval('#model-grid .model-card', (els) => els.length), pressed };
   };
   const lzOnly = await count('lazada');
-  check(lzOnly.n === 2 && lzOnly.pressed === 'true', `"Lazada" shows 2 (${lzOnly.n})`);
+  check(lzOnly.n === 3 && lzOnly.pressed === 'true', `"Lazada" shows 3 (${lzOnly.n})`);
   const spOnly = await count('shopee');
   check(spOnly.n === 2 && spOnly.pressed === 'true', `"Shopee" shows 2 (${spOnly.n})`);
   const all = await count('all');
-  check(all.n === 4 && all.pressed === 'true', `"Semua" shows 4 (${all.n})`);
+  check(all.n === 5 && all.pressed === 'true', `"Semua" shows 5 (${all.n})`);
   const labels = await p.$$eval('[data-act="shop-filter"]', (els) => els.map((e) => e.textContent.trim()));
   check(labels.join('/') === 'Semua/Shopee/Lazada', `filter reads Semua / Shopee / Lazada (${labels.join('/')})`);
 

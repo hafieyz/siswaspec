@@ -1144,7 +1144,7 @@ const app = {
 
     // Lazada rows carry a full image URL. Only these hosts are accepted; they
     // match the CSP img-src entries and the fetch script's allow-list.
-    LAZADA_IMAGE_HOSTS: ['my-live-01.slatic.net', 'filebroker-cdn.lazada.com.my'],
+    LAZADA_IMAGE_HOSTS: ['my-live-01.slatic.net', 'filebroker-cdn.lazada.com.my', 'sg-test-11.slatic.net'],
     // Lazada tracking links (the getlink call answers on s.lazada.com.my).
     LAZADA_LINK_HOSTS: ['c.lazada.com.my', 's.lazada.com.my', 'www.lazada.com.my'],
 

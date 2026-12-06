@@ -5,7 +5,9 @@ import { callApi, rowPrice } from './lazada.mjs';
 export const PRICE_MIN = 800;
 export const PRICE_MAX = 12000;
 // Image hosts seen in the feed. The site CSP (_headers) and the advisor list the same two.
-export const LAZADA_IMAGE_HOSTS = ['my-live-01.slatic.net', 'filebroker-cdn.lazada.com.my'];
+// sg-test-11.slatic.net: Lazada's Singapore image CDN; the fetch report of
+// 2026-12-06 put all 87 photos left out there.
+export const LAZADA_IMAGE_HOSTS = ['my-live-01.slatic.net', 'filebroker-cdn.lazada.com.my', 'sg-test-11.slatic.net'];
 // Hosts a Lazada tracking link may point at. The site and the advisor list the same ones.
 export const LAZADA_LINK_HOSTS = ['c.lazada.com.my', 's.lazada.com.my', 'www.lazada.com.my'];
 

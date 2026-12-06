@@ -48,7 +48,8 @@ in this shape. Everything downstream feeds itself.
   `s.lazada.com.my`, `www.lazada.com.my`). A Lazada product without a tracking
   link is never written.
 - `imageUrl`: if present (Lazada rows), on `my-live-01.slatic.net` or
-  `filebroker-cdn.lazada.com.my`. Any other host is written as `null`.
+  `filebroker-cdn.lazada.com.my` or `sg-test-11.slatic.net` (added 2026-12-06,
+  where all 87 photos left out were). Any other host is written as `null`.
 
 **Optional, used by the site:** `image_base` (only the Shopee image host is
 accepted), `has_product_links`, `imageHash`, `ratingStar`, `sold`, `shopName`,
