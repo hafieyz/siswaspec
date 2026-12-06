@@ -2863,6 +2863,11 @@ const app = {
         document.getElementById('char-count').textContent = `${count}/500 aksara`;
     },
 
+    // A Review was sent from this device: the Hero stops inviting one.
+    markShared: function() {
+        if (typeof hero !== 'undefined') hero.markShared();
+    },
+
     handleFormSubmit: function(e) {
         e.preventDefault();
         // Enter in a field of step 1 or 2 means "Seterusnya", not submit.
@@ -2958,6 +2963,7 @@ const app = {
             }
             this.state.allSubmissions.unshift(newSub);
             this.saveToStorage();
+            this.markShared();
             this.showToast('Spesifikasi anda berjaya dikongsi!');
 
             e.target.reset();

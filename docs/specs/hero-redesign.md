@@ -11,8 +11,10 @@ course. Inspiration: the 21st.dev "prompt bond" component, with a laptop theme.
 
 ## What the visitor sees (terms in `GLOSSARY.md`)
 
-1. **Headline:** "Laptop untuk kursus anda." with "Tanya je." in the accent
-   colour. No lede paragraph.
+1. **Headline:** "Laptop yang ngam dengan course anda." with "Meh tanya." in
+   the accent colour (amended 2026-12-06; it used to read "Laptop untuk kursus
+   anda. Tanya je."). No lede paragraph: the **Review invite** above it is a
+   link, not a lede (amended 2026-12-06, see "Review invite" below).
 2. **Ask box:** large, centred, pill shaped. Placeholder "Kursus apa, bajet
    berapa?". It grows to 3 lines. The button says "Tanya".
 3. **Example chips:** three on one line:
@@ -41,6 +43,24 @@ course. Inspiration: the 21st.dev "prompt bond" component, with a laptop theme.
 7. **Removed:** the Quick Match link in the hero and the big 3D laptop picture.
    Delete `hero3d.js` and `assets/hero-laptop-{light,dark}.webp`. Keep
    `vendor/three-0.170.0.module.min.js`.
+
+## Review invite
+
+Approved 2026-12-06 (grill-with-docs Q1–Q9). There are no real **Reviews**
+yet, so the Hero asks **Seniors** for them instead of claiming them.
+
+- A small pill above the Headline: "Senior? Kongsi laptop anda" and an arrow,
+  in the chips' style. The arrow is a line icon in the accent colour, not a
+  "→" glyph (no symbol glyphs as icons). 44px tall on phones, like the chips. The whole pill is one link
+  to Kongsi (`#/share`).
+- A click counts `hero_review_click` (advisor event allowlist).
+- Full Hero only, including when the advisor is down. Hidden in the Compact
+  hero; it fades with the Headline on the switch.
+- Hidden on a device once a Review was sent from it (a flag in localStorage,
+  set after a successful Kongsi). If storage fails, it keeps showing.
+- No Floater covers it, on desktop and on phones (checked at 360px and 390px).
+- Later: once the **Review strip** shows, the pill reads "N senior dah
+  kongsi. Anda?" (site PR 2).
 
 ## States
 

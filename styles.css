@@ -622,6 +622,34 @@ strong { font-weight: 600; }
 }
 .hero-chip:hover { border-color: var(--accent-deep); color: var(--ink); background: var(--accent-wash); }
 
+/* Review invite (docs/specs/hero-redesign.md): a small pill above the
+   Headline asking Seniors for a Review. Full Hero only. */
+.hero-invite {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 36px;
+    padding: 0.375rem 0.875rem;
+    margin-bottom: var(--space-md);
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-pill);
+    background: var(--card);
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+    text-decoration: none;
+    transition: border-color var(--dur-fast) var(--ease-out),
+                color var(--dur-fast) var(--ease-out),
+                background var(--dur-fast) var(--ease-out),
+                opacity 200ms var(--ease-out);
+}
+.hero-invite:hover { border-color: var(--accent-deep); color: var(--ink); background: var(--accent-wash); }
+.hero-invite-arrow { width: 1em; height: 1em; flex-shrink: 0; color: var(--accent-deep); }
+:root[data-theme="dark"] .hero-invite-arrow { color: var(--accent); }
+.hero-invite[hidden] { display: none; }
+
 /* Advisor down: one big way forward instead of the Ask box. */
 .hero-fallback-btn {
     min-height: 56px;
@@ -730,6 +758,7 @@ html:has(#view-dashboard:not(.hidden) .hero.is-compact) { overflow-anchor: none;
     white-space: nowrap;
 }
 .hero.is-compact .hero-floaters,
+.hero.is-compact .hero-invite,
 .hero.is-compact .hero-chips { display: none; }
 /* The full hero has no Answer under its chips, except to say the student is
    out of messages before asking (limited/capped). */
@@ -738,6 +767,8 @@ html:has(#view-dashboard:not(.hidden) .hero.is-compact) { overflow-anchor: none;
    Ask box moves up, and fade back in after it moves down. The Answer waits
    for the new layout. is-moving clips the box while its height animates. */
 .hero-headline, .hero-chips, .hero-floaters { transition: opacity 200ms var(--ease-out); }
+.hero.is-leaving .hero-invite,
+.hero.is-entering .hero-invite { opacity: 0; }
 .hero.is-leaving .hero-headline,
 .hero.is-leaving .hero-chips,
 .hero.is-leaving .hero-floaters,
@@ -2880,6 +2911,7 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
     .btn-secondary,
     .subtab,
     .hero-chip,
+    .hero-invite,
     .btn-helpful,
     .answer-vote,
     #btn-locate {

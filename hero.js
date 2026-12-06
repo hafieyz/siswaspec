@@ -209,7 +209,23 @@ const hero = {
         if (fb) fb.classList.toggle('hidden', !on);
     },
 
+    // The Review invite (docs/specs/hero-redesign.md): hidden on a device
+    // once a Review was sent from it. Storage that fails keeps it showing.
+    SHARED_KEY: 'siswaSpecs_shared',
+    hideInvite: function() {
+        const a = document.getElementById('hero-invite');
+        if (a) a.hidden = true;
+    },
+    markShared: function() {
+        try { localStorage.setItem(this.SHARED_KEY, '1'); } catch (_) { /* still hide it for this visit */ }
+        this.hideInvite();
+    },
+
     init: function() {
+        try { if (localStorage.getItem(this.SHARED_KEY) === '1') this.hideInvite(); } catch (_) { /* keep it */ }
+        document.addEventListener('click', (e) => {
+            if (e.target.closest('#hero-invite') && typeof advisor !== 'undefined') advisor.track('hero_review_click');
+        });
         document.addEventListener('submit', (e) => {
             if (e.target.getAttribute('data-act') !== 'hero-ask') return;
             e.preventDefault();
