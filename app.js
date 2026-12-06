@@ -1934,6 +1934,8 @@ const app = {
                 tipsContainer.querySelectorAll('.tip-card').forEach(d => { d.open = !m.matches; });
             });
         }
+        // The Review strip on Utama follows the same Reviews.
+        if (typeof reviewStrip !== 'undefined') reviewStrip.render(this.state);
     },
 
     handleSearch: function() { this.renderExploreView(); },

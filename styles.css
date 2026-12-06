@@ -650,6 +650,100 @@ strong { font-weight: 600; }
 :root[data-theme="dark"] .hero-invite-arrow { color: var(--accent); }
 .hero-invite[hidden] { display: none; }
 
+/* Review strip (review-strip.js; docs/specs/hero-redesign.md): short Review
+   cards under the chips, moving slowly. The track holds the cards twice, so
+   sliding it by half its width loops without a jump. Each card carries its
+   own right margin (not a flex gap) so the two halves are exactly equal. */
+.review-strip {
+    position: relative;
+    z-index: 1;
+    width: min(40rem, 58%);
+    margin-top: var(--space-lg);
+}
+.review-strip[hidden] { display: none; }
+/* With the strip the full Hero has one more row: tighter gaps so it still
+   fits a 1280x720 laptop screen without scrolling. */
+.hero.has-strip .hero-headline { margin-bottom: var(--space-md); }
+.hero.has-strip .review-strip { margin-top: var(--space-md); }
+@media (min-width: 900px) {
+    .hero.has-strip { padding-block: var(--space-lg); }
+}
+.review-strip-viewport {
+    overflow: hidden;
+    padding-block: 2px; /* room for the focus ring */
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+}
+.review-strip-track {
+    display: flex;
+    width: max-content;
+    animation: review-strip-loop 40s linear infinite;
+}
+@keyframes review-strip-loop { to { transform: translateX(-50%); } }
+.review-strip-viewport:hover .review-strip-track,
+.review-strip-track:focus-within,
+.review-strip.is-paused .review-strip-track,
+.review-strip.is-away .review-strip-track { animation-play-state: paused; }
+.review-strip.is-still .review-strip-track { animation: none; }
+.review-strip.is-still .review-strip-viewport {
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+@media (prefers-reduced-motion: reduce) {
+    .review-strip-track { animation: none; }
+}
+.review-card {
+    flex: none;
+    width: 18rem;
+    margin: 0 var(--space-sm) 0 0;
+    padding: 0.625rem var(--space-md);
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    text-align: left;
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    color: var(--ink-2);
+    font: inherit;
+    font-size: var(--text-sm);
+    cursor: pointer;
+    scroll-snap-align: start;
+    transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+.review-card:hover { border-color: var(--accent-deep); background: var(--accent-wash); }
+.review-card p { margin: 0; }
+.review-card-who { color: var(--text-secondary); font-size: 0.8125rem; }
+.review-card-who .meta-row.is-one-line > .meta-part:nth-child(2) { flex: 0 1 auto; } /* a long university gives way */
+.review-card-course { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.review-card-laptop { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.review-card-stars { font-size: var(--text-sm); line-height: 1; }
+.review-card-text { line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.review-strip-pause {
+    position: absolute;
+    top: 50%;
+    right: -2.75rem;
+    translate: 0 -50%;
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--control-border);
+    border-radius: 50%;
+    background: var(--card);
+    color: var(--ink-2);
+    cursor: pointer;
+}
+.review-strip-pause[hidden] { display: none; }
+.review-strip-pause svg { width: 14px; height: 14px; }
+.review-strip-pause .icon-play,
+.review-strip-pause[aria-pressed="true"] .icon-pause { display: none; }
+.review-strip-pause[aria-pressed="true"] .icon-play { display: block; }
+.review-strip-pause:hover { border-color: var(--accent-deep); color: var(--ink); }
+
 /* Advisor down: one big way forward instead of the Ask box. */
 .hero-fallback-btn {
     min-height: 56px;
@@ -759,6 +853,7 @@ html:has(#view-dashboard:not(.hidden) .hero.is-compact) { overflow-anchor: none;
 }
 .hero.is-compact .hero-floaters,
 .hero.is-compact .hero-invite,
+.hero.is-compact .review-strip,
 .hero.is-compact .hero-chips { display: none; }
 /* The full hero has no Answer under its chips, except to say the student is
    out of messages before asking (limited/capped). */
@@ -768,7 +863,10 @@ html:has(#view-dashboard:not(.hidden) .hero.is-compact) { overflow-anchor: none;
    for the new layout. is-moving clips the box while its height animates. */
 .hero-headline, .hero-chips, .hero-floaters { transition: opacity 200ms var(--ease-out); }
 .hero.is-leaving .hero-invite,
-.hero.is-entering .hero-invite { opacity: 0; }
+.hero.is-entering .hero-invite,
+.hero.is-leaving .review-strip,
+.hero.is-entering .review-strip { opacity: 0; }
+.review-strip { transition: opacity 200ms var(--ease-out); }
 .hero.is-leaving .hero-headline,
 .hero.is-leaving .hero-chips,
 .hero.is-leaving .hero-floaters,
@@ -786,12 +884,20 @@ body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--spa
 @media (max-width: 899px) {
     .hero { padding: 4.25rem var(--space-md) var(--space-lg); }
     .hero-copy, .hero-headline { width: min(40rem, 100%); }
+    /* The strip takes the bottom Floater band's place (spec, Q16). */
+    .review-strip { width: calc(100% + 2 * var(--space-md)); margin-inline: calc(-1 * var(--space-md)); }
+    .hero.has-strip [data-band="bottom"] { display: none; }
+    /* No room beside it: the button sits over the strip's faded right edge. */
+    .review-strip-pause { right: var(--space-xs); }
 }
 
 /* Phones: the chips become one swipeable row; the row bleeds to the hero's
    edges (negative margin = its padding) so it reads as scrollable. The page
    itself never scrolls sideways. */
 @media (max-width: 640px) {
+    .review-strip { width: calc(100% + 2 * var(--space-sm)); margin-inline: calc(-1 * var(--space-sm)); margin-top: var(--space-md); }
+    .review-card { width: 16rem; }
+    .review-strip-pause { width: 44px; height: 44px; }
     .hero {
         --hero-above: calc(59px + var(--space-lg));
         min-height: max(24rem, calc(100svh - var(--hero-above) - var(--space-md) - var(--bottom-nav-h) - env(safe-area-inset-bottom, 0px)));
