@@ -237,7 +237,9 @@ const advisor = {
         const nav = document.querySelector('.navbar');
         const below = nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0;
         const top = window.scrollY + head.getBoundingClientRect().top - below - 8;
-        window.scrollTo({ top: Math.max(0, top), behavior: (typeof Motion !== 'undefined' && Motion.reduced()) ? 'auto' : 'smooth' });
+        // Instant: a smooth scroll is cut short when the answer starts to
+        // render while it runs (seen on a slow CI runner).
+        window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
     },
 
     // After an answer the cursor goes back to the Ask box, on desktop only (on
