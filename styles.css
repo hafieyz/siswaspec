@@ -700,6 +700,9 @@ strong { font-weight: 600; }
     padding: var(--space-md) var(--space-lg);
     background: var(--paper);
     border-top: 1px solid var(--rule);
+    /* Never the browser's scroll anchor: it moves down as the Answer grows,
+       and anchoring to it would scroll the page along with the stream. */
+    overflow-anchor: none;
 }
 .hero.is-compact .ai-answer {
     margin: 0;
