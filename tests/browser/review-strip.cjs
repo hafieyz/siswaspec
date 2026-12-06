@@ -184,7 +184,7 @@ const withText = (n, extra = []) => SUBS.slice(0, n).concat(extra);
     check(r.inside && r.onScreen, `${width}px: the strip shows inside the hero, on the first screen above the bottom bar`);
     check(r.shown === 5 && r.aboveHeadline, `${width}px: only the top 5 Floaters stay (${r.shown})`);
     check(r.over.length === 0, `${width}px: no Floater covers the strip`);
-    check(r.invite.length === 0, `${width}px: no Floater covers the Review invite (${r.invite.join(', ')}${r.invite.length ? '; ' + r.why : ''})`);
+    check(r.invite.length === 0, `${width}px: no Floater covers the Review invite (${r.invite.join(', ')}; ${r.why})`);
     check(r.sideways <= 0, `${width}px: no sideways scroll (${r.sideways}px over)`);
     await t.ctx.close();
   }
