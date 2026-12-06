@@ -5,8 +5,12 @@ advisor, graduate reviews, and shop listings from Shopee and Lazada.
 
 ## Content
 
+**Senior**:
+A current or graduated student who has used a laptop for their course for a while, and can write a **Review** of it.
+_Avoid_: Alumni, graduate (when current students are meant too)
+
 **Review**:
-A real graduate's account of the laptop they used for their course, sent through Kongsi.
+A **Senior**'s real account of the laptop they used for their course, sent through Kongsi.
 _Avoid_: Submission (in user-facing talk), ulasan contoh
 
 **Seed row**:
@@ -24,12 +28,20 @@ The page with the review stats, the university leaderboard and the new-student t
 _Avoid_: Stats page, ranking page
 
 **Hero**:
-All of Utama (the Dashboard): the **Headline**, the **Ask box**, the **Example chips** and the **Floaters**. The stats, the university leaderboard and the tips are on the **Leaderboard page**.
+All of Utama (the Dashboard): the **Review invite**, the **Headline**, the **Ask box**, the **Example chips** and the **Floaters**. The stats, the university leaderboard and the tips are on the **Leaderboard page**.
 _Avoid_: Banner, landing section
 
 **Headline**:
 The short two-colour line at the top of the **Hero**.
 _Avoid_: Title, tagline
+
+**Review invite**:
+The small pill above the **Headline** asking **Seniors** to write a **Review**; it opens Kongsi.
+_Avoid_: Badge, banner, announcement
+
+**Review strip**:
+A slowly moving row of short **Review** cards under the **Example chips**, shown once there are enough real **Reviews**.
+_Avoid_: Marquee, testimonials, carousel
 
 **Ask box**:
 The one place a visitor types a question to the advisor.
@@ -44,9 +56,9 @@ A laptop-themed piece (a laptop, a RAM or GPU chip, a price tag, a course icon) 
 _Avoid_: Blob, particle, decoration
 
 **Compact hero**:
-The **Hero** after the first question: the same box, with the **Ask box** at its top and the **Answer** right under it inside the box, without the **Headline**, chips and **Floaters**.
+The **Hero** after the first question: the same box, with the **Answer** in a centred column and the **Ask box** at the bottom, without the **Review invite**, **Headline**, chips and **Floaters**.
 _Avoid_: Chat mode, collapsed hero
 
 **Answer**:
-The advisor's latest reply under the **Ask box**, with up to three laptop cards.
+The advisor's latest reply, above the **Ask box**, with up to three laptop cards.
 _Avoid_: Response, result

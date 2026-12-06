@@ -39,14 +39,14 @@ const watchMotion = (t) => t.p.evaluate(() => {
   tick();
 });
 
-// Floaters never sit on the Headline, the Ask box or the chips.
+// Floaters never sit on the Review invite, the Headline, the Ask box or the chips.
 async function noOverlap(t, tag) {
   const bad = await t.p.evaluate(() => {
-    const boxes = ['#hero h1', '#hero-ask', '.hero-chips'].map((s) => document.querySelector(s).getBoundingClientRect());
+    const boxes = ['#hero-invite', '#hero h1', '#hero-ask', '.hero-chips'].map((s) => document.querySelector(s).getBoundingClientRect());
     const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
     return [...document.querySelectorAll('[data-floater]')].filter((f) => { const r = f.getBoundingClientRect(); return r.width && boxes.some((b) => hit(r, b)); }).map((f) => f.dataset.floater);
   });
-  check(bad.length === 0, `${tag}: no Floater covers the Headline, Ask box or chips${bad.length ? ' (' + bad.join(', ') + ')' : ''}`);
+  check(bad.length === 0, `${tag}: no Floater covers the Review invite, Headline, Ask box or chips${bad.length ? ' (' + bad.join(', ') + ')' : ''}`);
 }
 
 (async () => {
@@ -62,9 +62,9 @@ async function noOverlap(t, tag) {
     await t.p.waitForTimeout(600);
 
     const h1 = await t.p.$eval('#hero h1', (e) => ({ text: e.textContent.replace(/\s+/g, ' ').trim(), accent: e.querySelector('.hero-accent')?.textContent, c1: getComputedStyle(e).color, c2: getComputedStyle(e.querySelector('.hero-accent') || e).color }));
-    check(h1.text === 'Laptop untuk kursus anda. Tanya je.', `${tag}: Headline reads "${h1.text}"`);
-    check(h1.accent === 'Tanya je.' && h1.c1 !== h1.c2, `${tag}: "Tanya je." is in the accent colour`);
-    check(await t.p.$$eval('.hero-lede, .hero-alt, #hero-visual', (e) => e.length) === 0, `${tag}: no lede, no Quick Match link, no laptop picture`);
+    check(h1.text === 'Laptop yang ngam dengan course anda. Meh tanya.', `${tag}: Headline reads "${h1.text}"`);
+    check(h1.accent === 'Meh tanya.' && h1.c1 !== h1.c2, `${tag}: "Meh tanya." is in the accent colour`);
+    check(await t.p.$$eval('.hero-lede, .hero-alt, #hero-visual', (e) => e.length) === 0, `${tag}: no lede, no Quick Match link, no laptop picture (the Review invite is not a lede)`);
 
     const ask = await t.p.$eval('#hero-input', (e) => ({ tag: e.tagName, ph: e.getAttribute('placeholder') }));
     check(ask.tag === 'TEXTAREA' && ask.ph === 'Kursus apa, bajet berapa?', `${tag}: Ask box is a textarea with "Kursus apa, bajet berapa?" (${ask.tag}, ${ask.ph})`);
@@ -151,7 +151,7 @@ async function noOverlap(t, tag) {
     check(seen.slide, 'then the Ask box slides to the bottom (animated)');
     check(!seen.gathered, 'the Floaters no longer gather into the Ask box');
     check(!(await visible(t, '#hero h1')) && !(await visible(t, '.hero-floaters')) && !(await visible(t, '.hero-chips')), 'Compact: the Headline, Floaters and chips go');
-    check(await t.p.$eval('#hero h1', (e) => e.textContent.includes('Laptop untuk kursus anda')), 'Compact: the Headline is still there for screen readers');
+    check(await t.p.$eval('#hero h1', (e) => e.textContent.includes('Laptop yang ngam dengan course anda')), 'Compact: the Headline is still there for screen readers');
     check(await visible(t, '#hero-ask') && await visible(t, '#ai-answer'), 'Compact: the Ask box stays and the Answer shows');
     const box = await t.p.evaluate(() => {
       const h = document.getElementById('hero'), cs = getComputedStyle(h), a = document.getElementById('hero-ask');
