@@ -53,7 +53,7 @@ test('guard stops when the new count is under half the previous', () => {
 });
 
 // ---- refresh(): the whole run against a fake Lazada API ----
-import { refresh } from './lazada-fetch.mjs';
+import { refresh, reportMarkdown } from './lazada-fetch.mjs';
 
 const laptop = (id, o = {}) => ({ productId: id, productName: `ASUS Vivobook ${id} Laptop i5`, brandName: 'ASUS', discountPrice: 2499,
     sales7d: 1, totalCommissionRate: 0.02, sellerName: 'ASUS Official', pictures: ['https://my-live-01.slatic.net/p/a.jpg'], ...o });
@@ -101,4 +101,20 @@ test('refresh reports unchanged when the Lazada rows are the same', async () => 
     assert.equal(again.stop, null);
     assert.equal(again.doc, null);
     assert.equal(again.unchanged, true);
+});
+
+// Some Lazada rows reach the site with no photo (2026-12-06: 68 of 222). The
+// report says how many, and which picture hosts were turned away, so the
+// allowlist can be widened on evidence instead of a guess.
+test('refresh reports photos left out, by picture host', async () => {
+    const feed = [
+        laptop(1),
+        laptop(2, { productName: 'ASUS Vivobook 2 Laptop i7', pictures: ['https://img.lazcdn.com/g/p/b.jpg'] }),
+        laptop(3, { productName: 'ASUS Vivobook 3 Laptop i3', pictures: ['https://img.lazcdn.com/g/p/c.jpg'] }),
+        laptop(4, { productName: 'ASUS Vivobook 4 Laptop R5', pictures: [] }),
+    ];
+    const out = await run(shopeeOnly, fakeLazada({ feed }));
+    assert.equal(out.report.noImage, 3);
+    assert.deepEqual(out.report.imageHostsLeftOut, { 'img.lazcdn.com': 2, '(no picture)': 1 });
+    assert.match(reportMarkdown(out), /Photos left out: 3 \(img\.lazcdn\.com 2, \(no picture\) 1\)/);
 });

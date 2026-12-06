@@ -15,7 +15,7 @@ const reviewStrip = {
     MIN: 6,
     MAX: 12,
     CUT: 90,
-    INVITE_FIRST: 'Senior? Kongsi laptop anda',
+    INVITE_FIRST: 'Senior? Kongsi spec laptop anda',
 
     _sig: null,
     _stopWatch: null,

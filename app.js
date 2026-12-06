@@ -2269,7 +2269,7 @@ const app = {
                 this.el('p', { class: 'empty-cat-actions' }, [
                     this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'tab', 'data-arg': 'share', text: 'Kongsi pengalaman anda' }),
                     typeof advisor !== 'undefined' && advisor.enabled()
-                        ? this.el('button', { type: 'button', class: 'btn-link', 'data-act': 'ai-open', text: 'Tanya AI tentang laptop untuk kursus anda' })
+                        ? this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'ai-open', text: 'Tanya AI tentang laptop untuk kursus anda' })
                         : null
                 ])
             ]));
@@ -2289,7 +2289,7 @@ const app = {
                     this.el('p', { class: 'empty-cat-actions' }, [
                         this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'tab', 'data-arg': 'share', text: 'Kongsi pengalaman anda' }),
                         typeof advisor !== 'undefined' && advisor.enabled()
-                            ? this.el('button', { type: 'button', class: 'btn-link', 'data-act': 'ai-open', text: `Tanya AI tentang laptop untuk ${label}` })
+                            ? this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'ai-open', text: `Tanya AI tentang laptop untuk ${label}` })
                             : null
                     ])
                 ]));
@@ -3588,7 +3588,7 @@ const app = {
             this.el('p', { class: 'empty-cat-actions' }, [
                 this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'tab', 'data-arg': 'explore', text: 'Lihat semua laptop di Teroka' }),
                 typeof advisor !== 'undefined' && advisor.enabled()
-                    ? this.el('button', { type: 'button', class: 'btn-link', 'data-act': 'ai-open', 'data-source': 'quickmatch', text: `Tanya AI tentang laptop untuk ${label}` })
+                    ? this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'ai-open', 'data-source': 'quickmatch', text: `Tanya AI tentang laptop untuk ${label}` })
                     : null
             ])
         ]));

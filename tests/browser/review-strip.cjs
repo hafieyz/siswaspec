@@ -35,7 +35,7 @@ const withText = (n, extra = []) => SUBS.slice(0, n).concat(extra);
     const t = await page(browser, { submissions: withText(5, noText) });
     await ready(t); await t.p.waitForTimeout(300);
     check(!(await visible(t, '#review-strip')), '5 Reviews with text (and 4 without): no Review strip');
-    check(await inviteText(t) === 'Senior? Kongsi laptop anda', `and the invite keeps its first text ("${await inviteText(t)}")`);
+    check(await inviteText(t) === 'Senior? Kongsi spec laptop anda', `and the invite keeps its first text ("${await inviteText(t)}")`);
     await t.ctx.close();
   }
 

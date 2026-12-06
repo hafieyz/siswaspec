@@ -65,6 +65,18 @@ export async function refresh(previous, { userToken, appKey, secret, gateway, fe
     const rows = kept.filter(r => links.has(String(r.productId))).map(r => toModelRow(r, links.get(String(r.productId))));
     report.linked = rows.length;
     report.noLink = kept.length - rows.length;
+    // Photos left out: how many, by the host of the first picture (only host
+    // names, never paths), so the image allowlist can be widened on evidence.
+    const linked = kept.filter(r => links.has(String(r.productId)));
+    report.noImage = rows.filter(r => !r.imageUrl).length;
+    report.imageHostsLeftOut = {};
+    linked.forEach((r, i) => {
+        if (rows[i].imageUrl) return;
+        const pic = Array.isArray(r.pictures) ? r.pictures[0] : null;
+        let host = '(no picture)';
+        if (typeof pic === 'string' && pic) { try { host = new URL(pic).hostname || '(bad url)'; } catch (e) { host = '(bad url)'; } }
+        report.imageHostsLeftOut[host] = (report.imageHostsLeftOut[host] || 0) + 1;
+    });
 
     const before = (previous.models || []).filter(m => m && m.shop === 'lazada');
     report.previous = before.length;
@@ -87,6 +99,10 @@ export function reportMarkdown({ stop, unchanged, report }) {
         lines.push(`- Named laptop/notebook: ${r.named}; dropped as accessory ${r.accessory}, used ${r.used}, outside RM${PRICE_MIN}-${PRICE_MAX} ${r.outOfBand} (a row can hit several); kept after dedupe ${r.kept}`);
     }
     if (r.linked !== undefined) lines.push(`- Tracking links made: ${r.linked}; left out for no link: ${r.noLink}`);
+    if (r.noImage) {
+        const hosts = Object.entries(r.imageHostsLeftOut || {}).sort((a, b) => b[1] - a[1]).map(([h, n]) => `${h} ${n}`).join(', ');
+        lines.push(`- Photos left out: ${r.noImage} (${hosts})`);
+    }
     return lines.join('\n') + '\n';
 }
 
