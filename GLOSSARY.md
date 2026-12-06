@@ -60,9 +60,13 @@ A laptop-themed piece (a laptop, a RAM or GPU chip, a price tag, a course icon) 
 _Avoid_: Blob, particle, decoration
 
 **Compact hero**:
-The **Hero** after the first question: the same box, with the **Answer** in a centred column and the **Ask box** at the bottom, without the **Review invite**, **Headline**, chips and **Floaters**.
+The **Hero** after the first question: the same box, with the **Chat thread** in a centred column and the **Ask box** at the bottom, without the **Review invite**, **Headline**, chips and **Floaters**.
 _Avoid_: Chat mode, collapsed hero
 
 **Answer**:
-The advisor's latest reply, above the **Ask box**, with up to three laptop cards.
+The advisor's reply to one question, with up to three laptop cards.
 _Avoid_: Response, result
+
+**Chat thread**:
+The whole conversation in the **Compact hero**, oldest first: each question as a bubble on the right, followed by its **Answer**.
+_Avoid_: Sebelum ini, history, log

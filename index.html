@@ -118,19 +118,16 @@
                 <a href="#/share" id="hero-invite" class="hero-invite"><span class="hero-invite-text">Senior? Kongsi laptop anda</span> <svg class="hero-invite-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
                 <h1 class="hero-headline">Laptop yang ngam dengan course anda. <span class="hero-accent">Meh tanya.</span></h1>
                 <!-- Dashboard AI spec, PR B: the Dashboard is where Tanya SiswaSpecs
-                     answers. Only the latest turn shows; earlier turns fold under
-                     "Sebelum ini". It sits inside the hero box, before the Ask box:
+                     answers. The whole conversation shows as a Chat thread (hero
+                     redesign spec, "Chat thread"), oldest turn first, each turn
+                     built by advisor.js. It sits inside the hero box, before the Ask box:
                      in the Compact hero the Ask box is at the bottom, like an AI
                      chat (Answer screen, hero-redesign spec). The status line is
                      last, so it sits right above the Ask box. -->
                 <section id="ai-answer" class="ai-answer hidden" aria-label="Jawapan Tanya SiswaSpecs">
                     <div class="ai-answer-head">
-                        <p id="ai-question" class="ai-question"></p>
                         <button type="button" class="btn-secondary ai-new" data-act="ai-new"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Mula semula</button>
                     </div>
-                    <button type="button" id="ai-history-toggle" class="btn-link hidden" data-act="ai-history"
-                            aria-expanded="false" aria-controls="ai-history">Sebelum ini (0)</button>
-                    <div id="ai-history" class="ai-history hidden"></div>
                     <div id="ai-log" class="ai-log"></div>
                     <div id="ai-live" class="sr-only" aria-live="polite"></div>
                     <p class="ai-disclaimer">AI boleh silap. Sahkan spesifikasi dan harga di kedai sebelum beli.</p>

@@ -102,7 +102,8 @@ once real **Reviews** come in.
     is no scroll area inside the box. The Ask box sits at the bottom, like an
     AI chat (see "Answer screen" below, which replaced "Ask box at the top,
     does not stick").
-  - Only the latest turn shows, with "Sebelum ini (n)" for earlier turns.
+  - The whole conversation shows as a Chat thread (amended 2026-12-06, see
+    "Chat thread" below; it replaced "only the latest turn, with Sebelum ini").
   - The placeholder becomes "Tanya susulan…".
   - "Mula semula" plays the same motion in reverse and restores the full hero.
   - No motion for a visitor who comes back mid-conversation (they open
@@ -231,7 +232,8 @@ replaces "the Ask box at the top, does not stick".
 - **Order inside the box**, top to bottom:
   1. "Anda: …" with "↻ Mula semula" on the right of the same row, on phones
      too. "Mula semula" is an outlined button, 44px tall.
-  2. "Sebelum ini (n)".
+  2. "Sebelum ini (n)". (Items 1 and 2 were replaced on 2026-12-06: see
+     "Chat thread".)
   3. The Answer in the order the advisor streamed it: reply text and cards.
   4. When every card is over budget, one line above them, written by the site
      from the `show_laptops` payload (`budgetRm`, each card's `overBudget`):
@@ -252,10 +254,11 @@ replaces "the Ask box at the top, does not stick".
   motion or for a returning visitor.
 - **Follow-ups scroll once** (instantly, with no scroll anchoring on Utama
   while the Answer shows, so the page never moves with the stream), so the
-  new "Anda:" line is at the top of the
+  new question is at the top of the
   screen under the header. The streaming text is not followed.
-- **Shop link:** the card's grey "Shopee" line reads "Lihat di Shopee ↗" (or
-  Lazada), underlined in the accent colour. The whole card header stays the
+- **Shop link:** the card's grey "Shopee" line reads "Lihat di Shopee" with a
+  line icon (or Lazada; the "↗" glyph went on 2026-12-06), underlined in the
+  accent colour. The whole card header stays the
   link.
 - **Reply width:** reply text is at most 65 characters wide. The cards keep
   their own layout.
@@ -274,8 +277,8 @@ The owner approved this after a grill round, because the Answer sat on the
 left of a wide box with an empty right side.
 
 - On desktop the Answer is one column up to 720px wide, centred in the box,
-  with the spare room split evenly. The "Anda:" row, Sebelum ini, reply,
-  cards, chips, disclaimer and status line all sit in it. "Mula semula" is at
+  with the spare room split evenly. The Chat thread (questions, replies,
+  cards), chips, disclaimer and status line all sit in it. "Mula semula" is at
   the column's right edge. Reply text keeps its 65-character cap.
 - The Ask box strip stays the full width of the box; the Ask box inside it
   lines up with the column.
@@ -287,3 +290,51 @@ left of a wide box with an empty right side.
 - A box narrower than the column keeps its usual padding. Phones are
   unchanged: cards stay stacked.
 - Tests: `answer-screen.cjs`.
+
+## Chat thread (2026-12-06)
+
+The owner approved this after two grill rounds, because showing only the
+latest turn behind "Sebelum ini (n)" did not feel like an AI chat. It
+replaces "Sebelum ini" and the single "Anda:" row in the Answer screen above.
+
+- **Every turn stays on the page**, oldest first, in full. Earlier cards keep
+  working: the shop link, Kenapa ini?, Bandingkan and WhatsApp. "Sebelum ini"
+  is gone.
+- **The question is a bubble on the right**, in a slightly lighter shade,
+  with no visible label. Screen readers hear "Anda:" from hidden text.
+- **"Mula semula" sits once, at the top right of the thread**, and scrolls
+  away with it.
+- **Per turn:** each turn keeps its own over-budget line and affiliate note
+  (its own price date). **Once, after the latest Answer:** the follow-up
+  chips and the disclaimer. The status line and the Ask box stay at the
+  bottom.
+- **Scrolling:** sending puts the new question near the top of the screen
+  and does not follow the stream. The latest turn is given enough height for
+  that even while its Answer is short, like an AI chat. Coming back mid
+  conversation (a reload, or back to Utama from another page) opens on the
+  latest question; with one turn the page opens at the top as before.
+  Reduced motion: the same jump (it was never smooth). No "jump to latest"
+  button.
+- **"Mula semula"** clears the chat in one tap, with the same reverse motion.
+  A toast "Perbualan dipadam" offers **Buat asal** for about 6 seconds; it
+  brings the whole thread back at once (no hero motion), stored as before. A
+  new question retires it.
+- **Built by the site:** each turn is rebuilt only when it changes, so an open
+  "Kenapa ini?" in an earlier turn stays open; each turn's cards get their
+  own element ids. Conversations saved before this change open as a thread.
+
+### Answer card buttons (2026-12-06)
+
+- **Kenapa ini?** is an outlined button like the others, with a chevron that
+  turns when the breakdown is open (and the pressed look while open).
+- **Kenapa ini?, Bandingkan and WhatsApp** are three equal buttons in one
+  row (Quick Match's card has the first two). "+ Bandingkan" becomes
+  "Bandingkan" with a line icon.
+- **Narrow cards** (phones, and two cards per row on a tablet) read
+  "Kenapa?", at 13px with tighter spacing; there Bandingkan drops its icon
+  (no room). The labels follow the card's width, not the screen's. Phones:
+  44px tall.
+- **Shop line:** "Lihat di Shopee" (or Lazada) with a line icon, not a "↗"
+  glyph (Hallmark: no symbol glyphs as icons).
+- Tests: `chat-thread.cjs`; `answer-screen.cjs`, `dash-ai.cjs` and
+  `shop-cards.cjs` updated.

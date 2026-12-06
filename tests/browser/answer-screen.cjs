@@ -3,11 +3,12 @@
 // - The Ask box sits at the bottom, like an AI chat: it sticks to the bottom
 //   of the screen inside the box, and rests at the box's end when the answer
 //   is short. It clears the bottom bar (phones) and the compare bar.
-// - No "Tanya lagi" pill. "Mula semula" is a button on the "Anda:" row.
-// - Order: Anda row, Sebelum ini, the answer (stream order), chips,
+// - No "Tanya lagi" pill. "Mula semula" is a button at the top right.
+// - Order: "Mula semula", the Chat thread (chat-thread.cjs), chips,
 //   disclaimer, status line, then the Ask box.
 // - All cards over budget: "Tiada dalam bajet RM 3,000. Ini yang paling hampir:".
-// - The card's shop line reads "Lihat di Shopee ↗", underlined, accent colour.
+// - The card's shop line reads "Lihat di Shopee" with a line icon, underlined,
+//   accent colour.
 // - Reply text is at most 65ch wide.
 // - The disclaimer is "AI boleh silap." when the turn has cards.
 // - The Ask box slides down on the first question.
@@ -17,6 +18,7 @@
 // - Centred column (owner, 2026-12-06): on desktop the answer sits in one
 //   column up to 720px, centred in the box; the Ask box input lines up with
 //   it (the strip stays full width); "Mula semula" is at its right edge.
+//   (Chat thread, 2026-12-06: the question is a bubble per turn.)
 //   Cards go two per row (one card is not squeezed to a third).
 const { chromium } = require('playwright');
 const { L, tool, say, run, page, askAndWait, check, failures } = require('./motion-chat.cjs');
@@ -51,22 +53,22 @@ const COPY = '#hero .hero-copy';
     const a = await rect(t, '#ai-answer'), c2 = await rect(t, COPY), h = await rect(t, '#hero');
     check(c2.top >= a.bottom - 1 && Math.abs(c2.bottom - h.bottom) <= 2, `scrolled to the end: the Ask box follows the answer at the box's end (${Math.round(c2.top - a.bottom)}px, ${Math.round(h.bottom - c2.bottom)}px)`);
 
-    // The Anda row and "Mula semula"
+    // "Mula semula", top right, above the thread
     const row = await t.p.evaluate(() => {
-      const q = document.getElementById('ai-question'), b = document.querySelector('#ai-answer [data-act="ai-new"]');
-      const qr = q.getBoundingClientRect(), br = b.getBoundingClientRect();
+      const log = document.getElementById('ai-log'), b = document.querySelector('#ai-answer [data-act="ai-new"]');
+      const lr = log.getBoundingClientRect(), br = b.getBoundingClientRect();
       return { btn: b.tagName === 'BUTTON' && b.classList.contains('btn-secondary'), icon: !!b.querySelector('svg'), text: b.textContent.trim(),
-        same: qr.top < br.bottom && br.top < qr.bottom, right: br.left > qr.left, h: br.height, parent: q.parentElement === b.parentElement };
+        above: br.bottom <= lr.top + 1, right: Math.abs(br.right - lr.right) <= 1, h: br.height };
     });
     check(row.btn && row.icon && row.text === 'Mula semula', `"Mula semula" is an outlined button with an icon (${JSON.stringify(row)})`);
-    check(row.same && row.right && row.parent, '"Mula semula" sits on the right of the "Anda:" row');
+    check(row.above && row.right, '"Mula semula" sits at the top right, above the thread');
     check(row.h >= 44, `"Mula semula" is a 44px target (${row.h})`);
 
     // Over-budget line and the shop link
     const over = await t.p.$$eval('#ai-log .ai-cards', (els) => els.map((w) => ({ first: w.firstElementChild.className, text: (w.querySelector('.ai-over-note') || {}).textContent })));
     check(over.length === 1 && over[0].first.includes('ai-over-note') && over[0].text === 'Tiada dalam bajet RM 3,000. Ini yang paling hampir:', `all over budget: the line above the cards (${JSON.stringify(over)})`);
-    const shop = await t.p.$eval('.ai-card-shop', (e) => { const s = getComputedStyle(e); return { text: e.textContent, deco: s.textDecorationLine, color: s.color, accent: getComputedStyle(document.documentElement).getPropertyValue('--accent-deep').trim(), inLink: !!e.closest('a.ai-card-head') }; });
-    check(shop.text === 'Lihat di Shopee ↗' && shop.deco.includes('underline') && shop.inLink, `the shop line is a visible link (${JSON.stringify(shop)})`);
+    const shop = await t.p.$eval('.ai-card-shop', (e) => { const s = getComputedStyle(e); return { text: e.textContent, icon: !!e.querySelector('svg'), deco: s.textDecorationLine, color: s.color, accent: getComputedStyle(document.documentElement).getPropertyValue('--accent-deep').trim(), inLink: !!e.closest('a.ai-card-head') }; });
+    check(shop.text === 'Lihat di Shopee' && shop.icon && shop.deco.includes('underline') && shop.inLink, `the shop line is a visible link (${JSON.stringify(shop)})`);
     const accent = await t.p.evaluate(() => { const d = document.createElement('i'); d.style.color = 'var(--accent-deep)'; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; });
     check(shop.color === accent, `the shop line is in the accent colour (${shop.color} vs ${accent})`);
 
@@ -77,10 +79,10 @@ const COPY = '#hero .hero-copy';
 
     // Order inside the box
     const order = await t.p.evaluate(() => {
-      const els = ['#ai-question', '#ai-history-toggle', '#ai-log', '.ai-disclaimer', '#ai-status', '#hero-ask'].map((s) => document.querySelector(s));
+      const els = ['#ai-answer [data-act="ai-new"]', '#ai-log', '.ai-disclaimer', '#ai-status', '#hero-ask'].map((s) => document.querySelector(s));
       return els.every((e, i) => i === 0 || (els[i - 1].compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING));
     });
-    check(order, 'order: Anda row, Sebelum ini, answer, disclaimer, status, Ask box');
+    check(order, 'order: Mula semula, thread, disclaimer, status, Ask box');
 
     // A plain reply keeps the full disclaimer; a short answer leaves the box at its end
     await askAndWait(t, 'ok');
@@ -91,7 +93,7 @@ const COPY = '#hero .hero-copy';
 
     // Some over budget: no line
     await askAndWait(t, 'lagi');
-    check(!(await t.p.$('.ai-over-note')), 'only some cards over budget: no over-budget line');
+    check(await t.p.$$eval('#ai-log .ai-turn', (ts) => !ts[ts.length - 1].querySelector('.ai-over-note')), 'only some cards over budget: no over-budget line in that turn');
 
     // Status line directly above the Ask box
     await t.p.evaluate(() => advisor.setStatus('limited')); await t.p.waitForTimeout(150);
@@ -121,8 +123,8 @@ const COPY = '#hero .hero-copy';
     await t.p.evaluate(() => document.getElementById('shortlist-bar').classList.add('hidden'));
 
     // A follow-up chip: one scroll to the new question, cursor back in the box.
-    // "Sebelum ini" is open, so the earlier turn sits above the new question.
-    await t.p.evaluate(() => { advisor._historyOpen = true; window.scrollTo(0, document.documentElement.scrollHeight); }); await t.p.waitForTimeout(200);
+    // The earlier turn sits above the new question.
+    await t.p.evaluate(() => { window.scrollTo(0, document.documentElement.scrollHeight); }); await t.p.waitForTimeout(200);
     // What happened, for a failure message: scroll positions and the
     // scroll call itself.
     await t.p.evaluate(() => {
@@ -131,7 +133,7 @@ const COPY = '#hero .hero-copy';
       window.addEventListener('scroll', () => window.__trace.push(`${at()}ms y=${Math.round(scrollY)}`), { passive: true });
       const orig = advisor.scrollToQuestion.bind(advisor);
       advisor.scrollToQuestion = function () {
-        const head = document.querySelector('#ai-answer .ai-answer-head');
+        const qs = document.querySelectorAll('#ai-log .ai-question'), head = qs[qs.length - 1];
         window.__trace.push(`${at()}ms call y=${Math.round(scrollY)} head=${head ? Math.round(head.getBoundingClientRect().top) : 'none'} op=${head && head.offsetParent ? 1 : 0} docH=${document.documentElement.scrollHeight}`);
         orig();
         window.__trace.push(`${at()}ms after y=${Math.round(scrollY)}`);
@@ -140,7 +142,7 @@ const COPY = '#hero .hero-copy';
     await t.p.click('.ai-followups .ai-chip:has-text("Ada lebih murah?")');
     await t.p.waitForTimeout(700);
     const trace = await t.p.evaluate(() => window.__trace.slice(0, 12).join(' | '));
-    const q1 = await t.p.evaluate(() => ({ top: document.querySelector('.ai-answer-head').getBoundingClientRect().top - document.querySelector('.navbar').getBoundingClientRect().bottom })), y1 = await t.p.evaluate(() => scrollY);
+    const q1 = await t.p.evaluate(() => { const qs = document.querySelectorAll('#ai-log .ai-question'); return { top: qs[qs.length - 1].getBoundingClientRect().top - document.querySelector('.navbar').getBoundingClientRect().bottom }; }), y1 = await t.p.evaluate(() => scrollY);
     await t.p.waitForFunction(() => advisor.state.status !== 'streaming'); await t.p.waitForTimeout(300);
     const y2 = await t.p.evaluate(() => scrollY);
     check(q1.top >= 0 && q1.top < 80, `a follow-up scrolls the new question to the top of the screen, under the header (${Math.round(q1.top)}px; ${trace})`);
@@ -163,17 +165,18 @@ const COPY = '#hero .hero-copy';
     const g = await t.p.evaluate(() => {
       const r = (s) => document.querySelector(s).getBoundingClientRect();
       const h = r('#hero'), log = r('#ai-log'), head = r('.ai-answer-head'), input = r('#hero-ask'), strip = r('#hero .hero-copy'), btn = r('#ai-answer [data-act="ai-new"]');
-      return { hl: h.left, hr: h.right, hw: h.width, ll: log.left, lr: log.right, lw: log.width, headL: head.left, headR: head.right,
+      const q = r('#ai-log .ai-question');
+      return { hl: h.left, hr: h.right, hw: h.width, ll: log.left, lr: log.right, lw: log.width, headL: head.left, headR: head.right, qR: q.right,
         il: input.left, ir: input.right, sl: strip.left, sr: strip.right, btnR: btn.right };
     });
     check(g.lw <= 721 && g.lw >= 700, `the answer column is up to 720px (${Math.round(g.lw)})`);
     check(Math.abs((g.ll - g.hl) - (g.hr - g.lr)) <= 2, `the column is centred in the box (${Math.round(g.ll - g.hl)} / ${Math.round(g.hr - g.lr)})`);
-    check(Math.abs(g.headL - g.ll) <= 1 && Math.abs(g.headR - g.lr) <= 1, 'the "Anda:" row spans the same column');
+    check(Math.abs(g.headL - g.ll) <= 1 && Math.abs(g.headR - g.lr) <= 1 && Math.abs(g.qR - g.lr) <= 1, 'the top row and the question bubble line up with the same column');
     check(Math.abs(g.btnR - g.lr) <= 1, `"Mula semula" sits at the column's right edge (${Math.round(g.btnR)} vs ${Math.round(g.lr)})`);
     check(Math.abs(g.il - g.ll) <= 1 && Math.abs(g.ir - g.lr) <= 1, `the Ask box lines up with the column (${Math.round(g.il)}–${Math.round(g.ir)} vs ${Math.round(g.ll)}–${Math.round(g.lr)})`);
     check(g.sl <= g.hl + 2 && g.sr >= g.hr - 2, 'the Ask box strip stays the full width of the box');
 
-    const grid = () => t.p.$$eval('#ai-log .ai-card', (cs) => cs.map((c) => { const r = c.getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width) }; }));
+    const grid = () => t.p.$$eval('#ai-log .ai-turn', (ts) => [...ts[ts.length - 1].querySelectorAll('.ai-card')].map((c) => { const r = c.getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width) }; }));
     const one = await grid();
     check(one.length === 1 && Math.abs(one[0].w - (g.lw - 10) / 2) <= 12 && Math.abs(one[0].l - g.ll) <= 1, `one card: half the column, on the left (${JSON.stringify(one)})`);
     await askAndWait(t, 'dua');
@@ -193,8 +196,8 @@ const COPY = '#hero .hero-copy';
     await t.p.evaluate(() => { document.activeElement.blur(); window.scrollTo(0, 0); }); await t.p.waitForTimeout(450); // the bar returns 300ms after blur
     const nav = await rect(t, '#bottom-nav'), c = await rect(t, COPY);
     check(c.bottom <= nav.top + 1 && nav.top - c.bottom < 4, `phone: the Ask box sits just above the bottom bar (${Math.round(nav.top - c.bottom)}px)`);
-    const row = await t.p.evaluate(() => { const q = document.getElementById('ai-question').getBoundingClientRect(), b = document.querySelector('#ai-answer [data-act="ai-new"]').getBoundingClientRect(); return q.top < b.bottom && b.top < q.bottom; });
-    check(row, 'phone: "Mula semula" stays on the "Anda:" row');
+    const row = await t.p.evaluate(() => { const l = document.getElementById('ai-log').getBoundingClientRect(), b = document.querySelector('#ai-answer [data-act="ai-new"]').getBoundingClientRect(); return b.bottom <= l.top + 1 && Math.abs(b.right - l.right) <= 1; });
+    check(row, 'phone: "Mula semula" stays at the top right');
 
     await t.p.evaluate(() => document.getElementById('shortlist-bar').classList.remove('hidden')); await t.p.waitForTimeout(250);
     const bar = await rect(t, '#shortlist-bar'), c2 = await rect(t, COPY);

@@ -57,7 +57,7 @@ system the course software can't run without warning the student.
 17. As a student, I want exactly the top 3 laptops within my budget, so that I'm not overwhelmed.
 18. As a student, I want each recommendation shown as the same laptop card the site uses elsewhere, so that it looks familiar and trustworthy.
 19. As a student, I want a one-line reason per laptop tied to my course (e.g. "16GB RAM cukup untuk Revit"), so that I understand why it fits.
-20. As a student, I want a "Kenapa ini?" link that shows how the laptop was scored, so that I can trust the ranking.
+20. As a student, I want a "Kenapa ini?" button that shows how the laptop was scored, so that I can trust the ranking.
 21. As a student, I want to add a recommended laptop to Bandingkan from the chat, so that I can compare it side by side.
 22. As a student, I want to see what other students in my course category said about a recommended model, when such reviews exist, so that I have real-world evidence.
 23. As a student, I want a link to buy each recommended laptop on Shopee, so that I can act on the advice.

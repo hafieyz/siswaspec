@@ -177,12 +177,14 @@ const withText = (n, extra = []) => SUBS.slice(0, n).concat(extra);
       const fl = [...document.querySelectorAll('[data-floater]')].map((f) => ({ id: f.dataset.floater, r: f.getBoundingClientRect() }));
       const shown = fl.filter((f) => f.r.width > 0);
       const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-      return { inside: s.top >= h.top && s.bottom <= h.bottom && s.height > 0, shown: shown.length, over: shown.filter((f) => hit(f.r, s)).map((f) => f.id), aboveHeadline: shown.every((f) => f.r.bottom <= document.querySelector('#hero h1').getBoundingClientRect().top), sideways: document.documentElement.scrollWidth - window.innerWidth, onScreen: s.bottom <= Math.min(window.innerHeight, document.querySelector('.bottom-nav')?.getBoundingClientRect().top ?? Infinity), invite: (() => { const a = document.getElementById('hero-invite').getBoundingClientRect(); return shown.filter((f) => hit(f.r, a)).map((f) => f.id); })() };
+      return { inside: s.top >= h.top && s.bottom <= h.bottom && s.height > 0, shown: shown.length, over: shown.filter((f) => hit(f.r, s)).map((f) => f.id), aboveHeadline: shown.every((f) => f.r.bottom <= document.querySelector('#hero h1').getBoundingClientRect().top), sideways: document.documentElement.scrollWidth - window.innerWidth, onScreen: s.bottom <= Math.min(window.innerHeight, document.querySelector('.bottom-nav')?.getBoundingClientRect().top ?? Infinity), invite: (() => { const a = document.getElementById('hero-invite').getBoundingClientRect(); return shown.filter((f) => hit(f.r, a)).map((f) => f.id); })(),
+        // For a failure message: where the pill and the Floaters over it are.
+        why: (() => { const a = document.getElementById('hero-invite').getBoundingClientRect(); const R = (x) => [x.left, x.top, x.right, x.bottom].map(Math.round).join(','); return `pill ${R(a)} h1 ${R(document.querySelector('#hero h1').getBoundingClientRect())} y ${Math.round(scrollY)} ` + shown.filter((f) => hit(f.r, a)).map((f) => `${f.id} ${R(f.r)}`).join(' '); })() };
     });
     check(r.inside && r.onScreen, `${width}px: the strip shows inside the hero, on the first screen above the bottom bar`);
     check(r.shown === 5 && r.aboveHeadline, `${width}px: only the top 5 Floaters stay (${r.shown})`);
     check(r.over.length === 0, `${width}px: no Floater covers the strip`);
-    check(r.invite.length === 0, `${width}px: no Floater covers the Review invite (${r.invite.join(', ')})`);
+    check(r.invite.length === 0, `${width}px: no Floater covers the Review invite (${r.invite.join(', ')}; ${r.why})`);
     check(r.sideways <= 0, `${width}px: no sideways scroll (${r.sideways}px over)`);
     await t.ctx.close();
   }
