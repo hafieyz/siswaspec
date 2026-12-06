@@ -36,17 +36,14 @@ const cards3 = () => tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('
       return { hero: y('#hero-ask'), ans: y('#ai-answer') };
     });
     ok(pos.ans < pos.hero, 'answer sits above the Ask box (Answer screen) ' + JSON.stringify(pos));
-    ok((await t.p.textContent('#ai-question').catch(() => '')).trim() === 'Saya pelajar Kejuruteraan.', 'question line shows what was asked');
+    ok((await t.p.textContent('#ai-log .ai-question').catch(() => '')).trim() === 'Anda: Saya pelajar Kejuruteraan.', 'the question bubble shows what was asked');
     ok(/Jawapan pertama\./.test(await t.p.textContent('#ai-log').catch(() => '')), 'reply text in the answer area');
     ok(await t.p.getAttribute('#hero-input', 'placeholder') === 'Tanya susulan…', 'placeholder becomes "Tanya susulan…"');
-    ok(!(await shown(t, '#ai-history-toggle')), 'no "Sebelum ini" with one turn');
     await askBox(t, 'Bajet RM3000.');
-    ok((await t.p.textContent('#ai-question')).trim() === 'Bajet RM3000.', 'only the latest question shows');
-    ok(!/Jawapan pertama/.test(await t.p.textContent('#ai-log')), 'the earlier reply is not in the latest turn');
-    ok((await t.p.textContent('#ai-history-toggle').catch(() => '')).trim() === 'Sebelum ini (1)', '"Sebelum ini (1)"');
-    await t.p.click('#ai-history-toggle').catch(() => {});
-    ok(await shown(t, '#ai-history') && /Jawapan pertama/.test(await t.p.textContent('#ai-history')), 'history expands to the earlier turn');
-    ok(await t.p.getAttribute('#ai-history-toggle', 'aria-expanded') === 'true', 'history toggle aria-expanded=true');
+    // Chat thread (2026-12-06): both turns stay on the page (chat-thread.cjs).
+    const qs = await t.p.$$eval('#ai-log .ai-question', (els) => els.map((e) => e.textContent.trim()));
+    ok(qs.join('|') === 'Anda: Saya pelajar Kejuruteraan.|Anda: Bajet RM3000.', 'both questions stay, oldest first ' + qs.join('|'));
+    ok(/Jawapan pertama/.test(await t.p.textContent('#ai-log .ai-turn:first-child')), 'the earlier reply stays in its turn');
     const tops = await t.p.$$eval('#ai-log .ai-card', (els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
     ok(tops.length === 3 && tops[0] === tops[1] && tops[2] > tops[0], 'desktop: cards two per row (centred column, 2026-12-06) ' + JSON.stringify(tops));
     await t.p.setViewportSize({ width: 360, height: 800 }); await t.p.waitForTimeout(200);
@@ -68,10 +65,10 @@ const cards3 = () => tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('
       { kind: 'assistant', greeting: true, text: 'Hai! Beritahu saya kursus anda dan bajet (RM), saya cadangkan laptop yang sesuai.' },
       { kind: 'user', text: 'A' }, { kind: 'assistant', text: 'B' }] })));
     await t.p.reload(); await t.p.waitForTimeout(600);
-    ok(await shown(t, '#ai-answer') && (await t.p.textContent('#ai-question')).trim() === 'A', 'old conversation: latest question shows');
+    ok(await shown(t, '#ai-answer') && (await t.p.textContent('#ai-log .ai-question')).trim() === 'Anda: A', 'old conversation: its question shows');
     ok(/B/.test(await t.p.textContent('#ai-log')), 'old conversation: reply shows');
     ok(!/Hai!/.test(await t.p.textContent('#ai-answer')), 'old greeting never shows');
-    ok(!(await shown(t, '#ai-history-toggle')), 'old greeting is not counted as a turn');
+    ok(await t.p.$$eval('#ai-log .ai-turn', (e) => e.length) === 1, 'old greeting is not counted as a turn');
     await t.ctx.close();
   }
   // Review Focus 2: submitting while an answer streams.

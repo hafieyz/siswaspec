@@ -64,6 +64,8 @@ const advisor = {
         this.load();
         this.bindEvents();
         this.renderLog();
+        const view = document.getElementById('view-dashboard');
+        if (view && !view.classList.contains('hidden')) this.scrollToLatest();
         this.checkHealth();
     },
 
@@ -106,7 +108,6 @@ const advisor = {
                 case 'ai-open': this.focusAsk(el.getAttribute('data-source') === 'quickmatch' ? 'quickmatch' : 'nav'); break;
                 case 'ai-retry': this.retry(); break;
                 case 'ai-new': this.newChat(); break;
-                case 'ai-history': this.toggleHistory(); break;
                 case 'ai-why': this.toggleWhy(el); break;
                 case 'ai-compare': this.compare(el.getAttribute('data-id')); break;
                 case 'ai-quickmatch': app.switchTab('quickmatch'); break;
@@ -140,15 +141,58 @@ const advisor = {
         requestAnimationFrame(wait);
     },
 
+    // "Mula semula": one tap, then a toast with "Buat asal" for about 6s
+    // (Chat thread spec). An answer still arriving is dropped either way.
     newChat: function() {
         this._runId = (this._runId || 0) + 1; // an answer still arriving writes nothing
+        const had = this.state.items.some(it => it.kind === 'user');
+        const snap = had ? {
+            threadId: this.state.threadId,
+            items: this.state.items.filter(it => it.kind !== 'notice' && !it.partial),
+            followups: this.state.followups,
+            followupCards: this._followupCards
+        } : null;
         this.state.threadId = this.uuid();
         this.state.items = [];
-        this._historyOpen = false;
         this.clearFollowups();
         this.setStatus('ready');
         this.save();
         this.renderLog();
+        this._undo = snap;
+        if (snap && typeof app !== 'undefined') {
+            app.showToast(this.UNDO_TEXT, { label: this.UNDO_LABEL, onClick: () => this.undoNewChat(snap) });
+        }
+    },
+
+    UNDO_TEXT: 'Perbualan dipadam',
+    UNDO_LABEL: 'Buat asal',
+
+    // Puts the cleared thread back as it was, at once (no hero motion: only
+    // a "Mula semula" click arms that). Retired as soon as a new question is
+    // asked, so it never overwrites a newer chat.
+    undoNewChat: function(snap) {
+        if (!snap || this._undo !== snap || this.state.items.some(it => it.kind === 'user')) return;
+        this._undo = null;
+        this.state.threadId = snap.threadId;
+        this.state.items = snap.items;
+        this.setStatus('ready');
+        this.save();
+        this.renderLog();
+        if (snap.followups && snap.followups.length) {
+            this.state.followups = snap.followups;
+            this._followupCards = snap.followupCards || null;
+            this.renderLog();
+        }
+        this.scrollToLatest();
+    },
+
+    // A new question retires "Buat asal" and hides its toast.
+    retireUndo: function() {
+        if (!this._undo) return;
+        this._undo = null;
+        const toast = document.getElementById('toast');
+        const btn = toast && toast.querySelector('.toast-action');
+        if (btn) { btn.remove(); toast.classList.remove('show'); }
     },
 
     // Health is checked once per page view, on load, so a down or capped
@@ -216,6 +260,7 @@ const advisor = {
             this._source = null;
         }
         this.clearFollowups();
+        this.retireUndo();
         const input = document.getElementById('hero-input');
         if (origin === 'hero' && input) input.value = '';
         const followup = this.state.items.some(it => it.kind === 'user');
@@ -229,17 +274,52 @@ const advisor = {
         this.run();
     },
 
-    // A follow-up: one scroll, so the new "Anda:" line is at the top of the
-    // screen (under the sticky header). The streaming text is not followed.
+    // A follow-up: one scroll, so the new question's bubble is near the top
+    // of the screen (under the sticky header). The streaming text is not
+    // followed.
     scrollToQuestion: function() {
-        const head = document.querySelector('#ai-answer .ai-answer-head');
+        const qs = document.querySelectorAll('#ai-log .ai-turn .ai-question');
+        const head = qs.length ? qs[qs.length - 1] : null;
         if (!head || head.offsetParent === null) return;
         const nav = document.querySelector('.navbar');
         const below = nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0;
+        this.makeRoom(head.closest('.ai-turn'), below);
         const top = window.scrollY + head.getBoundingClientRect().top - below - 8;
         // Instant: a smooth scroll is cut short when the answer starts to
         // render while it runs (seen on a slow CI runner).
         window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+    },
+
+    // The latest turn is given enough height that its question can reach the
+    // top of the screen even while its answer is short (like an AI chat).
+    // Kept on the turn through re-renders (renderLog), dropped from older ones.
+    makeRoom: function(turn, below) {
+        document.querySelectorAll('#ai-log > .ai-turn').forEach(n => { if (n !== turn) n.style.minHeight = ''; });
+        this._room = null;
+        if (!turn) return;
+        turn.style.minHeight = '';
+        const r = turn.getBoundingClientRect();
+        const status = document.getElementById('ai-status');
+        const statusH = status && !status.classList.contains('hidden') ? status.getBoundingClientRect().height : 0;
+        const after = document.documentElement.scrollHeight - (window.scrollY + r.bottom) - statusH;
+        const need = Math.ceil(window.innerHeight - below - 8 - after);
+        if (need > r.height) {
+            this._room = { index: turn.getAttribute('data-turn'), px: need };
+            turn.style.minHeight = need + 'px';
+        }
+    },
+
+    // Coming back to a conversation (reload, back to Utama, "Buat asal"):
+    // open on the latest question. With one turn the top of the page already
+    // shows it. Two frames: the Compact hero and the thread lay out first.
+    hasThread: function() {
+        return this.turns().all.length >= 2;
+    },
+
+    scrollToLatest: function() {
+        if (!this.hasThread()) return false;
+        requestAnimationFrame(() => requestAnimationFrame(() => this.scrollToQuestion()));
+        return true;
     },
 
     // After an answer the cursor goes back to the Ask box, on desktop only (on
@@ -616,7 +696,7 @@ const advisor = {
             if (it.kind === 'user' || !groups.length) groups.push([it]);
             else groups[groups.length - 1].push(it);
         });
-        return { history: groups.slice(0, -1), latest: groups.length ? groups[groups.length - 1] : [] };
+        return { all: groups, latest: groups.length ? groups[groups.length - 1] : [] };
     },
 
     // The answer area shows while there is a turn, or to say the student is
@@ -628,70 +708,76 @@ const advisor = {
         box.classList.toggle('hidden', !turn && !['limited', 'capped'].includes(this.state.status));
     },
 
-    // The latest turn, in full, under the hero box.
+    // What a turn holds, as a short key: a turn whose key is unchanged is
+    // left in the page as it is (an open "Kenapa ini?" stays open, photos
+    // are not fetched again).
+    turnKey: function(turn) {
+        return turn.map(it => {
+            if (it.kind === 'cards') return 'c' + it.payload.listings.map(l => (l && l.id) || '').join(',');
+            return it.kind[0] + (it.text || '').length + (it.partial ? 'p' : '') + (it.cut ? 'x' : '');
+        }).join('|');
+    },
+
+    // One turn: the student's question as a bubble on the right (screen
+    // readers hear "Anda:"), then the answer in the order it streamed.
+    buildTurn: function(turn, index) {
+        const q = turn[0] && turn[0].kind === 'user' ? turn[0] : null;
+        const node = app.el('div', { class: 'ai-turn', 'data-turn': String(index) });
+        if (q) node.appendChild(app.el('p', { class: 'ai-question' }, [app.el('span', { class: 'sr-only', text: 'Anda: ' }), q.text]));
+        turn.forEach(it => {
+            if (it === q) return;
+            if (it.kind === 'assistant') node.appendChild(app.el('p', { class: 'ai-reply', text: it.text }));
+            else if (it.kind === 'cards') node.appendChild(this.buildCards(it.payload, 'ai-why-t' + index + '-'));
+        });
+        return node;
+    },
+
+    // The Chat thread: every turn, oldest first, inside the hero box. Only
+    // turns that changed are rebuilt.
     renderLog: function() {
         const box = document.getElementById('ai-answer');
         const log = document.getElementById('ai-log');
         if (!box || !log) return;
-        const { history, latest } = this.turns();
+        const { all, latest } = this.turns();
         this.syncAnswer(latest);
-        const q = latest[0] && latest[0].kind === 'user' ? latest[0] : null;
-        document.getElementById('ai-question').textContent = q ? q.text : '';
-        log.textContent = '';
-        latest.forEach(it => {
-            if (it === q) return;
-            if (it.kind === 'assistant') log.appendChild(app.el('p', { class: 'ai-reply', text: it.text }));
-            else if (it.kind === 'cards') log.appendChild(this.buildCards(it.payload));
+        const old = log.querySelector(':scope > .ai-followups');
+        if (old) old.remove();
+        const kids = Array.from(log.querySelectorAll(':scope > .ai-turn'));
+        all.forEach((turn, i) => {
+            const key = this.turnKey(turn);
+            const have = kids[i];
+            if (have && have.getAttribute('data-key') === key) return;
+            const node = this.buildTurn(turn, i);
+            node.setAttribute('data-key', key);
+            if (have) have.replaceWith(node); else log.appendChild(node);
         });
+        kids.slice(all.length).forEach(n => n.remove());
+        const room = this._room;
+        if (room && all.length === Number(room.index) + 1) {
+            const n = log.querySelector(`:scope > .ai-turn[data-turn="${room.index}"]`);
+            if (n) n.style.minHeight = room.px + 'px';
+        } else this._room = null;
         if (this.state.followups && this.state.followups.length) log.appendChild(this.buildFollowups(this.state.followups));
         // The cards' own note already says to check the shop; the bottom line
         // then only says the AI can be wrong.
         const disc = box.querySelector('.ai-disclaimer');
         if (disc) disc.textContent = latest.some(it => it.kind === 'cards') ? this.DISCLAIMER_SHORT : this.DISCLAIMER;
-        const toggle = document.getElementById('ai-history-toggle');
-        if (toggle) {
-            toggle.classList.toggle('hidden', !history.length);
-            toggle.textContent = `Sebelum ini (${history.length})`;
-            if (!history.length) this._historyOpen = false;
-            toggle.setAttribute('aria-expanded', this._historyOpen ? 'true' : 'false');
-        }
-        this.renderHistory(history);
         if (typeof hero !== 'undefined') hero.syncCompact();
         const input = document.getElementById('hero-input');
-        if (input) input.setAttribute('placeholder', q ? this.PLACEHOLDER_FOLLOWUP : this.PLACEHOLDER_START);
-    },
-
-    // Earlier turns, compact: the question, the reply text, and how many
-    // laptops were shown (cards are not repeated; their buttons carry ids).
-    renderHistory: function(history) {
-        const box = document.getElementById('ai-history');
-        if (!box) return;
-        box.textContent = '';
-        box.classList.toggle('hidden', !this._historyOpen);
-        if (!this._historyOpen) return;
-        (history || this.turns().history).forEach(turn => {
-            const parts = [];
-            turn.forEach(it => {
-                if (it.kind === 'user') parts.push(app.el('p', { class: 'ai-question', text: it.text }));
-                else if (it.kind === 'assistant') parts.push(app.el('p', { class: 'ai-reply', text: it.text }));
-                else if (it.kind === 'cards') parts.push(app.el('p', { class: 'ai-history-cards', text: `${it.payload.listings.length} laptop dicadangkan.` }));
-            });
-            box.appendChild(app.el('div', { class: 'ai-turn' }, parts));
-        });
-    },
-
-    toggleHistory: function() {
-        this._historyOpen = !this._historyOpen;
-        this.renderLog();
+        const asked = latest[0] && latest[0].kind === 'user';
+        if (input) input.setAttribute('placeholder', asked ? this.PLACEHOLDER_FOLLOWUP : this.PLACEHOLDER_START);
     },
 
     updateLastText: function(text) {
         // Patch the streaming reply in place instead of rebuilding the turn
         // on every token.
-        const log = document.getElementById('ai-log');
-        const tail = log ? log.lastElementChild : null;
-        if (tail && tail.classList.contains('ai-reply')) tail.textContent = text;
-        else this.renderLog();
+        const turns = document.querySelectorAll('#ai-log > .ai-turn');
+        const last = turns.length ? turns[turns.length - 1] : null;
+        const tail = last ? last.lastElementChild : null;
+        if (tail && tail.classList.contains('ai-reply')) {
+            tail.textContent = text;
+            last.setAttribute('data-key', this.turnKey(this.turns().latest));
+        } else this.renderLog();
     },
 
     OS_LABELS: { windows: 'Windows', macos: 'macOS', chromeos: 'ChromeOS', linux: 'Linux' },
@@ -744,7 +830,9 @@ const advisor = {
         return `Tiada dalam bajet ${app.formatPrice(budget)}. Ini yang paling hampir:`;
     },
 
-    buildCards: function(payload) {
+    // idPrefix: each turn gets its own, so the same laptop in two turns never
+    // repeats an element id.
+    buildCards: function(payload, idPrefix) {
         const wrap = app.el('div', { class: 'ai-cards' });
         const over = this.overBudgetNote(payload);
         if (over) wrap.appendChild(app.el('p', { class: 'ai-over-note', text: over }));
@@ -754,7 +842,7 @@ const advisor = {
         payload.listings.forEach(l => {
             if (!l || typeof l !== 'object') return;
             const d = byShop[app.shopOf(l)];
-            wrap.appendChild(this.buildCard(l, { priceDate: typeof d === 'string' ? d : asOf }));
+            wrap.appendChild(this.buildCard(l, { priceDate: typeof d === 'string' ? d : asOf, idPrefix: idPrefix || 'ai-why-' }));
         });
         wrap.appendChild(app.el('p', { class: 'ai-cards-note', text: this.cardsNote(payload.listings, asOf, payload.pricesAsOfByShop) }));
         return wrap;
@@ -808,7 +896,7 @@ const advisor = {
         head.appendChild(app.el('div', { class: 'ai-card-title' }, [
             app.el('h3', { text: title, title: title !== name ? name : null }),
             // The header is the link; this line says so where people look for it.
-            app.el('p', { class: 'ai-card-shop', text: href ? `Lihat di ${shopLabel} ↗` : shopLabel }),
+            app.el('p', { class: 'ai-card-shop' }, href ? [`Lihat di ${shopLabel}`, app.lineIcon('external', 'ai-card-shop-icon')] : shopLabel),
             app.el('p', { class: 'ai-card-price' }, [
                 Number.isFinite(Number(l.priceRm)) ? app.formatPrice(Number(l.priceRm)) : 'Harga tidak tersedia',
                 l.overBudget === true ? app.el('span', { class: 'ai-badge-over', text: 'Melebihi bajet' }) : null
@@ -855,12 +943,15 @@ const advisor = {
             why.appendChild(ul);
             if (Number.isFinite(Number(l.score))) why.appendChild(app.el('p', { text: `Jumlah: ${Number(l.score).toFixed(1)} / 100. Kadar komisen afiliat tidak digunakan.` }));
         }
+        // Three equal outlined buttons (Chat thread spec, "Answer card").
+        // Phones drop " ini" (.cta-long): "Kenapa?".
         const actions = app.el('div', { class: 'ai-card-actions' }, [
             parts ? app.el('button', {
-                type: 'button', class: 'btn-link', 'data-act': o.whyAct,
-                'aria-expanded': 'false', 'aria-controls': why.id, text: 'Kenapa ini?'
-            }) : null,
-            id ? app.el('button', { type: 'button', class: 'btn-secondary', 'data-act': o.compareAct, 'data-id': id, text: '+ Bandingkan' }) : null,
+                type: 'button', class: 'btn-secondary ai-why-btn', 'data-act': o.whyAct,
+                'aria-expanded': 'false', 'aria-controls': why.id
+            }, [app.el('span', {}, ['Kenapa', app.el('span', { class: 'cta-long', text: ' ini' }), '?']), app.lineIcon('chevron', 'ai-why-chevron')]) : null,
+            id ? app.el('button', { type: 'button', class: 'btn-secondary ai-compare-btn', 'data-act': o.compareAct, 'data-id': id },
+                [app.lineIcon('compare'), 'Bandingkan']) : null,
             // WhatsApp share (docs/specs/whatsapp-share.md): Answer cards only,
             // not Quick Match's copy of the card.
             href && o.clickSource === 'card' ? app.whatsappButton({ name: title, priceRm: l.priceRm, shop: shop, url: href, date: o.priceDate },
@@ -964,6 +1055,7 @@ const advisor = {
         if (!box) return;
         const open = box.classList.toggle('hidden') === false;
         btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        btn.classList.toggle('is-open', open);
     }
 };
 
