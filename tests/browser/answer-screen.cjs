@@ -39,6 +39,8 @@ const COPY = '#hero .hero-copy';
       run(say(LONG), cards([L('3'), L('4', { overBudget: true })])),
     ] });
     check(!(await t.p.$('#ai-again')), 'no "Tanya lagi" pill on the page');
+    const label = await t.p.getAttribute('#ai-answer', 'aria-label');
+    check(label === 'Jawapan SiswaSpecs AI', `the answer area is labelled "Jawapan SiswaSpecs AI" for screen readers (${label})`);
     await askAndWait(t, 'Kejuruteraan RM3000');
     await t.p.evaluate(() => window.scrollTo(0, 0)); await t.p.waitForTimeout(200);
 
