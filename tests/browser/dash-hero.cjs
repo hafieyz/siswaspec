@@ -2,6 +2,7 @@
 // chips and Floaters (Microsoft Fluent Emoji 3D images, MIT); the Compact hero after the first question (the same box); the
 // advisor-down state; desktop, phones, light, dark and reduced motion.
 const { chromium } = require('playwright');
+const { FIXTURE } = require('../fixtures/fixture-api.cjs');
 const { page, run, say } = require('./motion-chat.cjs');
 const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
@@ -209,9 +210,11 @@ async function noOverlap(t, tag) {
 
   // ---- Phones: 10 Floaters in two bands (5 above the Headline, 5 below the
   // chips, mirrored), no three.js, everything on the first screen
+  // Without a Review strip (fewer than 6 Reviews with text): the strip takes
+  // the bottom band's place once it shows (review-strip.cjs).
   for (const [width, height] of [[360, 740], [390, 780], [390, 844]]) {
     const tag = `${width}x${height}`;
-    const t = await open(browser, { width });
+    const t = await open(browser, { width, submissions: FIXTURE.submissions.slice(0, 5) });
     await t.p.setViewportSize({ width, height });
     await mounted(t); await t.p.waitForTimeout(500);
     check(await t.p.$$eval('[data-floater]', (e) => e.length) === 10, `${tag}: 10 Floaters on phones`);

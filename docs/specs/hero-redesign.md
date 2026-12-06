@@ -59,8 +59,35 @@ yet, so the Hero asks **Seniors** for them instead of claiming them.
 - Hidden on a device once a Review was sent from it (a flag in localStorage,
   set after a successful Kongsi). If storage fails, it keeps showing.
 - No Floater covers it, on desktop and on phones (checked at 360px and 390px).
-- Later: once the **Review strip** shows, the pill reads "N senior dah
-  kongsi. Anda?" (site PR 2).
+- Once the **Review strip** shows, the pill reads "N senior dah kongsi.
+  Anda?", where N is the number of Reviews with text.
+
+## Review strip
+
+Approved 2026-12-06 (grill-with-docs Q10–Q19). Built now, and shows by itself
+once real **Reviews** come in.
+
+- **When:** at least 6 Reviews with text, counted across all courses. Fewer:
+  no strip, and the Hero looks as it does without one.
+- **Which:** the 12 newest Reviews with text, any rating.
+- **A card:** first name, university and course (separate parts with a gap,
+  no " · " joins; the course on its own line), the laptop (brand and model),
+  the stars (spoken as "N daripada 5 bintang"), and the Review cut to about 90
+  characters with "…", at most 2 lines.
+- **Click:** a card opens that laptop's Reviews in Teroka (the search set to
+  the model, the other filters cleared) and counts `hero_review_card_click`.
+- **Motion:** it slides slowly, about 40s a loop, with a hidden copy of the
+  cards so the loop has no jump. It pauses on hover, while a card has focus,
+  with its pause button (needed on touch screens), and while it is off screen
+  or the tab is hidden. With reduced motion it stands still, has no copy and
+  no pause button, and scrolls sideways by hand.
+- **Where:** under the Example chips, as wide as the Ask box on desktop and
+  the hero's full width below 900px. Full Hero only: it fades with the
+  Headline and is hidden in the Compact hero. Below 900px it takes the bottom
+  5 Floaters' place; the top 5 stay.
+- **Fit:** with the strip, the Hero's gaps are a little tighter, so Utama still
+  fits a 1280x720 screen without scrolling. On phones it ends above the bottom
+  bar (checked at 360x740, 390x780 and 390x844).
 
 ## States
 

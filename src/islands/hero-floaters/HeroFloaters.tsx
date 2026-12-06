@@ -60,7 +60,7 @@ export default function HeroFloaters() {
           '--delay': `${-(f.x % f.dur)}s`, // start mid-loop, each at its own point
         } as CSSProperties;
         return (
-          <div key={f.id} className="floater" data-floater={f.id} data-kind={f.kind} style={style}>
+          <div key={f.id} className="floater" data-floater={f.id} data-kind={f.kind} data-band={desktop ? undefined : f.fromBottom ? 'bottom' : 'top'} style={style}>
             <div className="floater-lean">
               <div className="floater-drift">
                 <img className="floater-img" src={src(f.kind)} alt="" width={f.size} height={f.size} decoding="async" draggable={false} />

@@ -21,7 +21,7 @@ const say = (t) => [
   { type: 'TEXT_MESSAGE_END', messageId: 'm' + t.length }];
 const run = (...parts) => sse({ type: 'RUN_STARTED' }, ...parts.flat(), { type: 'RUN_FINISHED' });
 
-async function page(browser, { width = 1366, bodies = [], reduced = false, storage = null, before = null } = {}) {
+async function page(browser, { width = 1366, bodies = [], reduced = false, storage = null, before = null, submissions } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height: 800 }, reducedMotion: reduced ? 'reduce' : 'no-preference' });
   const sent = { events: [], agent: [] };
   const queue = [...bodies];
@@ -38,7 +38,7 @@ async function page(browser, { width = 1366, bodies = [], reduced = false, stora
   });
   await ctx.route(/shopee|susercontent/, (r) => r.abort());
   if (storage) await ctx.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, storage);
-  await serveFixtureApi(ctx); // reviews and Q&A come from the API only
+  await serveFixtureApi(ctx, submissions === undefined ? {} : { submissions }); // reviews and Q&A come from the API only
   const p = await ctx.newPage();
   // 15s, not 5s: on a slow CI runner the page can take several seconds to
   // load (the load event at +3.4s), and a 5s budget failed this whole group

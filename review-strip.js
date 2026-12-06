@@ -1,0 +1,126 @@
+// Review strip (spec: docs/specs/hero-redesign.md, "Review strip"; terms in
+// GLOSSARY.md). A slowly moving row of short Review cards under the Example
+// chips, shown once there are enough real Reviews. app.renderDashboard calls
+// render() whenever the Reviews change.
+//
+// - At least MIN Reviews with text (all courses), else nothing.
+// - The MAX newest Reviews with text, any rating.
+// - A card opens that laptop's Reviews in Teroka (hero_review_card_click).
+// - The motion is CSS (styles.css, .review-strip-track): a second, hidden copy
+//   of the cards makes the loop seamless. It pauses on hover, while a card has
+//   focus, with the pause button, and while the strip is off screen or the tab
+//   is hidden. Reduced motion: no copy, no motion, scroll by hand.
+// - Once it shows, the Review invite reads "N senior dah kongsi. Anda?".
+const reviewStrip = {
+    MIN: 6,
+    MAX: 12,
+    CUT: 90,
+    INVITE_FIRST: 'Senior? Kongsi laptop anda',
+
+    _sig: null,
+    _stopWatch: null,
+
+    // Reviews with text, newest first.
+    withText: function(subs) {
+        const time = (s) => { const t = Date.parse(s.createdAt); return Number.isFinite(t) ? t : 0; };
+        return (subs || []).filter(s => s && typeof s.reviewText === 'string' && s.reviewText.trim())
+            .sort((a, b) => time(b) - time(a));
+    },
+
+    // About CUT characters, ending at a word where one is close, then "…".
+    cut: function(text) {
+        const t = String(text || '').trim().replace(/\s+/g, ' ');
+        if (t.length <= this.CUT) return t;
+        let s = t.slice(0, this.CUT - 1);
+        const sp = s.lastIndexOf(' ');
+        if (sp > this.CUT - 20) s = s.slice(0, sp);
+        return s.replace(/[\s.,;:!?]+$/, '') + '…';
+    },
+
+    reduced: function() {
+        return typeof Motion !== 'undefined' ? Motion.reduced() : window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    },
+
+    card: function(s, copy) {
+        const laptop = [s.laptopBrand, s.laptopModel].filter(Boolean).join(' ');
+        const first = String(s.name || '').trim().split(/\s+/)[0] || 'Anonim';
+        const attrs = { type: 'button', class: 'review-card', 'data-model': s.laptopModel };
+        if (copy) { attrs['aria-hidden'] = 'true'; attrs.tabindex = '-1'; }
+        else attrs['aria-label'] = 'Lihat ulasan ' + laptop + ', oleh ' + first;
+        const b = app.el('button', attrs, [
+            app.el('div', { class: 'review-card-who' }, [
+                app.el('p', { class: 'meta-row is-one-line' }, app.metaParts([first, s.university])),
+                app.el('p', { class: 'review-card-course' }, app.metaParts([s.course]))
+            ]),
+            app.el('p', { class: 'review-card-laptop', text: laptop }),
+            app.el('span', { class: 'review-card-stars', role: 'img', 'aria-label': s.rating + ' daripada 5 bintang' }, app.renderStars(s.rating)),
+            app.el('p', { class: 'review-card-text', text: this.cut(s.reviewText) })
+        ]);
+        if (copy) b.inert = true;
+        return b;
+    },
+
+    setInvite: function(count) {
+        const t = document.querySelector('#hero-invite .hero-invite-text');
+        if (t) t.textContent = count ? count + ' senior dah kongsi. Anda?' : this.INVITE_FIRST;
+    },
+
+    render: function(state) {
+        const strip = document.getElementById('review-strip');
+        const track = strip && strip.querySelector('.review-strip-track');
+        if (!track) return;
+        const all = state && state.reviewsStatus === 'ok' ? this.withText(state.allSubmissions) : [];
+        const on = all.length >= this.MIN;
+        const picked = on ? all.slice(0, this.MAX) : [];
+        const reduced = this.reduced();
+        const sig = picked.map(s => s.id).join('|') + (reduced ? ':still' : ':move');
+
+        this.setInvite(on ? all.length : 0);
+        strip.hidden = !on;
+        const hero = document.getElementById('hero');
+        if (hero) hero.classList.toggle('has-strip', on);
+        if (sig === this._sig) return;
+        this._sig = sig;
+
+        track.replaceChildren();
+        picked.forEach(s => track.appendChild(this.card(s, false)));
+        if (on && !reduced) picked.forEach(s => track.appendChild(this.card(s, true)));
+        strip.classList.toggle('is-still', reduced);
+        const pause = strip.querySelector('.review-strip-pause');
+        if (pause) pause.hidden = reduced || !on;
+
+        if (this._stopWatch) { this._stopWatch(); this._stopWatch = null; }
+        if (on && !reduced && typeof Motion !== 'undefined') {
+            this._stopWatch = Motion.onVisible(strip, (v) => strip.classList.toggle('is-away', !v));
+        }
+    },
+
+    setPaused: function(paused) {
+        const strip = document.getElementById('review-strip');
+        const pause = strip && strip.querySelector('.review-strip-pause');
+        if (!strip || !pause) return;
+        strip.classList.toggle('is-paused', paused);
+        pause.setAttribute('aria-pressed', paused ? 'true' : 'false');
+        pause.setAttribute('aria-label', paused ? 'Sambung gerak ulasan' : 'Henti gerak ulasan');
+    },
+
+    // That laptop's Reviews in Teroka: other filters cleared so none hides it.
+    open: function(model) {
+        if (typeof advisor !== 'undefined') advisor.track('hero_review_card_click');
+        const search = document.getElementById('search-input');
+        if (search) search.value = model || '';
+        app.switchTab('explore', 'reviews');
+        app.resetFilters();
+    },
+
+    init: function() {
+        document.addEventListener('click', (e) => {
+            const pause = e.target.closest('.review-strip-pause');
+            if (pause) { this.setPaused(pause.getAttribute('aria-pressed') !== 'true'); return; }
+            const card = e.target.closest('#review-strip .review-card');
+            if (card) this.open(card.getAttribute('data-model'));
+        });
+    }
+};
+
+document.addEventListener('DOMContentLoaded', () => reviewStrip.init());

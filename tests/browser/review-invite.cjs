@@ -10,6 +10,10 @@
 // - Phones: no Floater covers the pill (360px and 390px).
 const { chromium } = require('playwright');
 const { page, run, say, askAndWait, check, failures } = require('./motion-chat.cjs');
+const { FIXTURE } = require('../fixtures/fixture-api.cjs');
+// Fewer than 6 Reviews with text: no Review strip, so the invite keeps its
+// first text (review-strip.cjs covers the invite next to the strip).
+const FEW = FIXTURE.submissions.slice(0, 5);
 
 const visible = (t, sel) => t.p.$eval(sel, (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 2 && r.height > 2 && cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05 && !e.closest('[hidden]'); }).catch(() => false);
 const mounted = (t) => t.p.waitForFunction(() => document.querySelector('[data-island="hero-floaters"]')?.dataset.islandState === 'mounted', null, { timeout: 10000 }).catch(() => {});
@@ -19,7 +23,7 @@ const mounted = (t) => t.p.waitForFunction(() => document.querySelector('[data-i
 
   // ---- Desktop: Headline, the pill, its link and count
   {
-    const t = await page(browser, { bodies: [run(say('Baik.'))] });
+    const t = await page(browser, { submissions: FEW, bodies: [run(say('Baik.'))] });
     const h1 = await t.p.$eval('#hero h1', (e) => ({ text: e.textContent.replace(/\s+/g, ' ').trim(), accent: e.querySelector('.hero-accent')?.textContent, c1: getComputedStyle(e).color, c2: getComputedStyle(e.querySelector('.hero-accent') || e).color }));
     check(h1.text === 'Laptop yang ngam dengan course anda. Meh tanya.', `Headline reads "${h1.text}"`);
     check(h1.accent === 'Meh tanya.' && h1.c1 !== h1.c2, '"Meh tanya." is in the accent colour');
@@ -51,7 +55,7 @@ const mounted = (t) => t.p.waitForFunction(() => document.querySelector('[data-i
 
   // ---- Advisor down: still shown
   {
-    const t = await page(browser, { before: (p) => p.route(/railway\.app\/health/, (r) => r.fulfill({ status: 503, body: '' })) });
+    const t = await page(browser, { submissions: FEW, before: (p) => p.route(/railway\.app\/health/, (r) => r.fulfill({ status: 503, body: '' })) });
     await t.p.waitForTimeout(800);
     check(await visible(t, '#hero-invite'), 'advisor down: the Review invite still shows');
     await t.ctx.close();
@@ -59,12 +63,12 @@ const mounted = (t) => t.p.waitForFunction(() => document.querySelector('[data-i
 
   // ---- A Review was sent from this device: hidden
   {
-    const t = await page(browser, { storage: { siswaSpecs_shared: '1' } });
+    const t = await page(browser, { submissions: FEW, storage: { siswaSpecs_shared: '1' } });
     check(!(await visible(t, '#hero-invite')), 'after sharing a Review on this device: hidden');
     await t.ctx.close();
   }
   {
-    const t = await page(browser);
+    const t = await page(browser, { submissions: FEW });
     await t.p.evaluate(() => app.markShared());
     check(!(await visible(t, '#hero-invite')), 'a successful Kongsi hides it at once');
     check(await t.p.evaluate(() => localStorage.getItem('siswaSpecs_shared')) === '1', 'and remembers it on this device');
@@ -73,7 +77,7 @@ const mounted = (t) => t.p.waitForFunction(() => document.querySelector('[data-i
 
   // ---- Phones: no Floater covers the pill; one line
   for (const width of [360, 390]) {
-    const t = await page(browser, { width });
+    const t = await page(browser, { submissions: FEW, width });
     await t.p.setViewportSize({ width, height: width === 360 ? 740 : 844 });
     await mounted(t); await t.p.waitForTimeout(400);
     const r = await t.p.evaluate(() => {

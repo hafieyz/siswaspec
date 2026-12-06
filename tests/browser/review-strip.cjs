@@ -1,0 +1,193 @@
+// Review strip (docs/specs/hero-redesign.md, "Review strip", owner approved
+// 2026-12-06, grill-with-docs Q10–Q19):
+// - Shows under the Example chips once there are at least 6 real Reviews with
+//   text (all courses); otherwise nothing, and the invite keeps its first text.
+// - The 12 newest Reviews with text, any rating. A card: first name,
+//   university, course (no " · " joins), the laptop, stars, the Review cut to
+//   about 90 characters with "…".
+// - A card opens that laptop's Reviews in Teroka and counts
+//   hero_review_card_click.
+// - It moves slowly (about 40s a loop), pauses on hover or focus and with its
+//   pause button, and stops while the tab is hidden. Reduced motion: still,
+//   and scrollable by hand.
+// - Full Hero only. Phones: it takes the bottom 5 Floaters' place.
+// - Once it shows, the invite reads "N senior dah kongsi. Anda?".
+const { chromium } = require('playwright');
+const { FIXTURE } = require('../fixtures/fixture-api.cjs');
+const { page, run, say, askAndWait, check, failures } = require('./motion-chat.cjs');
+
+const visible = (t, sel) => t.p.$eval(sel, (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 2 && r.height > 2 && cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05 && !e.closest('[hidden]'); }).catch(() => false);
+const mounted = (t) => t.p.waitForFunction(() => document.querySelector('[data-island="hero-floaters"]')?.dataset.islandState === 'mounted', null, { timeout: 10000 }).catch(() => {});
+const ready = (t) => t.p.waitForFunction(() => app.state.reviewsStatus === 'ok', null, { timeout: 10000 }).catch(() => {});
+const playing = (t) => t.p.$eval('.review-strip-track', (e) => e.getAnimations().some((a) => a.playState === 'running')).catch(() => false);
+const inviteText = (t) => t.p.$eval('#hero-invite', (e) => e.textContent.replace(/\s+/g, ' ').trim());
+
+const SUBS = FIXTURE.submissions;
+const NEWEST = [...SUBS].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 12);
+const withText = (n, extra = []) => SUBS.slice(0, n).concat(extra);
+
+(async () => {
+  const browser = await chromium.launch();
+
+  // ---- Too few Reviews with text: no strip, the invite as before
+  {
+    const noText = SUBS.slice(5, 9).map((s) => ({ ...s, id: s.id + 'x', reviewText: '   ' }));
+    const t = await page(browser, { submissions: withText(5, noText) });
+    await ready(t); await t.p.waitForTimeout(300);
+    check(!(await visible(t, '#review-strip')), '5 Reviews with text (and 4 without): no Review strip');
+    check(await inviteText(t) === 'Senior? Kongsi laptop anda', `and the invite keeps its first text ("${await inviteText(t)}")`);
+    await t.ctx.close();
+  }
+
+  // ---- Enough Reviews: the strip, its cards, the invite's count
+  {
+    const t = await page(browser, { bodies: [run(say('Baik.'))] });
+    await ready(t); await mounted(t); await t.p.waitForTimeout(400);
+    check(await visible(t, '#review-strip'), '15 Reviews: the Review strip shows');
+    const pos = await t.p.evaluate(() => {
+      const s = document.getElementById('review-strip').getBoundingClientRect();
+      const c = document.querySelector('.hero-chips').getBoundingClientRect();
+      const h = document.getElementById('hero').getBoundingClientRect();
+      return { below: s.top >= c.bottom, inside: s.bottom <= h.bottom && s.left >= h.left && s.right <= h.right };
+    });
+    check(pos.below && pos.inside, 'it sits under the Example chips, inside the hero');
+    check(await inviteText(t) === '15 senior dah kongsi. Anda?', `the invite reads "${await inviteText(t)}"`);
+    check(await t.p.$eval('#hero-invite', (e) => e.getAttribute('href')) === '#/share', 'and still opens Kongsi');
+
+    const cards = await t.p.$$eval('#review-strip .review-card:not([aria-hidden="true"])', (els) => els.map((e) => ({
+      tag: e.tagName,
+      meta: [...e.querySelectorAll('.review-card-who .meta-part')].map((m) => m.textContent.trim()),
+      laptop: e.querySelector('.review-card-laptop')?.textContent.trim(),
+      stars: e.querySelector('.review-card-stars')?.getAttribute('aria-label'),
+      text: e.querySelector('.review-card-text')?.textContent.trim(),
+      label: e.getAttribute('aria-label'),
+    })));
+    check(cards.length === 12, `12 cards (${cards.length})`);
+    const expectMeta = NEWEST.map((s) => [s.name.split(' ')[0], s.university, s.course]);
+    check(JSON.stringify(cards.map((c) => c.meta)) === JSON.stringify(expectMeta), `newest first, with first name, university and course (${JSON.stringify(cards.slice(0, 2).map((c) => c.meta))})`);
+    check(cards.every((c, i) => c.laptop === `${NEWEST[i].laptopBrand} ${NEWEST[i].laptopModel}`), `each card names the laptop (${cards[0] && cards[0].laptop})`);
+    check(cards.every((c, i) => c.stars === `${NEWEST[i].rating} daripada 5 bintang`), `stars with a spoken rating (${cards[0] && cards[0].stars})`);
+    check(cards.every((c, i) => c.text.endsWith('…') && c.text.length <= 91 && NEWEST[i].reviewText.startsWith(c.text.slice(0, -1).trimEnd())), `the Review is cut to about 90 characters with "…" (${cards[0] && cards[0].text.length})`);
+    check(cards.every((c) => c.tag === 'BUTTON' && /ulasan/i.test(c.label || '')), 'each card is a button that says it opens the Reviews');
+    check(await t.p.$$eval('#review-strip .review-card[aria-hidden="true"]', (els) => els.every((e) => e.inert || e.getAttribute('tabindex') === '-1')), 'the loop copies are hidden from screen readers and the keyboard');
+
+    // Motion
+    check(await playing(t), 'it moves');
+    const dur = await t.p.$eval('.review-strip-track', (e) => e.getAnimations()[0]?.effect.getTiming().duration);
+    check(dur >= 30000 && dur <= 50000, `about 40s a loop (${dur}ms)`);
+    const centre = async () => { const b = await t.p.$eval('.review-strip-viewport', (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }); await t.p.mouse.move(b.x, b.y); };
+    await centre(); await t.p.waitForTimeout(150);
+    check(!(await playing(t)), 'it pauses on hover');
+    await t.p.mouse.move(5, 5); await t.p.waitForTimeout(150);
+    check(await playing(t), 'and moves again after');
+    await t.p.focus('#review-strip .review-card >> nth=0'); await t.p.waitForTimeout(150);
+    check(!(await playing(t)), 'it pauses while a card has focus');
+    await t.p.evaluate(() => document.activeElement.blur()); await t.p.waitForTimeout(150);
+    const btn = await t.p.$eval('.review-strip-pause', (e) => ({ label: e.getAttribute('aria-label'), pressed: e.getAttribute('aria-pressed') })).catch(() => null);
+    check(btn && btn.pressed === 'false' && /henti/i.test(btn.label), `a pause button (${JSON.stringify(btn)})`);
+    await t.p.click('.review-strip-pause'); await t.p.mouse.move(5, 5); await t.p.evaluate(() => document.activeElement.blur()); await t.p.waitForTimeout(150);
+    check(!(await playing(t)) && await t.p.$eval('.review-strip-pause', (e) => e.getAttribute('aria-pressed')) === 'true', 'the pause button stops it');
+    await t.p.click('.review-strip-pause'); await t.p.mouse.move(5, 5); await t.p.evaluate(() => document.activeElement.blur()); await t.p.waitForTimeout(150);
+    check(await playing(t), 'and starts it again');
+    await t.p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+    await t.p.waitForTimeout(150);
+    check(!(await playing(t)), 'it stops while the tab is hidden');
+    await t.p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+    await t.p.waitForTimeout(150);
+    check(await playing(t), 'and moves again when the tab is back');
+
+    // Desktop: no Floater over it
+    const over = await t.p.evaluate(() => {
+      const s = document.getElementById('review-strip').getBoundingClientRect();
+      const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+      return [...document.querySelectorAll('[data-floater]')].filter((f) => { const r = f.getBoundingClientRect(); return r.width && hit(r, s); }).map((f) => f.dataset.floater);
+    });
+    check(over.length === 0, `desktop: no Floater covers the strip${over.length ? ' (' + over.join(', ') + ')' : ''}`);
+
+    // Compact hero: hidden; back after "Mula semula"
+    await askAndWait(t, 'Kejuruteraan RM3000');
+    check(!(await visible(t, '#review-strip')), 'hidden in the Compact hero');
+    await t.p.click('#ai-answer [data-act="ai-new"]'); await t.p.waitForTimeout(900);
+    check(await visible(t, '#review-strip'), 'back with the full Hero after "Mula semula"');
+
+    // A card opens that laptop's Reviews in Teroka
+
+    await t.p.selectOption('#filter-brand', { index: 1 }).catch(() => {}); // a stale filter must not hide it
+    await centre(); await t.p.waitForTimeout(150); // the strip stops under the pointer
+    const model = await t.p.evaluate(() => { const r = document.querySelector('.review-strip-viewport').getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest('.review-card').dataset.model; });
+    const first = SUBS.find((s) => s.laptopModel === model);
+    await t.p.mouse.down(); await t.p.mouse.up();
+    await t.p.waitForTimeout(600);
+    const teroka = await t.p.evaluate(() => ({
+      tab: !document.getElementById('view-explore').classList.contains('hidden'),
+      reviews: !document.getElementById('pane-reviews').classList.contains('hidden'),
+      search: document.getElementById('search-input').value,
+      brand: document.getElementById('filter-brand').value,
+      models: [...document.querySelectorAll('#explore-grid .laptop-model')].map((e) => e.textContent.trim()),
+    }));
+    check(teroka.tab && teroka.reviews, 'a card opens the Reviews in Teroka');
+    check(teroka.search === first.laptopModel && teroka.brand === 'all', `filtered to that laptop (search "${teroka.search}", brand ${teroka.brand})`);
+    check(teroka.models.length > 0 && teroka.models.every((m) => m.includes(first.laptopModel)), `only that laptop's Reviews show (${teroka.models.join(', ')})`);
+    check(t.sent.events.some((e) => e.name === 'hero_review_card_click'), 'and counts hero_review_card_click');
+    check(t.errors.length === 0, `no page errors (${t.errors.join(' | ')})`);
+    await t.ctx.close();
+  }
+
+  // ---- Short laptop screens: Utama still fits without scrolling
+  for (const [width, height] of [[1280, 720], [1366, 768]]) {
+    const t = await page(browser, { width });
+    await t.p.setViewportSize({ width, height });
+    await ready(t); await mounted(t); await t.p.waitForTimeout(400);
+    const r = await t.p.evaluate(() => ({ scroll: document.documentElement.scrollHeight - innerHeight, strip: !document.getElementById('review-strip').hidden }));
+    check(r.strip && r.scroll <= 2, `${width}x${height}: the strip shows and Utama does not scroll (${r.scroll}px)`);
+    await t.ctx.close();
+  }
+
+  // ---- Text is shown as text
+  {
+    const evil = { ...SUBS[0], id: 'evil', createdAt: '2026-12-01T00:00:00Z', name: '<b>Ali</b> Abu', reviewText: '<img src=x onerror="window.__pwned=1">' };
+    const t = await page(browser, { submissions: withText(6, [evil]) });
+    await ready(t); await t.p.waitForTimeout(300);
+    const r = await t.p.evaluate(() => ({ pwned: !!window.__pwned, img: !!document.querySelector('#review-strip img'), who: document.querySelector('#review-strip .review-card .meta-part')?.textContent }));
+    check(!r.pwned && !r.img && r.who === '<b>Ali</b>', `Review text and names are shown as text (${r.who})`);
+    await t.ctx.close();
+  }
+
+  // ---- Reduced motion: still, scrollable, no copies, no pause button
+  {
+    const t = await page(browser, { reduced: true });
+    await ready(t); await t.p.waitForTimeout(300);
+    const r = await t.p.evaluate(() => {
+      const s = document.querySelector('.review-strip-viewport');
+      return { copies: document.querySelectorAll('#review-strip .review-card[aria-hidden="true"]').length, scroll: s.scrollWidth > s.clientWidth && /auto|scroll/.test(getComputedStyle(s).overflowX), pause: !!document.querySelector('.review-strip-pause:not([hidden])') };
+    });
+    check(!(await playing(t)), 'reduced motion: the strip stands still');
+    check(r.scroll && r.copies === 0 && !r.pause, `and scrolls by hand, with no loop copies and no pause button (${JSON.stringify(r)})`);
+    await t.ctx.close();
+  }
+
+  // ---- Phones: in the bottom band's place
+  for (const [width, height] of [[360, 740], [390, 780], [390, 844]]) {
+    const t = await page(browser, { width });
+    await t.p.setViewportSize({ width, height });
+    await ready(t); await mounted(t); await t.p.waitForTimeout(500);
+    const r = await t.p.evaluate(() => {
+      const s = document.getElementById('review-strip').getBoundingClientRect();
+      const h = document.getElementById('hero').getBoundingClientRect();
+      const fl = [...document.querySelectorAll('[data-floater]')].map((f) => ({ id: f.dataset.floater, r: f.getBoundingClientRect() }));
+      const shown = fl.filter((f) => f.r.width > 0);
+      const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+      return { inside: s.top >= h.top && s.bottom <= h.bottom && s.height > 0, shown: shown.length, over: shown.filter((f) => hit(f.r, s)).map((f) => f.id), aboveHeadline: shown.every((f) => f.r.bottom <= document.querySelector('#hero h1').getBoundingClientRect().top), sideways: document.documentElement.scrollWidth - window.innerWidth, onScreen: s.bottom <= Math.min(window.innerHeight, document.querySelector('.bottom-nav')?.getBoundingClientRect().top ?? Infinity), invite: (() => { const a = document.getElementById('hero-invite').getBoundingClientRect(); return shown.filter((f) => hit(f.r, a)).map((f) => f.id); })() };
+    });
+    check(r.inside && r.onScreen, `${width}px: the strip shows inside the hero, on the first screen above the bottom bar`);
+    check(r.shown === 5 && r.aboveHeadline, `${width}px: only the top 5 Floaters stay (${r.shown})`);
+    check(r.over.length === 0, `${width}px: no Floater covers the strip`);
+    check(r.invite.length === 0, `${width}px: no Floater covers the Review invite (${r.invite.join(', ')})`);
+    check(r.sideways <= 0, `${width}px: no sideways scroll (${r.sideways}px over)`);
+    await t.ctx.close();
+  }
+
+  await browser.close();
+  if (failures.length) { console.log(`\n${failures.length} failure(s)`); process.exit(1); }
+  console.log('\nall ok');
+})().catch((e) => { console.error(e); process.exit(1); });
