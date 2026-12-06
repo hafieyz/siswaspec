@@ -6,7 +6,7 @@ import { join } from 'node:path';
 const ROOT = new URL('..', import.meta.url).pathname;
 const DIST = join(ROOT, 'dist');
 const DIRS = ['assets', 'data', 'vendor'];
-const FILES = ['_headers', '_redirects'];
+const FILES = ['_headers', '_redirects', 'robots.txt', 'sitemap.xml'];
 const ROOT_EXT = /\.(html|js|css)$/; // index.html, app.js, styles.css … (config files are .ts/.json)
 
 if (!existsSync(join(DIST, 'islands', 'loader.js'))) throw new Error('dist/islands/loader.js missing: run vite build first');
