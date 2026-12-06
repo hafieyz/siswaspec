@@ -63,6 +63,12 @@ const go = async (p, hash) => { await p.evaluate((h) => { location.hash = h; }, 
     const g = await text(t.p, '#explore-grid');
     check(/Belum ada ulasan graduan\. Jadilah yang pertama/.test(g), `Teroka → Ulasan shows the empty state (${g.slice(0, 80)})`);
     check(await t.p.$('#explore-grid [data-act="tab"][data-arg="share"]') !== null, 'Teroka empty state has a Kongsi button');
+    // "Tanya AI tentang laptop untuk kursus anda" is a button like Kongsi, not
+    // a text link (owner, 2026-12-06), side by side, 44px.
+    const ai = await t.p.$eval('#explore-grid [data-act="ai-open"]', (b) => { const k = document.querySelector('#explore-grid [data-arg="share"]').getBoundingClientRect(), r = b.getBoundingClientRect(), s = getComputedStyle(b);
+      return { text: b.textContent.trim(), tag: b.tagName, cls: b.className, deco: s.textDecorationLine, border: s.borderTopStyle, h: r.height, kh: k.height }; }).catch(() => null);
+    check(ai && ai.tag === 'BUTTON' && ai.text === 'Tanya AI tentang laptop untuk kursus anda' && /btn-secondary/.test(ai.cls) && !/btn-link/.test(ai.cls)
+      && ai.deco === 'none' && ai.border === 'solid' && ai.h >= 44 && Math.abs(ai.h - ai.kh) <= 1, `Teroka empty state: "Tanya AI…" is an outlined button like Kongsi (${JSON.stringify(ai)})`);
     await go(t.p, '#/qa');
     const q = await text(t.p, '#qa-list');
     check(/Belum ada soalan\. Tanya soalan pertama\./.test(q), `Q&A shows its empty state (${q})`);

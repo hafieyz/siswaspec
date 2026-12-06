@@ -2,7 +2,7 @@
 // invite", owner approved 2026-12-06):
 // - The Headline reads "Laptop yang ngam dengan course anda. Meh tanya.",
 //   with "Meh tanya." in the accent colour.
-// - Above it, a small pill "Senior? Kongsi laptop anda →" opens Kongsi and
+// - Above it, a small pill "Senior? Kongsi spec laptop anda →" opens Kongsi and
 //   counts hero_review_click. The arrow is a line icon, not a "→" glyph
 //   (hallmark-fixes: no symbol glyphs as icons).
 // - Full Hero only: hidden in the Compact hero; still shown when the advisor
@@ -35,7 +35,7 @@ const mounted = (t) => t.p.waitForFunction(() => document.querySelector('[data-i
       return { tag: a.tagName, href: a.getAttribute('href'), text: a.textContent.replace(/\s+/g, ' ').trim(), arrow: !!a.querySelector('svg.hero-invite-arrow[aria-hidden="true"]'), above: r.bottom <= hr.top, centred: Math.abs((r.left + r.right) / 2 - (hr.left + hr.right) / 2) <= 2, h: r.height, before: a.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING };
     });
     check(inv.tag === 'A' && inv.href === '#/share', `it is a link to Kongsi (${inv.tag} ${inv.href})`);
-    check(inv.text === 'Senior? Kongsi laptop anda' && inv.arrow, `it reads "${inv.text}" with an arrow icon`);
+    check(inv.text === 'Senior? Kongsi spec laptop anda' && inv.arrow, `it reads "${inv.text}" with an arrow icon`);
     check(inv.above && inv.centred && inv.before, 'it sits centred above the Headline, and before it in reading order');
     check(inv.h >= 32 && inv.h <= 44, `it is a small pill (${inv.h}px tall)`);
 

@@ -49,7 +49,8 @@ course. Inspiration: the 21st.dev "prompt bond" component, with a laptop theme.
 Approved 2026-12-06 (grill-with-docs Q1–Q9). There are no real **Reviews**
 yet, so the Hero asks **Seniors** for them instead of claiming them.
 
-- A small pill above the Headline: "Senior? Kongsi laptop anda" and an arrow,
+- A small pill above the Headline: "Senior? Kongsi spec laptop anda" (owner, 2026-12-06; was "Senior? Kongsi
+  laptop anda") and an arrow,
   in the chips' style. The arrow is a line icon in the accent colour, not a
   "→" glyph (no symbol glyphs as icons). 44px tall on phones, like the chips. The whole pill is one link
   to Kongsi (`#/share`).
