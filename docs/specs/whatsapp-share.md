@@ -57,7 +57,7 @@ from both cards:
 Laptop ni ok tak?
 Lenovo IdeaPad Slim 3 15IWC11
 RM 3,009 di Lazada (harga pada 6 Dis)
-https://s.lazada.com.my/… (pautan affiliate)
+https://s.lazada.com.my/…
 
 Jumpa kat SiswaSpecs, cari laptop ikut course:
 https://siswaspec.netlify.app
@@ -69,7 +69,9 @@ https://siswaspec.netlify.app
   `pricesAsOfByShop`, else `pricesAsOf`), left out when unknown. No price:
   "Di Lazada".
 - The link is the Listing's own affiliate link, so the commission still
-  counts. "(pautan affiliate)" says so, as the site's cards already do.
+  counts. No "(pautan affiliate)" note after it (owner, 2026-12-06, after
+  seeing a real share: the note was unneeded in a personal message; the site's
+  cards still say they are affiliate links).
 - No course: the AI's course isn't stored where the card can read it. Can be
   added later.
 - The button says "WhatsApp" with a drawn WhatsApp-style icon (no emoji as

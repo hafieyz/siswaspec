@@ -1849,7 +1849,8 @@ const app = {
 
     // ---- WhatsApp share (docs/specs/whatsapp-share.md) ---------------------
     // One message from every card: the laptop, its price and shop with the
-    // fetch date, the affiliate link (said so), and the site.
+    // fetch date, the affiliate link, and the site. No "(pautan affiliate)"
+    // note after the link (owner, 2026-12-06).
     SITE_URL: 'https://siswaspec.netlify.app',
     whatsappText: function(o) {
         const shopLabel = o.shop === 'lazada' ? 'Lazada' : 'Shopee';
@@ -1861,7 +1862,7 @@ const app = {
             'Laptop ni ok tak?',
             String(o.name || '').replace(/\s+/g, ' ').trim(),
             (Number.isFinite(price) && price > 0 ? `${this.formatPrice(price)} di ${shopLabel}` : `Di ${shopLabel}`) + when,
-            `${o.url} (pautan affiliate)`,
+            o.url,
             '',
             'Jumpa kat SiswaSpecs, cari laptop ikut course:',
             this.SITE_URL

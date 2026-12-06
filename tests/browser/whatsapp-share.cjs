@@ -5,7 +5,7 @@
 //   Phones: one row of the three, each at least 44px tall.
 // - The WhatsApp button opens wa.me with one message, the same from Teroka and
 //   from Answer cards: the name, "RM 3,009 di Lazada (harga pada 6 Dis)", the
-//   affiliate link with "(pautan affiliate)", and the site's address.
+//   affiliate link (no note after it: owner, 2026-12-06), and the site's address.
 //   Counted as listing_whatsapp_share / answer_card_whatsapp_share.
 // - Bandingkan on a Teroka card toggles the laptop in Bandingkan
 //   ("Dalam Bandingkan", aria-pressed), with the usual limit; adding counts
@@ -41,7 +41,7 @@ const openModels = async (t) => {
 };
 const card = (name) => `#model-grid .model-card:has(h2:text-is("${name}"))`;
 const day = (iso) => new Date(iso).toLocaleDateString('ms-MY', { day: 'numeric', month: 'short' });
-const message = (name, price, shop, iso, url) => `Laptop ni ok tak?\n${name}\n${price} di ${shop} (harga pada ${day(iso)})\n${url} (pautan affiliate)\n\nJumpa kat SiswaSpecs, cari laptop ikut course:\nhttps://siswaspec.netlify.app`;
+const message = (name, price, shop, iso, url) => `Laptop ni ok tak?\n${name}\n${price} di ${shop} (harga pada ${day(iso)})\n${url}\n\nJumpa kat SiswaSpecs, cari laptop ikut course:\nhttps://siswaspec.netlify.app`;
 const waText = (href) => { const u = new URL(href); return u.origin + u.pathname === 'https://wa.me/' ? u.searchParams.get('text') : null; };
 
 (async () => {
