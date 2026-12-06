@@ -93,7 +93,7 @@ const COPY = '#hero .hero-copy';
 
     // Some over budget: no line
     await askAndWait(t, 'lagi');
-    check(!(await t.p.$('.ai-over-note')), 'only some cards over budget: no over-budget line');
+    check(await t.p.$$eval('#ai-log .ai-turn', (ts) => !ts[ts.length - 1].querySelector('.ai-over-note')), 'only some cards over budget: no over-budget line in that turn');
 
     // Status line directly above the Ask box
     await t.p.evaluate(() => advisor.setStatus('limited')); await t.p.waitForTimeout(150);
@@ -176,7 +176,7 @@ const COPY = '#hero .hero-copy';
     check(Math.abs(g.il - g.ll) <= 1 && Math.abs(g.ir - g.lr) <= 1, `the Ask box lines up with the column (${Math.round(g.il)}–${Math.round(g.ir)} vs ${Math.round(g.ll)}–${Math.round(g.lr)})`);
     check(g.sl <= g.hl + 2 && g.sr >= g.hr - 2, 'the Ask box strip stays the full width of the box');
 
-    const grid = () => t.p.$$eval('#ai-log .ai-turn:last-child .ai-card', (cs) => cs.map((c) => { const r = c.getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width) }; }));
+    const grid = () => t.p.$$eval('#ai-log .ai-turn', (ts) => [...ts[ts.length - 1].querySelectorAll('.ai-card')].map((c) => { const r = c.getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width) }; }));
     const one = await grid();
     check(one.length === 1 && Math.abs(one[0].w - (g.lw - 10) / 2) <= 12 && Math.abs(one[0].l - g.ll) <= 1, `one card: half the column, on the left (${JSON.stringify(one)})`);
     await askAndWait(t, 'dua');
