@@ -48,7 +48,7 @@ const cards3 = () => tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('
     ok(await shown(t, '#ai-history') && /Jawapan pertama/.test(await t.p.textContent('#ai-history')), 'history expands to the earlier turn');
     ok(await t.p.getAttribute('#ai-history-toggle', 'aria-expanded') === 'true', 'history toggle aria-expanded=true');
     const tops = await t.p.$$eval('#ai-log .ai-card', (els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-    ok(tops.length === 3 && tops.every((y) => y === tops[0]), 'desktop: three cards in one row ' + JSON.stringify(tops));
+    ok(tops.length === 3 && tops[0] === tops[1] && tops[2] > tops[0], 'desktop: cards two per row (centred column, 2026-12-06) ' + JSON.stringify(tops));
     await t.p.setViewportSize({ width: 360, height: 800 }); await t.p.waitForTimeout(200);
     const ptops = await t.p.$$eval('#ai-log .ai-card', (els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
     ok(ptops.length === 3 && ptops[1] > ptops[0] && ptops[2] > ptops[1], 'phone: cards stacked ' + JSON.stringify(ptops));

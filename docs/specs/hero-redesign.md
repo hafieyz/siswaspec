@@ -220,3 +220,23 @@ replaces "the Ask box at the top, does not stick".
   another field or link the student moved to.
 - Tests: `answer-screen.cjs`; `dash-hero.cjs`, `dash-ai.cjs`,
   `bottom-nav.cjs` and `shop-cards.cjs` updated.
+
+### Centred column (2026-12-06)
+
+The owner approved this after a grill round, because the Answer sat on the
+left of a wide box with an empty right side.
+
+- On desktop the Answer is one column up to 720px wide, centred in the box,
+  with the spare room split evenly. The "Anda:" row, Sebelum ini, reply,
+  cards, chips, disclaimer and status line all sit in it. "Mula semula" is at
+  the column's right edge. Reply text keeps its 65-character cap.
+- The Ask box strip stays the full width of the box; the Ask box inside it
+  lines up with the column.
+- Cards go two per row: one card is half the column, on the left; two sit
+  side by side; a third wraps below on the left. (Before, one card was
+  squeezed to a third of the width, because the full-width notes kept the
+  grid's empty columns open.) The over-budget line and the affiliate note
+  span the column.
+- A box narrower than the column keeps its usual padding. Phones are
+  unchanged: cards stay stacked.
+- Tests: `answer-screen.cjs`.

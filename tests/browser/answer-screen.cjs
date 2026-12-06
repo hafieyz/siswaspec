@@ -14,6 +14,10 @@
 // - A follow-up scrolls once so the new question is at the top.
 // - After an answer the cursor goes back to the box on desktop, never on phones.
 // - Phones: the bottom bar hides while the Ask box has focus.
+// - Centred column (owner, 2026-12-06): on desktop the answer sits in one
+//   column up to 720px, centred in the box; the Ask box input lines up with
+//   it (the strip stays full width); "Mula semula" is at its right edge.
+//   Cards go two per row (one card is not squeezed to a third).
 const { chromium } = require('playwright');
 const { L, tool, say, run, page, askAndWait, check, failures } = require('./motion-chat.cjs');
 
@@ -149,6 +153,35 @@ const COPY = '#hero .hero-copy';
     check(await anchor() === 'none', 'Utama with an answer: no scroll anchoring');
     await t.p.evaluate(() => app.switchTab('explore')); await t.p.waitForTimeout(400);
     check(await anchor() === 'auto', 'other pages keep scroll anchoring');
+    await t.ctx.close();
+  }
+
+  // ---- Desktop: the centred column and the card grid (1, 2, 3 cards)
+  {
+    const t = await page(browser, { bodies: [run(say(LONG), cards([L('1')])), run(say('Dua.'), cards([L('2'), L('3')])), run(say('Tiga.'), cards([L('4'), L('5'), L('6')]))] });
+    await askAndWait(t, 'Kejuruteraan RM3000');
+    const g = await t.p.evaluate(() => {
+      const r = (s) => document.querySelector(s).getBoundingClientRect();
+      const h = r('#hero'), log = r('#ai-log'), head = r('.ai-answer-head'), input = r('#hero-ask'), strip = r('#hero .hero-copy'), btn = r('#ai-answer [data-act="ai-new"]');
+      return { hl: h.left, hr: h.right, hw: h.width, ll: log.left, lr: log.right, lw: log.width, headL: head.left, headR: head.right,
+        il: input.left, ir: input.right, sl: strip.left, sr: strip.right, btnR: btn.right };
+    });
+    check(g.lw <= 721 && g.lw >= 700, `the answer column is up to 720px (${Math.round(g.lw)})`);
+    check(Math.abs((g.ll - g.hl) - (g.hr - g.lr)) <= 2, `the column is centred in the box (${Math.round(g.ll - g.hl)} / ${Math.round(g.hr - g.lr)})`);
+    check(Math.abs(g.headL - g.ll) <= 1 && Math.abs(g.headR - g.lr) <= 1, 'the "Anda:" row spans the same column');
+    check(Math.abs(g.btnR - g.lr) <= 1, `"Mula semula" sits at the column's right edge (${Math.round(g.btnR)} vs ${Math.round(g.lr)})`);
+    check(Math.abs(g.il - g.ll) <= 1 && Math.abs(g.ir - g.lr) <= 1, `the Ask box lines up with the column (${Math.round(g.il)}–${Math.round(g.ir)} vs ${Math.round(g.ll)}–${Math.round(g.lr)})`);
+    check(g.sl <= g.hl + 2 && g.sr >= g.hr - 2, 'the Ask box strip stays the full width of the box');
+
+    const grid = () => t.p.$$eval('#ai-log .ai-card', (cs) => cs.map((c) => { const r = c.getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width) }; }));
+    const one = await grid();
+    check(one.length === 1 && Math.abs(one[0].w - (g.lw - 10) / 2) <= 12 && Math.abs(one[0].l - g.ll) <= 1, `one card: half the column, on the left (${JSON.stringify(one)})`);
+    await askAndWait(t, 'dua');
+    const two = await grid();
+    check(two.length === 2 && two[0].t === two[1].t && two[1].l > two[0].l, `two cards side by side (${JSON.stringify(two)})`);
+    await askAndWait(t, 'tiga');
+    const three = await grid();
+    check(three.length === 3 && three[0].t === three[1].t && three[2].t > three[0].t && Math.abs(three[2].l - three[0].l) <= 1, `three cards: two per row, the third on the left below (${JSON.stringify(three)})`);
     await t.ctx.close();
   }
 

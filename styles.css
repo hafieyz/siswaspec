@@ -682,6 +682,7 @@ strong { font-weight: 600; }
    would stop the sticking.
    ---- */
 .hero.is-compact {
+    --answer-col: 45rem; /* 720px */
     min-height: 0;
     display: flex;
     flex-direction: column;
@@ -703,13 +704,17 @@ html:has(#view-dashboard:not(.hidden) .hero.is-compact) { overflow-anchor: none;
     z-index: 2;
     width: 100%;
     align-items: stretch;
-    padding: var(--space-md) var(--space-lg);
+    /* The strip spans the box; the Ask box inside lines up with the Answer's
+       centred column (--answer-col). */
+    padding: var(--space-md) max(var(--space-lg), calc((100% - var(--answer-col)) / 2));
     background: var(--paper);
     border-top: 1px solid var(--rule);
 }
 .hero.is-compact .ai-answer {
     margin: 0;
-    padding: var(--space-md) var(--space-lg);
+    /* Centred column (owner, 2026-12-06): up to --answer-col wide, the spare
+       room split evenly, like an AI chat. Narrower boxes keep the padding. */
+    padding: var(--space-md) max(var(--space-lg), calc((100% - var(--answer-col)) / 2));
     border: 0;
     border-radius: 0;
     background: none;
@@ -3555,9 +3560,12 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
 .ai-turn .ai-question { margin: 0; }
 .ai-turn .ai-reply { font-size: var(--text-sm); color: var(--ink-2); }
 .ai-history-cards { margin: 0; font-size: var(--text-xs); color: var(--text-muted); }
-/* Wide: the three laptops side by side; phones keep them stacked. */
+/* Wide: the laptops two per row; phones keep them stacked. */
 @media (min-width: 641px) {
-    .ai-answer .ai-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: stretch; }
+    /* Two per row (owner, 2026-12-06): one card is half the column, on the
+       left; a third wraps below. (auto-fit squeezed one card to a third,
+       because the full-width notes kept the empty tracks open.) */
+    .ai-answer .ai-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
     .ai-answer .ai-cards-note, .ai-answer .ai-over-note { grid-column: 1 / -1; }
 }
 @media (max-width: 640px) {

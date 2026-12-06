@@ -164,7 +164,7 @@ async function noOverlap(t, tag) {
     check(!/auto|scroll/.test(box.overflowY) && !box.scrolls, `Compact: the box grows with the Answer, no scroll area inside (${box.overflowY})`);
     const aw = await t.p.$eval('#ai-answer', (e) => e.getBoundingClientRect().width);
     check(aw > box.hw * 0.95, `Compact: the Answer fills the box's width (${Math.round(aw)} of ${Math.round(box.hw)}px)`);
-    check(box.aw > box.hw * 0.85, `Compact: the Ask box widens to the box (${Math.round(box.aw)} of ${Math.round(box.hw)}px)`);
+    check(box.aw >= 700, `Compact: the Ask box widens to the 720px answer column (${Math.round(box.aw)} of ${Math.round(box.hw)}px)`);
     check(box.ph === 'Tanya susulan…', `Compact: the placeholder is "Tanya susulan…" (${box.ph})`);
     const [hr, ar, an] = [await rect(t, '#hero'), await rect(t, '#hero-ask'), await rect(t, '#ai-answer')];
     const gap = ar.top - an.bottom;
