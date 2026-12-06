@@ -690,6 +690,11 @@ strong { font-weight: 600; }
     place-items: normal;
     padding: 0;
     overflow: clip;
+    /* Nothing in the box is ever the browser's scroll anchor: the Answer is
+       rebuilt as it streams, and anchoring to the parts after it (or to the
+       stuck Ask box) scrolled the page along with the stream on CI. The
+       page's scrolling here is advisor.scrollToQuestion's alone. */
+    overflow-anchor: none;
 }
 .hero.is-compact .hero-copy {
     position: sticky;
@@ -700,9 +705,6 @@ strong { font-weight: 600; }
     padding: var(--space-md) var(--space-lg);
     background: var(--paper);
     border-top: 1px solid var(--rule);
-    /* Never the browser's scroll anchor: it moves down as the Answer grows,
-       and anchoring to it would scroll the page along with the stream. */
-    overflow-anchor: none;
 }
 .hero.is-compact .ai-answer {
     margin: 0;
