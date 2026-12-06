@@ -166,8 +166,11 @@ module.exports = { sse, L, tool, say, run, page, askAndWait, chipLabels, check, 
     // seconds to come back through Playwright.
     await t.p.waitForSelector('.ai-followups', { timeout: 15000 }).catch(() => {});
     check(!!(await t.p.$('.ai-followups')), 'retry that succeeds shows fresh chips');
-    await t.p.evaluate(() => advisor.retry());
-    check(!(await t.p.$('.ai-followups')), 'retry clears the old chips straight away');
+    // Retry and look in one synchronous evaluate: retry() clears the chips
+    // before run() starts the fetch, so the mocked reply (which brings chips
+    // back) cannot land between the call and the check.
+    const chipsAfterRetry = await t.p.evaluate(() => { advisor.retry(); return !!document.querySelector('.ai-followups'); });
+    check(!chipsAfterRetry, 'retry clears the old chips straight away');
     await t.p.waitForTimeout(400);
     await t.p.reload();
     await t.p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 15000 }).catch(() => {});
