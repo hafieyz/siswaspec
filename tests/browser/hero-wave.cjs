@@ -41,6 +41,10 @@ const letters = (p) => p.$$eval('#hero .hero-accent .wave-letter', (els) => els.
     check(early.map((l) => l.ch).join('') === 'Mehtanya.', `${tag}: one span per letter of "Meh tanya." (${early.map((l) => l.ch).join('')})`);
     check(early.every((l) => l.name === 'hero-wave' && l.iter === '1' && l.display === 'inline-block'), `${tag}: every letter runs the wave once`);
     check(early.every((l, i) => i === 0 || l.delay > early[i - 1].delay), `${tag}: the letters start one after another (${early.map((l) => l.delay).join(', ')})`);
+    // Never invisible: an opacity fade delays LCP (the Headline) by over a second.
+    const fades = await p.evaluate(() => [...document.styleSheets].flatMap((sh) => { try { return [...sh.cssRules]; } catch (e) { return []; } })
+      .filter((r) => r.type === CSSRule.KEYFRAMES_RULE && r.name === 'hero-wave').some((r) => /opacity/.test(r.cssText)));
+    check(!fades, `${tag}: the wave never hides the letters (no opacity in its keyframes)`);
     const h1 = await p.$eval('#hero h1', (e) => ({ text: e.textContent.replace(/\s+/g, ' ').trim(), label: e.getAttribute('aria-label'), accent: e.querySelector('.hero-accent').textContent.replace(/\s+/g, ' ').trim(), hidden: e.querySelector('.hero-accent [aria-hidden="true"] .wave-letter') !== null, lines: Math.round(e.querySelector('.hero-accent').getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)) }));
     check(h1.text === HEADLINE && h1.accent === 'Meh tanya.', `${tag}: the Headline text is unchanged ("${h1.text}")`);
     check(h1.label === HEADLINE && h1.hidden, `${tag}: screen readers get the whole Headline, not single letters`);

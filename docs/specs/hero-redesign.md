@@ -350,6 +350,10 @@ islands load, so the Headline would show, vanish and wave in late.
   from below, turned 45 degrees and half size, to its place, with a slight
   springy overshoot. 600 ms per letter, 60 ms between letters, starting at
   150 ms.
+- The letters are visible from the first frame; only their position, turn
+  and size animate. A fade-in from invisible was tried first: Chrome then
+  counts the Headline as painted only when the last letter appears, which
+  added about 1.3 s to LCP and failed the Lighthouse gate (64 against 65).
 - Plays once; it does not repeat.
 - Reduced motion: no animation, the text is simply there.
 - Screen readers: the letters are `aria-hidden`; the Headline's `aria-label`

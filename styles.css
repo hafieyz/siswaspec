@@ -520,8 +520,8 @@ strong { font-weight: 600; }
     animation-delay: calc(150ms + var(--i, 0) * 60ms);
 }
 @keyframes hero-wave {
-    from { opacity: 0; transform: translateY(0.5em) rotate(45deg) scale(0.5); }
-    to { opacity: 1; transform: none; }
+    from { transform: translateY(0.5em) rotate(45deg) scale(0.5); }
+    to { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
     .wave-letter { animation: none; }
