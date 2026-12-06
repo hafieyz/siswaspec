@@ -690,12 +690,13 @@ strong { font-weight: 600; }
     place-items: normal;
     padding: 0;
     overflow: clip;
-    /* Nothing in the box is ever the browser's scroll anchor: the Answer is
-       rebuilt as it streams, and anchoring to the parts after it (or to the
-       stuck Ask box) scrolled the page along with the stream on CI. The
-       page's scrolling here is advisor.scrollToQuestion's alone. */
-    overflow-anchor: none;
 }
+/* No scroll anchoring on Utama while the Answer shows: the Answer is rebuilt
+   as it streams, and the browser's anchoring then scrolled the page along
+   with it (on CI, and here with a page ~40px taller than the window). Only
+   the page itself (the scroller) turns it off; excluding the box did not.
+   The page's scrolling here is advisor.scrollToQuestion's alone. */
+html:has(#view-dashboard:not(.hidden) .hero.is-compact) { overflow-anchor: none; }
 .hero.is-compact .hero-copy {
     position: sticky;
     bottom: calc(var(--ask-clear, 0px) + var(--shortlist-live-h, 0px));

@@ -142,6 +142,13 @@ const COPY = '#hero .hero-copy';
     check(q1.top >= 0 && q1.top < 80, `a follow-up scrolls the new question to the top of the screen, under the header (${Math.round(q1.top)}px; ${trace})`);
     check(Math.abs(y2 - y1) <= 2, `and does not follow the streaming text (${y1} → ${y2})`);
     check(await t.p.evaluate(() => document.activeElement && document.activeElement.id === 'hero-input'), 'desktop, after a chip: the cursor is back in the Ask box');
+    // The page never scrolls along with the stream: no scroll anchoring on
+    // Utama while the Answer shows (CI scrolled 18 → 747 without this);
+    // other pages keep it.
+    const anchor = () => t.p.evaluate(() => getComputedStyle(document.documentElement).overflowAnchor);
+    check(await anchor() === 'none', 'Utama with an answer: no scroll anchoring');
+    await t.p.evaluate(() => app.switchTab('explore')); await t.p.waitForTimeout(400);
+    check(await anchor() === 'auto', 'other pages keep scroll anchoring');
     await t.ctx.close();
   }
 

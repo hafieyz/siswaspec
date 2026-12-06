@@ -203,7 +203,9 @@ replaces "the Ask box at the top, does not stick".
 - **Motion:** on the first question the Ask box slides down (the same
   ~650ms motion); "Mula semula" plays it in reverse. No motion with reduced
   motion or for a returning visitor.
-- **Follow-ups scroll once**, so the new "Anda:" line is at the top of the
+- **Follow-ups scroll once** (instantly, with no scroll anchoring on Utama
+  while the Answer shows, so the page never moves with the stream), so the
+  new "Anda:" line is at the top of the
   screen under the header. The streaming text is not followed.
 - **Shop link:** the card's grey "Shopee" line reads "Lihat di Shopee ↗" (or
   Lazada), underlined in the accent colour. The whole card header stays the
