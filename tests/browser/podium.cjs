@@ -67,6 +67,9 @@ const places = (p) => p.$$eval('.podium-island .podium-place', (els) => els.map(
     let ps = await places(p);
     check(ps.length === 3 && ps.every((x) => x.badge === '?' && !x.uni), `${tag}: three empty places with "?" badges and no university (${JSON.stringify(ps.map((x) => x.badge))})`);
     check(ps.length === 3 && /Tempat pertama/.test(ps[0].said) && /belum ada/i.test(ps[0].said), `${tag}: screen readers hear "Tempat pertama: belum ada" (${ps[0] && ps[0].said})`);
+    // The podium is on top, above the "Belum ada ulasan graduan" card (owner, 2026-12-07).
+    const tops = await p.evaluate(() => ({ podium: Math.round(document.querySelector('.podium-island').getBoundingClientRect().top), note: Math.round(document.getElementById('leaderboard-insufficient').getBoundingClientRect().top) }));
+    check(tops.podium < tops.note, `${tag}: the podium sits above the "no reviews yet" card (${JSON.stringify(tops)})`);
 
     // A real top 3 arrives.
     await seed(p, TOP3);
