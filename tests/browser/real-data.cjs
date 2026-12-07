@@ -54,8 +54,9 @@ const go = async (p, hash) => { await p.evaluate((h) => { location.hash = h; }, 
     check(await text(t.p, '#stat-reviews') === '0', `Dashboard reviews count is 0 (${await text(t.p, '#stat-reviews')})`);
     check(await text(t.p, '#stat-universities') === '0', 'Dashboard universities count is 0');
     check(await text(t.p, '#stat-rating') === '–', `Dashboard average rating is "–" (${await text(t.p, '#stat-rating')})`);
-    const note = await text(t.p, '.stats-note');
-    check(/^Belum ada ulasan graduan\. Kongsi ulasan anda$/.test(note), `stats note invites the first review (${note})`);
+    // Owner, 2026-12-07: no second invite under the stats; the Leaderboard's
+    // own card already has "Kongsi spesifikasi anda".
+    check(await t.p.$eval('.stats-note', (e) => e.classList.contains('hidden') && getComputedStyle(e).display === 'none'), 'no stats note when there are no reviews yet');
     check(await t.p.$eval('#podium', (e) => e.classList.contains('hidden') && !e.children.length), 'no empty podium');
     const lb = await text(t.p, '#leaderboard-insufficient');
     check(/Belum ada ulasan graduan/.test(lb) && await t.p.$('#leaderboard-insufficient [data-arg="share"]') !== null, `Leaderboard invites a first review (${lb.slice(0, 80)})`);

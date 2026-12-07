@@ -32,7 +32,9 @@ apart from real graduates. From now on the site shows only what real people sent
    - Q&A: "Belum ada soalan. Tanya soalan pertama."
 5. **Dashboard:** real counts. The average rating shows "–" when there are no
    reviews (and all three stats show "–" while loading or after an error). With
-   0 reviews the note reads "Belum ada ulasan graduan · Kongsi ulasan anda".
+   0 reviews there is no note under the stats (owner, 2026-12-07: the
+   Leaderboard's empty card already has "Kongsi spesifikasi anda"; this note
+   read "Belum ada ulasan graduan · Kongsi ulasan anda" before).
 6. **Hero lede** drops "dan ulasan graduan".
 
 ## Unchanged

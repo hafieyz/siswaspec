@@ -2214,19 +2214,21 @@ const app = {
         head.addEventListener('touchcancel', end);
     },
 
-    // The line under the stats: "Berdasarkan N ulasan graduan", or an invite
-    // when there are none yet, or the API-down message.
+    // The line under the stats: "Berdasarkan N ulasan graduan", or the
+    // API-down message. Hidden while there are no reviews yet: the
+    // Leaderboard's own card already invites the first one (owner, 2026-12-07).
     renderStatsNote: function() {
         const lead = document.getElementById('stats-note-lead');
         if (!lead) return;
         const status = this.state.reviewsStatus;
         const n = this.state.allSubmissions.length;
+        const none = status === 'ok' && n === 0;
+        const note = lead.closest('.stats-note');
+        if (note) note.classList.toggle('hidden', none);
         lead.textContent = '';
         if (status === 'error') {
             lead.textContent = 'Ulasan tidak dapat dimuatkan sekarang';
-        } else if (status === 'ok' && n === 0) {
-            lead.textContent = 'Belum ada ulasan graduan';
-        } else {
+        } else if (!none) {
             this.append(lead, [
                 this.el('span', { class: 'stats-note-long', text: 'Berdasarkan ' }),
                 this.el('span', { id: 'stats-note-count', text: status === 'ok' ? String(n) : '–' }),
