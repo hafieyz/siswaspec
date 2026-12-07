@@ -50,7 +50,8 @@ async function layout(browser, width, height, blockFonts) {
     // Which local font the fallback face resolved to, by width (printed, so
     // a CI-only mismatch can be traced).
     const w = (fam) => { const sp = document.createElement('span'); sp.textContent = 'Laptop yang ngam dengan course anda'; sp.style.cssText = `position:absolute;white-space:nowrap;font:700 40px ${fam}`; document.body.appendChild(sp); const v = sp.getBoundingClientRect().width; sp.remove(); return Math.round(v); };
-    r.probe = { fallback: w("'Bricolage Fallback'"), liberationBold: Math.round(w("'Liberation Sans'") * 0.998), arimo: Math.round(w("'Arimo'") * 0.998), dejavu: Math.round(w("'DejaVu Sans'") * 0.998) };
+    const w4 = (fam) => { const sp = document.createElement('span'); sp.textContent = 'Laptop yang ngam dengan course anda'; sp.style.cssText = `position:absolute;white-space:nowrap;font:400 40px ${fam}`; document.body.appendChild(sp); const v = sp.getBoundingClientRect().width; sp.remove(); return Math.round(v); };
+    r.probe = { bricolageFallback: w("'Bricolage Fallback'"), liberationBold: Math.round(w("'Liberation Sans'") * 0.998), liberationRegular: Math.round(w4("'Liberation Sans'") * 0.998), dejavuBold: Math.round(w("'DejaVu Sans'") * 0.998), geistFallback400: w4("'Geist Fallback'"), libReg101: Math.round(w4("'Liberation Sans'") * 1.018) };
     r.webFonts = [...document.fonts].filter((f) => f.status === 'loaded' && /Bricolage Grotesque|Geist/.test(f.family) && !/Fallback/.test(f.family)).length;
     return r;
   }, PARTS);
@@ -65,7 +66,7 @@ async function layout(browser, width, height, blockFonts) {
     const real = await layout(browser, w, h, false);
     const fb = await layout(browser, w, h, true);
     check(real.webFonts > 0 && fb.webFonts === 0, `${tag}: one load has the web fonts, the other only the fallback (${real.webFonts}, ${fb.webFonts})`);
-    if (w === 1280) console.log(`     fallback width probe (Bricolage Fallback vs local fonts at 99.8%): ${JSON.stringify(fb.probe)}`);
+    if (w === 1280) console.log(`DIAG fallback width probe (local fonts scaled as the faces are): ${JSON.stringify(fb.probe)}`);
     check(real.lines === fb.lines, `${tag}: the headline wraps the same with the fallback (${fb.lines} lines) as with Bricolage (${real.lines})`);
     for (const sel of Object.keys(real.text)) {
       const a = real.text[sel], b = fb.text[sel] || [];
