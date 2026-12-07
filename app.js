@@ -893,11 +893,41 @@ const app = {
         this.renderShopMap(rows);
     },
 
+    // Leaflet (vendored, 144 KB + CSS) is only needed by Kedai berdekatan, so
+    // it loads the first time the map is shown, not on every page (page
+    // speed, tests/browser/page-speed.cjs). One promise, so it loads once.
+    // The CSS goes before styles.css so the site's map overrides still win.
+    loadLeaflet: function() {
+        if (typeof L !== 'undefined') return Promise.resolve();
+        if (this._leafletLoading) return this._leafletLoading;
+        this._leafletLoading = new Promise((resolve, reject) => {
+            const css = document.createElement('link');
+            css.rel = 'stylesheet';
+            css.href = 'vendor/leaflet.css';
+            const site = document.querySelector('link[rel="stylesheet"][href$="styles.css"]');
+            document.head.insertBefore(css, site || null);
+            const js = document.createElement('script');
+            js.src = 'vendor/leaflet.js';
+            js.onload = () => resolve();
+            js.onerror = () => { this._leafletLoading = null; reject(new Error('leaflet')); };
+            document.head.appendChild(js);
+        });
+        return this._leafletLoading;
+    },
+
     renderShopMap: function(rows) {
         const el = document.getElementById('shop-map');
-        // Leaflet is vendored locally, but guard anyway: if the file failed to
-        // load the text list must still work rather than throwing here.
-        if (!el || typeof L === 'undefined') return;
+        if (!el) return;
+        // Load Leaflet on first use, then draw with the latest rows. If it
+        // fails to load, the text list must still work rather than throw.
+        if (typeof L === 'undefined') {
+            this._pendingShopRows = rows;
+            this.loadLeaflet().then(
+                () => this.renderShopMap(this._pendingShopRows),
+                () => {}
+            );
+            return;
+        }
 
         if (!this._map) {
             this._map = L.map(el, { scrollWheelZoom: false })

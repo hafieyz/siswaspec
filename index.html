@@ -75,7 +75,6 @@
          than the img-src widening the tiles need: a compromised CDN script can
          read the DOM and exfiltrate submissions, a compromised tile can only be
          a wrong picture. -->
-    <link rel="stylesheet" href="vendor/leaflet.css">
     <link rel="stylesheet" href="styles.css">
 
     <!-- Synchronous, in <head>, BEFORE first paint. Not deferred and not moved
@@ -882,13 +881,12 @@
 
     <!-- Tanya SiswaSpecs (advisor.js). Starts hidden; advisor.js reveals it
          (for everyone while AI_PUBLIC is true, otherwise only with ?ai=1). -->
-    <script src="vendor/leaflet.js"></script>
-    <script src="seedData.js"></script>
-    <script src="motion.js"></script>
-    <script src="app.js"></script>
-    <script src="advisor.js"></script>
-    <script src="review-strip.js"></script>
-    <script src="hero.js"></script>
+    <script defer src="seedData.js"></script>
+    <script defer src="motion.js"></script>
+    <script defer src="app.js"></script>
+    <script defer src="advisor.js"></script>
+    <script defer src="review-strip.js"></script>
+    <script defer src="hero.js"></script>
     <!-- Mounts React islands lazily; built by Vite (ADR 0007). -->
     <script type="module" src="islands/loader.js"></script>
     <!-- Cloudflare Web Analytics: cookieless visit counts (ADR 0015). The one

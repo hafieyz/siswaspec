@@ -27,6 +27,7 @@ else.
 | Script | Checks |
 |---|---|
 | `islands.cjs` | React islands foundation: the invisible probe island mounts lazily near the screen; Tailwind takes the site's colours, fonts and spacing; dark mode follows the theme toggle; reduced-motion hook (initial and live); bridge events; `cn()` merging; fallback kept when the chunk fails or the island throws; islands CSS restyles nothing on the old page; real CSP with no violations; axe light and dark |
+| `page-speed.cjs` | Page speed: every site script is deferred (theme.js excepted, it sets the theme before the first paint), Utama never downloads the map library, opening Kedai berdekatan loads it once and shows the map with its CSS and the shop list, coming back does not load it again or draw a second map; no page errors; 390px |
 | `phone-split.cjs` | Events and chats carry the phone/desktop flag; Teroka Model listing clicks are counted |
 | `sizes.cjs` | On phones (360px): tap targets at least 44px, text at least 13px (body copy 14px); no sideways scroll at 320px |
 | `bottom-nav.cjs` | Phone bottom bar (Utama, Teroka, Leaderboard, Quick Match, Lagi), the "Lagi" sheet, a Tanya AI link landing focused in the Utama box (also from an open sheet), the bar with AI off, desktop header Leaderboard and no Tanya AI |
