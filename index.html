@@ -164,7 +164,12 @@
                     <div id="ai-status" class="ai-status hidden" aria-live="polite"></div>
                 </section>
                 <div class="hero-copy">
-                    <form class="hero-ask ai-only hidden" id="hero-ask" data-act="hero-ask">
+                    <!-- The .ai-only parts ship visible because advisor.js has AI_PUBLIC
+                         on: scripts are deferred and run after the first paint, so
+                         revealing them then made Utama jump (page-speed.cjs).
+                         advisor.js hides them when the advisor is off or down. If
+                         AI_PUBLIC is ever switched off, add "hidden" back here. -->
+                    <form class="hero-ask ai-only" id="hero-ask" data-act="hero-ask">
                         <label for="hero-input" class="sr-only">Tanya tentang laptop untuk kursus anda</label>
                         <div class="hero-input-wrap">
                             <textarea id="hero-input" rows="1" maxlength="500" autocomplete="off" enterkeyhint="send"
@@ -176,7 +181,7 @@
                         <button type="submit" class="btn-primary hero-ask-send">Tanya</button>
                     </form>
                     <p id="hero-ask-hint" class="hero-ask-hint ai-only" aria-live="polite" hidden>Tulis kursus dan bajet anda, atau pilih contoh di bawah.</p>
-                    <div class="hero-chips ai-only hidden" role="group" aria-label="Contoh soalan">
+                    <div class="hero-chips ai-only" role="group" aria-label="Contoh soalan">
                         <button type="button" class="hero-chip" data-act="hero-chip" data-prompt="Saya pelajar Kejuruteraan, bajet RM3000.">Kejuruteraan, RM3000</button>
                         <button type="button" class="hero-chip" data-act="hero-chip" data-prompt="Saya pelajar Sains Komputer, bajet bawah RM2500.">Sains Komputer bawah RM2500</button>
                         <button type="button" class="hero-chip" data-act="hero-chip" data-prompt="Sesuai ke MacBook untuk pelajar Senibina?">MacBook untuk Senibina?</button>
@@ -637,7 +642,7 @@
                     <!-- Real buttons (focus, Enter/Space and a role for free), one per
                          category, rendered from app.COURSE_CATEGORIES. -->
                     <div class="qm-cards qm-cat-cards" id="qm-cat-cards"></div>
-                    <p class="qm-ai-link ai-only hidden">
+                    <p class="qm-ai-link ai-only">
                         <button type="button" class="btn-link" data-act="ai-open" data-source="quickmatch">Tak pasti? Tanya AI</button>
                     </p>
                 </div>

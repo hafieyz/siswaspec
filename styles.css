@@ -5,6 +5,55 @@
  * contrast: 16/16 WCAG pass — verified by siswaspec-deploy/palette_check.py
  */
 
+/* Fallback faces (tests/browser/font-fallback.cjs). Until the web fonts
+   arrive the text shows in local Arial (Liberation Sans and Arimo have the
+   same widths; Roboto on Android is close), scaled to the web font's width
+   and given its line spacing, so the swap moves nothing. Widths measured
+   on the site's own text against Liberation Sans: Bricolage 700 0.998,
+   Geist 400 1.018, Geist 600 1.000. Vertical metrics from the font files:
+   Bricolage ascent 930 descent 270, Geist 1005 and 295 (of 1000), no line
+   gap. Overrides are the metric divided by size-adjust. */
+@font-face {
+    font-family: 'Bricolage Fallback';
+    src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold'), local('Arimo Bold'), local('Arimo-Bold'), local('Roboto Bold'), local('Roboto-Bold');
+    font-weight: 100 900;
+    size-adjust: 99.8%;
+    ascent-override: 93.19%;
+    descent-override: 27.05%;
+    line-gap-override: 0%;
+}
+/* Bricolage narrows as it grows (its optical-size axis), so the large
+   desktop headline needs a narrower fallback: 0.972 of the phone scale at
+   51px (1280), 0.981 at 44px (1024). Used above 900px only, see
+   .hero-headline. */
+@font-face {
+    font-family: 'Bricolage Fallback Large';
+    src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold'), local('Arimo Bold'), local('Arimo-Bold'), local('Roboto Bold'), local('Roboto-Bold');
+    font-weight: 100 900;
+    size-adjust: 97.4%;
+    ascent-override: 95.48%;
+    descent-override: 27.72%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Geist Fallback';
+    src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo'), local('Arimo-Regular'), local('Roboto'), local('Roboto-Regular');
+    font-weight: 100 550;
+    size-adjust: 101.8%;
+    ascent-override: 98.72%;
+    descent-override: 28.98%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Geist Fallback';
+    src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold'), local('Arimo Bold'), local('Arimo-Bold'), local('Roboto Bold'), local('Roboto-Bold');
+    font-weight: 551 900;
+    size-adjust: 100%;
+    ascent-override: 100.5%;
+    descent-override: 29.5%;
+    line-gap-override: 0%;
+}
+
 :root {
     /* ---- paper: warm white, tinted toward the amber anchor (never #fff) ---- */
     --paper: oklch(97.5% 0.010 78);
@@ -63,8 +112,8 @@
     --bronze: oklch(51% 0.090 45);
 
     /* ---- type ---- */
-    --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
-    --font-body: 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-display: 'Bricolage Grotesque', 'Bricolage Fallback', ui-sans-serif, system-ui, sans-serif;
+    --font-body: 'Geist', 'Geist Fallback', ui-sans-serif, system-ui, -apple-system, sans-serif;
 
     --text-xs: 0.75rem;
     --text-sm: 0.8125rem;
@@ -948,6 +997,11 @@ body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--spa
     }
     .hero-chips::-webkit-scrollbar { display: none; }
     #hero-ask .hero-ask-send { padding-inline: var(--space-md); }
+}
+
+/* The desktop headline's own fallback (see 'Bricolage Fallback Large'). */
+@media (min-width: 901px) {
+    .hero-headline { font-family: 'Bricolage Grotesque', 'Bricolage Fallback Large', ui-sans-serif, system-ui, sans-serif; }
 }
 
 /* ---------- Buttons ---------- */
