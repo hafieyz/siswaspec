@@ -40,6 +40,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       const s = Math.round(r.lhr.categories.performance.score * 100);
       scores.push(s);
       console.log(`run ${i + 1}: ${s}  (LCP ${Math.round(r.lhr.audits['largest-contentful-paint'].numericValue)}ms, TBT ${Math.round(r.lhr.audits['total-blocking-time'].numericValue)}ms, CLS ${r.lhr.audits['cumulative-layout-shift'].numericValue.toFixed(3)})`);
+      // Any layout shift: name what moved and why, so a CI-only shift can be
+      // traced from the log (CI reaches the live API and advisor; local
+      // runs do not).
+      for (const it of r.lhr.audits['layout-shifts']?.details?.items || []) {
+        const why = (it.subItems?.items || []).map((x) => x.cause).filter(Boolean).join('; ');
+        console.log(`  shift ${it.score.toFixed(3)} ${it.node?.selector || it.node?.nodeLabel || '?'}${why ? ` (${why})` : ''}`);
+      }
     } finally {
       await chrome.kill();
     }
