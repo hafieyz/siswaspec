@@ -9,6 +9,6 @@ whole to update, never edit them.
 | `geist-latin-wght-normal.woff2` | Geist, variable (wght 100–900), Latin | `@fontsource-variable/geist` 5.3.1, `files/` | SIL OFL 1.1, `OFL-geist.txt` |
 
 Both are byte-identical to the Latin files Google Fonts served the site before
-(the copies in `tests/fixtures/google-fonts`, same checksums). The Latin
+(checked by checksum against saved copies when they were added, #98). The Latin
 range covers Malay and English, RM, ©, and curly quotes; anything outside it
 shows in the fallback face.
