@@ -102,8 +102,16 @@ const hero = {
         const cs = getComputedStyle(input);
         const line = parseFloat(cs.lineHeight) || 24;
         const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-        input.style.height = 'auto';
         const max = line * this.MAX_LINES + pad;
+        // Empty: one line. Chrome counts a wrapping placeholder in
+        // scrollHeight, which opened the empty box two lines tall on narrow
+        // phones with a wide font, and Utama scrolled (CI 2026-12-07).
+        if (!input.value) {
+            input.style.height = '';
+            input.style.overflowY = 'hidden';
+            return;
+        }
+        input.style.height = 'auto';
         input.style.height = Math.min(input.scrollHeight, max) + 'px';
         input.style.overflowY = input.scrollHeight > max + 1 ? 'auto' : 'hidden';
     },

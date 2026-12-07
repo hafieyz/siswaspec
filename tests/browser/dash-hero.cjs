@@ -131,6 +131,26 @@ async function noOverlap(t, tag) {
     await t.ctx.close();
   }
 
+  // ---- An empty Ask box is one line, even when its placeholder would wrap
+  // (CI 2026-12-07: with a wide system font at 360px the placeholder wrapped,
+  // Chrome counts it in scrollHeight, the empty box opened two lines tall and
+  // Utama scrolled 13px). Clearing the text brings it back to one line.
+  {
+    const t = await open(browser, { width: 360 });
+    const one = (await rect(t, '#hero-input')).height;
+    await t.p.$eval('#hero-input', (e) => { e.placeholder = 'Kursus apa, bajet berapa? Kursus apa, bajet berapa? Kursus apa, bajet berapa?'; hero.fit(); });
+    const empty = (await rect(t, '#hero-input')).height;
+    check(Math.abs(empty - one) <= 1, `an empty Ask box stays one line when the placeholder wraps (${Math.round(one)} → ${Math.round(empty)}px)`);
+    await t.p.$eval('#hero-input', (e) => { e.value = 'a\nb'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+    await t.p.waitForTimeout(50);
+    const two = (await rect(t, '#hero-input')).height;
+    await t.p.$eval('#hero-input', (e) => { e.value = ''; e.dispatchEvent(new Event('input', { bubbles: true })); });
+    await t.p.waitForTimeout(50);
+    const cleared = (await rect(t, '#hero-input')).height;
+    check(two > one + 10 && Math.abs(cleared - one) <= 1, `typed text still grows it, clearing brings it back (${Math.round(two)} → ${Math.round(cleared)}px)`);
+    await t.ctx.close();
+  }
+
   // ---- A chip sends its full question; the Compact hero is the same box
   // (owner's "unified hero to chat" prototype, 2026-12-05): the Headline,
   // chips and Floaters fade, the Ask box slides down to the bottom and the
