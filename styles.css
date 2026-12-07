@@ -14,8 +14,9 @@
    Bricolage ascent 930 descent 270, Geist 1005 and 295 (of 1000), no line
    gap. Overrides are the metric divided by size-adjust. The exact Liberation
    and Arimo names come first so Linux never gets a stand-in for Arial.
-   Versions differ by about 1% on this text (CI resolves local('Liberation
-   Sans Bold') to Liberation 1.x); that is as close as a local font gets. */
+   Versions differ by up to about 3% on this text (CI resolves
+   local('Liberation Sans Bold') to Liberation 1.x); that is as close as a
+   local font gets. */
 @font-face {
     font-family: 'Bricolage Fallback';
     src: local('Liberation Sans Bold'), local('LiberationSans-Bold'), local('Arimo Bold'), local('Arimo-Bold'), local('Arial Bold'), local('Arial-BoldMT'), local('Roboto Bold'), local('Roboto-Bold');
