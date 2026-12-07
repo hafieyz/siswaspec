@@ -14,7 +14,7 @@ const PARTS = ['#hero h1', '.hero-invite', '#hero-ask', '.hero-chips'];
 async function layout(browser, width, height, blockFonts) {
   const ctx = await browser.newContext({ viewport: { width, height } });
   await ctx.route(/railway\.app|cloudflareinsights/, (r) => r.abort());
-  if (blockFonts) await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  if (blockFonts) await ctx.route(/\/vendor\/fonts\/.+\.woff2$/, (r) => r.abort());
   const p = await ctx.newPage();
   await p.goto(SITE + '/index.html#/dashboard');
   await p.evaluate(() => document.fonts.ready);
