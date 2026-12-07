@@ -17,6 +17,10 @@ const within = (t, sel, view) => t.p.evaluate(([s, v]) => { const e = document.q
     const t = await page(browser, { width });
     await t.p.setViewportSize({ width, height });
     await t.p.goto(SITE + '/index.html#/dashboard'); await t.p.waitForTimeout(1200);
+    // Measure the fullest Utama: with the review strip in (the fixture has
+    // reviews). Without this wait the check passed only when the reviews
+    // happened to arrive late.
+    await t.p.waitForSelector('.hero.has-strip', { timeout: 5000 }).catch(() => {});
 
     // Utama: the hero only, filling the screen; no footer.
     const moved = ['.stats-row', '.stats-note', '#dash-leaderboard', '#tips-container'];
