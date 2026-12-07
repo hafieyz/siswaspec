@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { currentTheme, emit, on } from './bridge';
+import { currentTheme, emit, on, readPodium } from './bridge';
 
 describe('bridge events', () => {
   it('delivers a typed detail to a listener', () => {
@@ -35,5 +35,22 @@ describe('currentTheme', () => {
     expect(currentTheme(el('light'))).toBe('light');
     expect(currentTheme(el(null))).toBe('light');
     expect(currentTheme(el('sepia'))).toBe('light');
+  });
+});
+
+describe('readPodium', () => {
+  const doc = (podium?: string) => ({ querySelector: () => (podium === undefined ? null : { dataset: { podium } }) }) as unknown as Document;
+  const top3 = { state: 'ready', places: [{ name: 'A', score: 3 }, { name: 'B', score: 2 }, { name: 'C', score: 1 }] };
+
+  it('reads a top 3 from the placeholder', () => {
+    expect(readPodium(doc(JSON.stringify(top3)))).toEqual(top3);
+  });
+
+  it('counts anything else as empty', () => {
+    const empty = { state: 'empty', places: [] };
+    expect(readPodium(doc())).toEqual(empty);
+    expect(readPodium(doc('not json'))).toEqual(empty);
+    expect(readPodium(doc(JSON.stringify({ state: 'ready', places: top3.places.slice(0, 2) })))).toEqual(empty);
+    expect(readPodium(doc(JSON.stringify({ state: 'ready', places: [...top3.places.slice(0, 2), { name: 'C', score: 'x' }] })))).toEqual(empty);
   });
 });

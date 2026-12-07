@@ -245,7 +245,8 @@
                 </details>
                 <div class="leaderboard-container">
                     <div class="leaderboard-insufficient glass-panel hidden" id="leaderboard-insufficient"></div>
-                    <div class="podium-section" id="podium"></div>
+                    <!-- The podium island (src/islands/podium); #podium inside is the fallback. -->
+                    <div class="podium-host" data-island="podium"><div class="podium-section" id="podium"></div></div>
                     <div class="ranking-table-container glass-panel" id="ranking-table-wrap">
                         <h3>Ranking Keseluruhan Universiti</h3>
                         <div class="table-responsive">
