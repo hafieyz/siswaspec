@@ -12,10 +12,12 @@
    on the site's own text against Liberation Sans: Bricolage 700 0.998,
    Geist 400 1.018, Geist 600 1.000. Vertical metrics from the font files:
    Bricolage ascent 930 descent 270, Geist 1005 and 295 (of 1000), no line
-   gap. Overrides are the metric divided by size-adjust. */
+   gap. Overrides are the metric divided by size-adjust. The exact Liberation
+   and Arimo names come first: on Linux, fontconfig can answer
+   local('Arial Bold') with a stand-in of another weight or width. */
 @font-face {
     font-family: 'Bricolage Fallback';
-    src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold'), local('Arimo Bold'), local('Arimo-Bold'), local('Roboto Bold'), local('Roboto-Bold');
+    src: local('Liberation Sans Bold'), local('LiberationSans-Bold'), local('Arimo Bold'), local('Arimo-Bold'), local('Arial Bold'), local('Arial-BoldMT'), local('Roboto Bold'), local('Roboto-Bold');
     font-weight: 100 900;
     size-adjust: 99.8%;
     ascent-override: 93.19%;
@@ -28,7 +30,7 @@
    .hero-headline. */
 @font-face {
     font-family: 'Bricolage Fallback Large';
-    src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold'), local('Arimo Bold'), local('Arimo-Bold'), local('Roboto Bold'), local('Roboto-Bold');
+    src: local('Liberation Sans Bold'), local('LiberationSans-Bold'), local('Arimo Bold'), local('Arimo-Bold'), local('Arial Bold'), local('Arial-BoldMT'), local('Roboto Bold'), local('Roboto-Bold');
     font-weight: 100 900;
     size-adjust: 97.4%;
     ascent-override: 95.48%;
@@ -37,7 +39,7 @@
 }
 @font-face {
     font-family: 'Geist Fallback';
-    src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo'), local('Arimo-Regular'), local('Roboto'), local('Roboto-Regular');
+    src: local('Liberation Sans'), local('LiberationSans'), local('Arimo'), local('Arimo-Regular'), local('Arial'), local('ArialMT'), local('Roboto'), local('Roboto-Regular');
     font-weight: 100 550;
     size-adjust: 101.8%;
     ascent-override: 98.72%;
@@ -46,7 +48,7 @@
 }
 @font-face {
     font-family: 'Geist Fallback';
-    src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold'), local('Arimo Bold'), local('Arimo-Bold'), local('Roboto Bold'), local('Roboto-Bold');
+    src: local('Liberation Sans Bold'), local('LiberationSans-Bold'), local('Arimo Bold'), local('Arimo-Bold'), local('Arial Bold'), local('Arial-BoldMT'), local('Roboto Bold'), local('Roboto-Bold');
     font-weight: 551 900;
     size-adjust: 100%;
     ascent-override: 100.5%;
