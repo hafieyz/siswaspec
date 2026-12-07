@@ -21,6 +21,8 @@ Superseded by NNNN.
 | [0013](0013-merge-gate-is-a-working-rule.md) | The merge gate is a working rule (no branch protection on this plan); amends 0009 |
 | [0014](0014-lazada-sg-image-host.md) | Allow Lazada's Singapore image host (`sg-test-11.slatic.net`) in `img-src` |
 | [0015](0015-cloudflare-web-analytics.md) | Cloudflare Web Analytics: the one outside script (`script-src`, `connect-src`) |
+| [0016](0016-self-hosted-fonts.md) | Serve the fonts from the site, not Google Fonts; narrows `style-src` and `font-src` |
+| [0017](0017-lighthouse-baseline-75.md) | Lighthouse mobile baseline raised from 70 to 75 after the page-speed work; amends 0010 |
 
 The full plan, guard rails and round list are in
 [docs/specs/react-tailwind.md](../specs/react-tailwind.md).
