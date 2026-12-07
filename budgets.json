@@ -1,8 +1,8 @@
 {
-  "_comment": "Guard-rail limits (docs/adr/0010). Raising any number needs a new ADR. Lighthouse baseline: median of 3 on the pre-migration site (main at 2026-12-04) on the CI runner, PR #51.",
+  "_comment": "Guard-rail limits (docs/adr/0010). Raising any number needs a new ADR. Lighthouse baseline: 75, raised from 70 by docs/adr/0017 after the page-speed work (#96-#99), from main's CI medians of 75-78.",
   "islandsJsGzipMaxBytes": 122880,
   "lighthouseMobilePerformance": {
-    "baseline": 70,
+    "baseline": 75,
     "maxDrop": 5,
     "runs": 3
   }
