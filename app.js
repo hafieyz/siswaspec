@@ -876,8 +876,12 @@ const app = {
         if (!this._map) {
             this._map = L.map(el, { scrollWheelZoom: false })
                 .setView([4.6, 108.0], 6);
+            // OpenStreetMap's tile servers refuse requests with no Referer,
+            // and the site sends none (_headers: no-referrer). The tiles alone
+            // send the site's origin, never the page path.
             L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 18,
+                referrerPolicy: 'strict-origin',
                 attribution: '&copy; OpenStreetMap contributors'
             }).addTo(this._map);
             this._markers = L.layerGroup().addTo(this._map);
