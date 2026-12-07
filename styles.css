@@ -370,6 +370,16 @@ strong { font-weight: 600; }
 
 /* The wordmark carries the single accent moment in the chrome. */
 .logo span { color: var(--accent-deep); font-weight: 600; }
+/* The official mark (assets/brand/, 2026-12-07) beside the name, in the
+   site's colours: the cap in the text colour, the laptop in the accent,
+   like "Siswa" and "Specs". The badge's own charcoal and gold are for the
+   icons and the share card. */
+.logo { display: inline-flex; align-items: center; gap: 0.4em; }
+.logo-mark { width: 1.75em; height: auto; flex-shrink: 0; }
+.navbar .logo { color: var(--ink); text-decoration: none; min-height: 44px; } /* goes to Utama, like the footer logo */
+.logo .logo-name { color: inherit; font-weight: inherit; } /* the name stays one word; only "Specs" takes the accent */
+.logo-mark-cap { fill: currentColor; }
+.logo-mark-laptop { stroke: var(--accent-deep); }
 
 .nav-tabs {
     display: flex;
@@ -2816,7 +2826,7 @@ input[type="range"]::-moz-range-thumb {
     gap: var(--space-xl);
 }
 
-.footer-brand .logo { display: inline-block; color: var(--ink); text-decoration: none; }
+.footer-brand .logo { display: inline-flex; color: var(--ink); text-decoration: none; }
 .footer-tagline { margin-top: var(--space-2xs); color: var(--ink); font-size: var(--text-base); }
 .footer-contact { margin-top: var(--space-sm); max-width: 46ch; }
 

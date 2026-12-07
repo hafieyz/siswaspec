@@ -27,9 +27,10 @@ di bawah `data/`.
 | `data/shops.json` | 84 kedai (5 kurasi + 79 OSM), dijana oleh `siswaspec-orchestra/shops/fetch_shops.py` — dijalankan manual, tiada cron |
 | `data/models.json` | Model Teroka, direfresh cron `siswaspec-models-refresh` (22:30 UTC harian) |
 | `data/model-specs.json` | Spesifikasi (RAM, storan, CPU, GPU, OS) yang diekstrak AI daripada tajuk `models.json`, untuk AI advisor. Dijana workflow `.github/workflows/extract-specs.yml`; jangan sunting dengan tangan |
-| `assets/og-image.png` | Kad kongsi 1200x630 (og:image), dijana `siswaspec-deploy/make_og_image.py` |
-| `assets/favicon.svg` | Favicon SVG, motif sama dengan kad kongsi |
-| `assets/apple-touch-icon.png` | Ikon 180x180 opaque (iOS abai SVG dan isi hitam pada transparency) |
+| `assets/brand/` | Logo rasmi: fail asal pemilik (`siswaspecs-logo-original.jpg`) dan lukisan semula SVG (`logo-mark.svg`) |
+| `assets/og-image.png` | Kad kongsi 1200x630 (og:image), dijana `node scripts/make-brand-images.mjs` |
+| `assets/favicon.svg` | Favicon SVG: logo atas bulatan arang |
+| `assets/apple-touch-icon.png` | Ikon 180x180 opaque (iOS abai SVG dan isi hitam pada transparency), dijana `node scripts/make-brand-images.mjs` |
 
 ## Tab
 
