@@ -1,5 +1,5 @@
 // Mobile round PR 3: on phones the compare bar is one compact row,
-// "2 dipilih · [Bandingkan →] [share] [✕]", sitting just above the bottom bar.
+// "2 dipilih · [Bandingkan] [WhatsApp] [✕]", sitting just above the bottom bar.
 const { chromium } = require('playwright');
 const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
@@ -37,11 +37,12 @@ const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'o
     check(g.label === (width <= 340 ? '2' : '2 dipilih'), `${width}px: label reads "${g.label}"`);
     check(g.over <= 0, `${width}px: no sideways scroll`);
 
-    // Share copies a link (the existing toast confirms it).
+    // Share sends the comparison by WhatsApp (owner, 2026-12-07; details in compare-polish.cjs).
+    await p.evaluate(() => { window.__opened = []; window.open = (u) => { window.__opened.push(String(u)); return null; }; });
     await p.click('#shortlist-bar [data-act="compare-share"]'); await p.waitForTimeout(300);
-    const toast = await p.evaluate(() => { const t = document.querySelector('.toast.show'); return t ? t.textContent : ''; });
-    check(/disalin|salin|pautan/i.test(toast), `${width}px: share shows its toast ("${toast.trim()}")`);
-    // The toast clears the compare bar too.
+    const opened = await p.evaluate(() => window.__opened[0] || '');
+    check(opened.startsWith('https://wa.me/?text='), `${width}px: share opens WhatsApp (${opened.slice(0, 40)})`);
+    // A toast (here "Ditambah ke ruang perbandingan.") clears the compare bar too.
     const tb = await p.evaluate(() => { const t = document.querySelector('.toast'); return t.getBoundingClientRect().bottom; });
     check(tb <= g.bar.top + 1, `${width}px: toast sits above the compare bar`);
 
@@ -64,7 +65,7 @@ const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'o
     text: [...document.querySelectorAll('#shortlist-bar button')].map((b) => b.innerText.trim()).join('|'),
     bottom: document.getElementById('shortlist-bar').getBoundingClientRect().bottom }));
   check(d.label === '1 laptop dipilih', `desktop: label "${d.label}"`);
-  check(d.text === 'Bandingkan|Kongsi pautan|Kosongkan', `desktop: buttons keep their words (${d.text})`);
+  check(d.text === 'Bandingkan|Kongsi di WhatsApp|Kosongkan', `desktop: buttons keep their words (${d.text})`);
   check(Math.abs(d.bottom - 800) < 1, 'desktop: bar at the bottom edge');
   await ctx.close();
 

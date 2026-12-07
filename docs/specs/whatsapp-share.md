@@ -93,3 +93,37 @@ A WhatsApp tap is not a shop click.
 - The course in the message.
 
 Tests: `tests/browser/whatsapp-share.cjs`.
+
+## Bandingkan polish (2026-12-07)
+Owner's requests on the Bandingkan page:
+
+- **Photos.** Each laptop card at the top shows its photo, 64px, on the left:
+  the Lazada image (allowed hosts only, the same list as Teroka) or the Shopee
+  thumbnail. No photo, or one that fails to load: the laptop icon, so cards
+  keep their shape. The photo is saved with the pick (and checked again on
+  load). Under the price: "Lihat di Lazada" / "Lihat di Shopee" (affiliate
+  link, new tab). Graduate review laptops have neither.
+- **Bottom bar.** On the Bandingkan page the bar has no "Bandingkan" button;
+  on other pages it stays, since it is the way there. "Kosongkan" is a button
+  like the others, not an underlined link.
+- **Share by WhatsApp.** "Kongsi pautan" became "Kongsi di WhatsApp" (an icon
+  on phones). It opens wa.me with:
+
+  ```
+  Tolong tengok, mana satu ok?
+
+  1. Lenovo IdeaPad Slim 3 15IWC11
+  RM 3,009 di Lazada
+  https://s.lazada.com.my/...
+
+  2. ...
+
+  Jumpa kat SiswaSpecs, cari laptop ikut course:
+  https://siswaspecs.com
+  ```
+
+  Every laptop is listed with its price, shop and link because a shared site
+  link carries only graduate review laptops, never shop listings. When the
+  comparison has review laptops, the last lines are "Banding sebelah
+  menyebelah di SiswaSpecs:" and the comparison link instead.
+- Tests: `tests/browser/compare-polish.cjs`.
