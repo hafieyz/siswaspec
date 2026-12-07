@@ -67,6 +67,16 @@ const chipLabels = (t) => t.p.$$eval('.ai-followups .ai-chip', (els) => els.map(
 
 module.exports = { sse, L, tool, say, run, page, askAndWait, chipLabels, check, failures };
 
+// The toast showing now, whichever shows it: Sonner (the toaster island) or
+// the fallback #toast, used until the island has mounted (toaster.cjs).
+const TOAST_NOW = () => {
+  const s = document.querySelector('[data-sonner-toast][data-front="true"]:not([data-removed="true"])');
+  if (s) { const b = s.querySelector('[data-button]'); return { show: true, text: s.querySelector('[data-title]').textContent.trim(), btn: b && b.textContent }; }
+  const e = document.getElementById('toast'); const b = e.querySelector('.toast-action');
+  return { show: e.classList.contains('show'), text: e.firstChild ? e.firstChild.textContent.trim() : '', btn: b && b.textContent };
+};
+const TOAST_ACTION = ':is([data-sonner-toast][data-front="true"]:not([data-removed="true"]) [data-button], #toast.show .toast-action)';
+
 (async () => {
   if (require.main !== module) return;
   const browser = await chromium.launch();
@@ -133,13 +143,14 @@ module.exports = { sse, L, tool, say, run, page, askAndWait, chipLabels, check, 
     await askAndWait(t, 'Kejuruteraan RM3000');
     await t.p.click('.ai-followups .ai-chip:has-text("Bandingkan 3 ini")');
     await t.p.waitForTimeout(600);
-    const st = await t.p.evaluate(() => ({ tab: app.state.activeTab, list: app.state.compareList.slice(), toast: document.getElementById('toast').textContent }));
+    const st = await t.p.evaluate(() => ({ tab: app.state.activeTab, list: app.state.compareList.slice(), }));
+    st.toast = (await t.p.evaluate(TOAST_NOW)).text;
     check(st.tab === 'compare', 'Bandingkan chip switches to the compare tab (' + st.tab + ')');
     check(st.list.length === 3 && st.list.every((id) => id.startsWith('shopee:')), 'compare now holds the 3 shown laptops ' + JSON.stringify(st.list));
     check(t.sent.agent.length === 1, 'Bandingkan chip sends no message to the AI');
     check(st.toast.startsWith('Bandingkan kini menunjukkan 3 laptop ini'), 'replace toast text: ' + JSON.stringify(st.toast));
     check(t.sent.events.some((e) => e.name === 'followup_chip_click'), 'Bandingkan chip is counted too');
-    await t.p.click('#toast .toast-action');
+    await t.p.click(TOAST_ACTION);
     await t.p.waitForTimeout(200);
     check(JSON.stringify(await t.p.evaluate(() => app.state.compareList)) === JSON.stringify([seed]), 'Batal restores the previous compare list exactly');
     await t.ctx.close();
@@ -150,7 +161,7 @@ module.exports = { sse, L, tool, say, run, page, askAndWait, chipLabels, check, 
     await askAndWait(t, 'Kejuruteraan RM3000');
     await t.p.click('.ai-followups .ai-chip:has-text("Bandingkan 3 ini")');
     await t.p.waitForTimeout(300);
-    check(await t.p.evaluate(() => app.state.compareList.length) === 3 && !(await t.p.$('#toast .toast-action')), 'empty Bandingkan: filled, no Batal');
+    check(await t.p.evaluate(() => app.state.compareList.length) === 3 && !(await t.p.evaluate(TOAST_NOW)).btn, 'empty Bandingkan: filled, no Batal');
     await t.ctx.close();
   }
   {
@@ -191,7 +202,7 @@ module.exports = { sse, L, tool, say, run, page, askAndWait, chipLabels, check, 
     await t.p.click('.ai-followups .ai-chip:has-text("Bandingkan 3 ini")');
     await t.p.waitForTimeout(400);
     let ok = true;
-    try { await t.p.click('#toast .toast-action', { timeout: 2000 }); } catch (e) { ok = false; }
+    try { await t.p.click(TOAST_ACTION, { timeout: 2000 }); } catch (e) { ok = false; }
     await t.p.waitForTimeout(200);
     check(ok && JSON.stringify(await t.p.evaluate(() => app.state.compareList)) === JSON.stringify(['shopee:1', 'shopee:2']),
       'phone: Batal is pressable over the bars and restores the list');

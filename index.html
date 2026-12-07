@@ -884,6 +884,9 @@
          confirmed) reached sighted users only, so a screen reader user got no
          feedback at all on whether their submission saved. WCAG 4.1.3. -->
     <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+    <!-- Toasts are Sonner (the toaster island) once it has loaded; until then,
+         or if it fails, app.showToast uses #toast above. -->
+    <div class="toaster-host" data-island="toaster"></div>
 
     <!-- Tanya SiswaSpecs (advisor.js). Starts hidden; advisor.js reveals it
          (for everyone while AI_PUBLIC is true, otherwise only with ?ai=1). -->

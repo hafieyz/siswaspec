@@ -2014,7 +2014,22 @@ const app = {
 
     // `action` ({label, onClick}) adds one button, e.g. Batal (undo), and keeps
     // the toast up longer so there's time to press it.
+    // Toasts are Sonner (the toaster island) once it has mounted; until then,
+    // or if it failed to load, the old #toast below (ADR 0007).
+    toasterReady: function() {
+        const host = document.querySelector('[data-island="toaster"]');
+        return !!host && host.dataset.islandState === 'mounted';
+    },
+
     showToast: function(message, action) {
+        const withAction = !!(action && action.label && typeof action.onClick === 'function');
+        if (this.toasterReady()) {
+            document.dispatchEvent(new CustomEvent('siswaspec:toast', { detail: {
+                message, duration: withAction ? 6000 : 3000,
+                action: withAction ? { label: action.label, onClick: action.onClick } : undefined,
+            } }));
+            return;
+        }
         const toast = document.getElementById('toast');
         if (!toast) return;
 
@@ -2044,6 +2059,17 @@ const app = {
     },
 
     _toastTimer: null,
+
+    // Closes whatever toast is showing (a new question retires "Buat asal").
+    hideToast: function() {
+        if (this.toasterReady()) document.dispatchEvent(new CustomEvent('siswaspec:toast-hide', { detail: {} }));
+        const toast = document.getElementById('toast');
+        if (!toast) return;
+        if (this._toastTimer) clearTimeout(this._toastTimer);
+        const btn = toast.querySelector('.toast-action');
+        if (btn) btn.remove();
+        toast.classList.remove('show');
+    },
 
     // --- Dashboard ---
     renderDashboard: function() {

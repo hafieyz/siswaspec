@@ -2369,7 +2369,7 @@ input[type="range"]::-moz-range-thumb {
    sits beneath it. */
 .toast {
     position: fixed;
-    bottom: var(--space-lg);
+    bottom: var(--toast-bottom);
     left: 50%;
     transform: translateX(-50%) translateY(0.5rem);
     background: var(--ink);
@@ -2392,6 +2392,36 @@ input[type="range"]::-moz-range-thumb {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
 }
+
+/* Where toasts sit, for #toast and Sonner alike: above the phone's bottom bar
+   and the compare bar (set in the phone rules below). */
+body { --toast-bottom: var(--space-lg); }
+
+/* Sonner (the toaster island). Its placeholder is a 1px fixed box, so the
+   island loader always sees it on screen and loads it after the page. The
+   toasts take the site's card, text and border colours in both themes, and
+   the action button ("Buat asal", "Batal") is the site's marigold button. */
+.toaster-host { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; pointer-events: none; z-index: 200; } /* above the compare bar, like #toast */
+.toaster-host [data-sonner-toaster] { pointer-events: auto; }
+html [data-sonner-toaster][data-sonner-theme] {
+    --normal-bg: var(--card);
+    --normal-border: var(--border);
+    --normal-text: var(--ink);
+    --border-radius: var(--radius-lg);
+    font-family: var(--font-body);
+}
+html [data-sonner-toaster] [data-sonner-toast] { font-size: var(--text-sm); box-shadow: 0 10px 30px oklch(24.5% 0.020 68 / 0.14); }
+html [data-sonner-toaster] [data-sonner-toast] [data-title] { font-weight: 600; }
+html [data-sonner-toaster] [data-sonner-toast] [data-button] {
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+    min-height: 32px;
+    padding-inline: var(--space-sm);
+    border-radius: var(--radius-pill);
+}
+html [data-sonner-toaster] [data-sonner-toast] [data-button]:hover { background: var(--accent-hover); }
+html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; box-shadow: none; }
 
 /* ---------- Responsive ---------- */
 
@@ -3373,7 +3403,7 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
     body.is-typing { --ask-clear: 0px; }
     body.is-typing .bottom-nav { display: none; }
     /* Toasts sit above the bar instead of behind it. */
-    .toast { bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + var(--space-sm)); }
+    body { --toast-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + var(--space-sm)); }
 
     .bottom-nav-item {
         flex: 1 1 0;
@@ -3491,7 +3521,7 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
     /* The page and the toast clear both bars while the compare bar is up. */
     body:has(.shortlist-bar:not(.hidden)) { padding-bottom: calc(var(--bottom-nav-h) + var(--shortlist-h) + env(safe-area-inset-bottom, 0px)); }
     body:has(.shortlist-bar:not(.hidden)) .main-content { padding-bottom: var(--space-2xl); }
-    body:has(.shortlist-bar:not(.hidden)):not(.sheet-open) .toast { bottom: calc(var(--bottom-nav-h) + var(--shortlist-h) + env(safe-area-inset-bottom, 0px) + var(--space-sm)); }
+    body:has(.shortlist-bar:not(.hidden)):not(.sheet-open) { --toast-bottom: calc(var(--bottom-nav-h) + var(--shortlist-h) + env(safe-area-inset-bottom, 0px) + var(--space-sm)); }
 }
 /* Narrowest phones: the count alone ("2"); the word stays for screen readers. */
 @media (max-width: 340px) {

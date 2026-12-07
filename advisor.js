@@ -190,9 +190,7 @@ const advisor = {
     retireUndo: function() {
         if (!this._undo) return;
         this._undo = null;
-        const toast = document.getElementById('toast');
-        const btn = toast && toast.querySelector('.toast-action');
-        if (btn) { btn.remove(); toast.classList.remove('show'); }
+        if (typeof app !== 'undefined') app.hideToast();
     },
 
     // Health is checked once per page view, on load, so a down or capped
