@@ -1829,8 +1829,9 @@ input[type="range"]::-moz-range-thumb {
 .compare-shop { color: var(--accent-deep); font-weight: 600; margin-top: 0.25rem; align-self: flex-start; }
 :root[data-theme="dark"] .compare-shop { color: var(--accent); }
 
-/* The bar's Bandingkan button is the way to this page; on it, it has nothing to do. */
-body:has(#view-compare:not(.hidden)) .sb-compare { display: none; }
+/* The bar's Bandingkan button is the way to this page; on it, it has nothing
+   to do. showTab() sets the class (a body-wide :has() here slowed page load). */
+.shortlist-bar.is-on-compare .sb-compare { display: none; }
 
 .btn-remove-compare {
     position: absolute;
