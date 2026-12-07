@@ -24,7 +24,7 @@ const ADVISOR_BASE = 'https://advisor-production-097c33e1.up.railway.app';
 
 // true: every visitor sees Tanya SiswaSpecs. false: back to the soft launch,
 // where it only appears for visitors who open the site with ?ai=1.
-const AI_PUBLIC = true;
+const AI_PUBLIC = true; // index.html ships the .ai-only parts visible to match; see the note there.
 
 const advisor = {
     MAX_CHARS: 500,

@@ -57,6 +57,30 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
   check(await p.locator('#shop-map .leaflet-container, #shop-map.leaflet-container').count() === 1, 'one map, not two');
 
   check(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
+
+  // Deferred scripts run after the first paint, so nothing they reveal may
+  // move Utama (Lighthouse CLS 0.016 on the headline, 2026-12-07: the Ask
+  // box and chips were revealed by advisor.js after the page had painted,
+  // and the vertically centred hero jumped). With the advisor up, Utama is
+  // laid out the same before and after the scripts run.
+  const heroTops = async (js) => {
+    const c = await browser.newContext({ viewport: { width: 412, height: 823 }, javaScriptEnabled: js });
+    await c.route(/railway\.app|cloudflareinsights/, (r) => r.abort());
+    // Registered last, so tried first: the advisor is up.
+    await c.route(/railway\.app\/health/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
+    const pg = await c.newPage();
+    await pg.goto(SITE + '/index.html#/dashboard');
+    await pg.waitForTimeout(1200);
+    const tops = await pg.evaluate(() => ['.hero-invite', '#hero h1', '#hero-ask', '.hero-chips'].map((s) => {
+      const e = document.querySelector(s);
+      return e && e.offsetParent ? Math.round(e.getBoundingClientRect().top) : null;
+    }));
+    await c.close();
+    return tops;
+  };
+  const before = await heroTops(false);
+  const after = await heroTops(true);
+  check(JSON.stringify(before) === JSON.stringify(after), `Utama does not move when the scripts run (invite, headline, Ask box, chips at ${before.join(', ')} before, ${after.join(', ')} after)`);
   await browser.close();
   if (failures.length) { console.log(`\n${failures.length} failed`); process.exit(1); }
 })();
