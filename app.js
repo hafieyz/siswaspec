@@ -1648,6 +1648,8 @@ const app = {
         const view = document.getElementById(`view-${tab}`);
         const btn = document.getElementById(`tab-${tab}`);
         if (!view) return;
+        const bar = document.getElementById('shortlist-bar');
+        if (bar) bar.classList.toggle('is-on-compare', tab === 'compare');
         // One hero_view per page load, the first time the Dashboard shows, so
         // the redesign can compare questions per view (hero redesign spec).
         if (tab === 'dashboard' && !this._heroViewCounted && typeof advisor !== 'undefined' && advisor.enabled()) {

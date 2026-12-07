@@ -110,6 +110,13 @@ const bar = (p) => p.$$eval('#shortlist-bar .shortlist-bar-actions > *', (els) =
     await t.ctx.close();
   }
 
+  // The "hide Bandingkan on its own page" rule must not be a body-wide :has()
+  // (it made the home page restyle on every class change: Lighthouse 66 to 64).
+  {
+    const css = require('fs').readFileSync(require('path').join(__dirname, '../../styles.css'), 'utf8');
+    check(!/:has\(#view-compare/.test(css), 'no body-wide :has() rule for the Bandingkan page');
+  }
+
   // A saved pick with a photo on a host that is not allowed loses the photo.
   {
     const t = await page(browser, { width: 1280, before: routes, storage: null });
