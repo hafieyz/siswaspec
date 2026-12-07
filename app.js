@@ -86,6 +86,8 @@ const app = {
     },
 
     init: function() {
+        const year = document.getElementById('footer-year');
+        if (year) year.textContent = String(new Date().getFullYear());
         // Paint first from seed/localStorage, THEN reconcile with the API.
         //
         // Deviation from the plan's literal "API-first": fetching before the

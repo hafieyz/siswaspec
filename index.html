@@ -788,40 +788,77 @@
         </div>
     </div>
 
-    <!-- Footer. The site asks visitors to trust a compatibility score, a set of
-         community reviews and affiliate-linked prices; every one of those needs a
-         statable basis and a way to report it wrong. Without this the badges and
-         percentages are just assertions. -->
+    <!-- Footer (redesign, owner 2026-12-07). The site asks visitors to trust a
+         compatibility score, community reviews and affiliate-linked prices, so
+         the basis for each stays here: one line each, opening to the full text.
+         Brand, contact and links come first; the year is set by app.js. -->
     <footer class="site-footer">
-        <div class="footer-grid">
-            <section class="footer-col">
-                <h2>Metodologi</h2>
-                <p>Skor kesesuaian dikira daripada spesifikasi yang dikongsi pengguna: RAM, storan, GPU diskrit dan harga berbanding keperluan kursus. Ia <strong>tidak</strong> mengukur berat, jangka hayat bateri, kualiti skrin atau khidmat selepas jual, kerana data itu belum dikumpul.</p>
-                <p>Skor bukan hasil ujian makmal. Ia ringkasan pengalaman graduan yang menghantar ulasan.</p>
-            </section>
-            <section class="footer-col">
-                <h2>Sumber data</h2>
-                <ul>
-                    <li>Ulasan graduan: dihantar terus oleh pengguna laman ini.</li>
-                    <li>Harga dan model: program afiliat Shopee dan Lazada Malaysia. Tarikh harga diambil tertera di Teroka, bahagian Cari Model.</li>
-                    <li>Lokasi kedai: OpenStreetMap dan senarai kurasi.</li>
-                </ul>
-                <p>Saiz sampel dan tarikh kemas kini dipaparkan di setiap bahagian yang menggunakan data tersebut.</p>
-            </section>
-            <section class="footer-col">
-                <h2>Pendedahan afiliat</h2>
-                <p>Pautan ke Shopee dan Lazada adalah pautan afiliat. Kami mungkin dapat komisen jika anda membeli melaluinya. Harga dan susunan senarai <strong>tidak</strong> dipengaruhi oleh kadar komisen.</p>
-            </section>
-            <section class="footer-col">
-                <h2>Privasi &amp; hubungi</h2>
-                <p>Nama yang anda masukkan dipaparkan secara awam. Jangan hantar nombor telefon, alamat e-mel atau nombor kad pengenalan dalam ruang ulasan.</p>
-                <p>Jumpa harga salah, spesifikasi salah atau ulasan mengelirukan? E-mel kami di
-                    <a href="mailto:hello@siswaspecs.com">hello@siswaspecs.com</a> atau buka
-                    <a href="https://github.com/hafieyz/siswaspec/issues" rel="noopener noreferrer">halaman isu projek</a>.</p>
-                <p>Soalan, cadangan atau kerjasama juga dialu-alukan di alamat yang sama.</p>
-            </section>
+        <div class="footer-inner">
+            <div class="footer-top">
+                <div class="footer-brand">
+                    <a class="logo" href="#/dashboard">Siswa<span>Specs</span></a>
+                    <p class="footer-tagline">Cari laptop ikut course, dari pengalaman graduan sebenar.</p>
+                    <p class="footer-contact">Jumpa harga salah, spesifikasi salah atau ulasan mengelirukan? Soalan atau kerjasama? E-mel kami:
+                        <a href="mailto:hello@siswaspecs.com">hello@siswaspecs.com</a></p>
+                </div>
+                <nav class="footer-links" aria-label="Pautan kaki laman">
+                    <div>
+                        <h2>Cari laptop</h2>
+                        <ul>
+                            <li><a href="#/explore">Teroka</a></li>
+                            <li><a href="#/quickmatch">Quick Match</a></li>
+                            <li><a href="#/compare">Bandingkan</a></li>
+                            <li><a href="#/explore/models">Cari model</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h2>Komuniti</h2>
+                        <ul>
+                            <li><a href="#/share">Kongsi ulasan</a></li>
+                            <li><a href="#/qa">Soal jawab</a></li>
+                            <li><a href="#/leaderboard">Leaderboard</a></li>
+                            <li><a href="#/explore/shops">Kedai berdekatan</a></li>
+                        </ul>
+                    </div>
+                </nav>
+            </div>
+            <div class="footer-trust">
+                <details>
+                    <summary><span class="trust-title">Skor dari spesifikasi graduan sebenar</span><span class="trust-tag">Metodologi</span></summary>
+                    <div class="trust-body">
+                        <p>Skor kesesuaian dikira daripada spesifikasi yang dikongsi pengguna: RAM, storan, GPU diskrit dan harga berbanding keperluan kursus. Ia <strong>tidak</strong> mengukur berat, jangka hayat bateri, kualiti skrin atau khidmat selepas jual, kerana data itu belum dikumpul.</p>
+                        <p>Skor bukan hasil ujian makmal. Ia ringkasan pengalaman graduan yang menghantar ulasan.</p>
+                    </div>
+                </details>
+                <details>
+                    <summary><span class="trust-title">Komisen tidak mengubah harga atau susunan</span><span class="trust-tag">Pendedahan afiliat</span></summary>
+                    <div class="trust-body">
+                        <p>Pautan ke Shopee dan Lazada adalah pautan afiliat. Kami mungkin dapat komisen jika anda membeli melaluinya. Harga dan susunan senarai <strong>tidak</strong> dipengaruhi oleh kadar komisen.</p>
+                    </div>
+                </details>
+                <details>
+                    <summary><span class="trust-title">Data dari graduan, Shopee, Lazada dan OpenStreetMap</span><span class="trust-tag">Sumber data</span></summary>
+                    <div class="trust-body">
+                        <ul>
+                            <li>Ulasan graduan: dihantar terus oleh pengguna laman ini.</li>
+                            <li>Harga dan model: program afiliat Shopee dan Lazada Malaysia. Tarikh harga diambil tertera di Teroka, bahagian Cari Model.</li>
+                            <li>Lokasi kedai: OpenStreetMap dan senarai kurasi.</li>
+                        </ul>
+                        <p>Saiz sampel dan tarikh kemas kini dipaparkan di setiap bahagian yang menggunakan data tersebut.</p>
+                    </div>
+                </details>
+                <details>
+                    <summary><span class="trust-title">Nama anda dipaparkan secara awam</span><span class="trust-tag">Privasi</span></summary>
+                    <div class="trust-body">
+                        <p>Nama yang anda masukkan dipaparkan secara awam. Jangan hantar nombor telefon, alamat e-mel atau nombor kad pengenalan dalam ruang ulasan.</p>
+                    </div>
+                </details>
+            </div>
+            <div class="footer-bottom">
+                <p class="footer-copy">© <span id="footer-year">2026</span> SiswaSpecs</p>
+                <p class="footer-note">SiswaSpecs bukan penjual dan tidak memberi nasihat pembelian profesional. Sahkan harga, waranti dan spesifikasi dengan penjual sebelum membeli.</p>
+            </div>
         </div>
-        <p class="footer-note">SiswaSpecs bukan penjual dan tidak memberi nasihat pembelian profesional. Sahkan harga, waranti dan spesifikasi dengan penjual sebelum membeli.</p>
     </footer>
 
     <!-- University Profile Modal -->
