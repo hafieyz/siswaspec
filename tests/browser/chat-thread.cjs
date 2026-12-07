@@ -33,6 +33,16 @@ const three = () => [
   run(say(LONG), cards([SHOP('1'), SHOP('3')])),
 ];
 
+// The toast showing now, whichever shows it: Sonner (the toaster island) or
+// the fallback #toast, used until the island has mounted (toaster.cjs).
+const TOAST_NOW = () => {
+  const s = document.querySelector('[data-sonner-toast][data-front="true"]:not([data-removed="true"])');
+  if (s) { const b = s.querySelector('[data-button]'); return { show: true, text: s.querySelector('[data-title]').textContent.trim(), btn: b && b.textContent }; }
+  const e = document.getElementById('toast'); const b = e.querySelector('.toast-action');
+  return { show: e.classList.contains('show'), text: e.firstChild ? e.firstChild.textContent.trim() : '', btn: b && b.textContent };
+};
+const TOAST_ACTION = ':is([data-sonner-toast][data-front="true"]:not([data-removed="true"]) [data-button], #toast.show .toast-action)';
+
 (async () => {
   const browser = await chromium.launch();
 
@@ -136,10 +146,10 @@ const three = () => [
     const saved = await t.p.evaluate(() => sessionStorage.getItem('siswaSpecs_aiChat'));
     await t.p.click('#ai-answer [data-act="ai-new"]');
     await t.p.waitForTimeout(300);
-    const toast = await t.p.evaluate(() => { const e = document.getElementById('toast'); const b = e.querySelector('.toast-action'); return { show: e.classList.contains('show'), text: e.firstChild && e.firstChild.textContent.trim(), btn: b && b.textContent }; });
+    const toast = await t.p.evaluate(TOAST_NOW);
     check(toast.show && toast.text === 'Perbualan dipadam' && toast.btn === 'Buat asal', `one tap clears, with "Perbualan dipadam" and "Buat asal" (${JSON.stringify(toast)})`);
     check(await t.p.evaluate(() => advisor.state.items.length === 0 && !document.getElementById('hero').classList.contains('is-compact')), 'the chat is cleared and the full hero is back');
-    await t.p.click('#toast .toast-action');
+    await t.p.click(TOAST_ACTION);
     await t.p.waitForTimeout(300);
     const back = await t.p.evaluate(() => ({ turns: document.querySelectorAll('#ai-log .ai-turn').length, compact: document.getElementById('hero').classList.contains('is-compact'),
       moving: /is-leaving|is-moving|is-entering/.test(document.getElementById('hero').className), stored: sessionStorage.getItem('siswaSpecs_aiChat') }));
@@ -152,7 +162,7 @@ const three = () => [
     // A new question after "Mula semula" retires the undo
     await t.p.click('#ai-answer [data-act="ai-new"]'); await t.p.waitForTimeout(300);
     await askAndWait(t, 'Soalan baru');
-    check(await t.p.evaluate(() => !document.querySelector('#toast .toast-action') || !document.getElementById('toast').classList.contains('show')), 'asking again hides "Buat asal"');
+    check(!(await t.p.evaluate(TOAST_NOW)).btn, 'asking again hides "Buat asal"');
     check(await t.p.evaluate(() => document.querySelectorAll('#ai-log .ai-turn').length) === 1, 'the new chat has only its own turn');
     await t.ctx.close();
   }

@@ -43,7 +43,8 @@ const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'o
     const opened = await p.evaluate(() => window.__opened[0] || '');
     check(opened.startsWith('https://wa.me/?text='), `${width}px: share opens WhatsApp (${opened.slice(0, 40)})`);
     // A toast (here "Ditambah ke ruang perbandingan.") clears the compare bar too.
-    const tb = await p.evaluate(() => { const t = document.querySelector('.toast'); return t.getBoundingClientRect().bottom; });
+    // Sonner's toast once the toaster island has mounted, else the fallback #toast.
+    const tb = await p.evaluate(() => { const t = document.querySelector('[data-sonner-toast][data-front="true"]:not([data-removed="true"])') || document.querySelector('.toast'); return t.getBoundingClientRect().bottom; });
     check(tb <= g.bar.top + 1, `${width}px: toast sits above the compare bar`);
 
     await p.click('#shortlist-bar [data-act="tab"][data-arg="compare"]'); await p.waitForTimeout(300);

@@ -11,6 +11,7 @@ similar); paid components only with the owner's approval.
 | React, React DOM | 19.3.1 | https://github.com/facebook/react | MIT | Every island (lazy chunk) |
 | clsx | 2.1.1 | https://github.com/lukeed/clsx | MIT | `cn()` in `src/lib/utils.ts` |
 | tailwind-merge | 3.7.3 | https://github.com/dcastil/tailwind-merge | MIT | `cn()` in `src/lib/utils.ts` |
+| Sonner | 2.0.8 | https://github.com/emilkowalski/sonner | MIT | Toasts, the toaster island (`src/islands/toaster/`); its inline `<style>` is stripped at build time for the CSP (`vite.config.ts`) |
 | Tailwind CSS (generated CSS only) | 4.3.5 | https://github.com/tailwindlabs/tailwindcss | MIT | `src/styles/islands.css` |
 | Bricolage Grotesque, Geist (Latin variable fonts, Fontsource) | 5.3.1 | https://fontsource.org | SIL OFL 1.1 | Every page, from `vendor/fonts/` (ADR 0016) |
 

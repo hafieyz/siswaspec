@@ -80,8 +80,8 @@ const snapshot = (p) => p.evaluate(() => {
 
     await scrollToProbe(p);
     check(await state(p) === 'mounted', `the probe mounts near the screen (${await state(p)})`);
-    // (the hero's Floaters island mounts too, at the top of the page)
-    check(JSON.stringify(await p.evaluate(() => window.__mounted.filter((n) => n !== 'hero-floaters'))) === '["probe"]', 'the bridge announces siswaspec:island-mounted with its name');
+    // (the hero's Floaters island and the toaster mount too; they are always on screen)
+    check(JSON.stringify(await p.evaluate(() => window.__mounted.filter((n) => n !== 'hero-floaters' && n !== 'toaster'))) === '["probe"]', 'the bridge announces siswaspec:island-mounted with its name');
     check(await p.$('[data-island="probe"] [data-probe-fallback]') === null, 'the mounted island replaces its fallback markup');
 
     const probe = await p.$eval('[data-probe]', (e) => { const cs = getComputedStyle(e); return { color: cs.color, font: cs.fontFamily, mt: cs.marginTop, pad: cs.paddingTop, deco: cs.textDecorationLine, theme: e.dataset.probeTheme, reduced: e.dataset.reduced, merged: e.className }; });

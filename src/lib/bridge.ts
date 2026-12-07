@@ -16,6 +16,10 @@ export interface BridgeEvents {
   'siswaspec:asking': { text: string };
   /** hero.js switched the hero between full and Compact. */
   'siswaspec:hero-mode': { compact: boolean };
+  /** app.showToast: the toaster island shows it (Sonner). */
+  'siswaspec:toast': { message: string; action?: { label: string; onClick: () => void }; duration: number };
+  /** app.hideToast: close any toast (a new question retires "Buat asal"). */
+  'siswaspec:toast-hide': Record<string, never>;
 }
 
 export type BridgeEventName = keyof BridgeEvents;
