@@ -835,7 +835,24 @@ strong { font-weight: 600; }
 .review-strip-pause[aria-pressed="true"] .icon-play { display: block; }
 .review-strip-pause:hover { border-color: var(--accent-deep); color: var(--ink); }
 
-/* Advisor down: one big way forward instead of the Ask box. */
+/* Advisor down: one big way forward instead of the Ask box. The box and
+   chips keep their space, unseen (visibility also takes them out of the tab
+   order and the accessibility tree), and Quick Match sits where the box
+   was, so the centred hero does not jump when the swap comes after the
+   first paint (page-speed.cjs). */
+.hero.is-ai-down:not(.is-compact) .hero-copy > .hero-ask.hidden,
+.hero.is-ai-down:not(.is-compact) .hero-copy > .hero-chips.hidden {
+    display: flex !important;
+    visibility: hidden;
+}
+.hero.is-ai-down:not(.is-compact) .hero-fallback {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+}
 .hero-fallback-btn {
     min-height: 56px;
     padding: 0.875rem 2rem;

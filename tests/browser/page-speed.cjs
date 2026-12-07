@@ -63,24 +63,49 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
   // box and chips were revealed by advisor.js after the page had painted,
   // and the vertically centred hero jumped). With the advisor up, Utama is
   // laid out the same before and after the scripts run.
-  const heroTops = async (js) => {
-    const c = await browser.newContext({ viewport: { width: 412, height: 823 }, javaScriptEnabled: js });
+  const heroTops = async (js, { up = true, width = 412, height = 823 } = {}) => {
+    const c = await browser.newContext({ viewport: { width, height }, javaScriptEnabled: js });
     await c.route(/railway\.app|cloudflareinsights/, (r) => r.abort());
     // Registered last, so tried first: the advisor is up.
-    await c.route(/railway\.app\/health/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
+    if (up) await c.route(/railway\.app\/health/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
     const pg = await c.newPage();
     await pg.goto(SITE + '/index.html#/dashboard');
     await pg.waitForTimeout(1200);
     const tops = await pg.evaluate(() => ['.hero-invite', '#hero h1', '#hero-ask', '.hero-chips'].map((s) => {
       const e = document.querySelector(s);
-      return e && e.offsetParent ? Math.round(e.getBoundingClientRect().top) : null;
+      return e && e.offsetParent && getComputedStyle(e).visibility !== 'hidden' ? Math.round(e.getBoundingClientRect().top) : null;
     }));
+    const down = js && !up ? await pg.evaluate(() => {
+      const btn = document.querySelector('.hero-fallback-btn');
+      const r = btn.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      // Everything the student could tab to inside the hero copy.
+      const tabbable = [...document.querySelectorAll('.hero-copy button, .hero-copy textarea')]
+        .filter((e) => e.offsetParent && getComputedStyle(e).visibility !== 'hidden')
+        .map((e) => e.textContent.trim() || e.id);
+      return { btnTop: Math.round(r.top), clickable: btn.contains(hit), tabbable };
+    }) : null;
     await c.close();
-    return tops;
+    return { tops, down };
   };
-  const before = await heroTops(false);
-  const after = await heroTops(true);
+  const before = (await heroTops(false)).tops;
+  const after = (await heroTops(true)).tops;
   check(JSON.stringify(before) === JSON.stringify(after), `Utama does not move when the scripts run (invite, headline, Ask box, chips at ${before.join(', ')} before, ${after.join(', ')} after)`);
+
+  // The advisor down (CI's Lighthouse: the health check is refused, so the
+  // swap to Cuba Quick Match came after the first paint and the centred
+  // headline jumped, 2026-12-07). Down, the Ask box and chips keep their
+  // space, unseen, and Quick Match sits where the box was: nothing moves.
+  for (const [width, height] of [[412, 823], [1280, 800]]) {
+    const tag = `${width}px, advisor down`;
+    const shipped = (await heroTops(false, { width, height })).tops;
+    const { tops, down } = await heroTops(true, { up: false, width, height });
+    check(tops[0] === shipped[0] && tops[1] === shipped[1], `${tag}: invite and headline stay put (${shipped.slice(0, 2).join(', ')} as shipped, ${tops.slice(0, 2).join(', ')} down)`);
+    check(tops[2] === null && tops[3] === null, `${tag}: the Ask box and chips are not shown`);
+    check(Math.abs(down.btnTop - shipped[2]) <= 2, `${tag}: Cuba Quick Match is where the Ask box was (${down.btnTop} vs ${shipped[2]})`);
+    check(down.clickable, `${tag}: Cuba Quick Match can be clicked`);
+    check(JSON.stringify(down.tabbable) === '["Cuba Quick Match"]', `${tag}: Quick Match is the only control in the hero (${JSON.stringify(down.tabbable)})`);
+  }
   await browser.close();
   if (failures.length) { console.log(`\n${failures.length} failed`); process.exit(1); }
 })();
