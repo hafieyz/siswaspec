@@ -339,3 +339,27 @@ replaces "Sebelum ini" and the single "Anda:" row in the Answer screen above.
   glyph (Hallmark: no symbol glyphs as icons).
 - Tests: `chat-thread.cjs`; `answer-screen.cjs`, `dash-ai.cjs` and
   `shop-cards.cjs` updated.
+
+## Headline wave (2026-12-06)
+Owner's request: "Meh tanya." animates like the 21st.dev TextMotion demo.
+Built in CSS, not with the component: the component needs framer-motion
+(about 30 to 40 KB of the 120 KB islands budget) and would only run after
+islands load, so the Headline would show, vanish and wave in late.
+
+- Each letter of "Meh tanya." is its own span. The letters show at rest
+  first. About 3 s after opening, and only once the page and its fonts have
+  loaded, a ripple runs through them once: each letter hops up, tilts and
+  settles back. 700 ms per letter, 60 ms between letters, about 1.2 s in all.
+- Why the wait: a first version played straight away (from 150 ms). On a slow
+  phone that was while the hero was still settling and while the web font
+  swapped in, so it looked jerky (owner: "not smooth"; then "add delay 3
+  second"). `hero.js` `initWave()` adds `.is-waving` to start it.
+- Only position, turn and size animate; the letters are never hidden. A
+  fade-in from invisible was tried first: Chrome then counts the Headline as
+  painted only when the last letter appears, which added about 1.3 s to LCP
+  and failed the Lighthouse gate (64 against 65).
+- Plays once; it does not repeat.
+- Reduced motion: no animation, the text is simply there.
+- Screen readers: the letters are `aria-hidden`; the Headline's `aria-label`
+  carries the whole sentence.
+- Tests: `tests/browser/hero-wave.cjs`.

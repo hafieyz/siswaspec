@@ -307,6 +307,7 @@ const hero = {
         });
 
         this.initMotion();
+        this.initWave();
         this.initRoll();
         this.watchShortlist();
         this.syncCompact(); // on load: no motion
@@ -327,6 +328,21 @@ const hero = {
         input.addEventListener('input', idle);
         idle();
         Motion.onVisible(box, (visible) => box.classList.toggle('is-paused', !visible));
+    },
+
+    // "Meh tanya." ripples once (styles.css "Headline wave"), about 3 s after
+    // opening and only once the page and its fonts have loaded, so it never
+    // runs while the layout settles or the font swaps. Reduced motion: never.
+    initWave: function() {
+        const accent = document.querySelector('#hero .hero-accent');
+        if (!accent || !accent.querySelector('.wave-letter')) return;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const loaded = document.readyState === 'complete' ? Promise.resolve()
+            : new Promise((resolve) => window.addEventListener('load', resolve, { once: true }));
+        const fonts = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+        Promise.all([loaded, fonts]).then(() => {
+            setTimeout(() => accent.classList.add('is-waving'), Math.max(0, 3000 - performance.now()));
+        });
     },
 
     setGroup: function(open) {

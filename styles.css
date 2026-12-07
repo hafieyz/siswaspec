@@ -511,6 +511,24 @@ strong { font-weight: 600; }
 }
 .hero-accent { color: var(--accent-deep); white-space: nowrap; }
 :root[data-theme="dark"] .hero-accent { color: var(--accent); }
+/* Headline wave: "Meh tanya." ripples once, letter by letter: each letter
+   hops up, tilts and settles back (owner's request, 2026-12-06). The letters
+   rest in place until hero.js adds .is-waving, about 3 s after opening and
+   after the fonts load. index.html sets --i on each letter. Transform only:
+   the letters are never hidden (LCP). */
+.wave-letter { display: inline-block; }
+.hero-accent.is-waving .wave-letter {
+    animation: hero-wave 700ms ease-in-out 1;
+    animation-delay: calc(var(--i, 0) * 60ms);
+}
+@keyframes hero-wave {
+    0%, 100% { transform: none; }
+    35% { transform: translateY(-0.3em) rotate(-10deg) scale(1.08); }
+    65% { transform: translateY(0.05em) rotate(3deg) scale(0.98); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .hero-accent.is-waving .wave-letter { animation: none; }
+}
 
 .hero-ask {
     width: 100%;
