@@ -1820,6 +1820,17 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .compare-slot span { color: var(--ink-2); }
+/* Photo on the left, words on the right (Bandingkan polish, 2026-12-07). */
+.compare-slot { flex-direction: row; align-items: flex-start; gap: var(--space-sm); padding-right: 2rem; }
+.compare-slot-text { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
+.compare-thumb { flex: none; width: 64px; height: 64px; object-fit: cover; border-radius: var(--radius); background: var(--paper-3, var(--paper)); }
+.compare-thumb-ph { display: flex; align-items: center; justify-content: center; color: var(--muted); border: 1px solid var(--rule); }
+.compare-thumb-ph svg { width: 28px; height: 28px; }
+.compare-shop { color: var(--accent-deep); font-weight: 600; margin-top: 0.25rem; align-self: flex-start; }
+:root[data-theme="dark"] .compare-shop { color: var(--accent); }
+
+/* The bar's Bandingkan button is the way to this page; on it, it has nothing to do. */
+body:has(#view-compare:not(.hidden)) .sb-compare { display: none; }
 
 .btn-remove-compare {
     position: absolute;
@@ -3310,7 +3321,6 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
         padding: 0;
         justify-content: center;
     }
-    .sb-clear { color: var(--ink-2); text-decoration: none; }
     /* The page and the toast clear both bars while the compare bar is up. */
     body:has(.shortlist-bar:not(.hidden)) { padding-bottom: calc(var(--bottom-nav-h) + var(--shortlist-h) + env(safe-area-inset-bottom, 0px)); }
     body:has(.shortlist-bar:not(.hidden)) .main-content { padding-bottom: var(--space-2xl); }

@@ -334,8 +334,31 @@ const app = {
             cpu: this.cleanStr(raw.cpu, 60) || null,
             gpu: this.cleanStr(raw.gpu, 60) || null,
             ramGb: num(raw.ramGb, 256),
-            storageGb: num(raw.storageGb, 8192)
+            storageGb: num(raw.storageGb, 8192),
+            image: this.compareImageUrl(raw, shop)
         };
+    },
+
+    // The photo saved with a picked listing (Bandingkan polish, 2026-12-07).
+    // A saved one is checked again on load: only a Lazada image host or the
+    // Shopee CDN, so a tampered localStorage cannot point a card anywhere else.
+    compareImageUrl: function(raw, shop) {
+        if (typeof raw.image === 'string') {
+            try {
+                const u = new URL(raw.image);
+                const shopeeBase = this.state.modelImageBase || this.MODEL_IMAGE_HOST;
+                return u.protocol === 'https:' && (this.LAZADA_IMAGE_HOSTS.includes(u.hostname)
+                    || u.href.startsWith(this.MODEL_IMAGE_HOST) || u.href.startsWith(shopeeBase)) ? u.href : null;
+            } catch (e) {
+                return null;
+            }
+        }
+        if (shop === 'lazada') return this.modelImageUrl({ shop: 'lazada', imageUrl: raw.imageUrl });
+        if (typeof raw.imageHash === 'string') return this.modelImageUrl(raw.imageHash);
+        if (typeof raw.imageUrl === 'string' && raw.imageUrl.startsWith(this.MODEL_IMAGE_HOST)) {
+            return this.modelImageUrl(raw.imageUrl.slice(this.MODEL_IMAGE_HOST.length));
+        }
+        return null;
     },
 
     coerceCompareListings: function(raw) {
@@ -359,7 +382,7 @@ const app = {
             return {
                 id: l.id, laptopBrand: this.shopOf(l) === 'lazada' ? 'Lazada' : 'Shopee', laptopModel: tidy,
                 cpu: l.cpu, gpu: l.gpu, ramGb: l.ramGb, storageGb: l.storageGb,
-                priceRm: l.priceRm, rating: null, url: l.url
+                priceRm: l.priceRm, rating: null, url: l.url, shop: this.shopOf(l), image: l.image || null
             };
         }
         return this.state.allSubmissions.find(s => s.id === id) || null;
@@ -373,6 +396,7 @@ const app = {
         const clean = this.coerceCompareListing({
             id: this.COMPARE_LISTING_PREFIX + String(listing.id || ''),
             name: listing.name, priceRm: listing.priceRm, url: listing.url, shop: listing.shop,
+            imageUrl: listing.imageUrl,
             cpu: specs.cpu, gpu: specs.gpu, ramGb: specs.ramGb, storageGb: specs.storageGb
         });
         if (!clean) return false;
@@ -1436,6 +1460,7 @@ const app = {
                 this._listingForCompare = this._listingForCompare || {};
                 this._listingForCompare[m.id] = {
                     id: cid, name: name, priceRm: m.priceRm, url: href, shop: shop,
+                    imageUrl: m.imageUrl, imageHash: m.imageHash,
                     cpu: spec.cpu, gpu: spec.gpu, ramGb: spec.ramGb, storageGb: spec.storageGb
                 };
                 actions.appendChild(btn);
@@ -2660,27 +2685,45 @@ const app = {
         this.applyShortlistFromToken(token);
     },
 
+    // "Kongsi di WhatsApp" (owner, 2026-12-07): every laptop with its price,
+    // shop and link, since a shared site link carries only graduate reviews,
+    // not shop listings; then the site, or the comparison link when it has
+    // review laptops in it.
+    compareWhatsappText: function() {
+        const items = this.state.compareList.map(id => this.compareItem(id)).filter(Boolean);
+        const lines = ['Tolong tengok, mana satu ok?', ''];
+        items.forEach((l, i) => {
+            const isListing = String(l.id).startsWith(this.COMPARE_LISTING_PREFIX);
+            const name = (isListing ? l.laptopModel : `${l.laptopBrand} ${l.laptopModel}`).replace(/\s+/g, ' ').trim();
+            lines.push(`${i + 1}. ${name}`);
+            const price = Number(l.priceRm);
+            const where = isListing ? ` di ${l.shop === 'lazada' ? 'Lazada' : 'Shopee'}` : '';
+            if (Number.isFinite(price) && price > 0) lines.push(this.formatPrice(price) + where);
+            if (isListing && l.url) lines.push(l.url);
+            lines.push('');
+        });
+        const token = this.shortlistToken();
+        if (token) lines.push('Banding sebelah menyebelah di SiswaSpecs:', this.SITE_URL + '/' + this.buildHash('compare', token));
+        else lines.push('Jumpa kat SiswaSpecs, cari laptop ikut course:', this.SITE_URL);
+        return lines.join('\n');
+    },
+
     shareShortlist: function() {
         if (!this.state.compareList.length) {
             this.showToast('Pilih laptop dahulu sebelum berkongsi.');
             return;
         }
-        const url = window.location.origin + window.location.pathname
-            + this.buildHash('compare', this.shortlistToken());
+        window.open('https://wa.me/?text=' + encodeURIComponent(this.compareWhatsappText()), '_blank', 'noopener');
+    },
 
-        // navigator.clipboard needs a secure context and can be denied. Report
-        // the failure with the URL visible rather than claiming a copy that did
-        // not happen.
-        if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(url).then(
-                () => this.showToast('Pautan perbandingan disalin.'),
-                () => this.showToast('Tidak dapat menyalin. Salin dari bar alamat selepas ini.')
-            );
-        } else {
-            this.showToast('Tidak dapat menyalin. Salin dari bar alamat selepas ini.');
-        }
-        // Put it in the address bar either way, so a manual copy is possible.
-        this.switchTab('compare', this.shortlistToken());
+    // A Bandingkan card's photo, or a laptop icon when there is none or it
+    // fails to load, so the cards keep the same shape.
+    compareThumb: function(src) {
+        const ph = () => this.el('span', { class: 'compare-thumb compare-thumb-ph', 'aria-hidden': 'true' }, [this.lineIcon('laptop')]);
+        if (!src) return ph();
+        const img = this.el('img', { class: 'compare-thumb', src: src, alt: '', loading: 'lazy', decoding: 'async', width: 64, height: 64 });
+        img.addEventListener('error', () => img.replaceWith(ph()));
+        return img;
     },
 
     renderCompareView: function() {
@@ -2737,9 +2780,17 @@ const app = {
                     title: `Buang ${laptop.laptopBrand} ${laptop.laptopModel}`,
                     text: '×'
                 }),
-                this.el('strong', { text: laptop.laptopBrand }),
-                this.el('span', { text: laptop.laptopModel }),
-                this.el('span', { class: 'card-price', text: this.formatPrice(laptop.priceRm) })
+                this.compareThumb(laptop.image),
+                this.el('div', { class: 'compare-slot-text' }, [
+                    this.el('strong', { text: laptop.laptopBrand }),
+                    this.el('span', { text: laptop.laptopModel }),
+                    this.el('span', { class: 'card-price', text: this.formatPrice(laptop.priceRm) }),
+                    laptop.url ? this.el('a', {
+                        class: 'compare-shop', href: laptop.url, target: '_blank',
+                        rel: 'noopener noreferrer nofollow sponsored',
+                        text: `Lihat di ${laptop.shop === 'lazada' ? 'Lazada' : 'Shopee'}`
+                    }) : null
+                ])
             ]));
             thead.appendChild(this.el('th', { text: laptop.laptopModel }));
         });
