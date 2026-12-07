@@ -67,9 +67,10 @@
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Fonts are served by the site (ADR 0016), fetched early: the headline
+         (Bricolage) and the body text (Geist) are both on the first screen. -->
+    <link rel="preload" href="vendor/fonts/bricolage-grotesque-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="vendor/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <!-- Leaflet is vendored locally, NOT loaded from a CDN. A CDN would force
          script-src to allow a third-party origin, which is a far worse trade
          than the img-src widening the tiles need: a compromised CDN script can
