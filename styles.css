@@ -2705,49 +2705,110 @@ input[type="range"]::-moz-range-thumb {
 .site-footer {
     border-top: 1px solid var(--rule-strong);
     background: var(--paper-2);
-    padding: var(--space-xl) var(--space-lg);
+    padding: var(--space-xl) 0 var(--space-lg);
 }
 
-.footer-grid {
+/* Same width and side padding as .main-content, so the edges line up. */
+.footer-inner {
     max-width: 1080px;
     margin: 0 auto;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: var(--space-lg);
+    padding: 0 var(--space-lg);
 }
 
-.footer-col h2 {
+.footer-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: var(--space-xl);
+}
+
+.footer-brand .logo { display: inline-block; color: var(--ink); text-decoration: none; }
+.footer-tagline { margin-top: var(--space-2xs); color: var(--ink); font-size: var(--text-base); }
+.footer-contact { margin-top: var(--space-sm); max-width: 46ch; }
+
+.footer-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg); }
+.footer-links h2 {
     font-family: var(--font-display);
-    font-size: var(--text-base);
+    font-size: var(--text-sm);
     margin-bottom: var(--space-xs);
     color: var(--ink);
 }
+.footer-links ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.15rem; }
+.footer-links a { color: var(--ink-2); text-decoration: none; display: inline-block; padding: 0.2rem 0; }
+.footer-links a:hover { color: var(--accent-deep); text-decoration: underline; text-underline-offset: 2px; }
 
-.footer-col p,
-.footer-col li {
+.footer-contact,
+.trust-body p,
+.trust-body li {
     font-size: var(--text-sm);
     /* --ink-2 at 7.56:1, not --muted: this is the text that has to be readable
        for the disclosure and methodology to count as disclosed. */
     color: var(--ink-2);
     line-height: 1.55;
 }
+/* Underlined, not colour alone: against body text the link colour is only
+   1.0-1.4:1, so the underline is what marks it as a link. */
+.footer-contact a,
+.trust-body a { color: var(--accent-deep); text-decoration: underline; text-underline-offset: 2px; }
+:root[data-theme="dark"] .footer-contact a { color: var(--accent); }
 
-.footer-col p + p { margin-top: var(--space-xs); }
-
-.footer-col ul { padding-left: 1.1rem; margin-bottom: var(--space-xs); }
-
-/* Underlined, not colour alone: against the footer's body text the link
-   colour is only 1.0-1.4:1, so the underline is what marks it as a link. */
-.footer-col a { color: var(--accent-deep); text-decoration: underline; text-underline-offset: 2px; }
-
-.footer-note {
-    max-width: 1080px;
-    margin: var(--space-lg) auto 0;
+/* Four one-line trust points; each opens to its full text. */
+.footer-trust {
+    margin-top: var(--space-lg);
     padding-top: var(--space-md);
     border-top: 1px solid var(--rule);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 var(--space-lg);
+    align-items: start;
+}
+.footer-trust summary {
+    /* list-item keeps the browser's own open/closed triangle (site rule). */
+    display: list-item;
+    padding: 0.55rem 0;
+    cursor: pointer;
+    font-size: var(--text-sm);
+    color: var(--ink);
+}
+.footer-trust summary::marker { color: var(--accent-deep); }
+.trust-tag {
+    margin-left: var(--space-xs);
+    font-size: var(--text-xs);
+    color: var(--ink-2);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.trust-body { padding: 0 0 var(--space-sm) 1.1rem; }
+.trust-body p + p { margin-top: var(--space-xs); }
+.trust-body ul { padding-left: 1.1rem; margin-bottom: var(--space-xs); }
+
+.footer-bottom {
+    margin-top: var(--space-md);
+    padding-top: var(--space-md);
+    border-top: 1px solid var(--rule);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs) var(--space-lg);
+    align-items: baseline;
+}
+.footer-copy { font-size: var(--text-xs); color: var(--ink-2); font-weight: 600; }
+.footer-note {
     font-size: var(--text-xs);
     color: var(--muted);
 }
+
+@media (max-width: 640px) {
+    .site-footer { padding-top: var(--space-lg); }
+    .footer-inner { padding: 0 var(--space-md); }
+    .footer-top { grid-template-columns: 1fr; gap: var(--space-lg); }
+    .footer-trust { grid-template-columns: 1fr; }
+    .footer-trust summary { min-height: 44px; }
+    .footer-links a,
+    .footer-brand .logo { display: inline-flex; align-items: center; min-height: 44px; padding: 0; }
+}
+
+/* Short pages: the footer sits at the bottom of the screen. */
+body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+body > .main-content { flex: 1 0 auto; width: 100%; }
 
 /* Attribution is a licence obligation for OSM data, not decoration. */
 .attrib-note {
