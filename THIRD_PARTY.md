@@ -12,6 +12,7 @@ similar); paid components only with the owner's approval.
 | clsx | 2.1.1 | https://github.com/lukeed/clsx | MIT | `cn()` in `src/lib/utils.ts` |
 | tailwind-merge | 3.7.3 | https://github.com/dcastil/tailwind-merge | MIT | `cn()` in `src/lib/utils.ts` |
 | Tailwind CSS (generated CSS only) | 4.3.5 | https://github.com/tailwindlabs/tailwindcss | MIT | `src/styles/islands.css` |
+| Bricolage Grotesque, Geist (Latin variable fonts, Fontsource) | 5.3.1 | https://fontsource.org | SIL OFL 1.1 | Every page, from `vendor/fonts/` (ADR 0016) |
 
 ## Build and test only (not shipped)
 
@@ -24,7 +25,6 @@ similar); paid components only with the owner's approval.
 | Playwright | 1.63.0 | Apache-2.0 |
 | axe-core | 4.14.1 | MPL-2.0 (test tool only, not shipped) |
 | Lighthouse | 13.7.0 | Apache-2.0 |
-| Bricolage Grotesque, Geist (saved copy in `tests/fixtures/google-fonts`) | from Google Fonts | SIL OFL 1.1 (tests only) |
 
 ## 21st.dev / shadcn components
 

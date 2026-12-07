@@ -1,26 +1,16 @@
 // Preloaded into every browser test by scripts/run-browser-tests.mjs
 // (`node --require`), so no test touches the internet:
-// - Google Fonts are served from tests/fixtures/google-fonts (a saved copy of
-//   exactly what the page loads). The layout checks were calibrated with the
-//   real fonts, and fetching them live made page load slow at random on CI.
-// - Any other request that is not to the local test server is aborted, unless
+// - The fonts are the site's own (vendor/fonts/, ADR 0016), so they load from
+//   the local test server like any other file.
+// - Any request that is not to the local test server is aborted, unless
 //   the test routes that host itself: a test's own ctx.route() calls are
 //   registered later, so Playwright tries them first.
-const fs = require('fs');
-const path = require('path');
 const pw = require('playwright');
 const { chromiumExecutable } = require('./chromium.cjs');
 
-const FONTS_DIR = path.join(__dirname, '../tests/fixtures/google-fonts');
-const fonts = JSON.parse(fs.readFileSync(path.join(FONTS_DIR, 'manifest.json'), 'utf8'));
 const LOCAL = /^(https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/|data:|blob:|about:)/;
 
 async function handle(route) {
-  const url = route.request().url();
-  const font = fonts[url];
-  if (font) {
-    return route.fulfill({ status: 200, contentType: font.contentType, headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(FONTS_DIR, font.file)) });
-  }
   return route.abort();
 }
 
