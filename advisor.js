@@ -792,8 +792,8 @@ const advisor = {
     // average popularity of the Shopee candidates, and says so.
     LAZADA_POPULARITY_LABEL: 'Populariti (purata, Lazada tiada rating)',
 
-    // One note under a set of cards: which shops' affiliate links, the price
-    // date, and where to verify. Shops in the order they appear.
+    // One note under a set of cards: whose prices, from when, and where to
+    // verify. Shops in the order they appear.
     // byShop: the advisor's pricesAsOfByShop ({shopee, lazada} ISO dates). The
     // two shops are fetched on different days, so each shop on the cards gets
     // its own date; without a valid date for every shop, asOf is used.
@@ -807,13 +807,15 @@ const advisor = {
         const label = shop => (shop === 'lazada' ? 'Lazada' : 'Shopee');
         const day = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : '');
         const dates = byShop && typeof byShop === 'object' ? shops.map(s => day(byShop[s])) : [];
-        let when = asOf ? ` Harga pada ${asOf}.` : '';
+        // No affiliate wording on the site (owner, 2026-12-08): the note
+        // says whose prices and from when, nothing about the links.
+        const names = (shops.length ? shops : ['shopee']).map(label).join(' dan ');
+        let lead = asOf ? `Harga ${names} pada ${asOf}.` : `Harga dari ${names}.`;
         if (shops.length && dates.length === shops.length && dates.every(Boolean)) {
-            when = new Set(dates).size === 1 ? ` Harga pada ${dates[0]}.`
-                : ` Harga pada: ${shops.map((s, i) => `${label(s)} ${dates[i]}`).join(', ')}.`;
+            lead = new Set(dates).size === 1 ? `Harga ${names} pada ${dates[0]}.`
+                : `Harga pada: ${shops.map((s, i) => `${label(s)} ${dates[i]}`).join(', ')}.`;
         }
-        return `Pautan afiliat ${shops.length ? shops.map(label).join(' dan ') : 'Shopee'}.` + when
-            + ' Sahkan spesifikasi dan harga di kedai sebelum beli.';
+        return lead + ' Sahkan spesifikasi dan harga di kedai sebelum beli.';
     },
 
     DISCLAIMER: 'AI boleh silap. Sahkan spesifikasi dan harga di kedai sebelum beli.',
@@ -890,7 +892,7 @@ const advisor = {
             head.appendChild(this.thumbPlaceholder());
         }
         const title = this.cardTitle(l.displayName, name);
-        if (href) head.setAttribute('aria-label', `${title}, buka di ${shopLabel} (pautan afiliat)`);
+        if (href) head.setAttribute('aria-label', `${title}, buka di ${shopLabel}`);
         head.appendChild(app.el('div', { class: 'ai-card-title' }, [
             app.el('h3', { text: title, title: title !== name ? name : null }),
             // The header is the link; this line says so where people look for it.
@@ -939,7 +941,7 @@ const advisor = {
             });
             why.appendChild(app.el('p', { text: 'Disaring dahulu: dalam bajet, cukup spesifikasi minimum kursus, dan sistem operasi yang boleh jalankan perisian kursus. Kemudian diberi markah:' }));
             why.appendChild(ul);
-            if (Number.isFinite(Number(l.score))) why.appendChild(app.el('p', { text: `Jumlah: ${Number(l.score).toFixed(1)} / 100. Kadar komisen afiliat tidak digunakan.` }));
+            if (Number.isFinite(Number(l.score))) why.appendChild(app.el('p', { text: `Jumlah: ${Number(l.score).toFixed(1)} / 100.` }));
         }
         // Three equal outlined buttons (Chat thread spec, "Answer card").
         // Phones drop " ini" (.cta-long): "Kenapa?".

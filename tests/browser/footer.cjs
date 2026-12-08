@@ -1,6 +1,7 @@
 // Footer redesign (owner, 2026-12-07): brand, tagline and contact; two link
 // columns; four one-line trust points that open to the full text
-// (Metodologi, Pendedahan afiliat, Sumber data, Privasi); a closing line with
+// (Metodologi, Sumber data, Privasi; the affiliate item was removed by the
+// owner, 2026-12-08); a closing line with
 // the year and the disclaimer. No GitHub issues link. On short pages the
 // footer sits at the bottom of the screen; its edges line up with the page.
 const { chromium } = require('playwright');
@@ -15,7 +16,6 @@ const LINKS = [
 ];
 const TRUST = [
   ['Skor dari spesifikasi graduan sebenar', 'Metodologi', /tidak mengukur berat, jangka hayat bateri/],
-  ['Komisen tidak mengubah harga atau susunan', 'Pendedahan afiliat', /pautan afiliat.*tidak dipengaruhi oleh kadar komisen/s],
   ['Data dari graduan, Shopee, Lazada dan OpenStreetMap', 'Sumber data', /OpenStreetMap dan senarai kurasi/],
   ['Nama anda dipaparkan secara awam', 'Privasi', /Jangan hantar nombor telefon/],
 ];
@@ -43,7 +43,7 @@ const TRUST = [
     check(f.brand === 'SiswaSpecs' && /laptop ikut course/.test(f.tagline || ''), `${tag}: brand and tagline ("${f.tagline}")`);
     check(JSON.stringify(f.links) === JSON.stringify(LINKS), `${tag}: link columns (${f.links.map((l) => l[0]).join(', ')})`);
     check(!!f.nav, `${tag}: the links are a named nav`);
-    check(f.trust.length === 4 && f.trust.every((x) => !x.open), `${tag}: four trust points, closed at first`);
+    check(f.trust.length === 3 && f.trust.every((x) => !x.open), `${tag}: three trust points, closed at first`);
     TRUST.forEach(([title, tg, body], i) => check(f.trust[i] && f.trust[i].title === title && f.trust[i].tag === tg && body.test(f.trust[i].body),
       `${tag}: trust point ${i + 1}: "${title}" · ${tg}`));
     check(f.copy === `© ${new Date().getFullYear()} SiswaSpecs`, `${tag}: closing line "${f.copy}"`);

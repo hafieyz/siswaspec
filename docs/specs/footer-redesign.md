@@ -1,5 +1,7 @@
 # Footer redesign
 
+> **Owner, 2026-12-08:** the site no longer mentions affiliate links or commission anywhere (no disclosure banner, trust item, card note or screen-reader label). The footer's "SiswaSpecs bukan penjual" line stays. Commission still never affects ranking; it is just not stated on the site. Shop links keep `rel="sponsored nofollow"`. Test: `tests/browser/no-affiliate-words.cjs`.
+
 ## Why
 
 The old footer was a long wall of text: four trust paragraphs with icons,

@@ -1,5 +1,7 @@
 # Spec: SiswaSpecs AI Advisor ("Tanya SiswaSpecs")
 
+> **Owner, 2026-12-08:** the site no longer mentions affiliate links or commission anywhere (no disclosure banner, trust item, card note or screen-reader label). The footer's "SiswaSpecs bukan penjual" line stays. Commission still never affects ranking; it is just not stated on the site. Shop links keep `rel="sponsored nofollow"`. Test: `tests/browser/no-affiliate-words.cjs`.
+
 Status: ready-for-agent · Decided in the grilling session of 2026-12-03 (Q1–Q31)
 
 ## Problem Statement
