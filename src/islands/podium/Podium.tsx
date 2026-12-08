@@ -5,7 +5,8 @@
 //
 // - Data: app.renderLeaderboard keeps the top 3 on the placeholder and fires
 //   siswaspec:podium; readPodium (bridge) is the only way in (ADR 0006).
-// - No real top 3 yet: an empty podium with "?" badges, never made-up names.
+// - No real top 3 yet: an empty podium with only "?" badges on screen ("Belum
+//   ada" for screen readers), never made-up names.
 // - It plays once, when it first comes into view, and again only when the
 //   top 3 itself changes. Reduced motion: everything in place at once.
 // - Animation: Motion's mini animate (motion/mini, a few KB, on the browser's
@@ -111,9 +112,10 @@ function Place({ spec, data, play, still }: { spec: (typeof PLACES)[number]; dat
         {entry ? (
           <a className="uni-link podium-name" role="button" tabIndex={0} data-uni={entry.name} title={entry.name}><span className="podium-name-text">{entry.name}</span></a>
         ) : (
-          <span className="podium-name"><span className="podium-name-text">Belum ada</span></span>
+          // Empty: the "?" badge says it on screen; the words are for screen readers.
+          <span className="sr-only">Belum ada</span>
         )}
-        <span className="podium-score" aria-hidden="true">{entry ? score : '–'}</span>
+        {entry && <span className="podium-score" aria-hidden="true">{score}</span>}
         {entry && <span className="sr-only">, skor {entry.score}</span>}
       </div>
       <div ref={block} className="podium-block" aria-hidden="true" style={still ? undefined : BLOCK_FROM}>

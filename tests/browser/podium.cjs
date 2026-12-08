@@ -67,6 +67,13 @@ const places = (p) => p.$$eval('.podium-island .podium-place', (els) => els.map(
     let ps = await places(p);
     check(ps.length === 3 && ps.every((x) => x.badge === '?' && !x.uni), `${tag}: three empty places with "?" badges and no university (${JSON.stringify(ps.map((x) => x.badge))})`);
     check(ps.length === 3 && /Tempat pertama/.test(ps[0].said) && /belum ada/i.test(ps[0].said), `${tag}: screen readers hear "Tempat pertama: belum ada" (${ps[0] && ps[0].said})`);
+    // Critique follow-up (owner, 2026-12-08): the empty podium shows only the
+    // "?" badges; "Belum ada" and "–" are for screen readers, not repeated on screen.
+    const shown = await p.evaluate(() => [...document.querySelectorAll('.podium-island .podium-head *')]
+      .filter((e) => !e.children.length && /Belum ada|–/.test(e.textContent))
+      .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== 'hidden'; })
+      .map((e) => e.textContent.trim()));
+    check(shown.length === 0, `${tag}: the empty podium shows only "?" badges (also on screen: ${JSON.stringify(shown)})`);
     // The podium is on top, above the "Belum ada ulasan graduan" card (owner, 2026-12-07).
     const tops = await p.evaluate(() => ({ podium: Math.round(document.querySelector('.podium-island').getBoundingClientRect().top), note: Math.round(document.getElementById('leaderboard-insufficient').getBoundingClientRect().top) }));
     check(tops.podium < tops.note, `${tag}: the podium sits above the "no reviews yet" card (${JSON.stringify(tops)})`);
@@ -83,6 +90,14 @@ const places = (p) => p.$$eval('.podium-island .podium-place', (els) => els.map(
     check(ps.map((x) => x.uni).join('|') === TOP3.map((t) => t[0]).join('|'), `${tag}: each place links its full university name`);
     check(ps.map((x) => x.score).join() === '119,90,61', `${tag}: the scores end on their real values (${ps.map((x) => x.score).join()})`);
     check(ps.length === 3 && ps[0].blockH > ps[1].blockH && ps[1].blockH > ps[2].blockH, `${tag}: 1st block tallest, then 2nd, then 3rd (${ps.map((x) => x.blockH).join()})`);
+    // Critique follow-up: 3rd place's ring is bronze, its own colour, not
+    // the gold of 1st (in dark mode --accent-deep is gold too).
+    const rings = await p.evaluate(() => {
+      const probe = (v) => { const d = document.createElement('div'); d.style.borderTop = `2px solid var(${v})`; document.body.appendChild(d); const c = getComputedStyle(d).borderTopColor; d.remove(); return c; };
+      const ring = (n) => getComputedStyle(document.querySelector(`.podium-place[data-place="${n}"] .podium-badge`)).borderTopColor;
+      return { third: ring(3), first: ring(1), bronze: probe('--bronze'), accent: probe('--accent'), deep: probe('--accent-deep') };
+    });
+    check(rings.third === rings.bronze && rings.third !== rings.first && rings.third !== rings.accent && rings.third !== rings.deep, `${tag}: 3rd place's ring is bronze (${JSON.stringify(rings)})`);
     check(ps.length === 3 && /Tempat pertama/.test(ps[0].said) && /119/.test(ps[0].said), `${tag}: place and score are in the accessible text (${ps[0] && ps[0].said})`);
 
     await p.click('.podium-island .podium-place[data-place="2"] .uni-link', { timeout: 3000 }).catch(() => {});
