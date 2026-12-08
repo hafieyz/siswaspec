@@ -2712,6 +2712,11 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
     filter: var(--tile-filter);
 }
 
+/* Attribution links are told apart from the text around them by colour
+   only in Leaflet's stock CSS (2.55:1 light, 1.01:1 dark; axe
+   link-in-text-block). An underline makes them links in both themes. */
+.leaflet-control-attribution a { text-decoration: underline; }
+
 /* Leaflet's own chrome is hardcoded light in 13 places in vendor/leaflet.css
    (#fff backgrounds, #333 text). Those are NOT reachable by the token layer, so
    in dark mode the attribution pill and the zoom buttons stayed bright white --
@@ -3152,8 +3157,8 @@ body > .main-content { flex: 1 0 auto; width: 100%; }
     box-sizing: border-box;
     color: var(--text-muted);
 }
-a.ai-card-head:hover h3 { text-decoration: underline; }
-.ai-card-title h3 {
+a.ai-card-head:hover .ai-card-title > :first-child { text-decoration: underline; }
+.ai-card-title > :first-child {
     margin: 0 0 0.25rem;
     font-size: var(--text-base);
     display: -webkit-box;

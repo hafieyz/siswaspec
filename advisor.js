@@ -916,7 +916,7 @@ const advisor = {
         const title = this.cardTitle(l.displayName, name);
         if (href) head.setAttribute('aria-label', `${title}, buka di ${shopLabel}`);
         head.appendChild(app.el('div', { class: 'ai-card-title' }, [
-            app.el('h3', { text: title, title: title !== name ? name : null }),
+            app.el('h2', { text: title, title: title !== name ? name : null }),
             // The header is the link; this line says so where people look for it.
             app.el('p', { class: 'ai-card-shop' }, href ? [`Lihat di ${shopLabel}`, app.lineIcon('external', 'ai-card-shop-icon')] : shopLabel),
             app.el('p', { class: 'ai-card-price' }, [
