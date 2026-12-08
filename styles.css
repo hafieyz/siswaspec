@@ -2239,7 +2239,11 @@ input[type="range"]::-moz-range-thumb {
    1st. Fixed heights: the placeholder holds the island's height while it
    loads (and while it is up), so nothing below moves when it arrives. If the
    island fails, the hold goes and the vanilla #podium inside is the podium. */
-.podium-host { --podium-h: 300px; }
+.podium-host { --podium-h: 300px; margin-bottom: var(--space-lg); }
+/* No top 3 yet: only the "?" badges and blocks, so a shorter hold (app.js
+   sets data-podium-state before the island mounts, so it still does not
+   move when the island arrives). */
+.podium-host[data-podium-state="empty"] { --podium-h: 220px; }
 .podium-host:is([data-island-state="waiting"], [data-island-state="loading"], [data-island-state="mounted"]) {
     min-height: calc(var(--podium-h) + var(--space-md));
 }
@@ -2346,6 +2350,7 @@ input[type="range"]::-moz-range-thumb {
 .podium-island[data-podium-state="empty"] .podium-crown { color: var(--rule-strong); }
 @media (max-width: 640px) {
     .podium-host { --podium-h: 284px; }
+    .podium-host[data-podium-state="empty"] { --podium-h: 184px; }
     .podium-stage { gap: var(--space-2xs); }
     .podium-badge { width: 48px; height: 48px; font-size: var(--text-xs); }
     .podium-badge[data-long] { font-size: 0.625rem; letter-spacing: -0.02em; }
@@ -4031,7 +4036,7 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
 .dash-leaderboard > h2 { margin-bottom: var(--space-2xs); }
 .dash-leaderboard > p { color: var(--ink-2); margin-bottom: var(--space-sm); }
 /* The podium sits in a flex column with auto margins, which shrink-wraps it; keep its 640px track. */
-.dash-leaderboard .podium-section { width: 100%; }
+.podium-host .podium-section { width: 100%; }
 .leaderboard-more > .glass-panel { margin-top: var(--space-sm); }
 .leaderboard-more > summary {
     /* list-item keeps the disclosure triangle; padding gives the 44px target. */
@@ -4050,8 +4055,8 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
     /* Phones: the podium is three one-line rows, and the table keeps rank,
        university and score so it fits without scrolling sideways (the other
        columns feed the score, explained in "Bagaimana skor ini dikira"). */
-    .dash-leaderboard .podium-section { gap: var(--space-2xs); padding: var(--space-sm) 0; max-width: none; width: 100%; justify-items: stretch; }
-    .dash-leaderboard .podium-bar {
+    .podium-host .podium-section { gap: var(--space-2xs); padding: var(--space-sm) 0; max-width: none; width: 100%; justify-items: stretch; }
+    .podium-host .podium-bar {
         width: 100%;
         flex-direction: row;
         align-items: center;
@@ -4059,9 +4064,9 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
         padding: var(--space-2xs) var(--space-sm);
         min-height: 44px;
     }
-    .dash-leaderboard .trophy { font-size: var(--text-md); }
-    .dash-leaderboard .podium-uni { flex: 1 1 auto; min-width: 0; }
-    .dash-leaderboard .podium-score { margin-top: 0; font-size: var(--text-base); }
+    .podium-host .trophy { font-size: var(--text-md); }
+    .podium-host .podium-uni { flex: 1 1 auto; min-width: 0; }
+    .podium-host .podium-bar .podium-score { margin-top: 0; font-size: var(--text-base); }
     .dash-leaderboard .ranking-table { min-width: 0; }
     .dash-leaderboard .ranking-table th:nth-child(3), .dash-leaderboard .ranking-table td:nth-child(3),
     .dash-leaderboard .ranking-table th:nth-child(4), .dash-leaderboard .ranking-table td:nth-child(4),

@@ -41,8 +41,8 @@ const ok = (cond, what) => { if (!cond) failures.push(what); check(cond, what); 
     ok(/bukan penilaian kualiti universiti/.test(await t.p.textContent('#dash-leaderboard').catch(() => '')), `${width}: not-a-quality-ranking line`);
     ok(!!(await t.p.$('#dash-leaderboard details.qm-formula')), `${width}: score formula disclosure`);
     // The podium island (podium.cjs) or, until it mounts, the vanilla podium.
-    await t.p.waitForFunction(() => document.querySelectorAll('#dash-leaderboard .podium-island[data-podium-state="ready"] .podium-place, #dash-leaderboard #podium .podium-bar').length === 3, null, { timeout: 3000 }).catch(() => {});
-    ok(await t.p.$$eval('#dash-leaderboard .podium-island[data-podium-state="ready"] .podium-place, #dash-leaderboard #podium .podium-bar', (e) => e.length) === 3, `${width}: podium of 3`);
+    await t.p.waitForFunction(() => document.querySelectorAll('#view-leaderboard .podium-island[data-podium-state="ready"] .podium-place, #view-leaderboard #podium .podium-bar').length === 3, null, { timeout: 3000 }).catch(() => {});
+    ok(await t.p.$$eval('#view-leaderboard .podium-island[data-podium-state="ready"] .podium-place, #view-leaderboard #podium .podium-bar', (e) => e.length) === 3, `${width}: podium of 3`);
     ok(await t.p.$$eval('#ranking-tbody tr', (e) => e.length) === 10, `${width}: 10 rows on show`);
     ok(await t.p.$eval('#leaderboard-more', (e) => !e.open && !e.classList.contains('hidden')).catch(() => false), `${width}: "Lihat semua universiti" closed`);
     ok((await t.p.textContent('#leaderboard-more summary').catch(() => '')).trim() === 'Lihat semua universiti', `${width}: summary text`);
