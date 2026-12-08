@@ -57,12 +57,24 @@ async function open(browser, { width, theme, blockIsland = false }) {
     await p.waitForTimeout(500);
     s = await sonner(p);
     check(s && s.text === 'Perbualan dipadam' && s.btn === 'Buat asal', `${tag}: an action shows as the toast's button (${JSON.stringify(s)})`);
+    // The button is outlined (owner, 2026-12-08): the accent-deep border and
+    // text on the card, not a solid amber pill like the page's main action.
+    const btn = await p.$eval('[data-sonner-toast][data-front="true"] [data-button]', (b) => { const s = getComputedStyle(b), r = b.getBoundingClientRect(); return { bg: s.backgroundColor, border: s.borderTopColor, bw: s.borderTopWidth, color: s.color, h: Math.round(r.height) }; });
+    const deep = await p.evaluate(() => { const d = document.createElement('div'); d.style.color = 'var(--accent-deep)'; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; });
+    check(btn.bg === 'rgba(0, 0, 0, 0)' && btn.border === deep && btn.bw !== '0px' && btn.color === deep, `${tag}: the toast's button is outlined in the accent colour (${JSON.stringify(btn)} vs ${deep})`);
+    check(btn.h >= 36, `${tag}: and still easy to tap (${btn.h}px)`);
     await p.click('[data-sonner-toast][data-front="true"] [data-button]');
     await p.waitForTimeout(700);
     check(await p.evaluate(() => window.__undone) === 1, `${tag}: the button runs its action once`);
     check(!(await p.$('[data-sonner-toast]:not([data-removed="true"]) [data-button]')), `${tag}: and the toast closes`);
 
     await p.evaluate(() => app.showToast('Perbualan dipadam', { label: 'Buat asal', onClick: () => {} }));
+    if (width > 600) {
+      // A toast with a button stays 8 seconds (was 6; owner, 2026-12-08).
+      await p.mouse.move(5, 5);
+      await p.waitForTimeout(7000);
+      check(!!(await p.$('[data-sonner-toast]:not([data-removed="true"]) [data-button]')), `${tag}: a toast with a button is still up after 7 seconds`);
+    }
     await p.waitForTimeout(400);
     await p.evaluate(() => app.hideToast());
     await p.waitForTimeout(700);

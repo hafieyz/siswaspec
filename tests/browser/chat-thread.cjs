@@ -9,8 +9,9 @@
 // - Sending scrolls the new question near the top and does not follow the
 //   stream. Coming back (reload, or back to Utama) opens on the latest
 //   question.
-// - "Mula semula" clears in one tap; a toast "Perbualan dipadam" offers
-//   "Buat asal" and brings the whole thread back.
+// - "Mula semula" clears in one tap; a toast "Sedia untuk soalan baharu"
+//   offers "Kembali ke perbualan", which brings the whole thread back (was
+//   "Perbualan dipadam" / "Buat asal" until the owner's change, 2026-12-08).
 // Answer card buttons (same spec, "Answer card"):
 // - "Kenapa ini?" is an outlined button with a chevron that turns when open.
 // - Kenapa ini?, Bandingkan and WhatsApp are three equal buttons in a row.
@@ -147,7 +148,7 @@ const TOAST_ACTION = ':is([data-sonner-toast][data-front="true"]:not([data-remov
     await t.p.click('#ai-answer [data-act="ai-new"]');
     await t.p.waitForTimeout(300);
     const toast = await t.p.evaluate(TOAST_NOW);
-    check(toast.show && toast.text === 'Perbualan dipadam' && toast.btn === 'Buat asal', `one tap clears, with "Perbualan dipadam" and "Buat asal" (${JSON.stringify(toast)})`);
+    check(toast.show && toast.text === 'Sedia untuk soalan baharu' && toast.btn === 'Kembali ke perbualan', `one tap clears, with "Sedia untuk soalan baharu" and "Kembali ke perbualan" (${JSON.stringify(toast)})`);
     check(await t.p.evaluate(() => advisor.state.items.length === 0 && !document.getElementById('hero').classList.contains('is-compact')), 'the chat is cleared and the full hero is back');
     await t.p.click(TOAST_ACTION);
     await t.p.waitForTimeout(300);

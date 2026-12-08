@@ -317,7 +317,7 @@ replaces "Sebelum ini" and the single "Anda:" row in the Answer screen above.
   Reduced motion: the same jump (it was never smooth). No "jump to latest"
   button.
 - **"Mula semula"** clears the chat in one tap, with the same reverse motion.
-  A toast "Perbualan dipadam" offers **Buat asal** for about 6 seconds; it
+  (Owner, 2026-12-08: the toast now reads "Sedia untuk soalan baharu" with an outlined **Kembali ke perbualan** button, for 8 seconds.) A toast "Perbualan dipadam" offers **Buat asal** for about 6 seconds; it
   brings the whole thread back at once (no hero motion), stored as before. A
   new question retires it.
 - **Built by the site:** each turn is rebuilt only when it changes, so an open
