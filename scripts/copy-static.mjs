@@ -1,7 +1,9 @@
-// Copies the old site into dist/ unchanged, next to the islands Vite built
-// (ADR 0003), then checks every local file index.html references is there.
-import { cpSync, existsSync, readdirSync, statSync } from 'node:fs';
+// Copies the old site into dist/ next to the islands Vite built (ADR 0003),
+// minifies its scripts and stylesheet there (scripts/minify-static.mjs), then
+// checks every local file index.html references is there.
+import { cpSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { minifyCss, minifyJs } from './minify-static.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const DIST = join(ROOT, 'dist');
@@ -11,9 +13,20 @@ const ROOT_EXT = /\.(html|js|css)$/; // index.html, app.js, styles.css … (conf
 
 if (!existsSync(join(DIST, 'islands', 'loader.js'))) throw new Error('dist/islands/loader.js missing: run vite build first');
 for (const d of DIRS) cpSync(join(ROOT, d), join(DIST, d), { recursive: true });
-for (const f of [...FILES, ...readdirSync(ROOT).filter((f) => ROOT_EXT.test(f) && statSync(join(ROOT, f)).isFile())]) {
+const rootFiles = readdirSync(ROOT).filter((f) => ROOT_EXT.test(f) && statSync(join(ROOT, f)).isFile());
+for (const f of [...FILES, ...rootFiles]) {
   cpSync(join(ROOT, f), join(DIST, f));
 }
+
+// index.html stays as written; the scripts and the stylesheet are minified.
+let before = 0, after = 0;
+for (const f of rootFiles.filter((f) => /\.(js|css)$/.test(f))) {
+  const src = readFileSync(join(ROOT, f), 'utf8');
+  const out = f.endsWith('.css') ? minifyCss(f, src) : await minifyJs(f, src);
+  writeFileSync(join(DIST, f), out);
+  before += src.length; after += out.length;
+}
+console.log(`minified the site's scripts and styles: ${Math.round(before / 1024)} KB to ${Math.round(after / 1024)} KB`);
 
 const html = (await import('node:fs')).readFileSync(join(DIST, 'index.html'), 'utf8');
 const refs = [...html.matchAll(/(?:src|href)="([^"#?]+)/g)].map((m) => m[1]).filter((u) => !/^(https?:|data:|mailto:|\/\/|#)/.test(u) && u !== '/');

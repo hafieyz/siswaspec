@@ -27,6 +27,8 @@ similar); paid components only with the owner's approval.
 | Playwright | 1.63.0 | Apache-2.0 |
 | axe-core | 4.14.1 | MPL-2.0 (test tool only, not shipped) |
 | Lighthouse | 13.7.0 | Apache-2.0 |
+| Rolldown (its minifier) | 1.3.4 | MIT (minifies the site's scripts in `dist/`, `scripts/minify-static.mjs`; already part of Vite) |
+| Lightning CSS | 1.33.0 | MPL-2.0 (build tool only: minifies `styles.css` in `dist/`; none of its code ships; already used by Tailwind's Vite plugin) |
 
 ## 21st.dev / shadcn components
 

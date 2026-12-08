@@ -76,7 +76,7 @@ const snapshot = (p) => p.evaluate(() => {
     const placeholder = await p.$eval('[data-island="probe"]', (e) => ({ hidden: e.getAttribute('aria-hidden'), w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height }));
     check(placeholder.hidden === 'true' && placeholder.w <= 1 && placeholder.h <= 1, `the probe is invisible and hidden from screen readers (${JSON.stringify(placeholder)})`);
     check(requested.some((u) => /\/islands\/loader\.js$/.test(u)), 'the island loader is loaded');
-    check(await state(p) !== 'mounted' && !requested.some((u) => /\/islands\/Probe-/.test(u)), 'the probe is not loaded until it comes near the screen');
+    check(await state(p) !== 'mounted' && !requested.some((u) => /\/islands\/c\/Probe-/.test(u)), 'the probe is not loaded until it comes near the screen');
 
     await scrollToProbe(p);
     check(await state(p) === 'mounted', `the probe mounts near the screen (${await state(p)})`);
@@ -125,7 +125,7 @@ const snapshot = (p) => p.evaluate(() => {
 
   // ---------------------------------------------------------------- fallbacks ----
   {
-    const { ctx, p, errors } = await load(browser, { block: /\/islands\/probe-[^/]*\.js$/i });
+    const { ctx, p, errors } = await load(browser, { block: /\/islands\/c\/probe-[^/]*\.js$/i });
     await scrollToProbe(p);
     check(await state(p) === 'failed', `a probe chunk that fails to load leaves state "failed" (${await state(p)})`);
     check(await p.$('[data-island="probe"] [data-probe-fallback]') !== null, 'the fallback markup stays when the chunk fails');

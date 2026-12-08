@@ -93,7 +93,6 @@ const EMOJI = /\p{Extended_Pictographic}/u;
   const labels = [
     ['<span class="card-stars">★★★★☆</span>', '.card-stars'],
     ['<span class="score-pill">Padan</span>', '.score-pill'],
-    ['<div class="form-section-title">Butiran</div>', '.form-section-title'],
     ['<table class="compare-table"><tr><th>Model</th></tr></table>', '.compare-table th'],
     ['<table class="ranking-table"><tr><th>Universiti</th></tr></table>', '.ranking-table th'],
     ['<span class="qa-tag">CS</span>', '.qa-tag'],

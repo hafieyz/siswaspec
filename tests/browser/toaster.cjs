@@ -25,7 +25,7 @@ const tokenColour = (p, token) => p.evaluate((tk) => { const d = document.create
 async function open(browser, { width, theme, blockIsland = false }) {
   const ctx = await browser.newContext({ viewport: { width, height: 844 }, colorScheme: theme });
   await ctx.route(/railway\.app|cloudflareinsights/, (r) => r.abort());
-  if (blockIsland) await ctx.route(/\/islands\/Toaster-[^/]+\.js$/, (r) => r.abort());
+  if (blockIsland) await ctx.route(/\/islands\/c\/Toaster-[^/]+\.js$/, (r) => r.abort());
   await ctx.route(/\/index\.html$/, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': CSP } }); });
   const p = await ctx.newPage();
   await p.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI)); });
