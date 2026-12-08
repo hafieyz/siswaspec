@@ -212,6 +212,10 @@
              purpose. Rendered by app.renderDashboard. -->
         <section id="view-leaderboard" class="view-section hidden" aria-labelledby="leaderboard-page-title">
             <h1 id="leaderboard-page-title" class="view-title">Leaderboard</h1>
+            <!-- The podium island (src/islands/podium); #podium inside is the
+                 fallback. The top of the page, under the title and above the
+                 stats (owner, 2026-12-08). -->
+            <div class="podium-host" data-island="podium"><div class="podium-section" id="podium"></div></div>
             <div class="stats-row">
                 <div class="stat-card">
                     <div class="stat-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg></div>
@@ -244,9 +248,6 @@
                     <div id="leaderboard-formula-body"></div>
                 </details>
                 <div class="leaderboard-container">
-                    <!-- The podium island (src/islands/podium); #podium inside is the fallback. First on the
-                         page, above the "no top 3 yet" note (owner, 2026-12-07). -->
-                    <div class="podium-host" data-island="podium"><div class="podium-section" id="podium"></div></div>
                     <div class="leaderboard-insufficient glass-panel hidden" id="leaderboard-insufficient"></div>
                     <div class="ranking-table-container glass-panel" id="ranking-table-wrap">
                         <h3>Ranking Keseluruhan Universiti</h3>

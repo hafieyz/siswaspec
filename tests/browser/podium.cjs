@@ -77,6 +77,14 @@ const places = (p) => p.$$eval('.podium-island .podium-place', (els) => els.map(
     // The podium is on top, above the "Belum ada ulasan graduan" card (owner, 2026-12-07).
     const tops = await p.evaluate(() => ({ podium: Math.round(document.querySelector('.podium-island').getBoundingClientRect().top), note: Math.round(document.getElementById('leaderboard-insufficient').getBoundingClientRect().top) }));
     check(tops.podium < tops.note, `${tag}: the podium sits above the "no reviews yet" card (${JSON.stringify(tops)})`);
+    // Owner, 2026-12-08: the podium is the top of the Leaderboard page, right
+    // under its title and above the stats cards.
+    const top = await p.evaluate(() => { const r = (s) => Math.round(document.querySelector(s).getBoundingClientRect().top), b = (s) => Math.round(document.querySelector(s).getBoundingClientRect().bottom);
+      return { title: b('#leaderboard-page-title'), podium: r('[data-island="podium"]'), stats: r('#view-leaderboard .stats-row') }; });
+    check(top.podium >= top.title && top.podium - top.title < 80 && top.podium < top.stats, `${tag}: the podium is right under the page title, above the stats (${JSON.stringify(top)})`);
+    // No empty band above the empty podium: it holds only the height it needs.
+    const gap = await p.evaluate(() => Math.round(document.querySelector('.podium-crown').getBoundingClientRect().top - document.getElementById('leaderboard-page-title').getBoundingClientRect().bottom));
+    check(gap < 70, `${tag}: the empty podium starts close under the title (crown ${gap}px below it)`);
 
     // A real top 3 arrives.
     await seed(p, TOP3);
