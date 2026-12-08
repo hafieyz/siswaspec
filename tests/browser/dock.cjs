@@ -1,8 +1,8 @@
 // The phone dock (owner, 2026-12-08): 21st.dev's Live Activity Dock replaces
 // the phone bottom bar as a React island; the old #bottom-nav is its fallback
-// (ADR 0007) and desktop keeps its navbar. The 21st.dev look: the same five
-// items as square icon tiles in a compact, centred dock, named for screen
-// readers, the current page marked, Lagi opens the Lagi sheet, it floats above the bottom
+// (ADR 0007) and desktop keeps its navbar. Quiet labels: the same five items
+// with labels and no box each, the current page on a soft amber pill, the
+// current page marked, Lagi opens the Lagi sheet, it floats above the bottom
 // edge, and it hides while a sheet is open or while typing. Tanya's live state
 // sits on the Utama tile only once you have left Utama while an answer is
 // coming: a running dot, then a check or "!", a card on tap (never by itself),
@@ -58,18 +58,17 @@ const said = (p) => p.$eval('#bottom-nav [data-announce]', (e) => e.textContent)
     await waitMounted(p);
     check(await islandState(p) === 'mounted', 'phone: the dock island mounts');
     check(await p.$$eval('#bottom-nav', (e) => e.length) === 1 && await shown(p, '#bottom-nav.is-dock [data-dock]'), 'phone: one #bottom-nav, and it is the dock');
-    const tiles = await p.$$eval('#bottom-nav [data-tile]', (els) => els.map((e) => ({ t: e.getAttribute('aria-label'), h: e.getBoundingClientRect().height, w: e.getBoundingClientRect().width, text: [...e.querySelectorAll('span')].filter((x) => x.textContent.trim() && getComputedStyle(x).opacity !== '0').map((x) => x.textContent.trim()).join('') })));
-    check(tiles.map((t) => t.t).join('|') === 'Utama|Teroka|Leaderboard|Quick Match|Lagi', 'five tiles, named for screen readers: ' + tiles.map((t) => t.t).join(' · '));
-    check(tiles.every((t) => t.text === ''), 'icon tiles: no visible labels (the 21st.dev look)');
-    check(tiles.every((t) => t.h === 44 && t.w === 44), 'every tile is a 44px square: ' + tiles.map((t) => `${Math.round(t.w)}x${Math.round(t.h)}`).join(' '));
-    const centre = await p.$eval('#bottom-nav [data-dock]', (d) => { const r = d.getBoundingClientRect(); return { mid: r.left + r.width / 2, w: r.width }; });
-    check(Math.abs(centre.mid - 195) < 1 && centre.w < 320, `a compact dock, centred (${Math.round(centre.w)}px wide)`);
-    check(await p.$$eval(`${home} [data-current-dot]`, (e) => e.length) === 1, 'the current page has a dot under its tile');
+    const tiles = await p.$$eval('#bottom-nav [data-tile]', (els) => els.map((e) => ({ t: e.querySelector('[data-tile-label]')?.textContent, h: e.getBoundingClientRect().height, w: e.getBoundingClientRect().width, cut: (() => { const l = e.querySelector('[data-tile-label]'); return l ? l.scrollWidth > l.clientWidth + 1 : true; })() })));
+    check(tiles.map((t) => t.t).join('|') === 'Utama|Teroka|Leaderboard|Quick Match|Lagi', 'five tiles with visible labels: ' + tiles.map((t) => t.t).join(' · '));
+    check(tiles.every((t) => t.h >= 44 && t.w >= 44), 'every tile is at least 44px: ' + tiles.map((t) => `${Math.round(t.w)}x${Math.round(t.h)}`).join(' '));
+    check(tiles.every((t) => !t.cut), 'no label is cut off at 390px');
+    const look = await p.$$eval('#bottom-nav [data-tile]', (els) => els.map((e) => { const s = getComputedStyle(e); return { cur: e.dataset.current === 'true', bg: s.backgroundColor, shadow: s.boxShadow }; }));
+    check(look.filter((l) => !l.cur).every((l) => l.bg === 'rgba(0, 0, 0, 0)' && (l.shadow === 'none' || !/rgb/.test(l.shadow.replace(/rgba\(0, 0, 0, 0\)/g, '')))), 'quiet tiles: no box around the items that are not current');
     const geo = await p.evaluate(() => { const d = document.querySelector('#bottom-nav [data-dock]').getBoundingClientRect(); return { left: d.left, right: innerWidth - d.right, gap: innerHeight - d.bottom, sideways: document.documentElement.scrollWidth - innerWidth }; });
-    check(geo.left >= 4 && geo.right >= 4 && geo.gap >= 4, `the dock floats clear of the edges (left ${Math.round(geo.left)}, right ${Math.round(geo.right)}, bottom ${Math.round(geo.gap)})`);
+    check(geo.left >= 11 && geo.right >= 11 && geo.gap >= 4, `the dock floats clear of the edges (left ${Math.round(geo.left)}, right ${Math.round(geo.right)}, bottom ${Math.round(geo.gap)})`);
     check(geo.sideways <= 0, 'no sideways scroll');
     const tall = await p.evaluate(() => ({ nav: document.getElementById('bottom-nav').getBoundingClientRect().height, want: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bottom-nav-h')) * 16 }));
-    check(Math.abs(tall.nav - tall.want) < 1 && tall.want === 66, `the dock takes exactly --bottom-nav-h, so nothing moves (${tall.nav} of ${tall.want}px)`);
+    check(Math.abs(tall.nav - tall.want) < 1 && tall.want === 66, `the dock takes exactly --bottom-nav-h (the fallback bar's height too), so nothing moves (${tall.nav} of ${tall.want}px)`);
     check(await p.$eval(home, (e) => e.getAttribute('aria-current')) === 'page', 'Utama is marked as the current page');
     check(await p.$eval('#bottom-nav [data-dock]', (e) => e.getAttribute('role') === 'toolbar' && e.closest('nav').getAttribute('aria-label') === 'Navigasi bawah'), 'inside the "Navigasi bawah" nav');
 
@@ -179,12 +178,12 @@ const said = (p) => p.$eval('#bottom-nav [data-announce]', (e) => e.textContent)
     await ctx.close();
   }
 
-  // ---- 360px: still fits, nothing sideways
+  // ---- 360px: labels still whole
   {
     const { ctx, p } = await open(browser, { width: 360 });
     await waitMounted(p);
-    const g = await p.evaluate(() => { const d = document.querySelector('#bottom-nav [data-dock]').getBoundingClientRect(); return { left: d.left, right: innerWidth - d.right, sideways: document.documentElement.scrollWidth - innerWidth }; });
-    check(g.left >= 8 && g.right >= 8 && g.sideways <= 0, `360px: the dock fits with room either side (${Math.round(g.left)} / ${Math.round(g.right)})`);
+    const cut = await p.$$eval('#bottom-nav [data-tile-label]', (els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+    check(cut.length === 0, '360px: no label is cut off ' + JSON.stringify(cut));
     await ctx.close();
   }
 

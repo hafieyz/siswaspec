@@ -3557,24 +3557,24 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
     /* The dock island (owner, 2026-12-08) in place of the bar above, which is
        its fallback (ADR 0007). The host is pinned to the bottom edge so the
        island loader sees it on screen at once; on desktop it is not shown,
-       so the dock never loads there. The dock is compact and centred, 6px
-       above the bottom edge and the phone's home bar; around it the nav is
-       see-through and lets taps through to the page. It keeps .bottom-nav,
-       so it hides with the old bar's rules (sheet open, typing).
-       --bottom-nav-h (set above) is the dock's height: 44px tiles, 8px
-       around them, 6px below. The fallback bar is that tall too, so nothing
+       so the dock never loads there. The dock floats 6px
+       above the bottom edge and the phone's home bar, 12px in from each
+       side; around it the nav is see-through and lets taps through to the
+       page. It keeps .bottom-nav, so it hides with the old bar's rules
+       (sheet open, typing). --bottom-nav-h (set above) is the dock's
+       height: 48px tiles, 6px around them, 6px below. The fallback bar is that tall too, so nothing
        on the page moves when the dock arrives. Checked by
        tests/browser/dock.cjs. */
     .dock-host { display: block; position: fixed; left: 0; right: 0; bottom: 0; height: 0; z-index: 150; }
     .bottom-nav.is-dock {
         align-items: flex-end;
         justify-content: center;
-        padding: 0 var(--space-sm) calc(6px + env(safe-area-inset-bottom, 0px));
+        padding: 0 12px calc(6px + env(safe-area-inset-bottom, 0px));
         background: none;
         border-top: 0;
         pointer-events: none;
     }
-    .bottom-nav.is-dock .dock-shell { pointer-events: auto; }
+    .bottom-nav.is-dock .dock-shell { pointer-events: auto; width: min(100%, 24rem); }
 
     .more-sheet-body { gap: 0 !important; padding-top: 0 !important; }
     .more-item {

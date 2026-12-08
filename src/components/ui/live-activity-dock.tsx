@@ -2,18 +2,19 @@
 // source we own (ADR 0005) and adapted for SiswaSpecs (owner, 2026-12-08):
 // - the green is the site's --success (the original used chart-2, which the
 //   site has no colour for); the check mark is inline SVG, not lucide-react;
-// - Malay words for screen-reader labels and announcements;
-// - `current` marks the page you are on (aria-current="page", a soft amber
-//   tile and a small dot under it);
-// - the tooltip shows for a mouse or keyboard only (on a phone a tap would
-//   flash it);
+// - Malay words for labels and screen-reader announcements;
+// - optional visible labels under the icons (`labels`), for phones, where
+//   there is no hover for the tooltip. Then the tiles are quiet (no box
+//   each, only the current page on a soft amber pill), the tooltip is not
+//   drawn, and the other tiles are not dimmed while a card is open (their
+//   labels would fall below AA contrast, and they still work);
+// - the tooltip shows for a mouse or keyboard only (a tap would flash it);
+// - `current` marks the page you are on (aria-current="page");
 // - `attrs` puts data-* and aria-* attributes on a tile or a card button, so
 //   the old page's delegated click handler can act on them (ADR 0006);
 // - `liveLabel` names what a tile's live state is about in announcements;
 // - the site's own reduced-motion hook (ADR 0005);
-// - buttons say border-0 (islands run without Tailwind's reset, ADR 0004);
-// - 8px around the tiles (not 10px), so the dock fits a 360px phone's Utama
-//   without scrolling.
+// - buttons say border-0 (islands run without Tailwind's reset, ADR 0004).
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { useReducedMotion } from "@/lib/useReducedMotion";
@@ -66,6 +67,8 @@ export type LiveActivityDockProps = DivProps & {
   position?: "bottom" | "top";
   reflection?: boolean;
   compact?: boolean;
+  /** Show each tile's label under its icon (and no tooltip). */
+  labels?: boolean;
   "aria-label"?: string;
 };
 
@@ -75,9 +78,15 @@ const CARD_WIDTH = 288;
 const EDGE_MARGIN = 8;
 
 const SIZE = {
-  regular: { tile: 44, radius: 12, gap: "gap-2.5", pad: "p-2", tileClass: "size-11 rounded-xl", dockRadius: "rounded-[20px]", icon: "[&>svg]:size-5" },
+  regular: { tile: 44, radius: 12, gap: "gap-2.5", pad: "p-2.5", tileClass: "size-11 rounded-xl", dockRadius: "rounded-[22px]", icon: "[&>svg]:size-5" },
   compact: { tile: 36, radius: 10, gap: "gap-2", pad: "p-2", tileClass: "size-9 rounded-[10px]", dockRadius: "rounded-[18px]", icon: "[&>svg]:size-4" },
 } as const;
+const LABELLED = { gap: "gap-0.5", pad: "p-1.5", tileClass: "h-12 min-w-12 flex-auto flex-col gap-0.5 rounded-2xl px-1", dockRadius: "rounded-[22px]" } as const;
+
+// The original's tiles: each a small card. With labels, the tiles are quiet:
+// no box, and only the current page sits on a soft amber pill.
+const BOXED = "bg-card text-foreground/80 shadow-sm dark:bg-muted/70 shadow-foreground/5 ring-1 ring-border/70 inset-shadow-[0_1px_0_color-mix(in_oklch,var(--color-foreground)_6%,transparent)] dark:inset-shadow-[0_1px_0_color-mix(in_oklch,var(--color-foreground)_14%,transparent)] hover:text-foreground data-[dimmed=true]:opacity-60 data-[expanded=true]:ring-foreground/25 data-[current=true]:ring-accent-deep/40";
+const QUIET = "bg-transparent text-ink-2 hover:text-foreground data-[expanded=true]:bg-muted";
 
 const ACTION = {
   default: "bg-muted text-foreground hover:bg-muted/70",
@@ -204,6 +213,7 @@ function Roll({ value, reduced, className = "", id, as: Tag = "span" }: { value:
 type TileProps = {
   item: DockItem;
   compact: boolean;
+  labels: boolean;
   focused: boolean;
   expanded: boolean;
   dimmed: boolean;
@@ -226,7 +236,7 @@ function statusPhrase(item: DockItem, complete: boolean, progress: number | unde
   return null;
 }
 
-function Tile({ item, compact, focused, expanded, dimmed, hideIcon, tooltipAllowed, cardId, reduced, registerRef, onFocusItem, onActivate }: TileProps) {
+function Tile({ item, compact, labels, focused, expanded, dimmed, hideIcon, tooltipAllowed, cardId, reduced, registerRef, onFocusItem, onActivate }: TileProps) {
   const size = compact ? SIZE.compact : SIZE.regular;
   const [hovered, setHovered] = React.useState(false);
   const nodeRef = React.useRef(null as HTMLElement | null);
@@ -271,7 +281,8 @@ function Tile({ item, compact, focused, expanded, dimmed, hideIcon, tooltipAllow
   const statusText = statusPhrase(item, complete, progress);
   const ariaLabel = [item.label, item.badge !== undefined ? `${item.badge} ${WORDS.fresh}` : null, statusText].filter(Boolean).join(", ");
   const tooltip = statusText ? `${item.label} · ${statusText}` : item.label;
-  const showTooltip = tooltipAllowed && !expanded && hovered;
+  const showTooltip = !labels && tooltipAllowed && !expanded && hovered;
+  const tileClass = labels ? LABELLED.tileClass : size.tileClass;
 
   const shared = {
     ref: (node: HTMLElement | null) => { nodeRef.current = node; registerRef(node); },
@@ -292,7 +303,7 @@ function Tile({ item, compact, focused, expanded, dimmed, hideIcon, tooltipAllow
     onPointerEnter: (event: React.PointerEvent) => { if (event.pointerType === "mouse") setHovered(true); },
     onPointerLeave: () => setHovered(false),
     onBlur: () => setHovered(false),
-    className: `group relative flex shrink-0 items-center justify-center border-0 bg-card text-foreground/80 shadow-sm dark:bg-muted/70 shadow-foreground/5 ring-1 ring-border/70 outline-none transition-[opacity,box-shadow] duration-300 motion-reduce:transition-none inset-shadow-[0_1px_0_color-mix(in_oklch,var(--color-foreground)_6%,transparent)] dark:inset-shadow-[0_1px_0_color-mix(in_oklch,var(--color-foreground)_14%,transparent)] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[dimmed=true]:opacity-60 data-[expanded=true]:ring-foreground/25 data-[current=true]:bg-accent-wash data-[current=true]:text-accent-deep data-[current=true]:ring-accent-deep/40 ${size.tileClass}`,
+    className: `group relative flex shrink-0 items-center justify-center border-0 outline-none transition-[opacity,box-shadow] duration-300 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring data-[current=true]:bg-accent-wash data-[current=true]:text-accent-deep ${labels ? QUIET : BOXED} ${tileClass}`,
   };
 
   const content = (
@@ -300,7 +311,7 @@ function Tile({ item, compact, focused, expanded, dimmed, hideIcon, tooltipAllow
       <span data-tile-icon className={`relative flex items-center justify-center transition-opacity duration-150 motion-reduce:transition-none ${size.icon} ${hideIcon ? "opacity-0" : "opacity-100"}`}>
         {item.icon}
       </span>
-      {(item.current || item.attrs?.["data-current"] === "true") && !item.status && <span data-current-dot aria-hidden="true" className="absolute -bottom-[7px] left-1/2 size-1 -translate-x-1/2 rounded-full bg-accent-deep" />}
+      {labels && <span data-tile-label aria-hidden="true" className="max-w-full truncate text-xs leading-[1.15] group-data-[current=true]:font-semibold">{item.label}</span>}
       {progress !== undefined && <ProgressRing progress={progress} error={item.status === "error"} size={size.tile + 4} radius={size.radius + 2} reduced={reduced} />}
       {item.badge !== undefined && (
         <span data-badge aria-hidden="true" className="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 font-mono text-[10px] font-medium tabular-nums leading-none text-primary-foreground ring-2 ring-background">
@@ -317,16 +328,18 @@ function Tile({ item, compact, focused, expanded, dimmed, hideIcon, tooltipAllow
         </span>
       )}
       {item.status === "running" && (
-        <span data-running-dot aria-hidden="true" className="absolute -bottom-[7px] left-1/2 size-1 -translate-x-1/2 rounded-full bg-success animate-pulse motion-reduce:animate-none" />
+        <span data-running-dot aria-hidden="true" className={`absolute size-1.5 rounded-full bg-success animate-pulse motion-reduce:animate-none ${labels ? "right-2 top-1.5" : "-bottom-[7px] left-1/2 -translate-x-1/2"}`} />
       )}
-    <span
-        data-tooltip
-        aria-hidden="true"
-        data-shown={showTooltip ? "true" : "false"}
-        className={`pointer-events-none absolute bottom-full left-1/2 mb-2.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-xs font-medium leading-none text-background shadow-sm transition-opacity duration-150 motion-reduce:transition-none ${showTooltip ? "opacity-100" : "opacity-0 group-focus-visible:opacity-100"}`}
-      >
-        {tooltip}
-      </span>
+      {!labels && (
+        <span
+          data-tooltip
+          aria-hidden="true"
+          data-shown={showTooltip ? "true" : "false"}
+          className={`pointer-events-none absolute bottom-full left-1/2 mb-2.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-[11px] font-medium leading-none text-background shadow-sm transition-opacity duration-150 motion-reduce:transition-none ${showTooltip ? "opacity-100" : "opacity-0 group-focus-visible:opacity-100"}`}
+        >
+          {tooltip}
+        </span>
+      )}
     </>
   );
 
@@ -359,6 +372,7 @@ export function LiveActivityDock({
   position = "bottom",
   reflection = true,
   compact = false,
+  labels = false,
   "aria-label": ariaLabel = "Dok",
   className = "",
   ref,
@@ -368,6 +382,7 @@ export function LiveActivityDock({
   const baseId = React.useId();
   const cardId = `${baseId}-card`;
   const size = compact ? SIZE.compact : SIZE.regular;
+  const look = labels ? { ...size, ...LABELLED } : size;
   const [localExpanded, setLocalExpanded] = React.useState(defaultExpandedId);
   const expanded = expandedId === undefined ? localExpanded : expandedId;
   const expandedItem = expanded ? items.find((item) => item.id === expanded && item.activity) ?? null : null;
@@ -574,12 +589,13 @@ export function LiveActivityDock({
 
   const shelf = (ghost: boolean) => items.map((item) => (
     ghost ? (
-      <span key={item.id} aria-hidden="true" className={`flex shrink-0 items-center justify-center bg-card text-foreground/60 ring-1 ring-border/70 dark:bg-muted/70 ${size.tileClass} ${size.icon}`}>{item.icon}</span>
+      <span key={item.id} aria-hidden="true" className={`flex shrink-0 items-center justify-center bg-card text-foreground/60 ring-1 ring-border/70 dark:bg-muted/70 ${look.tileClass} ${size.icon}`}>{item.icon}</span>
     ) : (
       <Tile
         key={item.id}
         item={item}
         compact={compact}
+        labels={labels}
         focused={item.id === focusId}
         expanded={active === item.id}
         dimmed={!!active && active !== item.id}
@@ -604,14 +620,14 @@ export function LiveActivityDock({
       data-compact={compact ? "true" : "false"}
       className={cn("relative inline-flex flex-col items-center", className)}
     >
-      <div ref={shelfRef} data-shelf className="relative">
+      <div ref={shelfRef} data-shelf className={cn("relative", labels && "w-full")}>
         <div
           role="toolbar"
           aria-label={ariaLabel}
           aria-orientation="horizontal"
           data-dock
           onKeyDown={onToolbarKeyDown}
-          className={`relative flex items-center bg-background/70 ring-1 ring-border/80 backdrop-blur-md dark:bg-card/70 inset-shadow-[0_1px_0_var(--color-border)] shadow-[0_18px_40px_-16px_color-mix(in_oklch,var(--color-foreground)_28%,transparent)] ${size.gap} ${size.pad} ${size.dockRadius}`}
+          className={`relative flex items-center bg-background/70 ring-1 ring-border/80 backdrop-blur-md dark:bg-card/70 inset-shadow-[0_1px_0_var(--color-border)] ${labels ? "shadow-[0_12px_32px_-12px_color-mix(in_oklch,var(--color-foreground)_35%,transparent)]" : "shadow-[0_18px_40px_-16px_color-mix(in_oklch,var(--color-foreground)_28%,transparent)]"} ${look.gap} ${look.pad} ${look.dockRadius}`}
         >
           {shelf(false)}
         </div>
@@ -682,7 +698,7 @@ export function LiveActivityDock({
       </div>
       {reflection && !top && (
         <div aria-hidden="true" data-reflection className="pointer-events-none mt-1 h-6 w-full overflow-hidden opacity-[0.18]" style={{ maskImage: "linear-gradient(to bottom, black, transparent)", WebkitMaskImage: "linear-gradient(to bottom, black, transparent)" }}>
-          <div data-reflection-image className={`flex items-center bg-background/70 ring-1 ring-border/80 dark:bg-card/70 ${size.gap} ${size.pad} ${size.dockRadius}`} style={{ transform: "scaleY(-1)" }}>
+          <div data-reflection-image className={`flex items-center bg-background/70 ring-1 ring-border/80 dark:bg-card/70 ${look.gap} ${look.pad} ${look.dockRadius}`} style={{ transform: "scaleY(-1)" }}>
             {shelf(true)}
           </div>
         </div>
