@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { currentTheme, emit, on, readPodium } from './bridge';
+import { currentTheme, emit, on, readAdvisor, readPodium, readTab } from './bridge';
 
 describe('bridge events', () => {
   it('delivers a typed detail to a listener', () => {
@@ -52,5 +52,23 @@ describe('readPodium', () => {
     expect(readPodium(doc('not json'))).toEqual(empty);
     expect(readPodium(doc(JSON.stringify({ state: 'ready', places: top3.places.slice(0, 2) })))).toEqual(empty);
     expect(readPodium(doc(JSON.stringify({ state: 'ready', places: [...top3.places.slice(0, 2), { name: 'C', score: 'x' }] })))).toEqual(empty);
+  });
+});
+
+describe('readTab and readAdvisor', () => {
+  const doc = (dataset: Record<string, string>) => ({ body: { dataset } }) as unknown as Document;
+
+  it('reads the current page, Utama when unknown', () => {
+    expect(readTab(doc({ tab: 'explore' }))).toBe('explore');
+    expect(readTab(doc({}))).toBe('dashboard');
+  });
+
+  it('reads Tanya\'s state, idle when unknown or unreadable', () => {
+    const failed = { state: 'failed', message: 'Jawapan terputus.', retry: true };
+    expect(readAdvisor(doc({ advisor: JSON.stringify(failed) }))).toEqual(failed);
+    expect(readAdvisor(doc({ advisor: JSON.stringify({ state: 'working' }) }))).toEqual({ state: 'working', message: '', retry: false });
+    expect(readAdvisor(doc({}))).toEqual({ state: 'idle', message: '', retry: false });
+    expect(readAdvisor(doc({ advisor: '{"state":"boom"}' }))).toEqual({ state: 'idle', message: '', retry: false });
+    expect(readAdvisor(doc({ advisor: 'nope' }))).toEqual({ state: 'idle', message: '', retry: false });
   });
 });

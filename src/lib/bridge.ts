@@ -22,7 +22,18 @@ export interface BridgeEvents {
   'siswaspec:toast-hide': Record<string, never>;
   /** app.renderLeaderboard wrote a new top 3 (read it with readPodium). */
   'siswaspec:podium': PodiumData;
+  /** app.switchTab showed a page (the dock marks it; read it with readTab). */
+  'siswaspec:tab': { tab: string };
+  /** advisor.setStatus: Tanya's state for the dock (read it with readAdvisor). */
+  'siswaspec:advisor': AdvisorState;
 }
+
+/**
+ * Tanya's state, for the dock. "working": an answer is coming; "done": the
+ * answer arrived; "failed": it did not (message is the site's error text,
+ * retry says whether "Cuba lagi" makes sense); "idle": nothing going on.
+ */
+export interface AdvisorState { state: 'working' | 'done' | 'failed' | 'idle'; message: string; retry: boolean }
 
 /** One place on the podium: the university and its Leaderboard score. */
 export interface PodiumPlace { name: string; score: number }
@@ -79,5 +90,28 @@ export function readPodium(doc: Document = document): PodiumData {
     return ok ? { state: 'ready', places: d.places.map((p) => ({ name: p.name, score: p.score })) } : { state: 'empty', places: [] };
   } catch {
     return { state: 'empty', places: [] };
+  }
+}
+
+/** The page showing now. app.switchTab keeps it on <body data-tab>. */
+export function readTab(doc: Document = document): string {
+  return doc.body?.dataset.tab || 'dashboard';
+}
+
+const ADVISOR_STATES = ['working', 'done', 'failed', 'idle'] as const;
+
+/**
+ * Tanya's state. advisor.setStatus keeps it as JSON on <body data-advisor>,
+ * so an island that mounts after the event still gets it. Anything
+ * unreadable counts as idle.
+ */
+export function readAdvisor(doc: Document = document): AdvisorState {
+  const idle: AdvisorState = { state: 'idle', message: '', retry: false };
+  try {
+    const d = JSON.parse(doc.body?.dataset.advisor ?? '') as Partial<AdvisorState>;
+    if (!ADVISOR_STATES.includes(d.state as AdvisorState['state'])) return idle;
+    return { state: d.state!, message: typeof d.message === 'string' ? d.message : '', retry: d.retry === true };
+  } catch {
+    return idle;
   }
 }

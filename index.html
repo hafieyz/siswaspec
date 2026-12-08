@@ -744,6 +744,9 @@
          only (hidden above 640px by CSS); replaces the menu, theme button and
          round chat button there. Tanya AI is .ai-only, so with the advisor
          off the other four share the width. -->
+    <!-- The dock island (phones, owner 2026-12-08) replaces this bar once it
+         loads; the bar below is its fallback (ADR 0007). -->
+    <div class="dock-host" data-island="dock">
     <nav id="bottom-nav" class="bottom-nav" aria-label="Navigasi bawah">
         <button type="button" class="bottom-nav-item" data-act="tab" data-arg="dashboard"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span>Utama</span></button>
         <button type="button" class="bottom-nav-item" data-act="tab" data-arg="explore"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Teroka</span></button>
@@ -752,6 +755,7 @@
         <button type="button" class="bottom-nav-item" id="bottom-nav-more" data-act="more-open"
                 aria-haspopup="dialog" aria-controls="more-sheet" aria-expanded="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.25"/><circle cx="12" cy="12" r="1.25"/><circle cx="19" cy="12" r="1.25"/></svg><span>Lagi</span></button>
     </nav>
+    </div>
 
     <!-- "Lagi": the rest of the site on phones. Same bottom-sheet pattern as
          the Teroka filters (app.openSheet). -->
