@@ -35,8 +35,8 @@ export default defineConfig({
       input: { loader: fileURLToPath(new URL('./src/loader.ts', import.meta.url)) },
       output: {
         entryFileNames: 'islands/[name].js',
-        chunkFileNames: 'islands/[name]-[hash].js',
-        assetFileNames: 'islands/[name]-[hash][extname]',
+        chunkFileNames: 'islands/c/[name]-[hash].js',
+        assetFileNames: 'islands/c/[name]-[hash][extname]',
       },
     },
   },

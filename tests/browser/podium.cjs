@@ -13,7 +13,7 @@ const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const CSP = fs.readFileSync(path.join(__dirname, '../../_headers'), 'utf8').match(/Content-Security-Policy:\s*(.+)/)[1].trim();
 const failures = [];
 const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
-const CHUNK = /\/islands\/Podium-[^/]+\.js$/;
+const CHUNK = /\/islands\/c\/Podium-[^/]+\.js$/;
 
 // Three universities with three reviews each: UTM 119, UiTM 90, UM 61.
 const TOP3 = [['Universiti Teknologi Malaysia', 5, 10], ['Universiti Teknologi MARA', 4.5, 6], ['Universiti Malaya', 4, 2]];

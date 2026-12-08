@@ -86,8 +86,10 @@ const TOAST_ACTION = ':is([data-sonner-toast][data-front="true"]:not([data-remov
     const t = await page(browser);
     check(await t.p.evaluate(() => typeof Motion !== 'undefined' && typeof Motion.reduced === 'function'), 'Motion.reduced exists');
     check(await t.p.evaluate(() => typeof Motion !== 'undefined' && Motion.reduced() === false) === true, 'Motion.reduced() is false normally');
-    check(await t.p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--motion-base').trim()) === '300ms',
-      '--motion-base token is 300ms');
+    // Compared as a duration: the minified stylesheet writes 300ms as .3s.
+    const base = await t.p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--motion-base').trim());
+    const ms = (d) => (d.endsWith('ms') ? parseFloat(d) : parseFloat(d) * 1000);
+    check(ms(base) === 300, `--motion-base token is 300ms (${base})`);
     await t.ctx.close();
     const r = await page(browser, { reduced: true });
     check(await r.p.evaluate(() => typeof Motion !== 'undefined' && Motion.reduced()) === true, 'Motion.reduced() is true under reduce');

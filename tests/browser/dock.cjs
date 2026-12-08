@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
 const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const CSP = fs.readFileSync(path.join(__dirname, '../../_headers'), 'utf8').match(/Content-Security-Policy:\s*(.+)/)[1].trim();
-const CHUNK = /\/islands\/Dock-[^/]+\.js$/;
+const CHUNK = /\/islands\/c\/Dock-[^/]+\.js$/;
 const failures = [];
 const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
 

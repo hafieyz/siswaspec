@@ -1,0 +1,51 @@
+// Cache and HSTS rules in _headers (site audit, 2026-12-08).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+
+// Netlify _headers: a path line, then indented "Name: value" lines.
+function parseHeaders(text) {
+  const rules = [];
+  for (const line of text.split('\n')) {
+    if (!line.trim() || line.trim().startsWith('#')) continue;
+    if (!/^\s/.test(line)) rules.push({ path: line.trim(), headers: {} });
+    else {
+      const i = line.indexOf(':');
+      rules.at(-1).headers[line.slice(0, i).trim().toLowerCase()] = line.slice(i + 1).trim();
+    }
+  }
+  return rules;
+}
+const rules = parseHeaders(readFileSync(new URL('../_headers', import.meta.url), 'utf8'));
+const rule = (path) => rules.find((r) => r.path === path);
+const matches = (pattern, path) => new RegExp('^' + pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$').test(path);
+const cacheFor = (path) => rules.filter((r) => matches(r.path, path) && r.headers['cache-control']).map((r) => r.headers['cache-control']);
+
+test('hashed island chunks are cached for a year', () => {
+  assert.equal(rule('/islands/c/*')?.headers['cache-control'], 'public, max-age=31536000, immutable');
+});
+
+test('files without a hash in their name never get the year-long cache', () => {
+  for (const path of ['/islands/loader.js', '/app.js', '/styles.css', '/index.html', '/', '/data/models.json']) {
+    assert.deepEqual(cacheFor(path), [], `${path} has a cache rule: ${cacheFor(path)}`);
+  }
+});
+
+test('fonts are cached for 30 days (their names carry no hash)', () => {
+  assert.equal(rule('/vendor/fonts/*')?.headers['cache-control'], 'public, max-age=2592000');
+});
+
+test('HSTS covers subdomains', () => {
+  assert.equal(rule('/*')?.headers['strict-transport-security'], 'max-age=31536000; includeSubDomains');
+});
+
+// After `npm run build`: every hashed file Vite emits is under islands/c/,
+// and only the unhashed entry (loader.js) sits directly in islands/.
+test('dist/islands holds only loader.js; hashed chunks are in islands/c/', (t) => {
+  const dir = new URL('../dist/islands/', import.meta.url);
+  if (!existsSync(dir)) return t.skip('no dist/ yet: run npm run build');
+  const top = readdirSync(dir, { withFileTypes: true }).filter((d) => d.isFile()).map((d) => d.name);
+  assert.deepEqual(top, ['loader.js']);
+  const chunks = readdirSync(new URL('c/', dir));
+  assert.ok(chunks.length > 5 && chunks.every((f) => /-[\w-]{8}\.(js|css)$/.test(f)), `unexpected: ${chunks.join(', ')}`);
+});
