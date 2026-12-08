@@ -2215,7 +2215,7 @@ input[type="range"]::-moz-range-thumb {
     color: var(--ink-2);
 }
 .podium-bar.gold .trophy { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
-.podium-bar.bronze .trophy { border-color: var(--accent-deep); color: var(--accent-deep); }
+.podium-bar.bronze .trophy { border-color: var(--bronze); color: var(--bronze); }
 
 .podium-uni { font-size: var(--text-sm); font-weight: 600; }
 
@@ -2293,7 +2293,8 @@ input[type="range"]::-moz-range-thumb {
     font-size: var(--text-base);
 }
 .podium-place[data-place="1"] .podium-badge[data-long] { font-size: var(--text-sm); }
-.podium-place[data-place="3"] .podium-badge { border-color: var(--accent-deep); }
+/* 3rd is bronze, its own colour (--accent-deep is gold in dark mode, like 1st). */
+.podium-place[data-place="3"] .podium-badge { border-color: var(--bronze); }
 /* The link keeps the phone's 44px tap target (.uni-link, inline-flex); the
    name inside wraps to at most three lines (a phone's narrow column). */
 .podium-name {
