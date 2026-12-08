@@ -3271,11 +3271,26 @@ const app = {
             class: 'uni-link', role: 'button', tabindex: '0', 'data-uni': name, text: name
         });
 
+        // The podium island (owner, 2026-12-07) reads the top 3 from its
+        // placeholder, so it gets it even if it mounts later; the event tells
+        // a mounted island to re-read. Without a real top 3 the island shows
+        // an empty podium. The vanilla podium below is the fallback (ADR
+        // 0007): its #podium is gone once the island has mounted.
+        const podiumData = ranking.length >= 3
+            ? { state: 'ready', places: ranking.slice(0, 3).map(r => ({ name: r.name, score: Math.round(r.score) })) }
+            : { state: 'empty', places: [] };
+        const podiumHost = document.querySelector('[data-island="podium"]');
+        if (podiumHost) {
+            podiumHost.dataset.podium = JSON.stringify(podiumData);
+            podiumHost.dataset.podiumState = podiumData.state;
+        }
+        document.dispatchEvent(new CustomEvent('siswaspec:podium', { detail: podiumData }));
+
         // Podium only when there is a real top 3; otherwise explain why not.
         const podium = document.getElementById('podium');
-        podium.innerHTML = '';
-        podium.classList.toggle('hidden', ranking.length < 3);
-        if (ranking.length >= 3) {
+        if (podium) podium.innerHTML = '';
+        if (podium) podium.classList.toggle('hidden', ranking.length < 3);
+        if (podium && ranking.length >= 3) {
             // DOM order 1, 2, 3 so screen readers and the stacked phone layout
             // read the winner first; CSS places them 2-1-3 on wider screens.
             const places = [

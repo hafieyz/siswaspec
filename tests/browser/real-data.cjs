@@ -57,7 +57,10 @@ const go = async (p, hash) => { await p.evaluate((h) => { location.hash = h; }, 
     // Owner, 2026-12-07: no second invite under the stats; the Leaderboard's
     // own card already has "Kongsi spesifikasi anda".
     check(await t.p.$eval('.stats-note', (e) => e.classList.contains('hidden') && getComputedStyle(e).display === 'none'), 'no stats note when there are no reviews yet');
-    check(await t.p.$eval('#podium', (e) => e.classList.contains('hidden') && !e.children.length), 'no empty podium');
+    // No made-up top 3: the vanilla podium stays empty and hidden, and the
+    // podium island (if it has mounted) shows its empty "?" podium.
+    check(await t.p.evaluate(() => { const v = document.getElementById('podium'), i = document.querySelector('.podium-island');
+      return (!v || (v.classList.contains('hidden') && !v.children.length)) && (!i || (i.dataset.podiumState === 'empty' && !i.querySelector('.uni-link'))); }), 'no made-up podium (empty until there is a real top 3)');
     const lb = await text(t.p, '#leaderboard-insufficient');
     check(/Belum ada ulasan graduan/.test(lb) && await t.p.$('#leaderboard-insufficient [data-arg="share"]') !== null, `Leaderboard invites a first review (${lb.slice(0, 80)})`);
     await go(t.p, '#/explore');
