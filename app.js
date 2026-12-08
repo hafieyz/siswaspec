@@ -672,6 +672,7 @@ const app = {
                 this.saveToStorage();
             }
             this.renderAll();
+            this.applyDefaultSubtab();
             if (subs) {
                 // A shared #/compare link may name reviews that only the API
                 // knows. Now that the real data is in, resolve it.
@@ -725,6 +726,10 @@ const app = {
     // again -- a loop that also stamps a duplicate history entry on every click.
     switchSubtab: function(name, opts) {
         const silent = !!(opts && opts.silent);
+        // A click or a link that names a pane is the visitor's choice, and it
+        // wins over the default below (site audit, D1). Only the default
+        // itself passes auto.
+        if (!(opts && opts.auto)) this._subtabChosen = true;
         const panes = { reviews: 'pane-reviews', shops: 'pane-shops', models: 'pane-models' };
         if (!panes[name]) name = 'reviews';
 
@@ -753,6 +758,17 @@ const app = {
 
         if (name === 'shops') this.loadShops();
         if (name === 'models') this.loadModels();
+    },
+
+    // Teroka's first pane (site audit, 2026-12-08, D1): Ulasan Graduan, unless
+    // the API has answered with no reviews, when Cari Model opens instead so the
+    // first view shows laptops, not an empty state. Only when the visitor hasn't
+    // picked a pane (a click, or a link such as #/explore/reviews). With the API
+    // down or still loading, Ulasan stays, with its error or loading message.
+    applyDefaultSubtab: function() {
+        if (this._subtabChosen || this.state.activeTab !== 'explore') return;
+        const noReviews = this.state.reviewsStatus === 'ok' && this.state.allSubmissions.length === 0;
+        if (noReviews && this.state.activeSubtab !== 'models') this.switchSubtab('models', { auto: true });
     },
 
     // Fetch a repo-local JSON file. Same defensive posture as the API layer: a
@@ -1628,6 +1644,7 @@ const app = {
         const apply = () => {
             this.showTab(r.tab);
             if (r.tab === 'explore' && r.sub) this.switchSubtab(r.sub, { silent: true });
+            else if (r.tab === 'explore') this.applyDefaultSubtab();
             if (r.tab === 'compare' && r.id) this.applyShortlistFromToken(r.id);
             if (r.tab === 'qa' && r.id) this.focusQuestion(r.id);
         };
@@ -2091,6 +2108,11 @@ const app = {
             if (counting && counting.textContent === String(value)) return;
             el.textContent = value;
         };
+        // No reviews yet: the row would read 0, 0, –. The podium and the
+        // Leaderboard's empty-state card already say so, with the way to add
+        // one (site audit, D4). Loading or down, it stays, showing "–".
+        const statsRow = document.querySelector('#view-leaderboard .stats-row');
+        if (statsRow) statsRow.classList.toggle('hidden', ready && subs.length === 0);
         setStat('stat-reviews', reviewsCount);
         this.renderStatsNote();
         setStat('stat-universities', unis);
