@@ -617,7 +617,9 @@ const advisor = {
         // A new run starts from the generic label; a step from an earlier
         // run must never show as if it were this one's.
         if (status === 'streaming' && this.state.status !== 'streaming') this._stepLabel = this.STEP_DEFAULT;
+        const was = this.state.status;
         this.state.status = status;
+        this.tellDock(was, status);
         const ask = document.getElementById('hero-ask');
         if (ask) ask.classList.toggle('is-working', status === 'streaming');
         const input = document.getElementById('hero-input');
@@ -631,6 +633,24 @@ const advisor = {
         if (box) box.setAttribute('aria-busy', status === 'streaming' ? 'true' : 'false');
         this.renderStatus();
         this.syncAnswer();
+    },
+
+    // Tanya's state for the phone dock (bridge, ADR 0006): kept on
+    // <body data-advisor> for an island that mounts later, and announced as
+    // siswaspec:advisor. "done" only when an answer was actually coming.
+    tellDock: function(was, status) {
+        let state = 'idle', message = '', retry = false;
+        if (status === 'streaming') state = 'working';
+        else if (status === 'ready') state = was === 'streaming' ? 'done' : 'idle';
+        else {
+            const info = (status !== 'error' && this.ERRORS[status]) || this.ERRORS[this._lastCode] || this.ERRORS.error;
+            state = 'failed'; message = info.text; retry = !!info.retry;
+        }
+        const detail = { state, message, retry };
+        const json = JSON.stringify(detail);
+        if (document.body.dataset.advisor === json) return;
+        document.body.dataset.advisor = json;
+        document.dispatchEvent(new CustomEvent('siswaspec:advisor', { detail }));
     },
 
     // The thinking orb's label follows the advisor's real step (motion round

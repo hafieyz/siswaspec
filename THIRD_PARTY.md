@@ -30,7 +30,9 @@ similar); paid components only with the owner's approval.
 
 ## 21st.dev / shadcn components
 
-None yet.
+| Name | Source | Where used | Changes |
+|------|--------|------------|---------|
+| Live Activity Dock | 21st.dev community component, code supplied by the owner (2026-12-08) | `src/components/ui/live-activity-dock.tsx`, the phone dock island (`src/islands/dock/`) | Site colours (`--success` for chart-2), inline check mark instead of lucide-react, Malay words, visible labels, current page, `attrs` for the old page's click handler, site reduced-motion hook |
 
 ## Outside services loaded by the page
 

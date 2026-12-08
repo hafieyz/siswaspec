@@ -2238,12 +2238,17 @@ const app = {
     MORE_TABS: ['compare', 'share', 'qa'],
 
     setBottomNavCurrent: function(tab) {
-        document.querySelectorAll('#bottom-nav [data-act="tab"]').forEach(b => {
+        // The dock island (phones) marks the current page itself: it reads
+        // <body data-tab> and hears siswaspec:tab (bridge, ADR 0006). The old
+        // bar below is its fallback.
+        document.body.dataset.tab = tab;
+        document.dispatchEvent(new CustomEvent('siswaspec:tab', { detail: { tab } }));
+        document.querySelectorAll('#bottom-nav:not(.is-dock) [data-act="tab"]').forEach(b => {
             const on = b.getAttribute('data-arg') === tab;
             b.classList.toggle('active', on);
             if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
         });
-        const more = document.getElementById('bottom-nav-more');
+        const more = document.querySelector('#bottom-nav:not(.is-dock) #bottom-nav-more');
         if (more) more.classList.toggle('active', this.MORE_TABS.includes(tab));
     },
 

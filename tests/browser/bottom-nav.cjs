@@ -1,9 +1,13 @@
 // Mobile round PR 3: the phone bottom bar and the "Lagi" sheet. Since the
 // Dashboard AI spec, Tanya AI lands in the Dashboard's ask box. Since
 // 2026-12-05 Leaderboard takes Tanya AI's slot in the bar and the header.
+// Since 2026-12-08 the dock island (tests/browser/dock.cjs) takes the bar's
+// place on phones; these checks hold for both, whichever is showing.
 const { chromium } = require('playwright');
 const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
+// The old bar's items or the dock's tiles, whichever is showing.
+const ITEMS = '#bottom-nav .bottom-nav-item, #bottom-nav [data-tile]';
 const failures = [];
 const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
 
@@ -42,7 +46,7 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
   // ---- Phone, AI on
   const { p, errors } = await open(browser);
   check(await shown(p, '#bottom-nav'), 'bar is visible on a phone');
-  const items = await p.$$eval('#bottom-nav .bottom-nav-item', (els) => els.filter((e) => e.offsetParent !== null).map((e) => e.textContent.trim()));
+  const items = await p.$$eval(ITEMS, (els) => els.filter((e) => e.offsetParent !== null).map((e) => (e.matches('[data-tile]') ? e.getAttribute('aria-label') : e.textContent.trim())));
   check(items.join('|') === 'Utama|Teroka|Leaderboard|Quick Match|Lagi', 'five items in order: ' + items.join(' · '));
   for (const sel of ['.menu-toggle', '#theme-toggle', '#nav-tabs']) check(!(await shown(p, sel)), `${sel} hidden on a phone`);
   const bar = await p.$eval('#bottom-nav', (e) => { const r = e.getBoundingClientRect(); return { bottom: r.bottom, h: r.height }; });
@@ -76,7 +80,7 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
   await p.click('#bottom-nav-more'); await p.waitForTimeout(250);
   await p.click('#more-sheet [data-arg="qa"]'); await p.waitForTimeout(300);
   check(await shown(p, '#view-qa') && !(await shown(p, '#more-sheet')), 'choosing Q&A closes the sheet and shows Q&A');
-  check(await p.$eval('#bottom-nav-more', (e) => e.classList.contains('active')), 'Lagi is marked while a Lagi page is showing');
+  check(await p.$eval('#bottom-nav-more', (e) => e.classList.contains('active') || e.dataset.current === 'true'), 'Lagi is marked while a Lagi page is showing');
 
   await p.click('#bottom-nav-more'); await p.waitForTimeout(250);
   const before = await p.evaluate(() => document.documentElement.getAttribute('data-theme'));
@@ -129,10 +133,10 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
 
   // ---- bar-without-ai
   const off = await open(browser, { ai: false });
-  const offItems = await off.p.$$eval('#bottom-nav .bottom-nav-item', (els) => els.filter((e) => e.offsetParent !== null).map((e) => ({ t: e.textContent.trim(), w: e.getBoundingClientRect().width })));
+  const offItems = await off.p.$$eval(ITEMS, (els) => els.filter((e) => e.offsetParent !== null).map((e) => { const row = e.parentElement, cs = getComputedStyle(row); return { t: e.matches('[data-tile]') ? e.getAttribute('aria-label') : e.textContent.trim(), w: e.getBoundingClientRect().width, row: row.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), gap: parseFloat(cs.columnGap) || 0 }; }));
   check(offItems.map((i) => i.t).join('|') === 'Utama|Teroka|Leaderboard|Quick Match|Lagi', 'AI off: the same five items (Leaderboard is not an AI item)');
-  const total = offItems.reduce((a, i) => a + i.w, 0);
-  check(Math.abs(total - 360) < 2, `AI off: the items fill the width (${Math.round(total)}px)`);
+  const total = offItems.reduce((a, i) => a + i.w, 0) + (offItems[0]?.gap || 0) * (offItems.length - 1);
+  check(offItems.length > 0 && Math.abs(total - offItems[0].row) < 2, `AI off: the items fill their row (${Math.round(total)} of ${Math.round(offItems[0]?.row)}px)`);
   await off.ctx.close();
 
   // ---- Desktop unchanged
