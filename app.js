@@ -2025,7 +2025,7 @@ const app = {
         const withAction = !!(action && action.label && typeof action.onClick === 'function');
         if (this.toasterReady()) {
             document.dispatchEvent(new CustomEvent('siswaspec:toast', { detail: {
-                message, duration: withAction ? 6000 : 3000,
+                message, duration: withAction ? 8000 : 3000, // a button: 8s (owner, 2026-12-08)
                 action: withAction ? { label: action.label, onClick: action.onClick } : undefined,
             } }));
             return;
@@ -2055,12 +2055,12 @@ const app = {
             toast.appendChild(btn);
         }
         toast.classList.add('show');
-        this._toastTimer = setTimeout(() => toast.classList.remove('show'), action ? 6000 : 3000);
+        this._toastTimer = setTimeout(() => toast.classList.remove('show'), action ? 8000 : 3000);
     },
 
     _toastTimer: null,
 
-    // Closes whatever toast is showing (a new question retires "Buat asal").
+    // Closes whatever toast is showing (a new question retires "Kembali ke perbualan").
     hideToast: function() {
         if (this.toasterReady()) document.dispatchEvent(new CustomEvent('siswaspec:toast-hide', { detail: {} }));
         const toast = document.getElementById('toast');

@@ -2540,15 +2540,23 @@ html [data-sonner-toaster][data-sonner-theme] {
 }
 html [data-sonner-toaster] [data-sonner-toast] { font-size: var(--text-sm); box-shadow: 0 10px 30px oklch(24.5% 0.020 68 / 0.14); }
 html [data-sonner-toaster] [data-sonner-toast] [data-title] { font-weight: 600; }
+/* Outlined (owner, 2026-12-08): the toast's button should not look like the
+   page's main action. --accent-deep, not --accent: amber text on the light
+   card would be too faint to read. */
 html [data-sonner-toaster] [data-sonner-toast] [data-button] {
-    background: var(--accent);
-    color: var(--on-accent);
+    background: transparent;
+    color: var(--accent-deep);
+    border: 1.5px solid var(--accent-deep);
     font-weight: 600;
-    min-height: 32px;
+    height: auto;
+    min-height: 40px;
     padding-inline: var(--space-sm);
     border-radius: var(--radius-pill);
+    white-space: nowrap;
 }
-html [data-sonner-toaster] [data-sonner-toast] [data-button]:hover { background: var(--accent-hover); }
+html [data-sonner-toaster] [data-sonner-toast] [data-button]:hover { background: var(--accent-wash); }
+/* Room between the message and the button when both fit on one line. */
+html [data-sonner-toaster] [data-sonner-toast] [data-content] { margin-right: var(--space-sm); }
 html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; box-shadow: none; }
 
 /* ---------- Responsive ---------- */

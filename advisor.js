@@ -141,7 +141,7 @@ const advisor = {
         requestAnimationFrame(wait);
     },
 
-    // "Mula semula": one tap, then a toast with "Buat asal" for about 6s
+    // "Mula semula": one tap, then a toast with "Kembali ke perbualan" for 8s
     // (Chat thread spec). An answer still arriving is dropped either way.
     newChat: function() {
         this._runId = (this._runId || 0) + 1; // an answer still arriving writes nothing
@@ -164,8 +164,10 @@ const advisor = {
         }
     },
 
-    UNDO_TEXT: 'Perbualan dipadam',
-    UNDO_LABEL: 'Buat asal',
+    // Owner, 2026-12-08: says what the student can do now and where the
+    // button takes them (was "Perbualan dipadam" / "Buat asal").
+    UNDO_TEXT: 'Sedia untuk soalan baharu',
+    UNDO_LABEL: 'Kembali ke perbualan',
 
     // Puts the cleared thread back as it was, at once (no hero motion: only
     // a "Mula semula" click arms that). Retired as soon as a new question is
@@ -186,7 +188,7 @@ const advisor = {
         this.scrollToLatest();
     },
 
-    // A new question retires "Buat asal" and hides its toast.
+    // A new question retires "Kembali ke perbualan" and hides its toast.
     retireUndo: function() {
         if (!this._undo) return;
         this._undo = null;
@@ -307,7 +309,7 @@ const advisor = {
         }
     },
 
-    // Coming back to a conversation (reload, back to Utama, "Buat asal"):
+    // Coming back to a conversation (reload, back to Utama, "Kembali ke perbualan"):
     // open on the latest question. With one turn the top of the page already
     // shows it. Two frames: the Compact hero and the thread lay out first.
     hasThread: function() {
