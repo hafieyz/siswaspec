@@ -1470,7 +1470,7 @@ const app = {
                 const cta = shopLink('btn-secondary model-cta');
                 // Phones have room for the shop's name only; the label says the rest.
                 cta.append(this.el('span', null, [this.el('span', { class: 'cta-long', text: 'Lihat di ' }), shopLabel]), this.lineIcon('external', 'cta-icon'));
-                cta.setAttribute('aria-label', `${name}, buka di ${shopLabel} (pautan afiliat)`);
+                cta.setAttribute('aria-label', `${name}, buka di ${shopLabel}`);
                 actions.appendChild(cta);
                 actions.appendChild(this.whatsappButton({
                     name: name, priceRm: m.priceRm, shop: shop, url: href,
@@ -3737,7 +3737,7 @@ const app = {
             'Rating dan jualan Shopee: hingga 15',
             'Ulasan pelajar untuk model yang sama: hingga 15'
         ].map(t => this.el('li', { text: t }))));
-        el.appendChild(this.el('p', { class: 'qm-caveat', text: 'Kaedah yang sama digunakan oleh Tanya AI, jadi kedua-duanya memberi cadangan yang sama. Kadar komisen afiliat tidak digunakan.' }));
+        el.appendChild(this.el('p', { class: 'qm-caveat', text: 'Kaedah yang sama digunakan oleh Tanya AI, jadi kedua-duanya memberi cadangan yang sama.' }));
     },
 
     qmCompare: function(id) {

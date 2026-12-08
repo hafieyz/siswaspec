@@ -107,8 +107,8 @@ const fixture = {
 
   const disc = (await p.textContent('.ai-disclaimer')).trim();
   check(disc === 'AI boleh silap. Sahkan spesifikasi dan harga di kedai sebelum beli.', `disclaimer: "${disc}"`);
-  const notice = await p.textContent('#model-disclosure');
-  check(notice.includes('program afiliat Shopee dan Lazada'), 'the Model notice names both programs');
+  // No "Perhatian" affiliate banner above the listings (owner, 2026-12-08; no-affiliate-words.cjs).
+  check(!(await p.$('#model-disclosure')), 'no affiliate banner above the listings');
 
   // Dashboard answer cards and Quick Match (advisor card fields: shop, imageUrl).
   const lzCard = { id: 'lz-3', shop: 'lazada', name: 'Lenovo IdeaPad Slim 3 Lazada', priceRm: 2300, url: 'https://s.lazada.com.my/s.AAA',
@@ -132,13 +132,13 @@ const fixture = {
   check(dl.img === 'https://my-live-01.slatic.net/p/a.jpg', 'a Lazada answer card shows its photo');
   check(ds.img && ds.img.startsWith('https://down-my.img.susercontent.com/file/abcdefgh1234'), 'a Shopee answer card shows its photo as before');
   check(!dl.why.includes('Rating dan jualan Shopee') && ds.why.includes('Rating dan jualan Shopee'), 'the Shopee rating line is only on Shopee cards');
-  check(dash.note === 'Pautan afiliat Lazada dan Shopee. Harga pada 2026-12-20. Sahkan spesifikasi dan harga di kedai sebelum beli.', `card note: "${dash.note}"`);
+  check(dash.note === 'Harga Lazada dan Shopee pada 2026-12-20. Sahkan spesifikasi dan harga di kedai sebelum beli.', `card note: "${dash.note}"`);
   await p.click('#test-cards .ai-card:first-child .ai-card-head'); await p.waitForTimeout(400);
   check(events.includes('card_lazada_click'), 'clicking a Lazada answer card counts card_lazada_click');
 
   await p.evaluate((a) => { document.getElementById('test-cards').remove(); app.renderQmSpecs({ listings: [a], pricesAsOf: '2026-12-20' }, 'engineering', 3000); }, lzCard);
   const qmNote = await p.textContent('#qm-results-grid .ai-cards-note');
-  check(qmNote === 'Pautan afiliat Lazada. Harga pada 2026-12-20. Sahkan spesifikasi dan harga di kedai sebelum beli.', `Quick Match note: "${qmNote}"`);
+  check(qmNote === 'Harga Lazada pada 2026-12-20. Sahkan spesifikasi dan harga di kedai sebelum beli.', `Quick Match note: "${qmNote}"`);
   await p.evaluate(() => document.querySelector('#qm-results-grid .ai-card-head').click()); await p.waitForTimeout(400);
   check(events.includes('quickmatch_lazada_click'), 'clicking a Quick Match Lazada card counts quickmatch_lazada_click');
 
@@ -157,12 +157,12 @@ const fixture = {
     };
   }, [lzCard, spCard]);
   const tail = ' Sahkan spesifikasi dan harga di kedai sebelum beli.';
-  check(notes.both === 'Pautan afiliat Lazada dan Shopee. Harga pada: Lazada 2026-12-04, Shopee 2026-07-01.' + tail, `two shops, two dates: "${notes.both}"`);
-  check(notes.lazadaOnly === 'Pautan afiliat Lazada. Harga pada 2026-12-04.' + tail, `Lazada cards use the Lazada date: "${notes.lazadaOnly}"`);
-  check(notes.sameDay === 'Pautan afiliat Lazada dan Shopee. Harga pada 2026-12-04.' + tail, `same day, one date: "${notes.sameDay}"`);
-  check(notes.oldAdvisor === 'Pautan afiliat Lazada dan Shopee. Harga pada 2026-07-01.' + tail, `an older advisor still shows pricesAsOf: "${notes.oldAdvisor}"`);
-  check(notes.junk === 'Pautan afiliat Lazada. Harga pada 2026-07-01.' + tail, `a bad date falls back to pricesAsOf: "${notes.junk}"`);
-  check(notes.qm === 'Pautan afiliat Shopee. Harga pada 2026-07-01.' + tail, `Quick Match uses the date of its shop: "${notes.qm}"`);
+  check(notes.both === 'Harga pada: Lazada 2026-12-04, Shopee 2026-07-01.' + tail, `two shops, two dates: "${notes.both}"`);
+  check(notes.lazadaOnly === 'Harga Lazada pada 2026-12-04.' + tail, `Lazada cards use the Lazada date: "${notes.lazadaOnly}"`);
+  check(notes.sameDay === 'Harga Lazada dan Shopee pada 2026-12-04.' + tail, `same day, one date: "${notes.sameDay}"`);
+  check(notes.oldAdvisor === 'Harga Lazada dan Shopee pada 2026-07-01.' + tail, `an older advisor still shows pricesAsOf: "${notes.oldAdvisor}"`);
+  check(notes.junk === 'Harga Lazada pada 2026-07-01.' + tail, `a bad date falls back to pricesAsOf: "${notes.junk}"`);
+  check(notes.qm === 'Harga Shopee pada 2026-07-01.' + tail, `Quick Match uses the date of its shop: "${notes.qm}"`);
 
   // The real Quick Match request keeps pricesAsOfByShop (review finding on #47).
   await p.route('**/match?**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },

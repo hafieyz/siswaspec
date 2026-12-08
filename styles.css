@@ -3080,23 +3080,6 @@ body > .main-content { flex: 1 0 auto; width: 100%; }
     margin-top: var(--space-sm);
 }
 
-/* Affiliate disclosure sits above the listings and must be readable, not a
-   greyed-out footnote: it is the one line that tells the reader money is
-   involved before they act on a recommendation. Full body contrast, a left rule
-   to separate it from the filter bar, no colour-only signalling. */
-.affiliate-disclosure {
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
-    line-height: 1.5;
-    margin: 0 0 var(--space-md);
-    padding: var(--space-sm) var(--space-md);
-    border-left: 3px solid var(--accent-deep);
-    background: var(--paper-2);
-    border-radius: var(--radius);
-}
-
-.affiliate-disclosure strong { color: var(--text-primary); }
-
 /* Leaflet ships its own popup styling; align it with the flat palette so the
    map does not look bolted on. */
 .leaflet-popup-content-wrapper {
