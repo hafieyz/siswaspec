@@ -2,9 +2,11 @@
 // of the phone bottom bar. The old #bottom-nav in index.html is its fallback
 // (ADR 0007), and desktop keeps its header navbar.
 //
-// - The same five items, each with its label under the icon. The page you are
-//   on is marked (aria-current="page"); Lagi is marked while one of its pages
-//   (Bandingkan, Kongsi, Q&A) shows.
+// - The 21st.dev look (owner picked it over a labelled version): square icon
+//   tiles in a compact dock centred above the bottom edge. Each tile is named
+//   for screen readers (Utama, Teroka, ...). The page you are on is a soft
+//   amber tile with a dot under it (aria-current="page"); Lagi gets the same
+//   look while one of its pages (Bandingkan, Kongsi, Q&A) shows.
 // - The tiles carry the old bar's data-act / data-arg, so app.js's delegated
 //   click handler does the switching, and Lagi keeps id="bottom-nav-more" so
 //   the Lagi sheet opens from it and gives focus back to it (ADR 0006).
@@ -99,7 +101,6 @@ export default function Dock() {
     <nav id="bottom-nav" className="bottom-nav is-dock" aria-label="Navigasi bawah">
       <LiveActivityDock
         items={items}
-        labels
         reflection={false}
         aria-label="Halaman"
         expandedId={expanded}

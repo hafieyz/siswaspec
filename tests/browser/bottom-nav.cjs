@@ -46,7 +46,7 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
   // ---- Phone, AI on
   const { p, errors } = await open(browser);
   check(await shown(p, '#bottom-nav'), 'bar is visible on a phone');
-  const items = await p.$$eval(ITEMS, (els) => els.filter((e) => e.offsetParent !== null).map((e) => e.textContent.trim()));
+  const items = await p.$$eval(ITEMS, (els) => els.filter((e) => e.offsetParent !== null).map((e) => (e.matches('[data-tile]') ? e.getAttribute('aria-label') : e.textContent.trim())));
   check(items.join('|') === 'Utama|Teroka|Leaderboard|Quick Match|Lagi', 'five items in order: ' + items.join(' · '));
   for (const sel of ['.menu-toggle', '#theme-toggle', '#nav-tabs']) check(!(await shown(p, sel)), `${sel} hidden on a phone`);
   const bar = await p.$eval('#bottom-nav', (e) => { const r = e.getBoundingClientRect(); return { bottom: r.bottom, h: r.height }; });
@@ -133,7 +133,7 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
 
   // ---- bar-without-ai
   const off = await open(browser, { ai: false });
-  const offItems = await off.p.$$eval(ITEMS, (els) => els.filter((e) => e.offsetParent !== null).map((e) => { const row = e.parentElement, cs = getComputedStyle(row); return { t: e.textContent.trim(), w: e.getBoundingClientRect().width, row: row.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), gap: parseFloat(cs.columnGap) || 0 }; }));
+  const offItems = await off.p.$$eval(ITEMS, (els) => els.filter((e) => e.offsetParent !== null).map((e) => { const row = e.parentElement, cs = getComputedStyle(row); return { t: e.matches('[data-tile]') ? e.getAttribute('aria-label') : e.textContent.trim(), w: e.getBoundingClientRect().width, row: row.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), gap: parseFloat(cs.columnGap) || 0 }; }));
   check(offItems.map((i) => i.t).join('|') === 'Utama|Teroka|Leaderboard|Quick Match|Lagi', 'AI off: the same five items (Leaderboard is not an AI item)');
   const total = offItems.reduce((a, i) => a + i.w, 0) + (offItems[0]?.gap || 0) * (offItems.length - 1);
   check(offItems.length > 0 && Math.abs(total - offItems[0].row) < 2, `AI off: the items fill their row (${Math.round(total)} of ${Math.round(offItems[0]?.row)}px)`);
