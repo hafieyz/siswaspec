@@ -404,10 +404,11 @@
                 <p class="muted-note" id="shop-count" aria-live="polite"></p>
 
                 <div class="shops-layout">
-                    <!-- The map is decorative-with-content: every shop in it is
-                         also listed as text beside it, so a keyboard or screen
-                         reader user is never dependent on the map itself. -->
-                    <div id="shop-map" role="img"
+                    <!-- Every shop in the map is also listed as text beside it,
+                         so no one depends on the map itself. It is a labelled
+                         region, not role="img": Leaflet puts focusable zoom
+                         buttons and links inside it (audit, 2026-12-08). -->
+                    <div id="shop-map" role="region"
                          aria-label="Peta kedai komputer. Senarai penuh tersedia di sebelah."></div>
                     <div id="shop-list" class="shop-list" tabindex="0"
                          aria-label="Senarai kedai komputer, boleh skrol">
