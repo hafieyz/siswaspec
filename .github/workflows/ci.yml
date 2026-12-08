@@ -1,12 +1,24 @@
-# Every PR and every push to main: build, all tests, axe, speed budget, CSP
-# check and audit (docs/adr/0009, 0010, 0008, 0011). No PR is merged unless
-# both jobs are green (a working rule: docs/adr/0013).
+# One run per PR, when it is ready for review: build, all tests, axe, speed
+# budget, CSP check, audit and Lighthouse (docs/adr/0009, 0010, 0008, 0011,
+# 0017). No PR is merged unless this job is green (a working rule:
+# docs/adr/0013).
+#
+# Saving Actions minutes (owner, 2026-12-08; docs/adr/0018):
+# - No run on drafts or on pushes to main: changes are tested locally first,
+#   and a merge only lands what its PR already passed. A new commit on a
+#   ready PR runs it again.
+# - Docs-only PRs (docs/, *.md) skip CI; they can merge without checks.
+# - One job, so checkout, npm ci and Chromium are set up once; Chromium is
+#   cached between runs. Lighthouse on the base commit (to tell a real drop
+#   from runner noise) runs only when the Lighthouse check fails.
 name: CI
 
 on:
   pull_request:
-  push:
-    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
 
 permissions:
   contents: read
@@ -17,8 +29,9 @@ concurrency:
 
 jobs:
   checks:
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,12 +41,23 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - name: Cache Playwright's Chromium
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Install Chromium's system libraries (cached browser)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
       - name: Audit runtime dependencies
         run: npm audit --omit=dev --audit-level=high
       - name: CSP unchanged, or changed with a new ADR
         env:
-          BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+          BASE_REF: origin/${{ github.base_ref }}
         run: npm run check:csp
       - name: Build (type-check, Vite, copy the static site)
         run: npm run build
@@ -43,25 +67,13 @@ jobs:
         run: npm run check:budget
       - name: Browser tests (all, against dist/)
         run: npm run test:browser
-
-  lighthouse:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v6
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run build
-      # For reference only: the same measurement on the base commit, on the
-      # same runner, so a failure can be told apart from runner noise.
-      - name: Lighthouse on the base commit (reference)
-        if: github.event_name == 'pull_request'
+      - name: Lighthouse mobile performance (median of 3) vs baseline
+        id: lighthouse
+        run: npm run lighthouse
+      # Only when Lighthouse fails: the same measurement on the base commit,
+      # on the same runner, so a failure can be told apart from runner noise.
+      - name: Lighthouse on the base commit (reference, only after a failure)
+        if: failure() && steps.lighthouse.outcome == 'failure'
         run: |
           git worktree add ../base "origin/${{ github.base_ref }}"
           if [ -f ../base/package.json ]; then
@@ -70,5 +82,3 @@ jobs:
           else
             node scripts/lighthouse.mjs ../base --report
           fi
-      - name: Lighthouse mobile performance (median of 3) vs baseline
-        run: npm run lighthouse

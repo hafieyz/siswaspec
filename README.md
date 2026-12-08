@@ -88,7 +88,7 @@ npm run lighthouse     # median 3 larian mudah alih vs garis dasar
 
 Kod baharu: `src/islands/<nama>/` (pulau), `src/components/ui/` (komponen
 21st.dev/shadcn), `src/lib/` (bridge, hook, `cn()`). Lesen: `THIRD_PARTY.md`.
-CI (`.github/workflows/ci.yml`) menjalankan semuanya pada setiap PR.
+CI (`.github/workflows/ci.yml`) menjalankan semuanya sekali bagi setiap PR yang sedia untuk semakan (bukan draf; ADR 0018).
 
 ## Ekstrak spesifikasi (AI advisor)
 

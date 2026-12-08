@@ -23,6 +23,7 @@ Superseded by NNNN.
 | [0015](0015-cloudflare-web-analytics.md) | Cloudflare Web Analytics: the one outside script (`script-src`, `connect-src`) |
 | [0016](0016-self-hosted-fonts.md) | Serve the fonts from the site, not Google Fonts; narrows `style-src` and `font-src` |
 | [0017](0017-lighthouse-baseline-75.md) | Lighthouse mobile baseline raised from 70 to 75 after the page-speed work; amends 0010 |
+| [0018](0018-ci-runs-once-per-ready-pr.md) | CI runs once per ready PR (no drafts, no pushes to main), one job, docs-only PRs skip it; amends 0013 |
 
 The full plan, guard rails and round list are in
 [docs/specs/react-tailwind.md](../specs/react-tailwind.md).

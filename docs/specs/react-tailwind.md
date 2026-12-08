@@ -53,7 +53,7 @@ weakening the security policy.
 | Rail | Rule | Enforced by |
 |------|------|-------------|
 | Tests | 15 browser files, axe light + dark, script tests stay green; each island's test written first | CI (ADR 0009) |
-| CI gate | PR workflow: `npm ci`, `tsc`, build, Vitest, script tests, browser tests on `dist/`, budget, CSP check, audit; no merge unless both jobs are green and the owner says merge | Working rule (ADR 0013) |
+| CI gate | PR workflow: `npm ci`, `tsc`, build, Vitest, script tests, browser tests on `dist/`, budget, CSP check, audit; no merge unless CI / checks is green and the owner says merge; runs once per ready PR | Working rule (ADR 0013, 0018) |
 | Speed | ≤ 120 KB gzip JS added per page vs baseline; Lighthouse mobile median of 3 ≥ baseline − 5 | CI (ADR 0010) |
 | CSP | No unsafe-inline/eval scripts, no inline `<style>`, no new hosts; CSP change needs an ADR in the same PR | CI (ADR 0008) |
 | Licences | MIT/Apache-style only, listed in `THIRD_PARTY.md`; paid only with approval | Review (ADR 0011) |
@@ -110,13 +110,13 @@ owner → merge on the owner's say-so. Rollback = revert the PR.
 - **Budget counts every islands chunk**, lazy ones included (the most a page
   can load). Round 1: about 78 KB gzip, almost all React; about 42 KB left.
 - **Lighthouse baseline** is the median CI measured on the pre-migration site
-  on the CI runner (the job also measures the base commit on every PR for
+  on the CI runner (the job measures the base commit after a failure, for
   reference).
 - **Merge gate** (ADR 0013): branch protection isn't available on this
   private repository's free plan, so the gate is a working rule. Merge only
-  when "CI / checks" and "CI / lighthouse" are green on the PR's latest commit
+  when "CI / checks" is green on the PR's latest commit (ADR 0018)
   and the owner has said to merge; never merge a red or running CI. If the
-  plan changes, require both checks for pull requests only (the daily Lazada
+  plan changes, require that check for pull requests only (the daily Lazada
   fetch pushes data straight to `main`).
 
 ## Left to the builder
