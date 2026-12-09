@@ -37,7 +37,7 @@ async function open(browser, url, opts = {}) {
     const { ctx, p, errors } = await open(browser, '/');
     check(await p.getAttribute('html', 'lang') === 'ms', 'the home page is in Malay');
     check(await p.evaluate(() => window.I18n && I18n.lang === 'ms' && I18n.locale === 'ms-MY'), 'I18n.lang is ms');
-    check(await p.evaluate(() => [...document.querySelectorAll('.lang-switch-nav, .lang-switch-footer, .lang-row')].every((e) => !e.classList.contains('hidden'))), 'the BM | EN switch shows');
+    check(await p.evaluate(() => [...document.querySelectorAll('.lang-switch-nav, .lang-switch-footer')].every((e) => !e.classList.contains('hidden'))), 'the BM | EN switch shows');
     check(await p.$('meta[name="robots"]') === null, 'the Malay page is indexable');
     const alt = await p.$$eval('link[hreflang]', (l) => l.map((e) => `${e.hreflang}=${e.getAttribute('href')}`));
     check(alt.join(' ') === `ms=${ORIGIN}/ en=${ORIGIN}/en/ x-default=${ORIGIN}/`, `/ has hreflang for both languages (${alt.join(' ')})`);
@@ -190,14 +190,20 @@ async function open(browser, url, opts = {}) {
     await ctx.close();
   }
 
-  // Phone: the switch lives in the Lagi sheet, not the header.
-  {
-    const { ctx, p } = await open(browser, '/', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-    check(!(await p.isVisible('.lang-switch-nav')), 'on phones the header has no switch');
+  // Phones: BM | EN and the theme button sit in the header beside the logo,
+  // not in the Lagi sheet, and all three fit down to 320px.
+  for (const width of [320, 360]) {
+    const { ctx, p } = await open(browser, '/', { viewport: { width, height: 740 }, hasTouch: true, isMobile: true });
+    check(await p.isVisible('.lang-switch-nav') && await p.isVisible('#theme-toggle'), `${width}px: the header shows BM | EN and the theme button`);
+    const b = await p.evaluate(() => Object.fromEntries(['.navbar .logo', '.lang-switch-nav', '#theme-toggle', '.lang-switch-nav [data-lang="en"]'].map((s) => {
+      const r = document.querySelector(s).getBoundingClientRect(); return [s, [r.left, r.right, r.width, r.height]];
+    })));
+    const [logo, sw, theme, opt] = [b['.navbar .logo'], b['.lang-switch-nav'], b['#theme-toggle'], b['.lang-switch-nav [data-lang="en"]']];
+    check(logo[1] <= sw[0] && sw[1] <= theme[0] && theme[1] <= width, `${width}px: logo, switch and theme button do not overlap or overflow (${Math.round(logo[1])} ${Math.round(sw[0])}-${Math.round(sw[1])} ${Math.round(theme[0])}-${Math.round(theme[1])})`);
+    check(opt[2] >= 44 && opt[3] >= 44 && theme[2] >= 44 && theme[3] >= 44, `${width}px: switch and theme buttons are a real touch size (${opt[2]}x${opt[3]}, ${theme[2]}x${theme[3]})`);
+    check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}px: no sideways scroll`);
     await p.click('[data-act="more-open"]'); await p.waitForTimeout(400);
-    check(await p.isVisible('.lang-switch-more'), 'on phones the switch is in the Lagi sheet');
-    const box = await p.$eval('.lang-switch-more [data-lang="en"]', (e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; });
-    check(box[0] >= 44 && box[1] >= 44, `switch buttons are a real touch size (${box.join('x')})`);
+    check(await p.$('#more-sheet .lang-switch') === null && await p.$('#more-theme') === null, `${width}px: the Lagi sheet has no language or dark mode rows`);
     await ctx.close();
   }
 

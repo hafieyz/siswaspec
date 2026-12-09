@@ -15,7 +15,7 @@ whole site, not a demo.
 ## What the visitor gets
 
 - **The site always opens in Bahasa Melayu.** No guessing from the browser.
-- **A BM | EN switch** in the header (on phones, in the "Lagi" sheet) and the
+- **A BM | EN switch** in the header (on phones too, beside the logo and the dark mode button) and the
   footer. The choice is remembered on the device (`localStorage`
   `siswaSpecs_lang`). Switching reloads on the same view (same hash).
 - **English lives at `siswaspecs.com/en/`.** A remembered English choice sends a
@@ -121,4 +121,4 @@ files guard it) and adds English tests.
   is `lang="en"`, English title, nav and hero, no failed requests, the app
   works; a remembered English choice redirects `/#/leaderboard` to
   `/en/#/leaderboard` (only once live, or in preview); the switch keeps the
-  view; on phones the switch is in the Lagi sheet; axe clean on `/en/`.
+  view; on phones the switch and the dark mode button are in the header and fit at 320px; axe clean on `/en/`.

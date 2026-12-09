@@ -82,8 +82,6 @@
 
     function showSwitches() {
         if (!enabled) return;
-        var rows = document.querySelectorAll('.lang-row');
-        for (var r = 0; r < rows.length; r++) rows[r].classList.remove('hidden');
         var groups = document.querySelectorAll('.lang-switch');
         for (var i = 0; i < groups.length; i++) {
             groups[i].classList.remove('hidden');

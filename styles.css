@@ -3623,8 +3623,8 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
 }
 
 /* ---- Mobile round: bottom bar and "Lagi" sheet (spec: "Bottom bar", "Lagi sheet") ----
-   Phone only. The bar replaces the menu, the theme button and the round chat
-   button; the header keeps only the logo. The bar stays put on scroll and
+   Phone only. The bar replaces the menu and the round chat button; the header
+   keeps the logo, BM | EN and the theme button. The bar stays put on scroll and
    hides while a sheet or the chat is open. Checked by tests/browser/bottom-nav.cjs. */
 .bottom-nav, .more-sheet, .dock-host { display: none; }
 
@@ -3632,7 +3632,6 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
     :root { --bottom-nav-h: 4.125rem; }
 
     .navbar .menu-toggle,
-    .navbar .theme-toggle,
     .navbar .nav-tabs { display: none !important; }
 
     body { padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px)); }
@@ -3739,25 +3738,6 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
         text-align: center;
     }
     .more-count.hidden { display: none; }
-    /* A switch drawing; the state itself is aria-pressed on the button. */
-    .more-switch {
-        position: relative;
-        flex: none;
-        width: 2.5rem; height: 1.5rem;
-        border-radius: var(--radius-pill);
-        background: var(--rule-strong);
-        transition: background var(--dur-fast) var(--ease-out);
-    }
-    .more-switch::after {
-        content: "";
-        position: absolute; top: 3px; left: 3px;
-        width: calc(1.5rem - 6px); height: calc(1.5rem - 6px);
-        border-radius: 50%;
-        background: var(--card);
-        transition: transform var(--dur-fast) var(--ease-out);
-    }
-    .more-theme[aria-pressed="true"] .more-switch { background: var(--accent-deep); }
-    .more-theme[aria-pressed="true"] .more-switch::after { transform: translateX(1rem); }
 }
 
 /* ---- Mobile round: compact compare bar (spec: "Compare bar") ----
@@ -4330,7 +4310,7 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
 /* ---- BM | EN switch (spec: docs/specs/english-support.md) ----
    Two small segmented buttons. Hidden (.hidden) in the HTML; i18n.js unhides
    it while English is live. In the header it takes the auto margin the theme button had, so
-   the pair sits together at the right; on phones it lives in the Lagi sheet. */
+   the pair sits together at the right, on phones too. */
 .lang-switch {
     display: inline-flex;
     flex-shrink: 0;
@@ -4358,10 +4338,19 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
 /* The header row has a 2.5rem flex gap; pull the theme button back so the
    two controls read as one group (about 0.5rem apart). */
 .lang-switch-nav:not(.hidden) + .theme-toggle { margin-left: calc(var(--space-xs) - var(--space-xl)); }
-.more-lang { cursor: default; }
 .lang-switch-footer { align-self: center; }
+/* At 720px and below the header gap drops to 1rem, so the pull-back shrinks
+   with it (the pair stays about 0.5rem apart). */
+@media (max-width: 720px) {
+    .lang-switch-nav:not(.hidden) + .theme-toggle { margin-left: calc(var(--space-xs) - var(--space-md)); }
+}
+/* Phones: the header keeps the logo, BM | EN and the theme button (the menu
+   and tabs are in the bottom bar). 44px tap height, as site-wide
+   (tests/browser/sizes.cjs). */
 @media (max-width: 640px) {
-    .navbar .lang-switch-nav { display: none !important; }
-    /* Phones: the site-wide 44px tap height (tests/browser/sizes.cjs). */
     .lang-opt { min-height: 44px; }
+}
+/* The smallest phones: the wordmark gives way so all three fit. */
+@media (max-width: 360px) {
+    .navbar .logo { font-size: var(--text-base); }
 }
