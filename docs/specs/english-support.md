@@ -31,9 +31,13 @@ whole site, not a demo.
 
 - **Translated**: every piece of the site's own text: labels, buttons, errors,
   empty states, page title and meta, aria labels, the AI chat's chips and step
-  labels, course names and course descriptions (English kept in the site's
-  dictionary, keyed by course; no API change), and the six short notes in
-  `data/shops.json` / `data/models.json` (an English field next to the Malay).
+  labels, course names, the Dashboard survival tips (English in the site's
+  dictionary, keyed by tip id; `seedData.js` stays the Malay source and a
+  test keeps `ms.json` in step with it), and the shop notes and attribution
+  in `data/shops.json` (`note_en` / `attribution_en` next to the Malay; the
+  Malay field is used when there is no English one). The course descriptions
+  in `seedData.js` and the `note` in `data/models.json` are not shown
+  anywhere on the site, so they are left alone; no API change.
 - **Kept as is**: **SiswaSpecs**, **SiswaSpecs AI**, **Quick Match** (brand
   names); seniors' reviews and Q&A (shown as written, never machine
   translated); Shopee/Lazada listing titles (as the shops wrote them). The
@@ -80,6 +84,8 @@ Malay site still gets English, and the reverse. English eval cases are added.
   the language from `<html lang>` and the live flag from
   `<meta name="i18n-live">`. The dictionary `/i18n/<lang>.js` is deferred,
   before `app.js`, so it never blocks the first paint as it grows.
+- **Islands**: the React islands read text through `src/lib/i18n.ts`
+  (`t(key, vars)`, which calls `I18n.t`); the dictionary loads before them.
 - **Paths**: scripts fetch root-absolute paths (`/data/models.json`), so both
   pages load the same files.
 - **Live flag**: `i18n/config.json` `{"englishLive": false}`. While false the
@@ -95,9 +101,10 @@ Malay site still gets English, and the reverse. English eval cases are added.
    hidden switch, redirect, date locale, root-absolute paths, every
    `index.html` string, SEO tags behind the live flag.
 2. **`app.js` text** to `t()`.
-3. **The rest**: `advisor.js`, `hero.js`, `review-strip.js`, `seedData.js`
-   course descriptions, data notes, the React islands; advisor PR for
-   `forwardedProps.lang` and English evals.
+3. **The rest**: `advisor.js`, `hero.js`, `review-strip.js`, the survival
+   tips, the shop notes, the React islands (dock, podium); the chat sends
+   `forwardedProps.lang`. Advisor PR for `forwardedProps.lang` and English
+   evals.
 4. **Owner review and switch-on**: flip `englishLive`, update
    `tests/browser/seo-basics.cjs` for two URLs.
 

@@ -15,7 +15,7 @@ const reviewStrip = {
     MIN: 6,
     MAX: 12,
     CUT: 90,
-    INVITE_FIRST: 'Senior? Kongsi spec laptop anda',
+    INVITE_FIRST: tr('strip.invite-first'),
 
     _sig: null,
     _stopWatch: null,
@@ -43,17 +43,17 @@ const reviewStrip = {
 
     card: function(s, copy) {
         const laptop = [s.laptopBrand, s.laptopModel].filter(Boolean).join(' ');
-        const first = String(s.name || '').trim().split(/\s+/)[0] || 'Anonim';
+        const first = String(s.name || '').trim().split(/\s+/)[0] || tr('strip.anonymous');
         const attrs = { type: 'button', class: 'review-card', 'data-model': s.laptopModel };
         if (copy) { attrs['aria-hidden'] = 'true'; attrs.tabindex = '-1'; }
-        else attrs['aria-label'] = 'Lihat ulasan ' + laptop + ', oleh ' + first;
+        else attrs['aria-label'] = tr('strip.card-aria', { laptop, name: first });
         const b = app.el('button', attrs, [
             app.el('div', { class: 'review-card-who' }, [
                 app.el('p', { class: 'meta-row is-one-line' }, app.metaParts([first, s.university])),
                 app.el('p', { class: 'review-card-course' }, app.metaParts([s.course]))
             ]),
             app.el('p', { class: 'review-card-laptop', text: laptop }),
-            app.el('span', { class: 'review-card-stars', role: 'img', 'aria-label': s.rating + ' daripada 5 bintang' }, app.renderStars(s.rating)),
+            app.el('span', { class: 'review-card-stars', role: 'img', 'aria-label': tr('strip.stars-aria', { n: s.rating }) }, app.renderStars(s.rating)),
             app.el('p', { class: 'review-card-text', text: this.cut(s.reviewText) })
         ]);
         if (copy) b.inert = true;
@@ -62,7 +62,7 @@ const reviewStrip = {
 
     setInvite: function(count) {
         const t = document.querySelector('#hero-invite .hero-invite-text');
-        if (t) t.textContent = count ? count + ' senior dah kongsi. Anda?' : this.INVITE_FIRST;
+        if (t) t.textContent = count ? tr('strip.invite-count', { count }) : this.INVITE_FIRST;
     },
 
     render: function(state) {
@@ -101,7 +101,7 @@ const reviewStrip = {
         if (!strip || !pause) return;
         strip.classList.toggle('is-paused', paused);
         pause.setAttribute('aria-pressed', paused ? 'true' : 'false');
-        pause.setAttribute('aria-label', paused ? 'Sambung gerak ulasan' : 'Henti gerak ulasan');
+        pause.setAttribute('aria-label', paused ? tr('strip.play') : tr('strip.pause'));
     },
 
     // That laptop's Reviews in Teroka: other filters cleared so none hides it.
