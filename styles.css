@@ -1326,6 +1326,16 @@ body:has(.shortlist-bar:not(.hidden)) .main-content {
     margin-bottom: var(--space-lg);
 }
 
+/* Teroka Ulasan on a wide screen (site audit, D3): the four tracks wrapped the
+   sort select alone onto a second row. Five controls don't fit one row at
+   this width without cutting text off, so two even rows of three instead:
+   search (two columns) and category, then brand, budget and sort. DOM order
+   is kept, so the tab order still matches what is seen. */
+@media (min-width: 1100px) {
+    #pane-reviews .filter-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #pane-reviews .filter-bar > #search-input { grid-column: span 2; }
+}
+
 /* A select is not a text input: it must show its selected option in full. */
 .filter-bar select {
     text-overflow: ellipsis;
