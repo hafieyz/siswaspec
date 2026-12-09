@@ -1833,8 +1833,6 @@ const app = {
         // aria-pressed carries the state; the accessible name stays fixed at
         // "Mod gelap" so it does not mutate under a screen reader mid-press.
         btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
-        const more = document.getElementById('more-theme');
-        if (more) more.setAttribute('aria-pressed', isDark ? 'true' : 'false');
 
         const icon = document.getElementById('theme-toggle-icon');
         // Show the destination, not the current state: in dark mode the button
