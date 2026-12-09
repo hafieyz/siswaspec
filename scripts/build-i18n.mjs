@@ -6,6 +6,8 @@
 //   dist/en/index.html   the same page with i18n/en.json swapped in
 //   dist/i18n/ms.js      window.I18N_DATA for the Malay page (i18n/ms.json)
 //   dist/i18n/en.js      the same for the English page (JS keys of en.json)
+// and, once English is live, sets <meta name="i18n-live" content="1"> on both
+// pages (i18n.js then shows the switch and follows a remembered choice).
 // and fails the build on a missing English key or a tagged element that is not
 // a leaf. While i18n/config.json has englishLive false, /en/ carries noindex and
 // no page or sitemap points at it.
@@ -60,8 +62,11 @@ function alternates(origin) {
     .map(([l, p]) => `<link rel="alternate" hreflang="${l}" href="${origin}${p}">`).join('\n    ');
 }
 
+// The live page set: hreflang links and the live flag i18n.js reads.
 export function addAlternates(html, origin) {
-  return html.replace(/(<link rel="canonical"[^>]*>)/, `$1\n    ${alternates(origin)}`);
+  return html
+    .replace(/(<link rel="canonical"[^>]*>)/, `$1\n    ${alternates(origin)}`)
+    .replace('<meta name="i18n-live" content="0">', '<meta name="i18n-live" content="1">');
 }
 
 export function buildEnglishPage(html, en, { origin, live }) {
@@ -101,7 +106,7 @@ export function buildEnglishPage(html, en, { origin, live }) {
   out = out.replace(`<link rel="canonical" href="${origin}/">`, `<link rel="canonical" href="${origin}/en/">`);
   out = out.replace(`<meta property="og:url" content="${origin}/">`, `<meta property="og:url" content="${origin}/en/">`);
   out = out.replace('<meta property="og:locale" content="ms_MY">', '<meta property="og:locale" content="en_MY">');
-  out = out.replace('<script src="/i18n/ms.js"></script>', '<script src="/i18n/en.js"></script>');
+  out = out.replace('<script defer src="/i18n/ms.js"></script>', '<script defer src="/i18n/en.js"></script>');
   for (const [needle, what] of [['<html lang="en">', 'html lang'], [`href="${origin}/en/"`, 'canonical'], ['content="en_MY"', 'og:locale'], ['/i18n/en.js', 'dictionary script']]) {
     if (!out.includes(needle)) throw new Error(`i18n: could not set the English ${what}`);
   }
@@ -127,8 +132,8 @@ export function buildEnglishPage(html, en, { origin, live }) {
   return out;
 }
 
-export const dictionaryScript = (lang, live, strings) =>
-  `window.I18N_DATA=${JSON.stringify({ lang, live, strings })};\n`;
+export const dictionaryScript = (lang, strings) =>
+  `window.I18N_DATA=${JSON.stringify({ lang, strings })};\n`;
 
 export function sitemapWithEnglish(xml, origin) {
   if (xml.includes(`<loc>${origin}/en/</loc>`)) return xml;
@@ -156,8 +161,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   mkdirSync(join(DIST, 'en'), { recursive: true });
   writeFileSync(join(DIST, 'en', 'index.html'), english);
   mkdirSync(join(DIST, 'i18n'), { recursive: true });
-  writeFileSync(join(DIST, 'i18n', 'ms.js'), dictionaryScript('ms', live, ms));
-  writeFileSync(join(DIST, 'i18n', 'en.js'), dictionaryScript('en', live, jsKeys(en)));
+  writeFileSync(join(DIST, 'i18n', 'ms.js'), dictionaryScript('ms', ms));
+  writeFileSync(join(DIST, 'i18n', 'en.js'), dictionaryScript('en', jsKeys(en)));
   if (live) {
     writeFileSync(indexPath, addAlternates(html, ORIGIN));
     const sm = join(DIST, 'sitemap.xml');

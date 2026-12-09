@@ -15,8 +15,9 @@ const page = (body, head = '') => `<!DOCTYPE html>
     <script type="application/ld+json">
     {"@graph": [{"@type": "WebSite", "inLanguage": "ms-MY", "alternateName": "Portal", "description": "Malay desc"}]}
     </script>
-    <script src="/i18n/ms.js"></script>
+    <meta name="i18n-live" content="0">
     <script src="i18n.js"></script>
+    <script defer src="/i18n/ms.js"></script>
     <link rel="stylesheet" href="styles.css">${head}
 </head>
 <body>${body}</body>
@@ -59,7 +60,7 @@ test('marks the page as English: lang, canonical, og, JSON-LD, dictionary', () =
   assert.match(out, new RegExp(`<link rel="canonical" href="${ORIGIN}/en/">`));
   assert.match(out, new RegExp(`<meta property="og:url" content="${ORIGIN}/en/">`));
   assert.match(out, /<meta property="og:locale" content="en_MY">/);
-  assert.match(out, /<script src="\/i18n\/en.js"><\/script>/);
+  assert.match(out, /<script defer src="\/i18n\/en.js"><\/script>/);
   const ld = JSON.parse(out.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   const site = ld['@graph'][0];
   assert.equal(site.inLanguage, 'en-MY');
@@ -82,8 +83,10 @@ test('keeps /en/ out of search engines until English is live', () => {
   const hidden = build('');
   assert.match(hidden, /<meta name="robots" content="noindex">/);
   assert.doesNotMatch(hidden, /hreflang/);
+  assert.match(hidden, /<meta name="i18n-live" content="0">/);
   const live = build('', {}, { live: true });
   assert.doesNotMatch(live, /noindex/);
+  assert.match(live, /<meta name="i18n-live" content="1">/);
   for (const [l, href] of [['ms', '/'], ['en', '/en/'], ['x-default', '/']]) {
     assert.ok(live.includes(`<link rel="alternate" hreflang="${l}" href="${ORIGIN}${href}">`), `${l} alternate`);
   }
@@ -93,6 +96,7 @@ test('addAlternates gives the Malay page the same hreflang links', () => {
   const out = addAlternates(page(''), ORIGIN);
   assert.ok(out.includes(`<link rel="alternate" hreflang="en" href="${ORIGIN}/en/">`));
   assert.match(out, /<html lang="ms">/);
+  assert.match(out, /<meta name="i18n-live" content="1">/);
 });
 
 test('htmlKeys lists every key the page uses', () => {
@@ -109,10 +113,10 @@ test('checkDictionaries fails on a missing English key and on an unused one', ()
 });
 
 test('dictionaryScript sets window.I18N_DATA', () => {
-  const s = dictionaryScript('en', false, { 'a.b': 'C' });
+  const s = dictionaryScript('en', { 'a.b': 'C' });
   const w = {};
   new Function('window', s)(w);
-  assert.deepEqual(w.I18N_DATA, { lang: 'en', live: false, strings: { 'a.b': 'C' } });
+  assert.deepEqual(w.I18N_DATA, { lang: 'en', strings: { 'a.b': 'C' } });
 });
 
 test('sitemapWithEnglish adds /en/ once', () => {

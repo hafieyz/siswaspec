@@ -26,12 +26,13 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
 
   // Every same-origin classic script in the page is deferred (or async),
   // except theme.js: it sets light or dark before the first paint, on
-  // purpose, so the page never flashes the wrong theme.
+  // purpose, so the page never flashes the wrong theme; and i18n.js, which
+  // sends a remembered English choice to /en/ before paint (english-support).
   const blocking = await p.$$eval('script[src]', (els) => els
     .filter((s) => !s.type || s.type === 'text/javascript')
     .filter((s) => new URL(s.src, location.href).origin === location.origin)
     .filter((s) => !s.defer && !s.async)
-    .filter((s) => !/(^|\/)theme\.js$/.test(s.getAttribute('src')))
+    .filter((s) => !/(^|\/)(theme|i18n)\.js$/.test(s.getAttribute('src')))
     .map((s) => s.getAttribute('src')));
   check(blocking.length === 0, `no site script blocks the first paint (blocking: ${blocking.join(', ') || 'none'})`);
 

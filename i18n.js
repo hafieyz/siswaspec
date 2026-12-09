@@ -1,8 +1,9 @@
 /* Page language (docs/specs/english-support.md). Loaded SYNCHRONOUSLY from
- * <head>, right after the dictionary file /i18n/<lang>.js, for the same reason
- * as theme.js: someone who chose English and opens the Malay page must be sent
+ * <head>, for the same reason as theme.js: someone who chose English and opens the Malay page must be sent
  * to /en/ before the first paint, and the CSP (script-src 'self') rules out an
- * inline snippet.
+ * inline snippet. It stays small: the language comes from <html lang>, the
+ * live flag from <meta name="i18n-live">, and the dictionary /i18n/<lang>.js
+ * loads deferred, before app.js, so it never blocks the first paint.
  *
  * The page's static text is translated at build time (scripts/build-i18n.mjs
  * writes dist/en/index.html). This file only covers what runs in the browser:
@@ -24,9 +25,13 @@
 
     var KEY = 'siswaSpecs_lang';
     var PREVIEW_KEY = 'siswaSpecs_langPreview';
-    var data = window.I18N_DATA || { lang: 'ms', live: false, strings: {} };
-    var lang = data.lang === 'en' ? 'en' : 'ms';
-    var strings = data.strings || {};
+    var lang = document.documentElement.lang === 'en' ? 'en' : 'ms';
+    var liveMeta = document.querySelector('meta[name="i18n-live"]');
+    var live = !!liveMeta && liveMeta.getAttribute('content') === '1';
+    function strings() {
+        var d = window.I18N_DATA;
+        return (d && d.strings) || {};
+    }
 
     function read(k) {
         try { return localStorage.getItem(k); } catch (e) { return null; }
@@ -39,14 +44,15 @@
 
     var preview = /[?&]lang-preview=([01])\b/.exec(location.search);
     if (preview) write(PREVIEW_KEY, preview[1] === '1' ? '1' : null);
-    var enabled = !!data.live || read(PREVIEW_KEY) === '1';
+    var enabled = live || read(PREVIEW_KEY) === '1';
 
     function pathFor(l) {
         return (l === 'en' ? '/en/' : '/') + location.search + location.hash;
     }
 
     function t(key, vars) {
-        var s = Object.prototype.hasOwnProperty.call(strings, key) ? strings[key] : key;
+        var all = strings();
+        var s = Object.prototype.hasOwnProperty.call(all, key) ? all[key] : key;
         if (!vars) return s;
         return s.replace(/\{(\w+)\}/g, function (m, name) {
             return Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name]) : m;

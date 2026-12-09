@@ -85,11 +85,11 @@
          `script-src 'self'` with no 'unsafe-inline', so inline would be blocked
          and the flash would be permanent. -->
     <script src="theme.js"></script>
-    <!-- Page language (i18n.js, docs/specs/english-support.md): the dictionary
-         first, then the script that may send a remembered English choice to
-         /en/. Synchronous and before first paint for the same reasons as
-         theme.js. /i18n/ms.js is written by scripts/build-i18n.mjs. -->
-    <script src="/i18n/ms.js"></script>
+    <!-- Page language (i18n.js, docs/specs/english-support.md). Synchronous,
+         before first paint, for the same reasons as theme.js: it may send a
+         remembered English choice to /en/. The dictionary itself is deferred
+         (below, before app.js). i18n-live is set by scripts/build-i18n.mjs. -->
+    <meta name="i18n-live" content="0">
     <script src="i18n.js"></script>
 </head>
 <body>
@@ -922,6 +922,8 @@
 
     <!-- Tanya SiswaSpecs (advisor.js). Starts hidden; advisor.js reveals it
          (for everyone while AI_PUBLIC is true, otherwise only with ?ai=1). -->
+    <!-- Strings for the scripts below (I18n.t), written by scripts/build-i18n.mjs. -->
+    <script defer src="/i18n/ms.js"></script>
     <script defer src="seedData.js"></script>
     <script defer src="motion.js"></script>
     <script defer src="app.js"></script>

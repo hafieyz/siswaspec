@@ -72,7 +72,11 @@ Malay site still gets English, and the reverse. English eval cases are added.
   Quick Match, laptop brands, Shopee, Lazada), prices, sizes like "16 GB",
   and the official university names in the Kongsi form.
 - **Runtime**: `i18n.js` exposes `I18n.lang`, `I18n.t(key, vars)`,
-  `I18n.locale` and `I18n.setLang(lang)`. Scripts and islands use `t()`.
+  `I18n.locale` and `I18n.setLang(lang)`. Scripts and islands use `t()`. Only
+  `i18n.js` is synchronous in `<head>` (about 1 KB, like `theme.js`); it reads
+  the language from `<html lang>` and the live flag from
+  `<meta name="i18n-live">`. The dictionary `/i18n/<lang>.js` is deferred,
+  before `app.js`, so it never blocks the first paint as it grows.
 - **Paths**: scripts fetch root-absolute paths (`/data/models.json`), so both
   pages load the same files.
 - **Live flag**: `i18n/config.json` `{"englishLive": false}`. While false the
