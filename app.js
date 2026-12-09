@@ -62,17 +62,45 @@ const app = {
     // Kategori...") from the HTML; the categories come from the list above.
     // Quick Match step 1: one large card per category, with two typical
     // programs as a hint for students unsure which category they're in.
+    // Premium cards (docs/specs/quickmatch-premium.md): a line icon, the name,
+    // two programs, and a tick that draws when the card is pressed. The last
+    // card opens the chat (it replaced the "Tak pasti? Tanya AI" link).
+    QM_CAT_ICONS: {
+        'CS': 'code', 'Data-Science-AI': 'chart', 'Engineering': 'wrench', 'Architecture': 'building',
+        'Art-Design': 'pen', 'Multimedia-Film': 'film', 'Health-Medicine': 'stethoscope', 'Business-Humanities': 'briefcase'
+    },
+    qmOptionCard: function(cls, act, arg, icon, name, hint) {
+        return this.el('button', { type: 'button', class: 'qm-card ' + cls, 'data-act': act, 'data-arg': arg, 'aria-pressed': 'false' }, [
+            this.lineIcon(icon, 'qm-ico'),
+            this.el('span', { class: 'qm-cat-name', text: name }),
+            // An array of hints becomes separate .meta-part spans (no " · " joins,
+            // Hallmark audit 2026-12-05).
+            hint ? this.el('span', { class: 'qm-cat-hint' + (Array.isArray(hint) ? ' meta-row' : '') }, Array.isArray(hint) ? this.metaParts(hint) : hint) : null,
+            this.el('span', { class: 'qm-tick', 'aria-hidden': 'true' }, [this.lineIcon('check')])
+        ]);
+    },
     renderQmCategoryCards: function() {
         const box = document.getElementById('qm-cat-cards');
         if (!box) return;
         const reqs = (typeof SEED_DATA !== 'undefined' && SEED_DATA.courseRequirements) || {};
-        box.replaceChildren(...this.COURSE_CATEGORIES.map(([key, label]) => {
-            const sw = (reqs[key] && Array.isArray(reqs[key].typicalSoftware)) ? reqs[key].typicalSoftware.slice(0, 2).join(', ') : '';
-            return this.el('button', { type: 'button', class: 'qm-card qm-cat-card', 'data-act': 'qm-cat', 'data-arg': key }, [
-                this.el('span', { class: 'qm-cat-name', text: label }),
-                sw ? this.el('span', { class: 'qm-cat-hint', text: sw }) : null
-            ]);
-        }));
+        const cards = this.COURSE_CATEGORIES.map(([key, label]) => {
+            const sw = (reqs[key] && Array.isArray(reqs[key].typicalSoftware)) ? reqs[key].typicalSoftware.slice(0, 2) : null;
+            return this.qmOptionCard('qm-cat-card', 'qm-cat', key, this.QM_CAT_ICONS[key] || 'laptop', label, sw);
+        });
+        cards.push(this.el('button', { type: 'button', class: 'qm-card qm-ai-card ai-only', 'data-act': 'ai-open', 'data-source': 'quickmatch' }, [
+            this.lineIcon('sparkles', 'qm-ico'),
+            this.el('span', { class: 'qm-cat-name', text: 'SiswaSpecs AI' }),
+            this.el('span', { class: 'qm-cat-hint', text: 'Tak pasti? Tanya dan kami bantu pilih.' })
+        ]));
+        box.replaceChildren(...cards);
+    },
+    renderQmPriorityCards: function() {
+        const box = document.getElementById('qm-prio-cards');
+        if (!box) return;
+        box.replaceChildren(
+            this.qmOptionCard('qm-prio-card', 'qm-prio', 'performance', 'zap', 'Prestasi Maksimum', 'Untuk render, CAD, video. Perlu GPU.'),
+            this.qmOptionCard('qm-prio-card', 'qm-prio', 'balanced', 'scale', 'Seimbang', 'Untuk kerja harian, tahan bateri lebih lama.')
+        );
     },
 
     fillCategorySelects: function() {
@@ -99,6 +127,8 @@ const app = {
         this.loadFromStorage();
         this.fillCategorySelects();
         this.renderQmCategoryCards();
+        this.renderQmPriorityCards();
+        this.qmInitBudget();
         this.renderAll();
         this.initShareForm();
         this.initDelegatedEvents();
@@ -156,6 +186,8 @@ const app = {
                 case 'qm-next': this.qmNextStep(); break;
                 case 'qm-prev': this.qmPrevStep(); break;
                 case 'qm-reset': this.qmReset(); break;
+                case 'qm-budget-step': this.qmUpdateBudget(this.state.qmData.budget + parseInt(arg, 10)); break;
+                case 'qm-budget-preset': this.qmUpdateBudget(parseInt(arg, 10)); break;
                 case 'qm-compare': this.qmCompare(el.getAttribute('data-id')); break;
                 case 'qm-why': if (typeof advisor !== 'undefined') advisor.toggleWhy(el); break;
                 case 'vote': this.handleHelpfulVote(el.getAttribute('data-id')); break;
@@ -1893,7 +1925,22 @@ const app = {
         external:  [['path', { d: 'M14 4h6v6' }], ['path', { d: 'M20 4l-9 9' }], ['path', { d: 'M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5' }]],
         thumb:     [['path', { d: 'M7 10v11' }], ['path', { d: 'M7 10l4-8a3 3 0 0 1 3 3v4h5.5a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.1 21H7' }], ['path', { d: 'M3 10h4v11H3z' }]],
         moon:      [['path', { d: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z' }]],
-        sun:       [['circle', { cx: 12, cy: 12, r: 4 }], ['path', { d: 'M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4' }]]
+        sun:       [['circle', { cx: 12, cy: 12, r: 4 }], ['path', { d: 'M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4' }]],
+        // Quick Match course and priority icons (docs/specs/quickmatch-premium.md),
+        // after Lucide (ISC), redrawn in this set's format. THIRD_PARTY.md.
+        code:      [['path', { d: 'M16 18l6-6-6-6' }], ['path', { d: 'M8 6l-6 6 6 6' }]],
+        chart:     [['path', { d: 'M3 3v18h18' }], ['path', { d: 'M18 17V9M13 17V5M8 17v-3' }]],
+        building:  [['path', { d: 'M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18z' }], ['path', { d: 'M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2' }],
+                    ['path', { d: 'M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2' }], ['path', { d: 'M10 6h4M10 10h4M10 14h4M10 18h4' }]],
+        pen:       [['path', { d: 'M12 19l7-7 3 3-7 7-3-3z' }], ['path', { d: 'M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z' }], ['path', { d: 'M2 2l7.6 7.6' }], ['circle', { cx: 11, cy: 11, r: 2 }]],
+        film:      [['rect', { x: 3, y: 3, width: 18, height: 18, rx: 2 }], ['path', { d: 'M7 3v18M17 3v18M3 7.5h4M3 12h18M3 16.5h4M17 7.5h4M17 16.5h4' }]],
+        stethoscope: [['path', { d: 'M5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 12 0V4a2 2 0 0 0-2-2h-1' }], ['path', { d: 'M8 15v1a6 6 0 0 0 12 0v-4' }], ['circle', { cx: 20, cy: 10, r: 2 }]],
+        sparkles:  [['path', { d: 'M12 3l-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z' }]],
+        zap:       [['path', { d: 'M13 2L3 14h9l-1 8 10-12h-9l1-8z' }]],
+        scale:     [['path', { d: 'M16 16l3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1z' }], ['path', { d: 'M2 16l3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1z' }],
+                    ['path', { d: 'M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2' }]],
+        minus:     [['path', { d: 'M5 12h14' }]],
+        plus:      [['path', { d: 'M5 12h14M12 5v14' }]]
     },
 
     // Short facts as separate spans in a .meta-row (spaced by CSS), instead
@@ -3449,19 +3496,82 @@ const app = {
     },
 
     // --- Quick Match ---
-    qmSelectCategory: function(cat) {
-        this.state.qmData.category = cat;
-        this.qmNextStep();
+    // Motion (docs/specs/quickmatch-premium.md) follows motion.js: transform
+    // and opacity, off under reduced motion. One exception, agreed with the
+    // owner: the panel height eases between steps (one element, 300ms).
+    QM_EASE: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    QM_PICK_DELAY_MS: 280,
+    qmReduced: function() {
+        return typeof Motion !== 'undefined' ? Motion.reduced() : false;
     },
-    qmUpdateBudget: function(val) {
+    qmPress: function(box, arg) {
+        if (!box) return;
+        box.querySelectorAll('[aria-pressed]').forEach(b => b.setAttribute('aria-pressed', String(b.getAttribute('data-arg') === arg)));
+    },
+    // The pick is shown (marigold edge, the tick draws) before the step moves
+    // on; under reduced motion it moves on at once.
+    qmAfterPick: function(fn) {
+        clearTimeout(this._qmPickTimer);
+        if (this.qmReduced()) { fn(); return; }
+        this._qmPickTimer = setTimeout(fn, this.QM_PICK_DELAY_MS);
+    },
+    qmSelectCategory: function(cat) {
+        if (this.state.quickMatchStep !== 1) return;
+        this.state.qmData.category = cat;
+        this.qmPress(document.getElementById('qm-cat-cards'), cat);
+        this.qmAfterPick(() => { if (this.state.quickMatchStep === 1) this.qmNextStep(); });
+    },
+    qmInitBudget: function() {
+        const pm = document.querySelectorAll('#qm-step-2 .qm-pm');
+        pm.forEach(b => { if (!b.firstChild) b.appendChild(this.lineIcon(parseInt(b.getAttribute('data-arg'), 10) < 0 ? 'minus' : 'plus')); });
+        this.qmUpdateBudget(this.state.qmData.budget || this.QM_DEFAULT_BUDGET, { instant: true });
+    },
+    // One place for every budget control: the slider, -/+, the chips and
+    // Mula Semula all land here, so the number, the slider, the rolling amount
+    // and the pressed chip never disagree.
+    qmUpdateBudget: function(val, opts) {
+        const slider = document.getElementById('qm-budget-slider');
+        const min = slider ? parseInt(slider.min, 10) : 1000;
+        const max = slider ? parseInt(slider.max, 10) : 10000;
+        let v = parseInt(val, 10);
+        if (!isFinite(v)) v = this.QM_DEFAULT_BUDGET;
+        v = Math.max(min, Math.min(max, v));
+        this.state.qmData.budget = v;
         // formatPrice, not 'RM' + val: every other price on the page is
         // "RM 4,000" and the slider was the one place printing "RM4000".
-        document.getElementById('qm-budget-val').textContent = this.formatPrice(val);
-        this.state.qmData.budget = parseInt(val);
+        const text = this.formatPrice(v);
+        const label = document.getElementById('qm-budget-val');
+        if (label) label.textContent = text;
+        if (slider) {
+            if (slider.value !== String(v)) slider.value = String(v);
+            slider.setAttribute('aria-valuetext', text);
+            slider.style.setProperty('--qm-fill', ((v - min) / (max - min) * 100) + '%');
+        }
+        document.querySelectorAll('#qm-step-2 .qm-chip').forEach(c => c.setAttribute('aria-pressed', String(parseInt(c.getAttribute('data-arg'), 10) === v)));
+        this.qmRenderOdometer(v, opts && opts.instant);
+    },
+    // "RM" then one column of 0-9 per digit, moved with translateY so the
+    // digits roll. Rebuilt only when the number of digits changes.
+    qmRenderOdometer: function(v, instant) {
+        const box = document.getElementById('qm-odo');
+        if (!box) return;
+        const s = v.toLocaleString('en-MY');
+        if (box.getAttribute('data-len') !== String(s.length)) {
+            box.setAttribute('data-len', String(s.length));
+            box.replaceChildren(this.el('span', { class: 'qm-odo-rm', text: 'RM' }), ...[...s].map(c => /\d/.test(c)
+                ? this.el('span', { class: 'qm-odo-col' }, [this.el('span', { class: 'qm-odo-strip' }, [...'0123456789'].map(d => this.el('span', { text: d })))])
+                : this.el('span', { class: 'qm-odo-sep', text: c })));
+            instant = true;
+        }
+        const digits = [...s].filter(c => /\d/.test(c));
+        box.classList.toggle('qm-odo-instant', !!instant);
+        box.querySelectorAll('.qm-odo-strip').forEach((st, i) => { st.style.transform = `translateY(-${digits[i]}em)`; });
     },
     qmSelectPriority: function(prio) {
+        if (this.state.quickMatchStep !== 3) return;
         this.state.qmData.priority = prio;
-        this.calculateQuickMatch();
+        this.qmPress(document.getElementById('qm-prio-cards'), prio);
+        this.qmAfterPick(() => { if (this.state.quickMatchStep === 3) this.calculateQuickMatch(); });
     },
     // Advancing a step hides the control that was just activated, so the browser
     // drops focus to <body>. A keyboard user then has to Tab from the top of the
@@ -3474,34 +3584,67 @@ const app = {
         if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
         target.focus();
     },
+    // Swaps panes at once (callers and tests see the new pane immediately),
+    // then slides the new one in from the side it came from and eases the
+    // panel height. dir: 1 forward, -1 back.
+    qmShowPane: function(fromEl, toEl, dir) {
+        const stage = document.getElementById('qm-stage');
+        const h0 = stage ? stage.offsetHeight : 0;
+        if (fromEl && fromEl !== toEl) fromEl.classList.add('hidden');
+        toEl.classList.remove('hidden');
+        if (typeof toEl.animate !== 'function') return;
+        if (this.qmReduced()) {
+            toEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' });
+            return;
+        }
+        const h1 = stage ? stage.offsetHeight : 0;
+        if (stage && h0 && h0 !== h1 && stage.offsetParent) {
+            stage.classList.add('qm-stage-moving');
+            const a = stage.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 300, easing: this.QM_EASE });
+            const done = () => stage.classList.remove('qm-stage-moving');
+            a.onfinish = done; a.oncancel = done;
+        }
+        toEl.animate([{ opacity: 0, transform: `translateX(${dir * 28}px)` }, { opacity: 1, transform: 'none' }],
+            { duration: 300, easing: this.QM_EASE });
+    },
 
     qmNextStep: function() {
         if (this.state.quickMatchStep < 3) {
-            document.getElementById(`qm-step-${this.state.quickMatchStep}`).classList.add('hidden');
+            const cur = document.getElementById(`qm-step-${this.state.quickMatchStep}`);
             this.state.quickMatchStep++;
             const next = document.getElementById(`qm-step-${this.state.quickMatchStep}`);
-            next.classList.remove('hidden');
+            this.qmShowPane(cur, next, 1);
             this.updateQmIndicator();
             this.focusQmStep(next);
         }
     },
     qmPrevStep: function() {
         if (this.state.quickMatchStep > 1) {
-            document.getElementById(`qm-step-${this.state.quickMatchStep}`).classList.add('hidden');
+            const cur = document.getElementById(`qm-step-${this.state.quickMatchStep}`);
             this.state.quickMatchStep--;
             const prev = document.getElementById(`qm-step-${this.state.quickMatchStep}`);
-            prev.classList.remove('hidden');
+            this.qmShowPane(cur, prev, -1);
             this.updateQmIndicator();
             this.focusQmStep(prev);
         }
     },
-    updateQmIndicator: function() {
-        for(let i=1; i<=3; i++) {
+    // Steps before the current one are done (full track, tick); the current one
+    // is active (half track, aria-current). On the results all three are done.
+    updateQmIndicator: function(allDone) {
+        const step = this.state.quickMatchStep;
+        for (let i = 1; i <= 3; i++) {
             const ind = document.getElementById(`step-${i}-ind`);
-            if (i <= this.state.quickMatchStep) ind.classList.add('active');
-            else ind.classList.remove('active');
-            if (i === this.state.quickMatchStep) ind.setAttribute('aria-current', 'step');
+            if (!ind) continue;
+            const done = allDone || i < step;
+            ind.classList.toggle('done', done);
+            ind.classList.toggle('active', done || i === step);
+            if (!allDone && i === step) ind.setAttribute('aria-current', 'step');
             else ind.removeAttribute('aria-current');
+            const dot = ind.querySelector('.qm-dot');
+            if (dot && dot.getAttribute('data-done') !== String(done)) {
+                dot.setAttribute('data-done', String(done));
+                dot.replaceChildren(done ? this.lineIcon('check') : String(i));
+            }
         }
     },
     // "Mula Semula" used to reset only the visible step, leaving qmData holding
@@ -3513,7 +3656,8 @@ const app = {
 
     qmReset: function() {
         this._qmRun = (this._qmRun || 0) + 1; // a late spec answer must not land after a reset
-        document.getElementById('qm-results').classList.add('hidden');
+        clearTimeout(this._qmPickTimer);
+        const results = document.getElementById('qm-results');
         // Hide every step pane, not just the one quickMatchStep points at: the
         // pointer and the visible pane can disagree, and hiding the wrong one
         // leaves two panes on screen at once.
@@ -3523,14 +3667,11 @@ const app = {
         }
         this.state.quickMatchStep = 1;
         this.state.qmData = { category: '', budget: this.QM_DEFAULT_BUDGET, priority: '' };
-
-        const slider = document.getElementById('qm-budget-slider');
-        if (slider) slider.value = String(this.QM_DEFAULT_BUDGET);
-        const label = document.getElementById('qm-budget-val');
-        if (label) label.textContent = this.formatPrice(this.QM_DEFAULT_BUDGET);
+        document.querySelectorAll('#view-quickmatch .qm-card[aria-pressed]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+        this.qmUpdateBudget(this.QM_DEFAULT_BUDGET, { instant: true });
 
         const first = document.getElementById('qm-step-1');
-        first.classList.remove('hidden');
+        this.qmShowPane(results, first, -1);
         this.updateQmIndicator();
         // "Mula Semula" lives inside the results pane it just hid, so focus would
         // otherwise be lost the same way.
@@ -3615,9 +3756,10 @@ const app = {
         const best = scored.slice(0, this.QM_RESULT_LIMIT);
         const reviewsInCat = affordable.filter(s => s.courseCategory === category).length;
 
-        document.getElementById('qm-step-3').classList.add('hidden');
         const resultsEl = document.getElementById('qm-results');
-        resultsEl.classList.remove('hidden');
+        this.qmShowPane(document.getElementById('qm-step-3'), resultsEl, 1);
+        this.updateQmIndicator(true);
+        this.renderQmSummary(category, budget, priority);
         // advisor.js is a separate script; count only if it loaded.
         if (typeof advisor !== 'undefined') advisor.track('quickmatch_completed');
 
@@ -3633,6 +3775,7 @@ const app = {
             grid.textContent = '';
             best.forEach(s => grid.appendChild(this.buildQmCard(s)));
             if (typeof Motion !== 'undefined') Motion.stagger(grid);
+            this.qmFillMeters(grid);
         };
 
         if (reviewsInCat >= this.QM_REVIEW_MIN) {
@@ -3864,17 +4007,40 @@ const app = {
     // Built with createElement/textContent, same as the shop cards. The Quick
     // Match card used innerHTML with escaped strings; one pattern is easier to
     // keep right than two.
+    // The three answers as chips over the results.
+    renderQmSummary: function(category, budget, priority) {
+        const box = document.getElementById('qm-summary');
+        if (!box) return;
+        const prio = { performance: 'Prestasi Maksimum', balanced: 'Seimbang' }[priority] || '';
+        box.replaceChildren(...[this.categoryLabel(category), 'Bawah ' + this.formatPrice(budget), prio]
+            .filter(Boolean).map(t => this.el('li', { class: 'qm-summary-chip', text: t })));
+    },
+    // Each meter fills from 0 to its score after its card staggers in.
+    qmFillMeters: function(grid) {
+        if (!grid || this.qmReduced()) return;
+        grid.querySelectorAll('.qm-meter-fill').forEach((f, i) => {
+            if (typeof f.animate !== 'function') return;
+            const to = f.style.getPropertyValue('--qm-score') || '1';
+            f.animate([{ transform: 'scaleX(0)' }, { transform: `scaleX(${to})` }],
+                { duration: 600, delay: 200 + i * 80, easing: this.QM_EASE, fill: 'backwards' });
+        });
+    },
     buildQmCard: function(s) {
         const div = document.createElement('div');
         div.className = 'laptop-card';
 
         div.appendChild(this.el('p', { class: 'qm-source qm-source-reviews', text: 'Berdasarkan ulasan graduan' }));
 
+        // A meter, not a pill (docs/specs/quickmatch-premium.md): the tier word
+        // and N/100 over a bar filled to the score, coloured by the same tiers.
         const tier = this.qmScoreTier(s.compatibilityScore);
-        const pill = document.createElement('div');
-        pill.className = 'score-pill ' + tier.cls;
-        pill.textContent = `${s.compatibilityScore}% ${tier.word}`;
-        div.appendChild(pill);
+        const score = Math.max(0, Math.min(100, Number(s.compatibilityScore) || 0));
+        const fill = this.el('span', { class: 'qm-meter-fill' });
+        fill.style.setProperty('--qm-score', String(score / 100));
+        const meter = this.el('div', { class: 'qm-meter qm-meter-' + tier.cls.replace('score-', '') }, [
+            this.el('p', { class: 'qm-meter-label' }, [this.el('strong', { text: tier.word }), this.el('span', { text: `${score}/100` })]),
+            this.el('span', { class: 'qm-meter-track', role: 'img', 'aria-label': `Skor ${score} daripada 100, ${tier.word}` }, [fill])
+        ]);
 
         const header = document.createElement('div');
         header.className = 'card-header';
@@ -3909,6 +4075,7 @@ const app = {
             specs.appendChild(li);
         });
         div.appendChild(specs);
+        div.appendChild(meter);
 
         if (s.scoreParts && s.scoreParts.length) {
             const det = document.createElement('details');
