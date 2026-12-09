@@ -38,7 +38,7 @@ async function open(browser, url, opts = {}) {
     check(await p.getAttribute('html', 'lang') === 'ms', 'the home page is in Malay');
     check(await p.evaluate(() => window.I18n && I18n.lang === 'ms' && I18n.locale === 'ms-MY'), 'I18n.lang is ms');
     check(await p.evaluate(() => [...document.querySelectorAll('.lang-switch-nav, .lang-switch-footer, .lang-row')].every((e) => !e.classList.contains('hidden'))), 'the BM | EN switch shows');
-    check(await p.getAttribute('meta[name="robots"]', 'content') === null, 'the Malay page is indexable');
+    check(await p.$('meta[name="robots"]') === null, 'the Malay page is indexable');
     const alt = await p.$$eval('link[hreflang]', (l) => l.map((e) => `${e.hreflang}=${e.getAttribute('href')}`));
     check(alt.join(' ') === `ms=${ORIGIN}/ en=${ORIGIN}/en/ x-default=${ORIGIN}/`, `/ has hreflang for both languages (${alt.join(' ')})`);
     check((await p.textContent('.hero-headline')).includes('Laptop yang ngam'), 'the Malay headline is unchanged');
@@ -53,7 +53,7 @@ async function open(browser, url, opts = {}) {
     check(await p.getAttribute('html', 'lang') === 'en', '/en/ is <html lang="en">');
     check(await p.evaluate(() => I18n.lang === 'en' && I18n.locale === 'en-MY'), 'I18n.lang is en on /en/');
     check(await p.getAttribute('link[rel="canonical"]', 'href') === ORIGIN + '/en/', 'canonical is /en/');
-    check(await p.getAttribute('meta[name="robots"]', 'content') === null, '/en/ is indexable');
+    check(await p.$('meta[name="robots"]') === null, '/en/ is indexable');
     const enAlt = await p.$$eval('link[hreflang]', (l) => l.map((e) => `${e.hreflang}=${e.getAttribute('href')}`));
     check(enAlt.join(' ') === `ms=${ORIGIN}/ en=${ORIGIN}/en/ x-default=${ORIGIN}/`, `/en/ has the same hreflang links (${enAlt.join(' ')})`);
     check(await p.getAttribute('meta[property="og:locale"]', 'content') === 'en_MY', 'og:locale is en_MY');
@@ -197,7 +197,7 @@ async function open(browser, url, opts = {}) {
     await p.click('[data-act="more-open"]'); await p.waitForTimeout(400);
     check(await p.isVisible('.lang-switch-more'), 'on phones the switch is in the Lagi sheet');
     const box = await p.$eval('.lang-switch-more [data-lang="en"]', (e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; });
-    check(box[0] >= 44 && box[1] >= 36, `switch buttons are a real touch size (${box.join('x')})`);
+    check(box[0] >= 44 && box[1] >= 44, `switch buttons are a real touch size (${box.join('x')})`);
     await ctx.close();
   }
 
