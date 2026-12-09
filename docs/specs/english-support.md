@@ -106,7 +106,9 @@ Malay site still gets English, and the reverse. English eval cases are added.
    `forwardedProps.lang`. Advisor PR for `forwardedProps.lang` and English
    evals.
 4. **Owner review and switch-on**: flip `englishLive`, update
-   `tests/browser/seo-basics.cjs` for two URLs.
+   `tests/browser/seo-basics.cjs` for two URLs. Done: English is live, the
+   switch shows, `/en/` is indexable with `hreflang` and a sitemap entry.
+   `?lang-preview` still works but no longer changes anything.
 
 Every PR keeps the Malay page exactly as it was (the existing 46 browser test
 files guard it) and adds English tests.

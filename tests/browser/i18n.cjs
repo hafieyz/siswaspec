@@ -1,7 +1,7 @@
-// English support, step 1 (docs/specs/english-support.md): the build writes an
-// English copy of the page at /en/, the BM | EN switch stays hidden until
-// English is live, and a remembered English choice sends / to /en/ before
-// paint. ?lang-preview=1 turns the switch and the redirect on for one browser.
+// English support (docs/specs/english-support.md), live since step 4: the
+// build writes an English copy of the page at /en/, the BM | EN switch shows
+// in the header, the Lagi sheet and the footer, Malay is the default, and a
+// remembered English choice sends / to /en/ before paint.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -32,12 +32,15 @@ async function open(browser, url, opts = {}) {
 (async () => {
   const browser = await chromium.launch();
 
-  // Malay page: unchanged, switch hidden.
+  // Malay page: the default, switch showing.
   {
     const { ctx, p, errors } = await open(browser, '/');
     check(await p.getAttribute('html', 'lang') === 'ms', 'the home page is in Malay');
     check(await p.evaluate(() => window.I18n && I18n.lang === 'ms' && I18n.locale === 'ms-MY'), 'I18n.lang is ms');
-    check(await p.evaluate(() => [...document.querySelectorAll('.lang-switch-nav, .lang-switch-footer, .lang-row')].every((e) => e.classList.contains('hidden'))), 'the BM | EN switch is hidden while English is not live');
+    check(await p.evaluate(() => [...document.querySelectorAll('.lang-switch-nav, .lang-switch-footer, .lang-row')].every((e) => !e.classList.contains('hidden'))), 'the BM | EN switch shows');
+    check(await p.$('meta[name="robots"]') === null, 'the Malay page is indexable');
+    const alt = await p.$$eval('link[hreflang]', (l) => l.map((e) => `${e.hreflang}=${e.getAttribute('href')}`));
+    check(alt.join(' ') === `ms=${ORIGIN}/ en=${ORIGIN}/en/ x-default=${ORIGIN}/`, `/ has hreflang for both languages (${alt.join(' ')})`);
     check((await p.textContent('.hero-headline')).includes('Laptop yang ngam'), 'the Malay headline is unchanged');
     check(await p.evaluate(() => I18n.t('no.such.key') === 'no.such.key'), 'I18n.t falls back to the key');
     check(errors.length === 0, `no page or CSP errors on / (${errors.join('; ')})`);
@@ -50,8 +53,9 @@ async function open(browser, url, opts = {}) {
     check(await p.getAttribute('html', 'lang') === 'en', '/en/ is <html lang="en">');
     check(await p.evaluate(() => I18n.lang === 'en' && I18n.locale === 'en-MY'), 'I18n.lang is en on /en/');
     check(await p.getAttribute('link[rel="canonical"]', 'href') === ORIGIN + '/en/', 'canonical is /en/');
-    check(await p.getAttribute('meta[name="robots"]', 'content') === 'noindex', '/en/ is noindex until English is live');
-    check(await p.$('link[hreflang]') === null, 'no hreflang links until English is live');
+    check(await p.$('meta[name="robots"]') === null, '/en/ is indexable');
+    const enAlt = await p.$$eval('link[hreflang]', (l) => l.map((e) => `${e.hreflang}=${e.getAttribute('href')}`));
+    check(enAlt.join(' ') === `ms=${ORIGIN}/ en=${ORIGIN}/en/ x-default=${ORIGIN}/`, `/en/ has the same hreflang links (${enAlt.join(' ')})`);
     check(await p.getAttribute('meta[property="og:locale"]', 'content') === 'en_MY', 'og:locale is en_MY');
     const ld = JSON.parse(await p.textContent('script[type="application/ld+json"]'));
     check(ld['@graph'].find((n) => n['@type'] === 'WebSite').inLanguage === 'en-MY', 'JSON-LD inLanguage is en-MY');
@@ -72,20 +76,19 @@ async function open(browser, url, opts = {}) {
     await ctx.close();
   }
 
-  // A stored English choice does nothing while English is hidden.
+  // Malay is the default: no stored choice, no redirect (whatever the browser language).
   {
-    const ctx = await browser.newContext();
-    await ctx.addInitScript(() => { try { localStorage.setItem('siswaSpecs_lang', 'en'); } catch (e) {} });
+    const ctx = await browser.newContext({ locale: 'en-GB' });
     const p = await ctx.newPage();
     await p.goto(SITE + '/#/teroka'); await p.waitForTimeout(500);
-    check(new URL(p.url()).pathname === '/', 'no redirect to /en/ while English is not live');
+    check(new URL(p.url()).pathname === '/', 'an English browser with no stored choice stays on the Malay page');
     await ctx.close();
   }
 
-  // Preview: the switch shows, switching keeps the hash, the choice is remembered.
+  // The switch: switching keeps the hash, the choice is remembered.
   {
-    const { ctx, p, errors } = await open(browser, '/?lang-preview=1#/teroka', { viewport: { width: 1280, height: 800 } });
-    check(await p.isVisible('.lang-switch-nav'), 'with ?lang-preview=1 the header switch shows');
+    const { ctx, p, errors } = await open(browser, '/#/teroka', { viewport: { width: 1280, height: 800 } });
+    check(await p.isVisible('.lang-switch-nav'), 'the header switch shows');
     check(await p.getAttribute('.lang-switch-nav [data-lang="ms"]', 'aria-pressed') === 'true', 'BM is pressed on the Malay page');
     await Promise.all([p.waitForURL(/\/en\//), p.click('.lang-switch-nav [data-lang="en"]')]);
     const u = new URL(p.url());
@@ -176,9 +179,9 @@ async function open(browser, url, opts = {}) {
     await ctx.close();
   }
 
-  // axe on the English page with the switch showing, light and dark.
+  // axe on the English page, light and dark.
   for (const scheme of ['light', 'dark']) {
-    const { ctx, p } = await open(browser, '/en/?lang-preview=1', { viewport: { width: 1280, height: 860 }, colorScheme: scheme });
+    const { ctx, p } = await open(browser, '/en/', { viewport: { width: 1280, height: 860 }, colorScheme: scheme });
     await p.evaluate((t) => document.documentElement.setAttribute('data-theme', t), scheme);
     await p.addScriptTag({ content: fs.readFileSync(AXE, 'utf8') });
     const v = await p.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }))
@@ -189,12 +192,12 @@ async function open(browser, url, opts = {}) {
 
   // Phone: the switch lives in the Lagi sheet, not the header.
   {
-    const { ctx, p } = await open(browser, '/?lang-preview=1', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const { ctx, p } = await open(browser, '/', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     check(!(await p.isVisible('.lang-switch-nav')), 'on phones the header has no switch');
     await p.click('[data-act="more-open"]'); await p.waitForTimeout(400);
     check(await p.isVisible('.lang-switch-more'), 'on phones the switch is in the Lagi sheet');
     const box = await p.$eval('.lang-switch-more [data-lang="en"]', (e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; });
-    check(box[0] >= 44 && box[1] >= 36, `switch buttons are a real touch size (${box.join('x')})`);
+    check(box[0] >= 44 && box[1] >= 44, `switch buttons are a real touch size (${box.join('x')})`);
     await ctx.close();
   }
 

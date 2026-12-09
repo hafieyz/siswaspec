@@ -4328,8 +4328,8 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
 
 
 /* ---- BM | EN switch (spec: docs/specs/english-support.md) ----
-   Two small segmented buttons. Hidden (.hidden) until English is live; i18n.js
-   unhides it. In the header it takes the auto margin the theme button had, so
+   Two small segmented buttons. Hidden (.hidden) in the HTML; i18n.js unhides
+   it while English is live. In the header it takes the auto margin the theme button had, so
    the pair sits together at the right; on phones it lives in the Lagi sheet. */
 .lang-switch {
     display: inline-flex;
@@ -4362,4 +4362,6 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
 .lang-switch-footer { align-self: center; }
 @media (max-width: 640px) {
     .navbar .lang-switch-nav { display: none !important; }
+    /* Phones: the site-wide 44px tap height (tests/browser/sizes.cjs). */
+    .lang-opt { min-height: 44px; }
 }
