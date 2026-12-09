@@ -35,6 +35,8 @@ similar); paid components only with the owner's approval.
 | Name | Source | Where used | Changes |
 |------|--------|------------|---------|
 | Live Activity Dock | 21st.dev community component, code supplied by the owner (2026-12-08) | `src/components/ui/live-activity-dock.tsx`, the phone dock island (`src/islands/dock/`) | Site colours (`--success` for chart-2), inline check mark instead of lucide-react, Malay words, visible labels, current page, `attrs` for the old page's click handler, site reduced-motion hook |
+| Quick Match design (no code copied) | 21st.dev community designs, all MIT: Progress Bar Stepper (`sean0205/c-stepper-11`), Icon Card Radio Group (`sean0205/c-radio-group-11`), Increment Slider (`coss.com/p-slider-14`), Meter (`redrob-labs/meter`) | `index.html` `#view-quickmatch`, `app.js` Quick Match, `styles.css` Quick Match section (docs/specs/quickmatch-premium.md) | Rebuilt in plain HTML, CSS and JS: no React, Radix or lucide-react; site colours and fonts, Malay words, native range input, reduced motion |
+| Lucide icons (redrawn) | https://lucide.dev, ISC | `app.LINE_ICONS`: code, chart, building, pen, film, stethoscope, sparkles, zap, scale | Paths redrawn in the site's line-icon format, no package |
 
 ## Outside services loaded by the page
 

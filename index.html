@@ -627,51 +627,79 @@
         <section id="view-quickmatch" class="view-section hidden">
              <div class="wizard-container glass-panel">
                 <h1 class="view-title">Quick Match</h1>
-                <div class="wizard-steps">
-                    <div class="step active" id="step-1-ind">1. Kursus</div>
-                    <div class="step" id="step-2-ind">2. Bajet</div>
-                    <div class="step" id="step-3-ind">3. Keutamaan</div>
-                </div>
+                <p class="qm-lede">Tiga soalan ringkas. Kami padankan laptop ikut kursus, bajet dan cara anda guna.</p>
+                <!-- Step indicator (docs/specs/quickmatch-premium.md): a thin track per
+                     step that fills with marigold, a dot that becomes a tick once the
+                     step is done. app.updateQmIndicator keeps the classes and
+                     aria-current in step. -->
+                <ol class="wizard-steps" aria-label="Langkah Quick Match">
+                    <li class="step active" id="step-1-ind" aria-current="step"><span class="qm-track"><span class="qm-track-fill"></span></span><span class="qm-step-label"><span class="qm-dot">1</span>Kursus</span></li>
+                    <li class="step" id="step-2-ind"><span class="qm-track"><span class="qm-track-fill"></span></span><span class="qm-step-label"><span class="qm-dot">2</span>Bajet</span></li>
+                    <li class="step" id="step-3-ind"><span class="qm-track"><span class="qm-track-fill"></span></span><span class="qm-step-label"><span class="qm-dot">3</span>Keutamaan</span></li>
+                </ol>
 
+                <div class="qm-stage" id="qm-stage">
                 <div id="qm-step-1" class="qm-step active">
-                    <h2>Pilih Kategori Kursus Anda</h2>
+                    <h2>Apa kursus anda?</h2>
+                    <p class="qm-sub">Pilih yang paling hampir. Kami guna perisian biasa kursus itu.</p>
                     <!-- Real buttons (focus, Enter/Space and a role for free), one per
-                         category, rendered from app.COURSE_CATEGORIES. -->
+                         category, rendered from app.COURSE_CATEGORIES, then the
+                         SiswaSpecs AI card that opens the chat. -->
                     <div class="qm-cards qm-cat-cards" id="qm-cat-cards"></div>
-                    <p class="qm-ai-link ai-only">
-                        <button type="button" class="btn-link" data-act="ai-open" data-source="quickmatch">Tak pasti? Tanya AI</button>
-                    </p>
                 </div>
 
                 <div id="qm-step-2" class="qm-step hidden">
-                    <h2>Tetapkan Bajet Maksimum Anda</h2>
-                    <div class="qm-budget-wrapper">
-                        <p class="qm-budget-display" id="qm-budget-val">RM 4,000</p>
-                        <input type="range" id="qm-budget-slider" min="1000" max="10000" step="100" value="4000" data-act="qm-budget" aria-label="Bajet maksimum dalam Ringgit Malaysia" aria-describedby="qm-budget-val">
+                    <h2>Berapa bajet anda?</h2>
+                    <p class="qm-sub">Harga laptop sahaja. Anda boleh ubah kemudian.</p>
+                    <div class="qm-amount">
+                        <!-- The rolling digits are decoration; #qm-budget-val holds the
+                             real text for screen readers and the slider's description. -->
+                        <div class="qm-odo" id="qm-odo" aria-hidden="true"></div>
+                        <p class="sr-only" id="qm-budget-val">RM 4,000</p>
+                        <p class="qm-amount-note" aria-hidden="true">had atas</p>
                     </div>
-                    <button class="btn-primary mt-4" data-act="qm-next">Seterusnya</button>
-                    <button class="btn-secondary mt-4" data-act="qm-prev">Kembali</button>
+                    <div class="qm-slide">
+                        <button type="button" class="qm-pm" data-act="qm-budget-step" data-arg="-100" aria-label="Kurang RM100"></button>
+                        <input type="range" id="qm-budget-slider" min="1000" max="10000" step="100" value="4000" data-act="qm-budget" aria-label="Bajet maksimum dalam Ringgit Malaysia" aria-describedby="qm-budget-val" aria-valuetext="RM 4,000">
+                        <button type="button" class="qm-pm" data-act="qm-budget-step" data-arg="100" aria-label="Tambah RM100"></button>
+                    </div>
+                    <div class="qm-ends" aria-hidden="true"><span>RM1,000</span><span>RM10,000</span></div>
+                    <div class="qm-chips" role="group" aria-label="Bajet cepat">
+                        <button type="button" class="qm-chip" data-act="qm-budget-preset" data-arg="2000" aria-pressed="false">RM2k</button>
+                        <button type="button" class="qm-chip" data-act="qm-budget-preset" data-arg="3000" aria-pressed="false">RM3k</button>
+                        <button type="button" class="qm-chip" data-act="qm-budget-preset" data-arg="4000" aria-pressed="true">RM4k</button>
+                        <button type="button" class="qm-chip" data-act="qm-budget-preset" data-arg="5000" aria-pressed="false">RM5k</button>
+                        <button type="button" class="qm-chip" data-act="qm-budget-preset" data-arg="7000" aria-pressed="false">RM7k+</button>
+                    </div>
+                    <div class="qm-nav">
+                        <button class="btn-secondary" data-act="qm-prev">Kembali</button>
+                        <button class="btn-primary" data-act="qm-next">Seterusnya</button>
+                    </div>
                 </div>
 
                 <div id="qm-step-3" class="qm-step hidden">
-                    <h2>Pilih Keutamaan Utama Anda</h2>
+                    <h2>Apa paling penting?</h2>
+                    <p class="qm-sub">Ketik satu. Kami terus cari padanan.</p>
                     <!-- "Ringan & Bateri Tahan Lama" was removed, not fixed. The
                          submission data has no weight or battery field, so the
                          option promised a filter the data cannot support; its
                          implementation scored on "no GPU OR cheaper than budget",
-                         neither of which is weight or battery life. -->
-                    <div class="qm-cards">
-                        <button type="button" class="qm-card" data-act="qm-prio" data-arg="performance">Prestasi Maksimum (perlu GPU diskrit)</button>
-                        <button type="button" class="qm-card" data-act="qm-prio" data-arg="balanced">Seimbang</button>
+                         neither of which is weight or battery life. The cards are
+                         rendered by app.renderQmPriorityCards. -->
+                    <div class="qm-cards qm-prio-cards" id="qm-prio-cards"></div>
+                    <p class="qm-caveat">Prestasi Maksimum hanya tunjuk laptop dengan GPU diskrit. Kami tidak menapis berat atau jangka hayat bateri kerana data itu tidak dikumpul daripada penyumbang.</p>
+                    <div class="qm-nav">
+                        <button class="btn-secondary" data-act="qm-prev">Kembali</button>
                     </div>
-                    <p class="qm-caveat">Kami tidak menapis berat atau jangka hayat bateri kerana data itu tidak dikumpul daripada penyumbang.</p>
-                    <button class="btn-secondary mt-4" data-act="qm-prev">Kembali</button>
                 </div>
 
                 <div id="qm-results" class="qm-results hidden">
-                    <h2 id="qm-results-heading">Cadangan Terbaik Untuk Anda</h2>
+                    <div class="qm-results-head">
+                        <h2 id="qm-results-heading">Cadangan Terbaik Untuk Anda</h2>
+                        <button class="btn-secondary" data-act="qm-reset">Mula Semula</button>
+                    </div>
+                    <ul class="qm-summary" id="qm-summary" aria-label="Pilihan anda"></ul>
                     <p id="qm-budget-note" class="qm-note" role="status"></p>
-                    <button class="btn-secondary mb-3" data-act="qm-reset">Mula Semula</button>
                     <div id="qm-results-grid" class="explore-grid">
                         <!-- Results injected here -->
                     </div>
@@ -679,6 +707,7 @@
                         <summary>Bagaimana skor ini dikira</summary>
                         <div id="qm-formula-body"></div>
                     </details>
+                </div>
                 </div>
             </div>
         </section>
