@@ -8,8 +8,10 @@ const path = require('path');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const ORIGIN = 'https://siswaspecs.com';
 const AXE = require.resolve('axe-core/axe.min.js', { paths: [process.cwd(), __dirname] });
+const MS = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'i18n', 'ms.json'), 'utf8'));
 const EN = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'i18n', 'en.json'), 'utf8'));
 const failures = [];
+const I18nExpect = (D, key, vars) => D[key].replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
 const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
 
 async function open(browser, url, opts = {}) {
@@ -96,6 +98,26 @@ async function open(browser, url, opts = {}) {
     await p.waitForTimeout(500);
     check(new URL(p.url()).pathname === '/' && await p.getAttribute('html', 'lang') === 'ms', 'BM goes back to the Malay page and stays there');
     check(errors.length === 0, `no page or CSP errors while switching (${errors.join('; ')})`);
+    await ctx.close();
+  }
+
+  // Step 2: text app.js writes follows the page language (and Malay is unchanged).
+  for (const [url, D, lang] of [['/', MS, 'ms'], ['/en/', EN, 'en']]) {
+    const { ctx, p, errors } = await open(browser, url + '#/quickmatch', { viewport: { width: 1280, height: 860 } });
+    const cats = await p.$$eval('#qm-cat-cards .qm-cat-name', (e) => e.map((x) => x.textContent));
+    check(cats[0] === D['cat.cs'] && cats[2] === D['cat.engineering'], `${lang}: Quick Match course cards (${cats.slice(0, 3).join(', ')})`);
+    const prio = await p.$$eval('#qm-prio-cards .qm-cat-name', (e) => e.map((x) => x.textContent));
+    check(prio.join('|') === [D['qm.prio-performance'], D['qm.prio-balanced']].join('|'), `${lang}: Quick Match priority cards (${prio.join(', ')})`);
+    const opt = await p.$eval('#filter-category', (s) => s.options[1] && s.options[1].textContent);
+    check(opt === D['cat.cs'], `${lang}: course filter options (${opt})`);
+    check(await p.evaluate(() => app.categoryLabel('Health-Medicine')) === D['cat.health-medicine'], `${lang}: course tag labels`);
+    const step = await p.evaluate(() => { app.showShareStep(2, false); return document.getElementById('share-step-status').textContent; });
+    check(step === I18nExpect(D, 'share.step-status', { n: 2, name: D['share.step-laptop'] }), `${lang}: Kongsi step status (${step})`);
+    const filterBtn = await p.textContent('#filter-open');
+    check(filterBtn.trim().startsWith(D['filter.button']), `${lang}: the filter button (${filterBtn.trim()})`);
+    const leaked = await p.evaluate(() => [...document.body.querySelectorAll('*')].filter((e) => e.children.length === 0 && /^[a-z]+\.[a-z0-9-]+$/.test(e.textContent.trim())).map((e) => e.textContent.trim()));
+    check(leaked.length === 0, `${lang}: no raw dictionary keys on the page (${leaked.slice(0, 5).join(', ')})`);
+    check(errors.length === 0, `${lang}: no page errors (${errors.join('; ')})`);
     await ctx.close();
   }
 

@@ -112,6 +112,12 @@ test('checkDictionaries fails on a missing English key and on an unused one', ()
   assert.throws(() => checkDictionaries(new Set(['html.a']), {}, { 'html.a': '  ' }), /html\.a/);
 });
 
+test('checkDictionaries fails when English drops or invents a placeholder', () => {
+  assert.doesNotThrow(() => checkDictionaries(new Set(), { a: '{n} ulasan' }, { a: '{n} reviews' }));
+  assert.throws(() => checkDictionaries(new Set(), { a: '{n} ulasan' }, { a: 'reviews' }), /a.*\{n\}/);
+  assert.throws(() => checkDictionaries(new Set(), { a: 'ulasan' }, { a: '{n} reviews' }), /a.*\{n\}/);
+});
+
 test('dictionaryScript sets window.I18N_DATA', () => {
   const s = dictionaryScript('en', { 'a.b': 'C' });
   const w = {};

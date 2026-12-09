@@ -36,7 +36,10 @@ whole site, not a demo.
   `data/shops.json` / `data/models.json` (an English field next to the Malay).
 - **Kept as is**: **SiswaSpecs**, **SiswaSpecs AI**, **Quick Match** (brand
   names); seniors' reviews and Q&A (shown as written, never machine
-  translated); Shopee/Lazada listing titles (as the shops wrote them).
+  translated); Shopee/Lazada listing titles (as the shops wrote them). The
+  fallbacks stored with a review or question ("Anonim", "Tidak dinyatakan")
+  are part of that data and stay as they are; WhatsApp share text follows the
+  page it was sent from.
 - **Numbers and dates**: prices stay "RM 4,000" in both; dates use `ms-MY` or
   `en-MY` ("9 Dec 2026").
 - **Copy**: natural English for students, not word for word. Claude drafts; the

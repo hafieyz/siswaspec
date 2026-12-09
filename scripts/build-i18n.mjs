@@ -50,6 +50,10 @@ export function checkDictionaries(pageKeys, ms, en) {
   if (missing.length) throw new Error(`i18n: i18n/en.json is missing ${missing.join(', ')}`);
   const unused = Object.keys(en).filter((k) => !need.has(k));
   if (unused.length) throw new Error(`i18n: i18n/en.json has keys nothing uses: ${unused.join(', ')}`);
+  // {name} placeholders are filled by I18n.t(); English must have the same set.
+  const holes = (s) => [...new Set(s.match(/\{\w+\}/g) || [])].sort().join(' ');
+  const off = Object.keys(ms).filter((k) => holes(ms[k]) !== holes(en[k]));
+  if (off.length) throw new Error(`i18n: placeholders differ between ms and en for ${off.map((k) => `${k} (${holes(ms[k]) || 'none'} vs ${holes(en[k]) || 'none'})`).join(', ')}`);
 }
 
 const waveLetters = (text) => {

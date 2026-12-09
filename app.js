@@ -5,6 +5,11 @@
 const API_BASE = 'https://api-production-60dc.up.railway.app';
 const API_TIMEOUT_MS = 12000;
 
+// Page text in the page's language (i18n.js; Malay in i18n/ms.json, English
+// in i18n/en.json, docs/specs/english-support.md). The dictionary script loads
+// before this file, so tr() works even while the object below is built.
+const tr = (key, vars) => I18n.t(key, vars);
+
 const app = {
     state: {
         allSubmissions: [],
@@ -43,14 +48,14 @@ const app = {
     // labels (UI/UX spec, Phase 3b), so they can't drift apart. Keys match
     // course_requirements in siswaspec-api and SEED_DATA.courseRequirements.
     COURSE_CATEGORIES: [
-        ['CS', 'Sains Komputer'],
-        ['Data-Science-AI', 'Sains Data & AI'],
-        ['Engineering', 'Kejuruteraan'],
-        ['Architecture', 'Senibina'],
-        ['Art-Design', 'Seni & Reka Bentuk'],
-        ['Multimedia-Film', 'Multimedia & Filem'],
-        ['Health-Medicine', 'Kesihatan & Perubatan'],
-        ['Business-Humanities', 'Perniagaan & Kemanusiaan']
+        ['CS', tr('cat.cs')],
+        ['Data-Science-AI', tr('cat.data-science-ai')],
+        ['Engineering', tr('cat.engineering')],
+        ['Architecture', tr('cat.architecture')],
+        ['Art-Design', tr('cat.art-design')],
+        ['Multimedia-Film', tr('cat.multimedia-film')],
+        ['Health-Medicine', tr('cat.health-medicine')],
+        ['Business-Humanities', tr('cat.business-humanities')]
     ],
 
     categoryLabel: function(key) {
@@ -90,7 +95,7 @@ const app = {
         cards.push(this.el('button', { type: 'button', class: 'qm-card qm-ai-card ai-only', 'data-act': 'ai-open', 'data-source': 'quickmatch' }, [
             this.lineIcon('sparkles', 'qm-ico'),
             this.el('span', { class: 'qm-cat-name', text: 'SiswaSpecs AI' }),
-            this.el('span', { class: 'qm-cat-hint', text: 'Tak pasti? Tanya dan kami bantu pilih.' })
+            this.el('span', { class: 'qm-cat-hint', text: tr('qm.ai-card-hint') })
         ]));
         box.replaceChildren(...cards);
     },
@@ -98,8 +103,8 @@ const app = {
         const box = document.getElementById('qm-prio-cards');
         if (!box) return;
         box.replaceChildren(
-            this.qmOptionCard('qm-prio-card', 'qm-prio', 'performance', 'zap', 'Prestasi Maksimum', 'Untuk render, CAD, video. Perlu GPU.'),
-            this.qmOptionCard('qm-prio-card', 'qm-prio', 'balanced', 'scale', 'Seimbang', 'Untuk kerja harian, tahan bateri lebih lama.')
+            this.qmOptionCard('qm-prio-card', 'qm-prio', 'performance', 'zap', tr('qm.prio-performance'), tr('qm.prio-performance-hint')),
+            this.qmOptionCard('qm-prio-card', 'qm-prio', 'balanced', 'scale', tr('qm.prio-balanced'), tr('qm.prio-balanced-hint'))
         );
     },
 
@@ -436,11 +441,11 @@ const app = {
         });
         if (!clean) return false;
         if (this.state.compareList.includes(clean.id)) {
-            this.showToast('Laptop ini sudah ada dalam perbandingan.');
+            this.showToast(tr('compare.already'));
             return false;
         }
         if (this.state.compareList.length >= this.COMPARE_MAX) {
-            this.showToast(`Maksimum ${this.COMPARE_MAX} laptop sahaja untuk perbandingan.`);
+            this.showToast(tr('compare.max', { COMPARE_MAX: this.COMPARE_MAX }));
             return false;
         }
         this.state.compareListings[clean.id] = clean;
@@ -476,13 +481,13 @@ const app = {
         this.state.compareList = next;
         this.afterCompareChange();
         if (before.list.length) {
-            this.showToast(`Bandingkan kini menunjukkan ${next.length} laptop ini`, {
-                label: 'Batal',
+            this.showToast(tr('compare.now-showing', { length: next.length }), {
+                label: tr('common.undo'),
                 onClick: () => {
                     this.state.compareListings = before.listings;
                     this.state.compareList = before.list;
                     this.afterCompareChange();
-                    this.showToast('Bandingkan dipulihkan.');
+                    this.showToast(tr('compare.restored'));
                 }
             });
         }
@@ -625,7 +630,7 @@ const app = {
             });
             return true;
         } catch (e) {
-            this.showToast('Storan penuh atau disekat. Perubahan tidak disimpan.');
+            this.showToast(tr('common.storage-full'));
             return false;
         }
     },
@@ -737,13 +742,13 @@ const app = {
     // kind: 'reviews' | 'qa'.
     dataStatusBlock: function(kind, tag) {
         const status = kind === 'qa' ? this.state.qaStatus : this.state.reviewsStatus;
-        const what = kind === 'qa' ? 'Soalan' : 'Ulasan';
+        const isQa = kind === 'qa';
         if (status === 'loading') {
-            return this.el(tag || 'p', { class: 'data-status full-width text-center', role: 'status', text: `Memuatkan ${what.toLowerCase()}…` });
+            return this.el(tag || 'p', { class: 'data-status full-width text-center', role: 'status', text: tr(isQa ? 'data.loading-qa' : 'data.loading-reviews') });
         }
         return this.el(tag || 'div', { class: 'data-status data-status-error full-width text-center', role: 'status' }, [
-            this.el('p', { text: `${what} tidak dapat dimuatkan sekarang.` }),
-            this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'reload-data', text: 'Cuba lagi' })
+            this.el('p', { text: tr(isQa ? 'data.error-qa' : 'data.error-reviews') }),
+            this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'reload-data', text: tr('common.retry') })
         ]);
     },
 
@@ -844,7 +849,7 @@ const app = {
             this.renderShops();
         }).catch(() => {
             const list = document.getElementById('shop-list');
-            if (list) list.textContent = 'Senarai kedai tidak dapat dimuatkan. Cuba muat semula halaman.';
+            if (list) list.textContent = tr('shops.load-error');
         });
     },
 
@@ -888,7 +893,7 @@ const app = {
             list.textContent = '';
             const p = document.createElement('p');
             p.className = 'muted-note';
-            p.textContent = 'Tiada kedai sepadan. Cuba kata kunci lain atau pilih Semua Negeri.';
+            p.textContent = tr('shops.none');
             list.appendChild(p);
         } else {
             // Built with DOM methods, not innerHTML: shop names come from OSM,
@@ -921,7 +926,7 @@ const app = {
                 if (s.source === 'curated') {
                     const b = document.createElement('span');
                     b.className = 'badge badge-trusted';
-                    b.textContent = 'Disemak';
+                    b.textContent = tr('shops.checked');
                     card.appendChild(b);
                 }
                 list.appendChild(card);
@@ -936,8 +941,8 @@ const app = {
             counter.textContent = !rows.length
                 ? ''
                 : (rows.length > shown
-                    ? `Menunjukkan ${shown} daripada ${rows.length} kedai. Skrol senarai untuk lihat lagi.`
-                    : `${rows.length} kedai dijumpai.`);
+                    ? tr('shops.showing', { shown, total: rows.length })
+                    : tr('shops.found', { total: rows.length }));
         }
         this.renderShopMap(rows);
     },
@@ -1050,18 +1055,18 @@ const app = {
 
     locateMe: function() {
         if (!navigator.geolocation) {
-            this.showToast('Peranti anda tidak menyokong lokasi.');
+            this.showToast(tr('shops.no-geo'));
             return;
         }
-        this.showToast('Mendapatkan lokasi anda...');
+        this.showToast(tr('shops.locating'));
         navigator.geolocation.getCurrentPosition(pos => {
             this.state.userPos = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-            this.showToast('Kedai disusun ikut yang terdekat.');
+            this.showToast(tr('shops.sorted-nearest'));
             this.renderShops();
         }, () => {
             // Denied or unavailable. The list still works unsorted, so this is
             // informational rather than an error state.
-            this.showToast('Tidak dapat lokasi. Senarai kekal ikut nama.');
+            this.showToast(tr('shops.no-location'));
         }, { timeout: 10000, maximumAge: 300000 });
     },
 
@@ -1138,28 +1143,28 @@ const app = {
             if (attrib) {
                 const parts = [];
                 if (dates) {
-                    parts.push(`Harga dikemas kini: Shopee ${dates.shopee.slice(0, 10)}, Lazada ${dates.lazada.slice(0, 10)}.`);
+                    parts.push(tr('models.updated-both', { shopee: dates.shopee.slice(0, 10), lazada: dates.lazada.slice(0, 10) }));
                 } else if (onlyDate) {
-                    parts.push(`Harga dikemas kini ${String(onlyDate).slice(0, 10)}.`);
+                    parts.push(tr('models.updated-one', { date: String(onlyDate).slice(0, 10) }));
                 }
                 // The source line names the Shopee API; drop it when Shopee is hidden.
-                if (data && data.source && hasShop('shopee')) parts.push(`Sumber: ${data.source}.`);
-                parts.push('Harga di kedai boleh berubah.');
+                if (data && data.source && hasShop('shopee')) parts.push(tr('models.source', { source: data.source }));
+                parts.push(tr('models.prices-change'));
                 if (data && data.has_product_links === false) {
-                    parts.push('Link terus ke produk belum tersedia, cari nama model di Shopee.');
+                    parts.push(tr('models.no-links'));
                 }
                 attrib.textContent = parts.join(' ');
             }
             this.renderModelFreshness(onlyDate, dates);
             const fresh = document.getElementById('model-freshness');
             if (fresh && this.state.hiddenShops.length && !this.state.modelsAllStale) {
-                const names = this.state.hiddenShops.map(s => (s === 'lazada' ? 'Lazada' : 'Shopee')).join(' dan ');
-                fresh.textContent += ` Senarai ${names} disembunyikan kerana harganya lebih ${this.MODEL_MAX_AGE_DAYS} hari.`;
+                const names = this.state.hiddenShops.map(s => (s === 'lazada' ? 'Lazada' : 'Shopee')).join(tr('common.and'));
+                fresh.textContent += tr('models.hidden-shops', { names, MODEL_MAX_AGE_DAYS: this.MODEL_MAX_AGE_DAYS });
             }
             this.renderModels();
         }).catch(() => {
             const grid = document.getElementById('model-grid');
-            if (grid) grid.textContent = 'Senarai model tidak dapat dimuatkan. Cuba muat semula halaman.';
+            if (grid) grid.textContent = tr('models.load-error');
         });
     },
 
@@ -1189,20 +1194,20 @@ const app = {
             const sp = this.priceAge(dates.shopee);
             const lz = this.priceAge(dates.lazada);
             if (sp && lz) {
-                const staleNote = (a) => (a.days >= this.MODEL_STALE_DAYS ? ', mungkin sudah berubah' : '');
-                el.textContent = `Harga Shopee diambil ${sp.text}${staleNote(sp)}. Harga Lazada diambil ${lz.text}${staleNote(lz)}.`
-                    + (sp.days >= this.MODEL_STALE_DAYS || lz.days >= this.MODEL_STALE_DAYS ? ' Semak di kedai sebelum membuat keputusan.' : '');
+                const staleNote = (a) => (a.days >= this.MODEL_STALE_DAYS ? tr('models.may-have-changed') : '');
+                el.textContent = tr('models.taken-both', { sp: sp.text, spNote: staleNote(sp), lz: lz.text, lzNote: staleNote(lz) })
+                    + (sp.days >= this.MODEL_STALE_DAYS || lz.days >= this.MODEL_STALE_DAYS ? tr('models.check-shop') : '');
                 return;
             }
         }
         const one = this.priceAge(generatedAt);
         if (!one) {
-            el.textContent = 'Tarikh harga tidak diketahui. Semak harga di kedai sebelum membeli.';
+            el.textContent = tr('models.date-unknown');
             return;
         }
         el.textContent = one.days >= this.MODEL_STALE_DAYS
-            ? `Harga diambil ${one.text}, mungkin sudah berubah. Semak di kedai sebelum membuat keputusan.`
-            : `Harga diambil ${one.text}.`;
+            ? tr('models.taken-stale', { when: one.text })
+            : tr('models.taken', { when: one.text });
     },
 
     // "3 hari lepas (1 Dis 2026)" and the day count, or null for no date.
@@ -1224,9 +1229,9 @@ const app = {
         const days = Math.round((startOfDay(Date.now()) - startOfDay(ts)) / 86400000);
 
         let age;
-        if (days <= 0) age = 'hari ini';
-        else if (days === 1) age = 'semalam';
-        else age = `${days} hari lepas`;
+        if (days <= 0) age = tr('date.today');
+        else if (days === 1) age = tr('date.yesterday');
+        else age = tr('date.days-ago', { days });
 
         const stamp = new Date(ts).toLocaleDateString(this.locale(), {
             day: 'numeric', month: 'short', year: 'numeric'
@@ -1384,10 +1389,10 @@ const app = {
             const p = document.createElement('p');
             p.className = 'muted-note';
             p.textContent = this.state.models.length
-                ? 'Tiada model sepadan dengan carian anda.'
+                ? tr('models.none-match')
                 : this.state.modelsAllStale
-                    ? `Tiada senarai dengan harga terkini. Harga yang ada sudah lebih ${this.MODEL_MAX_AGE_DAYS} hari dan disembunyikan supaya anda tidak tersalah banding.`
-                    : 'Senarai model belum tersedia.';
+                    ? tr('models.all-stale', { MODEL_MAX_AGE_DAYS: this.MODEL_MAX_AGE_DAYS })
+                    : tr('models.none-yet');
             grid.appendChild(p);
             return;
         }
@@ -1470,7 +1475,7 @@ const app = {
             const price = document.createElement('p');
             price.className = 'model-price';
             price.textContent = (m.priceRm === null || m.priceRm === undefined)
-                ? 'Harga tidak tersedia' : this.formatPrice(m.priceRm);
+                ? tr('models.no-price') : this.formatPrice(m.priceRm);
             main.appendChild(price);
 
             // A clean name already says what the laptop is; the note is for
@@ -1494,7 +1499,7 @@ const app = {
                 bits.push(`★ ${Math.min(5, m.ratingStar).toFixed(1)}`);
             }
             if (shop === 'shopee' && typeof m.sold === 'number' && m.sold > 0) {
-                bits.push(`${this.formatSold(m.sold)} terjual`);
+                bits.push(tr('models.sold', { sold: this.formatSold(m.sold) }));
             }
             if (bits.length) {
                 const meta = document.createElement('p');
@@ -1518,8 +1523,8 @@ const app = {
             if (href) {
                 const cta = shopLink('btn-secondary model-cta');
                 // Phones have room for the shop's name only; the label says the rest.
-                cta.append(this.el('span', null, [this.el('span', { class: 'cta-long', text: 'Lihat di ' }), shopLabel]), this.lineIcon('external', 'cta-icon'));
-                cta.setAttribute('aria-label', `${name}, buka di ${shopLabel}`);
+                cta.append(this.el('span', null, [this.el('span', { class: 'cta-long', text: tr('models.view-on') }), shopLabel]), this.lineIcon('external', 'cta-icon'));
+                cta.setAttribute('aria-label', tr('models.open-on-aria', { name, shopLabel }));
                 actions.appendChild(cta);
                 actions.appendChild(this.whatsappButton({
                     name: name, priceRm: m.priceRm, shop: shop, url: href,
@@ -1536,8 +1541,8 @@ const app = {
                 });
                 // Phones say just "Bandingkan"; pressed shows with a tick and colour.
                 btn.append(this.lineIcon(on ? 'check' : 'compare', 'cta-icon'),
-                    this.el('span', null, on ? [this.el('span', { class: 'cta-long', text: 'Dalam ' }), 'Bandingkan'] : 'Bandingkan'));
-                btn.setAttribute('aria-label', `${on ? 'Keluarkan' : 'Tambah'} ${name} ${on ? 'dari' : 'ke'} Bandingkan`);
+                    this.el('span', null, on ? [this.el('span', { class: 'cta-long', text: tr('models.in-compare-prefix') }), tr('nav.compare')] : tr('nav.compare')));
+                btn.setAttribute('aria-label', on ? tr('models.compare-remove-aria', { name }) : tr('models.compare-add-aria', { name }));
                 this._listingForCompare = this._listingForCompare || {};
                 this._listingForCompare[m.id] = {
                     id: cid, name: name, priceRm: m.priceRm, url: href, shop: shop,
@@ -1572,13 +1577,13 @@ const app = {
             // aria-live so a keyboard user who presses the button hears the new
             // count instead of silently landing further down a longer list.
             'aria-live': 'polite',
-            text: `Memaparkan ${shown} daripada ${total} model.`
+            text: tr('models.showing', { shown, total })
         }));
         box.appendChild(this.el('button', {
             type: 'button',
             class: 'btn-secondary',
             'data-act': 'models-more',
-            text: `Papar ${Math.min(this.MODEL_PAGE, total - shown)} lagi`
+            text: tr('models.show-more', { n: Math.min(this.MODEL_PAGE, total - shown) })
         }));
     },
 
@@ -1777,7 +1782,7 @@ const app = {
         if (navTabs) navTabs.classList.toggle('show', open);
         if (btn) {
             btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-            btn.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
+            btn.setAttribute('aria-label', open ? tr('nav.close-menu') : tr('nav.open-menu'));
         }
     },
 
@@ -1879,7 +1884,7 @@ const app = {
     formatSold: function(n) {
         const v = parseInt(n, 10);
         if (!Number.isFinite(v) || v <= 0) return '';
-        if (v >= 1000000) return Math.floor(v / 1000000) + 'j+';
+        if (v >= 1000000) return Math.floor(v / 1000000) + tr('models.sold-million');
         if (v >= 1000) return Math.floor(v / 1000) + 'k+';
         return String(v);
     },
@@ -1994,14 +1999,14 @@ const app = {
         const price = Number(o.priceRm);
         const ts = o.date ? Date.parse(o.date) : NaN;
         const when = Number.isFinite(ts)
-            ? ` (harga pada ${new Date(ts).toLocaleDateString(this.locale(), { day: 'numeric', month: 'short' })})` : '';
+            ? tr('wa.price-on', { date: new Date(ts).toLocaleDateString(this.locale(), { day: 'numeric', month: 'short' }) }) : '';
         return [
-            'Laptop ni ok tak?',
+            tr('wa.is-this-ok'),
             String(o.name || '').replace(/\s+/g, ' ').trim(),
-            (Number.isFinite(price) && price > 0 ? `${this.formatPrice(price)} di ${shopLabel}` : `Di ${shopLabel}`) + when,
+            (Number.isFinite(price) && price > 0 ? tr('wa.price-at', { price: this.formatPrice(price), shopLabel }) : tr('wa.at', { shopLabel })) + when,
             o.url,
             '',
-            'Jumpa kat SiswaSpecs, cari laptop ikut course:',
+            tr('wa.found-on'),
             this.SITE_URL
         ].join('\n');
     },
@@ -2011,7 +2016,7 @@ const app = {
         const a = this.el('a', {
             class: cls, href: 'https://wa.me/?text=' + encodeURIComponent(this.whatsappText(o)),
             target: '_blank', rel: 'noopener noreferrer',
-            'aria-label': `Hantar ${String(o.name || '').replace(/\s+/g, ' ').trim()} melalui WhatsApp`
+            'aria-label': tr('wa.send-aria', { name: String(o.name || '').replace(/\s+/g, ' ').trim() })
         });
         a.append(this.lineIcon('whatsapp', 'cta-icon'), 'WhatsApp');
         const counted = () => { if (typeof advisor !== 'undefined' && advisor.track) advisor.track(event); };
@@ -2030,9 +2035,9 @@ const app = {
         } else {
             const before = this.state.compareList.length;
             const clean = this.coerceCompareListing(l);
-            if (!clean) { this.showToast('Laptop ini tiada harga, tidak boleh dibandingkan.'); return; }
+            if (!clean) { this.showToast(tr('compare.no-price')); return; }
             if (before >= this.COMPARE_MAX) {
-                this.showToast(`Maksimum ${this.COMPARE_MAX} laptop sahaja untuk perbandingan.`);
+                this.showToast(tr('compare.max', { COMPARE_MAX: this.COMPARE_MAX }));
                 return;
             }
             this.state.compareListings[clean.id] = clean;
@@ -2228,7 +2233,7 @@ const app = {
         const budget = parseInt(document.getElementById('filter-budget').value, 10);
         if (cat !== 'all') out.push({ key: 'category', text: this.categoryLabel(cat) });
         if (brand !== 'all') out.push({ key: 'brand', text: brand });
-        if (budget < this.BUDGET_MAX) out.push({ key: 'budget', text: `Bawah ${this.formatPrice(budget)}` });
+        if (budget < this.BUDGET_MAX) out.push({ key: 'budget', text: tr('filter.under', { price: this.formatPrice(budget) }) });
         return out;
     },
 
@@ -2239,16 +2244,16 @@ const app = {
         const active = this.activeFilters();
         const btn = document.getElementById('filter-open');
         if (btn) {
-            btn.textContent = active.length ? `Tapis (${active.length})` : 'Tapis';
+            btn.textContent = active.length ? tr('filter.button-count', { n: active.length }) : tr('filter.button');
             btn.classList.toggle('has-active', active.length > 0);
         }
         const show = document.getElementById('filter-show');
-        if (show) show.textContent = `Tunjuk ${count} hasil`;
+        if (show) show.textContent = tr('filter.show-results', { count });
         const chips = document.getElementById('filter-chips');
         if (chips) {
             chips.replaceChildren(...active.map(f => this.el('button', {
                 type: 'button', class: 'filter-chip', 'data-act': 'filter-chip', 'data-arg': f.key,
-                'aria-label': `Buang penapis ${f.text}`
+                'aria-label': tr('filter.remove-aria', { text: f.text })
             }, [f.text, this.el('span', { 'aria-hidden': 'true', text: ' ×' })])));
         }
     },
@@ -2392,12 +2397,12 @@ const app = {
         if (note) note.classList.toggle('hidden', none);
         lead.textContent = '';
         if (status === 'error') {
-            lead.textContent = 'Ulasan tidak dapat dimuatkan sekarang';
+            lead.textContent = tr('stats.error');
         } else if (!none) {
             this.append(lead, [
-                this.el('span', { class: 'stats-note-long', text: 'Berdasarkan ' }),
+                this.el('span', { class: 'stats-note-long', text: tr('stats.based-on') }),
                 this.el('span', { id: 'stats-note-count', text: status === 'ok' ? String(n) : '–' }),
-                ' ulasan graduan'
+                tr('stats.graduate-reviews')
             ]);
         }
     },
@@ -2436,11 +2441,11 @@ const app = {
         // the filters went wrong.
         if (this.state.allSubmissions.length === 0) {
             grid.appendChild(this.el('div', { class: 'full-width text-center empty-cat' }, [
-                this.el('p', { text: 'Belum ada ulasan graduan. Jadilah yang pertama.' }),
+                this.el('p', { text: tr('reviews.none') }),
                 this.el('p', { class: 'empty-cat-actions' }, [
-                    this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'tab', 'data-arg': 'share', text: 'Kongsi pengalaman anda' }),
+                    this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'tab', 'data-arg': 'share', text: tr('reviews.share-yours') }),
                     typeof advisor !== 'undefined' && advisor.enabled()
-                        ? this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'ai-open', text: 'Tanya AI tentang laptop untuk kursus anda' })
+                        ? this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'ai-open', text: tr('reviews.ask-ai') })
                         : null
                 ])
             ]));
@@ -2456,11 +2461,11 @@ const app = {
             if (noneInCat) {
                 const label = this.categoryLabel(category);
                 grid.appendChild(this.el('div', { class: 'full-width text-center empty-cat' }, [
-                    this.el('p', { text: `Belum ada ulasan graduan untuk ${label}.` }),
+                    this.el('p', { text: tr('reviews.none-in-cat', { label }) }),
                     this.el('p', { class: 'empty-cat-actions' }, [
-                        this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'tab', 'data-arg': 'share', text: 'Kongsi pengalaman anda' }),
+                        this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'tab', 'data-arg': 'share', text: tr('reviews.share-yours') }),
                         typeof advisor !== 'undefined' && advisor.enabled()
-                            ? this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'ai-open', text: `Tanya AI tentang laptop untuk ${label}` })
+                            ? this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'ai-open', text: tr('reviews.ask-ai-cat', { label }) })
                             : null
                     ])
                 ]));
@@ -2468,7 +2473,7 @@ const app = {
             }
             grid.appendChild(this.el('p', {
                 class: 'full-width text-center',
-                text: 'Tiada laptop dijumpai untuk carian/tapisan ini.'
+                text: tr('reviews.none-match')
             }));
             return;
         }
@@ -2509,7 +2514,7 @@ const app = {
                     this.el('li', null, [this.el('strong', { text: 'GPU:' }), ' ' + (s.gpu || 'Integrated')]),
                     this.el('li', null, [
                         this.el('strong', { text: 'RAM:' }), ' ' + s.ramGb + 'GB | ',
-                        this.el('strong', { text: 'Storan:' }), ' ' + s.storageGb + 'GB'
+                        this.el('strong', { text: tr('spec.storage-colon') }), ' ' + s.storageGb + 'GB'
                     ])
                 ]),
 
@@ -2517,7 +2522,7 @@ const app = {
                 // Shown by updateReadMore only where the 2-line clamp cuts the quote.
                 this.el('button', {
                     type: 'button', class: 'btn-link read-more hidden', 'data-act': 'read-more',
-                    'aria-expanded': 'false', 'aria-controls': 'review-text-' + s.id, text: 'Baca lagi'
+                    'aria-expanded': 'false', 'aria-controls': 'review-text-' + s.id, text: tr('common.read-more')
                 }),
 
                 this.el('div', { class: 'card-user' }, [
@@ -2535,7 +2540,7 @@ const app = {
 
                 this.el('div', { class: 'card-actions' }, [
                     voteBtn,
-                    this.el('label', { class: 'compare-check' }, [checkbox, ' Bandingkan'])
+                    this.el('label', { class: 'compare-check' }, [checkbox, tr('reviews.compare-label')])
                 ])
             ]));
         });
@@ -2596,7 +2601,7 @@ const app = {
         if (!quote) return;
         const open = btn.getAttribute('aria-expanded') !== 'true';
         btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        btn.textContent = open ? 'Tutup' : 'Baca lagi';
+        btn.textContent = open ? tr('common.close-text') : tr('common.read-more');
         quote.classList.toggle('is-expanded', open);
     },
 
@@ -2677,7 +2682,7 @@ const app = {
             if (btn) btn.classList.remove('voted');
             const countEl = document.getElementById(`help-count-${id}`);
             if (countEl) countEl.textContent = sub.helpfulCount;
-            if (res.status === 429) this.showToast('Terlalu banyak undian. Tunggu sebentar.');
+            if (res.status === 429) this.showToast(tr('reviews.too-many-votes'));
         }).catch(() => {
             // Offline: keep the local vote. It is harmless and the visitor's
             // intent is preserved for their own session.
@@ -2691,13 +2696,13 @@ const app = {
         if (isChecked) {
             if (this.state.compareList.includes(id)) return;
             if (this.state.compareList.length >= this.COMPARE_MAX) {
-                this.showToast(`Maksimum ${this.COMPARE_MAX} laptop sahaja untuk perbandingan.`);
+                this.showToast(tr('compare.max', { COMPARE_MAX: this.COMPARE_MAX }));
                 // uncheck
                 setTimeout(() => this.renderExploreView(), 100);
                 return;
             }
             this.state.compareList.push(id);
-            this.showToast('Ditambah ke ruang perbandingan.');
+            this.showToast(tr('compare.added'));
         } else {
             this.state.compareList = this.state.compareList.filter(item => item !== id);
         }
@@ -2712,7 +2717,7 @@ const app = {
         this.renderCompareCounter();
         this.renderExploreView();
         this.renderCompareView();
-        this.showToast('Ruang perbandingan dikosongkan.');
+        this.showToast(tr('compare.cleared'));
     },
 
     // The selection was invisible until the visitor happened to open the compare
@@ -2732,8 +2737,8 @@ const app = {
             // The count has to reach the accessible name too, otherwise a screen
             // reader user hears only "Bandingkan" and never learns 2 are queued.
             tab.setAttribute('aria-label', n
-                ? `Bandingkan (${n} daripada ${this.COMPARE_MAX} dipilih)`
-                : 'Bandingkan');
+                ? tr('compare.tab-aria', { n, COMPARE_MAX: this.COMPARE_MAX })
+                : tr('nav.compare'));
         }
 
         const moreCount = document.getElementById('more-compare-count');
@@ -2741,7 +2746,7 @@ const app = {
             moreCount.textContent = n ? String(n) : '';
             moreCount.classList.toggle('hidden', n === 0);
             document.getElementById('more-compare').setAttribute('aria-label', n
-                ? `Bandingkan (${n} daripada ${this.COMPARE_MAX} dipilih)` : 'Bandingkan');
+                ? tr('compare.tab-aria', { n, COMPARE_MAX: this.COMPARE_MAX }) : tr('nav.compare'));
         }
 
         const bar = document.getElementById('shortlist-bar');
@@ -2756,8 +2761,8 @@ const app = {
                 // to screen readers).
                 label.replaceChildren(
                     this.el('span', { class: 'sb-n', text: String(n) }),
-                    this.el('span', { class: 'sb-word', text: ' laptop' }),
-                    this.el('span', { class: 'sb-tail', text: ' dipilih' }));
+                    this.el('span', { class: 'sb-word', text: tr('compare.bar-laptops') }),
+                    this.el('span', { class: 'sb-tail', text: tr('compare.bar-selected') }));
             }
         }
     },
@@ -2812,7 +2817,7 @@ const app = {
         // one that knows whether an id is genuinely gone. Warning now would fire
         // on every shared link, including the ones about to resolve fine.
         if (unresolved && this.state.reviewsStatus === 'ok') {
-            this.showToast('Sebahagian laptop dalam pautan itu tidak dijumpai lagi.');
+            this.showToast(tr('compare.some-missing'));
         }
     },
 
@@ -2831,26 +2836,26 @@ const app = {
     // review laptops in it.
     compareWhatsappText: function() {
         const items = this.state.compareList.map(id => this.compareItem(id)).filter(Boolean);
-        const lines = ['Tolong tengok, mana satu ok?', ''];
+        const lines = [tr('wa.which-one'), ''];
         items.forEach((l, i) => {
             const isListing = String(l.id).startsWith(this.COMPARE_LISTING_PREFIX);
             const name = (isListing ? l.laptopModel : `${l.laptopBrand} ${l.laptopModel}`).replace(/\s+/g, ' ').trim();
             lines.push(`${i + 1}. ${name}`);
             const price = Number(l.priceRm);
-            const where = isListing ? ` di ${l.shop === 'lazada' ? 'Lazada' : 'Shopee'}` : '';
+            const where = isListing ? tr('wa.at-shop', { shop: l.shop === 'lazada' ? 'Lazada' : 'Shopee' }) : '';
             if (Number.isFinite(price) && price > 0) lines.push(this.formatPrice(price) + where);
             if (isListing && l.url) lines.push(l.url);
             lines.push('');
         });
         const token = this.shortlistToken();
-        if (token) lines.push('Banding sebelah menyebelah di SiswaSpecs:', this.SITE_URL + '/' + this.buildHash('compare', token));
-        else lines.push('Jumpa kat SiswaSpecs, cari laptop ikut course:', this.SITE_URL);
+        if (token) lines.push(tr('wa.compare-link'), this.SITE_URL + '/' + this.buildHash('compare', token));
+        else lines.push(tr('wa.found-on'), this.SITE_URL);
         return lines.join('\n');
     },
 
     shareShortlist: function() {
         if (!this.state.compareList.length) {
-            this.showToast('Pilih laptop dahulu sebelum berkongsi.');
+            this.showToast(tr('compare.pick-first'));
             return;
         }
         window.open('https://wa.me/?text=' + encodeURIComponent(this.compareWhatsappText()), '_blank', 'noopener');
@@ -2880,15 +2885,14 @@ const app = {
             // state itself.
             slots.appendChild(this.el('div', { class: 'empty-state full-width' }, [
                 this.el('p', {
-                    text: 'Belum ada laptop dipilih. Pilih sehingga '
-                        + this.COMPARE_MAX + ' laptop untuk dibandingkan sebelah menyebelah.'
+                    text: tr('compare.empty', { max: this.COMPARE_MAX })
                 }),
                 this.el('button', {
                     class: 'btn-primary',
                     type: 'button',
                     'data-act': 'tab',
                     'data-arg': 'explore',
-                    text: 'Pilih laptop di Teroka'
+                    text: tr('compare.pick-in-explore')
                 })
             ]));
             table.classList.add('hidden');
@@ -2903,7 +2907,7 @@ const app = {
         // Note: #compare-thead is the <tr> itself (index.html:400), not a
         // <thead>, so <th> cells are appended straight into it.
         thead.innerHTML = '';
-        thead.appendChild(this.el('th', { text: 'Spesifikasi' }));
+        thead.appendChild(this.el('th', { text: tr('compare.specs') }));
 
         laptopsToCompare.forEach(laptop => {
             slots.appendChild(this.el('div', { class: 'compare-slot' }, [
@@ -2916,8 +2920,8 @@ const app = {
                     type: 'button',
                     'data-act': 'uncompare',
                     'data-id': laptop.id,
-                    'aria-label': `Buang ${laptop.laptopBrand} ${laptop.laptopModel} dari perbandingan`,
-                    title: `Buang ${laptop.laptopBrand} ${laptop.laptopModel}`,
+                    'aria-label': tr('compare.remove-aria', { brand: laptop.laptopBrand, model: laptop.laptopModel }),
+                    title: tr('compare.remove-title', { brand: laptop.laptopBrand, model: laptop.laptopModel }),
                     text: '×'
                 }),
                 this.compareThumb(laptop.image),
@@ -2928,7 +2932,7 @@ const app = {
                     laptop.url ? this.el('a', {
                         class: 'compare-shop', href: laptop.url, target: '_blank',
                         rel: 'noopener noreferrer nofollow sponsored',
-                        text: `Lihat di ${laptop.shop === 'lazada' ? 'Lazada' : 'Shopee'}`
+                        text: tr('compare.view-on', { shop: laptop.shop === 'lazada' ? 'Lazada' : 'Shopee' })
                     }) : null
                 ])
             ]));
@@ -2949,9 +2953,9 @@ const app = {
             { label: 'CPU', key: 'cpu' },
             { label: 'GPU', key: 'gpu', format: val => has(val) ? val : 'Integrated' },
             { label: 'RAM', key: 'ramGb', format: val => has(val) ? val + ' GB' : MISSING },
-            { label: 'Storan', key: 'storageGb', format: val => has(val) ? val + ' GB' : MISSING },
-            { label: 'Harga', key: 'priceRm', format: val => Number.isFinite(Number(val)) ? this.formatPrice(val) : MISSING },
-            { label: 'Rating Alumni', key: 'rating', format: val => has(val) ? this.renderStars(val) : MISSING }
+            { label: tr('spec.storage'), key: 'storageGb', format: val => has(val) ? val + ' GB' : MISSING },
+            { label: tr('spec.price'), key: 'priceRm', format: val => Number.isFinite(Number(val)) ? this.formatPrice(val) : MISSING },
+            { label: tr('spec.alumni-rating'), key: 'rating', format: val => has(val) ? this.renderStars(val) : MISSING }
         ];
 
         tbody.innerHTML = '';
@@ -3022,7 +3026,7 @@ const app = {
     },
 
     // ---- Kongsi in steps (UI/UX spec, Phase 3d) --------------------------
-    SHARE_STEPS: ['Tentang anda', 'Laptop', 'Pengalaman'],
+    SHARE_STEPS: [tr('share.step-about'), tr('share.step-laptop'), tr('share.step-experience')],
     SHARE_DRAFT_KEY: 'siswaSpecs_shareDraft',
     SHARE_DRAFT_FIELDS: ['share-name', 'share-university', 'share-university-custom', 'share-course', 'share-category',
         'share-brand', 'share-model', 'share-cpu', 'share-gpu', 'share-ram', 'share-storage', 'share-price', 'share-review'],
@@ -3033,27 +3037,27 @@ const app = {
         const errs = [];
         const need = (id, msg) => { if (!v(id)) errs.push({ id, msg }); };
         if (step === 1) {
-            need('share-name', 'Masukkan nama anda.');
-            if (!v('share-university')) errs.push({ id: 'share-university', msg: 'Pilih universiti anda.' });
+            need('share-name', tr('share.err-name'));
+            if (!v('share-university')) errs.push({ id: 'share-university', msg: tr('share.err-uni') });
             else if (v('share-university') === 'Lain-lain' && !v('share-university-custom')) {
-                errs.push({ id: 'share-university', focus: 'share-university-custom', msg: 'Tulis nama penuh universiti anda.' });
+                errs.push({ id: 'share-university', focus: 'share-university-custom', msg: tr('share.err-uni-custom') });
             }
-            need('share-course', 'Masukkan nama kursus anda.');
-            if (!v('share-category')) errs.push({ id: 'share-category', msg: 'Pilih kategori kursus.' });
+            need('share-course', tr('share.err-course'));
+            if (!v('share-category')) errs.push({ id: 'share-category', msg: tr('share.err-category') });
         } else if (step === 2) {
-            if (!v('share-brand')) errs.push({ id: 'share-brand', msg: 'Pilih jenama laptop.' });
-            need('share-model', 'Masukkan model laptop.');
-            need('share-cpu', 'Masukkan pemproses (CPU).');
+            if (!v('share-brand')) errs.push({ id: 'share-brand', msg: tr('share.err-brand') });
+            need('share-model', tr('share.err-model'));
+            need('share-cpu', tr('share.err-cpu'));
             const price = Number(v('share-price'));
-            if (!v('share-price')) errs.push({ id: 'share-price', msg: 'Masukkan harga anggaran.' });
+            if (!v('share-price')) errs.push({ id: 'share-price', msg: tr('share.err-price') });
             else if (!Number.isInteger(price) || price < 500 || price > 20000) {
-                errs.push({ id: 'share-price', msg: 'Harga mesti nombor bulat antara RM 500 dan RM 20,000.' });
+                errs.push({ id: 'share-price', msg: tr('share.err-price-range') });
             }
         } else if (step === 3) {
             if (document.getElementById('share-rating').value === '0') {
-                errs.push({ id: 'share-rating', focus: 'share-rating-input', msg: 'Pilih rating 1 hingga 5 bintang.' });
+                errs.push({ id: 'share-rating', focus: 'share-rating-input', msg: tr('share.err-rating') });
             }
-            need('share-review', 'Tulis ulasan atau tips anda.');
+            need('share-review', tr('share.err-review'));
         }
         return errs;
     },
@@ -3075,7 +3079,7 @@ const app = {
             }
         });
         const sum = document.getElementById('share-error-summary');
-        sum.textContent = errs.length === 1 ? errs[0].msg : `Sila betulkan ${errs.length} ruangan di bawah.`;
+        sum.textContent = errs.length === 1 ? errs[0].msg : tr('share.err-summary', { n: errs.length });
         sum.hidden = false;
         const first = errs[0];
         const target = first.focus ? document.querySelector(first.focus === 'share-rating-input' ? '#share-rating-input .star' : '#' + first.focus)
@@ -3120,7 +3124,7 @@ const app = {
             li.classList.toggle('is-done', k < n);
         });
         document.getElementById('share-progress-fill').style.transform = `scaleX(${n / 3})`;
-        document.getElementById('share-step-status').textContent = `Langkah ${n} daripada 3: ${this.SHARE_STEPS[n - 1]}`;
+        document.getElementById('share-step-status').textContent = tr('share.step-status', { n, name: this.SHARE_STEPS[n - 1] });
         document.getElementById('share-back').classList.toggle('hidden', n === 1);
         document.getElementById('share-next').classList.toggle('hidden', n === 3);
         document.getElementById('share-submit').classList.toggle('hidden', n !== 3);
@@ -3163,7 +3167,7 @@ const app = {
 
     updateCharCount: function(textarea) {
         const count = textarea.value.length;
-        document.getElementById('char-count').textContent = `${count}/500 aksara`;
+        document.getElementById('char-count').textContent = tr('share.chars', { count });
     },
 
     // A Review was sent from this device: the Hero stops inviting one.
@@ -3221,7 +3225,7 @@ const app = {
         const originalLabel = submitBtn ? submitBtn.textContent : '';
         if (submitBtn) {
             submitBtn.disabled = true;
-            submitBtn.textContent = 'Menghantar...';
+            submitBtn.textContent = tr('common.sending');
         }
 
         const restoreButton = () => {
@@ -3267,12 +3271,12 @@ const app = {
             this.state.allSubmissions.unshift(newSub);
             this.saveToStorage();
             this.markShared();
-            this.showToast('Spesifikasi anda berjaya dikongsi!');
+            this.showToast(tr('share.done'));
 
             e.target.reset();
             this.setShareRating(0);
             this.handleUniversityChange(document.getElementById('share-university'));
-            document.getElementById('char-count').textContent = `0/500 aksara`;
+            document.getElementById('char-count').textContent = tr('share.chars', { count: 0 });
             this.clearShareDraft();
             this.clearAllShareErrors();
             this.showShareStep(1, false);
@@ -3281,7 +3285,7 @@ const app = {
             setTimeout(() => this.switchTab('explore'), 1000);
         }).catch(() => {
             restoreButton();
-            this.showToast('Tiada sambungan. Spesifikasi anda tidak dihantar, sila cuba lagi.');
+            this.showToast(tr('share.offline'));
         });
     },
 
@@ -3290,18 +3294,18 @@ const app = {
     // fix their input.
     writeErrorMessage: function(res) {
         if (res.status === 429) {
-            return 'Terlalu banyak hantaran. Tunggu seminit sebelum cuba lagi.';
+            return tr('write.too-many');
         }
         if (res.status === 422 || res.status === 400) {
-            return 'Ada maklumat yang tidak sah. Sila periksa borang anda.';
+            return tr('write.invalid');
         }
         if (res.status === 404) {
-            return 'Item ini sudah tiada.';
+            return tr('write.gone');
         }
         if (res.status >= 500) {
-            return 'Pelayan bermasalah. Sila cuba lagi sebentar nanti.';
+            return tr('write.server');
         }
-        return 'Gagal menghantar. Sila cuba lagi.';
+        return tr('write.failed');
     },
 
     // --- Leaderboard ---
@@ -3374,9 +3378,9 @@ const app = {
             // DOM order 1, 2, 3 so screen readers and the stacked phone layout
             // read the winner first; CSS places them 2-1-3 on wider screens.
             const places = [
-                { data: ranking[0], class: 'gold', place: '1', label: 'Tempat pertama' },
-                { data: ranking[1], class: 'silver', place: '2', label: 'Tempat kedua' },
-                { data: ranking[2], class: 'bronze', place: '3', label: 'Tempat ketiga' }
+                { data: ranking[0], class: 'gold', place: '1', label: tr('lb.first') },
+                { data: ranking[1], class: 'silver', place: '2', label: tr('lb.second') },
+                { data: ranking[2], class: 'bronze', place: '3', label: tr('lb.third') }
             ];
             places.forEach(p => {
                 podium.appendChild(this.el('div', { class: 'podium-bar ' + p.class }, [
@@ -3393,24 +3397,24 @@ const app = {
         if (this.state.reviewsStatus !== 'ok') {
             note.appendChild(this.dataStatusBlock('reviews'));
         } else if (all.length === 0) {
-            note.appendChild(this.el('h3', { text: 'Belum ada ulasan graduan' }));
+            note.appendChild(this.el('h3', { text: tr('lb.none') }));
             note.appendChild(this.el('p', {
-                text: `Jadilah yang pertama. Universiti disenaraikan selepas ${min} sumbangan.`
+                text: tr('lb.none-body', { min })
             }));
             note.appendChild(this.el('button', {
                 type: 'button', class: 'btn-primary', 'data-act': 'tab', 'data-arg': 'share',
-                text: 'Kongsi spesifikasi anda'
+                text: tr('lb.share')
             }));
         } else if (ranking.length < 3) {
-            note.appendChild(this.el('h3', { text: 'Data belum mencukupi' }));
+            note.appendChild(this.el('h3', { text: tr('lb.not-enough') }));
             note.appendChild(this.el('p', {
                 text: ranking.length === 0
-                    ? `Belum ada universiti yang mempunyai sekurang-kurangnya ${min} sumbangan, jadi belum ada ranking. Kongsi laptop anda untuk membantu universiti anda disenaraikan.`
-                    : `Hanya ${ranking.length} universiti mempunyai sekurang-kurangnya ${min} sumbangan, belum cukup untuk podium. Kongsi laptop anda untuk membantu universiti anda disenaraikan.`
+                    ? tr('lb.none-ranked', { min })
+                    : tr('lb.few-ranked', { n: ranking.length, min })
             }));
             note.appendChild(this.el('button', {
                 type: 'button', class: 'btn-primary', 'data-act': 'tab', 'data-arg': 'share',
-                text: 'Kongsi spesifikasi anda'
+                text: tr('lb.share')
             }));
         }
 
@@ -3443,7 +3447,7 @@ const app = {
                 uniLink(r.name),
                 this.el('span', {
                     class: 'unranked-count',
-                    text: `${r.count} sumbangan, perlu ${need} lagi`
+                    text: tr('lb.need-more', { count: r.count, need })
                 })
             ]));
         });
@@ -3463,10 +3467,10 @@ const app = {
         const min = this.LEADERBOARD_MIN_SAMPLE;
         const para = (text, cls) => el.appendChild(this.el('p', cls ? { class: cls, text } : { text }));
 
-        para('Skor = (bilangan sumbangan × 3) + (undi "helpful" × 2) + (purata penilaian × 10).');
-        para('Ini mengukur aktiviti penyumbang di laman ini, bukan kualiti universiti. Universiti dengan lebih ramai pengguna aktif akan naik lebih tinggi walaupun ratingnya sama.');
-        para(`Universiti hanya disenaraikan selepas mendapat sekurang-kurangnya ${min} sumbangan. Di bawah itu purata penilaian datang dari terlalu sedikit orang untuk dibandingkan. `
-            + `Sekarang: ${rankedCount} disenaraikan, ${unrankedCount} belum.`, 'qm-caveat');
+        para(tr('lb.formula'));
+        para(tr('lb.formula-note'));
+        para(tr('lb.formula-min', { min })
+            + tr('lb.formula-now', { ranked: rankedCount, unranked: unrankedCount }), 'qm-caveat');
     },
 
     openUniModal: function(uniName) {
@@ -3476,12 +3480,12 @@ const app = {
         const subs = this.state.allSubmissions.filter(s => s.university === uniName);
 
         body.innerHTML = '';
-        body.appendChild(this.el('h3', { text: 'Senarai Sumbangan (' + subs.length + ')' }));
+        body.appendChild(this.el('h3', { text: tr('lb.uni-list', { n: subs.length }) }));
         body.appendChild(this.el('ul', { class: 'modal-sub-list' }, subs.map(s =>
             this.el('li', { class: 'modal-sub-item' }, [
                 this.el('strong', { text: s.laptopBrand + ' ' + s.laptopModel }),
                 this.el('br'),
-                this.el('small', { text: s.course + ', oleh ' + s.name })
+                this.el('small', { text: tr('lb.uni-item', { course: s.course, name: s.name }) })
             ])
         )));
         // Remember who opened the dialog so focus can go back there on close,
@@ -3688,37 +3692,37 @@ const app = {
     qmScore: function(s, category, reqs, minStorage, priority) {
         const parts = [];
         let score = 50;
-        parts.push({ label: 'Asas', delta: 50 });
+        parts.push({ label: tr('qm.part-base'), delta: 50 });
 
         if (s.courseCategory === category) {
             score += 20;
-            parts.push({ label: 'Kategori kursus sama', delta: 20 });
+            parts.push({ label: tr('qm.part-same-cat'), delta: 20 });
         }
 
         if (s.ramGb >= reqs.minRamGb) {
             score += 10;
-            parts.push({ label: `RAM ${s.ramGb}GB ≥ ${reqs.minRamGb}GB diperlukan`, delta: 10 });
+            parts.push({ label: tr('qm.part-ram-ok', { ram: s.ramGb, min: reqs.minRamGb }), delta: 10 });
         } else {
             score -= 20;
-            parts.push({ label: `RAM ${s.ramGb}GB kurang dari ${reqs.minRamGb}GB diperlukan`, delta: -20 });
+            parts.push({ label: tr('qm.part-ram-low', { ram: s.ramGb, min: reqs.minRamGb }), delta: -20 });
         }
 
         if (s.storageGb >= minStorage) {
             score += 10;
-            parts.push({ label: `Storan ${s.storageGb}GB ≥ ${minStorage}GB diperlukan`, delta: 10 });
+            parts.push({ label: tr('qm.part-storage-ok', { storage: s.storageGb, min: minStorage }), delta: 10 });
         } else {
             score -= 10;
-            parts.push({ label: `Storan ${s.storageGb}GB kurang dari ${minStorage}GB diperlukan`, delta: -10 });
+            parts.push({ label: tr('qm.part-storage-low', { storage: s.storageGb, min: minStorage }), delta: -10 });
         }
 
         if (reqs.needsDiscreteGpu && s.gpu) {
             score += 10;
-            parts.push({ label: 'Ada GPU diskrit, kursus memerlukannya', delta: 10 });
+            parts.push({ label: tr('qm.part-gpu'), delta: 10 });
         }
 
         if (priority === 'performance' && s.gpu) {
             score += 10;
-            parts.push({ label: 'Keutamaan prestasi: ada GPU diskrit', delta: 10 });
+            parts.push({ label: tr('qm.part-perf'), delta: 10 });
         }
 
         return { score: Math.min(100, Math.max(0, score)), parts };
@@ -3733,9 +3737,9 @@ const app = {
     // student the wrong thing, especially under a heading that says "best
     // recommendation". Tier the pill so weak matches look weak.
     qmScoreTier: function(score) {
-        if (score >= 70) return { cls: 'score-strong', word: 'Sesuai' };
-        if (score >= 45) return { cls: 'score-partial', word: 'Sebahagian sesuai' };
-        return { cls: 'score-weak', word: 'Kurang sesuai' };
+        if (score >= 70) return { cls: 'score-strong', word: tr('qm.tier-strong') };
+        if (score >= 45) return { cls: 'score-partial', word: tr('qm.tier-partial') };
+        return { cls: 'score-weak', word: tr('qm.tier-weak') };
     },
 
     // A category needs this many graduate reviews within budget before Quick
@@ -3800,7 +3804,7 @@ const app = {
             if (body && (body.listings.length || body.cheapestMeetingMinimum)) {
                 this.renderQmSpecs(body, category, budget);
             } else if (best.length) {
-                showReviews('Senarai laptop dijual tidak dapat dimuatkan sekarang, jadi ini berdasarkan ulasan graduan.');
+                showReviews(tr('qm.listings-error'));
             } else {
                 this.renderQmEmpty(category, budget);
             }
@@ -3841,13 +3845,13 @@ const app = {
     },
 
     renderQmLoading: function(category) {
-        document.getElementById('qm-results-heading').textContent = 'Mencari laptop yang sepadan…';
+        document.getElementById('qm-results-heading').textContent = tr('qm.searching');
         const note = document.getElementById('qm-budget-note');
         note.className = 'qm-note';
-        note.textContent = `Belum cukup ulasan graduan untuk ${this.categoryLabel(category)}, jadi kami semak laptop yang dijual di Shopee.`;
+        note.textContent = tr('qm.checking-shops', { label: this.categoryLabel(category) });
         const grid = document.getElementById('qm-results-grid');
         grid.textContent = '';
-        grid.appendChild(this.el('p', { class: 'muted-note qm-loading', text: 'Memuatkan…' }));
+        grid.appendChild(this.el('p', { class: 'muted-note qm-loading', text: tr('common.loading') }));
         document.getElementById('qm-formula-body').textContent = '';
     },
 
@@ -3859,13 +3863,13 @@ const app = {
         cards.forEach(l => { this._qmListings[l.id] = l; });
 
         document.getElementById('qm-results-heading').textContent = over
-            ? 'Tiada Laptop Dijual Dalam Bajet Anda'
-            : 'Laptop Dijual Yang Sepadan';
+            ? tr('qm.listings-none-heading')
+            : tr('qm.listings-heading');
         const note = document.getElementById('qm-budget-note');
         note.className = 'qm-note' + (over ? ' qm-note-empty' : '');
         note.textContent = over
-            ? `Tiada laptop yang memenuhi keperluan minimum ${label} dalam bajet ${this.formatPrice(budget)}. Yang paling murah yang memenuhinya ditunjukkan di bawah, di atas bajet. Cuba tunggu jualan, laptop terpakai yang diperbaharui, atau makmal komputer kampus.`
-            : `Belum cukup ulasan graduan untuk ${label} (perlu ${this.QM_REVIEW_MIN} dalam bajet), jadi ini laptop dijual di Shopee dan Lazada yang memenuhi keperluan minimum kursus dalam bajet ${this.formatPrice(budget)}, disusun sama seperti Tanya AI.`;
+            ? tr('qm.listings-over', { label, budget: this.formatPrice(budget) })
+            : tr('qm.listings-note', { label, min: this.QM_REVIEW_MIN, budget: this.formatPrice(budget) });
 
         const grid = document.getElementById('qm-results-grid');
         grid.textContent = '';
@@ -3873,7 +3877,7 @@ const app = {
         cards.forEach(l => {
             const card = advisor.buildCard(l, { idPrefix: 'qm-why-', compareAct: 'qm-compare', whyAct: 'qm-why',
                 clickSource: 'quickmatch' });
-            card.insertBefore(this.el('p', { class: 'qm-source qm-source-specs', text: 'Berdasarkan spesifikasi' }), card.firstChild);
+            card.insertBefore(this.el('p', { class: 'qm-source qm-source-specs', text: tr('qm.source-specs') }), card.firstChild);
             wrap.appendChild(card);
         });
         wrap.appendChild(this.el('p', { class: 'ai-cards-note', text: advisor.cardsNote(cards, body.pricesAsOf, body.pricesAsOfByShop) }));
@@ -3886,17 +3890,17 @@ const app = {
     // instead of stopping at an error.
     renderQmEmpty: function(category, budget) {
         const label = this.categoryLabel(category);
-        document.getElementById('qm-results-heading').textContent = 'Tiada Padanan Buat Masa Ini';
+        document.getElementById('qm-results-heading').textContent = tr('qm.no-match-heading');
         const note = document.getElementById('qm-budget-note');
         note.className = 'qm-note qm-note-empty';
-        note.textContent = `Belum ada ulasan graduan untuk ${label} dalam bajet ${this.formatPrice(budget)}, dan senarai laptop dijual tidak dapat dimuatkan sekarang.`;
+        note.textContent = tr('qm.no-match', { label, budget: this.formatPrice(budget) });
         const grid = document.getElementById('qm-results-grid');
         grid.textContent = '';
         grid.appendChild(this.el('div', { class: 'full-width text-center empty-cat' }, [
             this.el('p', { class: 'empty-cat-actions' }, [
-                this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'tab', 'data-arg': 'explore', text: 'Lihat semua laptop di Teroka' }),
+                this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'tab', 'data-arg': 'explore', text: tr('qm.see-all') }),
                 typeof advisor !== 'undefined' && advisor.enabled()
-                    ? this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'ai-open', 'data-source': 'quickmatch', text: `Tanya AI tentang laptop untuk ${label}` })
+                    ? this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'ai-open', 'data-source': 'quickmatch', text: tr('reviews.ask-ai-cat', { label }) })
                     : null
             ])
         ]));
@@ -3906,14 +3910,14 @@ const app = {
     renderQmSpecFormula: function(category) {
         const el = document.getElementById('qm-formula-body');
         el.textContent = '';
-        el.appendChild(this.el('p', { text: `Ditapis dahulu: dalam bajet, cukup RAM, storan, pemproses (CPU) dan GPU minimum ${this.categoryLabel(category)}, dan sistem operasi yang boleh jalankan perisian kursus. Pemproses lemah seperti Celeron dan Intel N-series tidak dicadangkan. Setiap model laptop dipaparkan sekali sahaja. Kemudian diberi markah daripada 100:` }));
+        el.appendChild(this.el('p', { text: tr('qm.listings-formula', { label: this.categoryLabel(category) }) }));
         el.appendChild(this.el('ul', null, [
-            'Lebihan spesifikasi berbanding minimum kursus, terutamanya pemproses: hingga 40',
-            'Nilai (spesifikasi setiap ringgit): hingga 30',
-            'Rating dan jualan Shopee: hingga 15',
-            'Ulasan pelajar untuk model yang sama: hingga 15'
+            tr('qm.listings-f1'),
+            tr('qm.listings-f2'),
+            tr('qm.listings-f3'),
+            tr('qm.listings-f4')
         ].map(t => this.el('li', { text: t }))));
-        el.appendChild(this.el('p', { class: 'qm-caveat', text: 'Kaedah yang sama digunakan oleh Tanya AI, jadi kedua-duanya memberi cadangan yang sama.' }));
+        el.appendChild(this.el('p', { class: 'qm-caveat', text: tr('qm.listings-same') }));
     },
 
     qmCompare: function(id) {
@@ -3929,14 +3933,14 @@ const app = {
         if (!h) return;
 
         if (!best.length) {
-            h.textContent = 'Tiada Padanan Dalam Bajet Anda';
+            h.textContent = tr('qm.none-in-budget-heading');
             return;
         }
 
         const top = best[0].compatibilityScore;
-        if (top >= 70) h.textContent = 'Cadangan Terbaik Untuk Anda';
-        else if (top >= 45) h.textContent = 'Padanan Paling Hampir (tiada yang benar-benar sesuai)';
-        else h.textContent = 'Padanan Lemah Sahaja Dalam Bajet Ini';
+        if (top >= 70) h.textContent = tr('qm.best-heading');
+        else if (top >= 45) h.textContent = tr('qm.closest-heading');
+        else h.textContent = tr('qm.weak-heading');
     },
 
     // Nothing in budget is a real answer, not an empty grid. Tell the user the
@@ -3953,24 +3957,24 @@ const app = {
             // "10 of 15 in budget" above 3 cards leaves the reader wondering
             // where the other 7 went.
             const shown = Math.min(matchCount, this.QM_RESULT_LIMIT);
-            note.textContent = `${matchCount} daripada ${all.length} sumbangan berada dalam bajet ${this.formatPrice(budget)}. ${shown} padanan terbaik ditunjukkan di bawah; yang di atas bajet tidak dikira sama sekali.`;
+            note.textContent = tr('qm.budget-note', { matchCount, total: all.length, budget: this.formatPrice(budget), shown });
             return;
         }
 
         note.classList.add('qm-note-empty');
         if (!all.length) {
-            note.textContent = 'Tiada data sumbangan untuk dipadankan.';
+            note.textContent = tr('qm.no-data');
             return;
         }
 
         const cheapest = all.reduce((a, b) => (b.priceRm < a.priceRm ? b : a));
         const inCat = all.filter(s => s.courseCategory === category);
-        let msg = `Tiada laptop dalam bajet ${this.formatPrice(budget)}. Yang paling murah dalam data ialah ${this.formatPrice(cheapest.priceRm)}`;
+        let msg = tr('qm.over-budget', { budget: this.formatPrice(budget), cheapest: this.formatPrice(cheapest.priceRm) });
         if (inCat.length) {
             const cheapestCat = inCat.reduce((a, b) => (b.priceRm < a.priceRm ? b : a));
-            msg += `, dan untuk kategori kursus anda ${this.formatPrice(cheapestCat.priceRm)}`;
+            msg += tr('qm.over-budget-cat', { price: this.formatPrice(cheapestCat.priceRm) });
         }
-        msg += '. Naikkan bajet atau kembali dan pilih kategori lain.';
+        msg += tr('qm.over-budget-end');
         note.textContent = msg;
     },
 
@@ -3982,20 +3986,20 @@ const app = {
         el.textContent = '';
 
         const intro = document.createElement('p');
-        intro.textContent = `Bajet ${this.formatPrice(budget)} ditapis dahulu: apa-apa di atasnya dikeluarkan sepenuhnya, bukan diberi skor rendah. Selebihnya bermula pada 50 dan ditambah atau ditolak seperti berikut, kemudian dihadkan antara 0 dan 100.`;
+        intro.textContent = tr('qm.formula-intro', { budget: this.formatPrice(budget) });
         el.appendChild(intro);
 
         const ul = document.createElement('ul');
         const rules = [
-            'Kategori kursus sama: +20',
-            `RAM ≥ ${reqs.minRamGb}GB: +10, kurang: −20`,
-            `Storan ≥ ${minStorage}GB: +10, kurang: −10`,
+            tr('qm.formula-cat'),
+            tr('qm.formula-ram', { min: reqs.minRamGb }),
+            tr('qm.formula-storage', { min: minStorage }),
             reqs.needsDiscreteGpu
-                ? 'Ada GPU diskrit (kursus ini memerlukannya): +10'
-                : 'GPU diskrit tidak diperlukan untuk kursus ini: +0',
+                ? tr('qm.formula-gpu')
+                : tr('qm.formula-gpu-none'),
             priority === 'performance'
-                ? 'Keutamaan prestasi dan ada GPU diskrit: +10'
-                : 'Keutamaan seimbang: tiada tambahan'
+                ? tr('qm.formula-perf')
+                : tr('qm.formula-balanced')
         ];
         rules.forEach(r => {
             const li = document.createElement('li');
@@ -4006,7 +4010,7 @@ const app = {
 
         const caveat = document.createElement('p');
         caveat.className = 'qm-caveat';
-        caveat.textContent = 'Skor ini berdasarkan spesifikasi yang dikongsi pengguna sahaja. Ia tidak mengukur berat, jangka hayat bateri, kualiti skrin atau khidmat selepas jual, kerana data itu tidak dikumpul.';
+        caveat.textContent = tr('qm.formula-caveat');
         el.appendChild(caveat);
     },
 
@@ -4017,8 +4021,8 @@ const app = {
     renderQmSummary: function(category, budget, priority) {
         const box = document.getElementById('qm-summary');
         if (!box) return;
-        const prio = { performance: 'Prestasi Maksimum', balanced: 'Seimbang' }[priority] || '';
-        box.replaceChildren(...[this.categoryLabel(category), 'Bawah ' + this.formatPrice(budget), prio]
+        const prio = { performance: tr('qm.prio-performance'), balanced: tr('qm.prio-balanced') }[priority] || '';
+        box.replaceChildren(...[this.categoryLabel(category), tr('filter.under', { price: this.formatPrice(budget) }), prio]
             .filter(Boolean).map(t => this.el('li', { class: 'qm-summary-chip', text: t })));
     },
     // Each meter fills from 0 to its score after its card staggers in.
@@ -4035,7 +4039,7 @@ const app = {
         const div = document.createElement('div');
         div.className = 'laptop-card';
 
-        div.appendChild(this.el('p', { class: 'qm-source qm-source-reviews', text: 'Berdasarkan ulasan graduan' }));
+        div.appendChild(this.el('p', { class: 'qm-source qm-source-reviews', text: tr('qm.source-reviews') }));
 
         // A meter, not a pill (docs/specs/quickmatch-premium.md): the tier word
         // and N/100 over a bar filled to the score, coloured by the same tiers.
@@ -4045,7 +4049,7 @@ const app = {
         fill.style.setProperty('--qm-score', String(score / 100));
         const meter = this.el('div', { class: 'qm-meter qm-meter-' + tier.cls.replace('score-', '') }, [
             this.el('p', { class: 'qm-meter-label' }, [this.el('strong', { text: tier.word }), this.el('span', { text: `${score}/100` })]),
-            this.el('span', { class: 'qm-meter-track', role: 'img', 'aria-label': `Skor ${score} daripada 100, ${tier.word}` }, [fill])
+            this.el('span', { class: 'qm-meter-track', role: 'img', 'aria-label': tr('qm.meter-aria', { score, word: tier.word }) }, [fill])
         ]);
 
         const header = document.createElement('div');
@@ -4071,7 +4075,7 @@ const app = {
             ['CPU', s.cpu || '—'],
             ['GPU', s.gpu || 'Integrated'],
             ['RAM', `${s.ramGb}GB`],
-            ['Storan', `${s.storageGb}GB`]
+            [tr('spec.storage'), `${s.storageGb}GB`]
         ].forEach(([k, v]) => {
             const li = document.createElement('li');
             const strong = document.createElement('strong');
@@ -4087,7 +4091,7 @@ const app = {
             const det = document.createElement('details');
             det.className = 'score-breakdown';
             const sum = document.createElement('summary');
-            sum.textContent = 'Kenapa skor ini';
+            sum.textContent = tr('qm.why-score');
             det.appendChild(sum);
             const ul = document.createElement('ul');
             s.scoreParts.forEach(p => {
@@ -4109,7 +4113,7 @@ const app = {
     // else on the page is Malay, so they're shown with the BM label from
     // COURSE_CATEGORIES; an unknown tag shows as is.
     courseTagLabel: function(tag) {
-        if (!tag) return 'Umum';
+        if (!tag) return tr('qa.general');
         return this.categoryLabel(tag);
     },
 
@@ -4134,7 +4138,7 @@ const app = {
         if (!questions.length) {
             const empty = document.createElement('p');
             empty.className = 'qa-empty';
-            empty.textContent = 'Belum ada soalan. Tanya soalan pertama.';
+            empty.textContent = tr('qa.none');
             list.appendChild(empty);
             return;
         }
@@ -4165,7 +4169,7 @@ const app = {
 
         const meta = document.createElement('div');
         meta.className = 'qa-meta';
-        meta.textContent = 'Ditanya oleh ' + (qa.askedBy || 'Tanpa nama');
+        meta.textContent = tr('qa.asked-by', { name: qa.askedBy || tr('qa.anonymous') });
 
         // The date was stored on every question and never shown, so a two-year-old
         // answer about a discontinued laptop read exactly like today's.
@@ -4189,8 +4193,8 @@ const app = {
         const count = document.createElement('h3');
         count.className = 'qa-answer-count';
         count.textContent = qa.answers.length
-            ? `${qa.answers.length} jawapan`
-            : 'Belum ada jawapan';
+            ? tr('qa.answers', { n: qa.answers.length })
+            : tr('qa.no-answers');
         answers.appendChild(count);
 
         qa.answers.forEach(ans => answers.appendChild(this.buildAnswerItem(qa, ans)));
@@ -4212,7 +4216,7 @@ const app = {
             ansBtn.setAttribute('data-act', 'answer-open');
             ansBtn.setAttribute('data-id', qa.id);
             ansBtn.setAttribute('aria-expanded', 'false');
-            ansBtn.textContent = 'Jawab soalan ini';
+            ansBtn.textContent = tr('qa.answer-this');
             actions.appendChild(ansBtn);
         }
 
@@ -4221,7 +4225,7 @@ const app = {
         linkBtn.className = 'btn-link';
         linkBtn.setAttribute('data-act', 'qa-link');
         linkBtn.setAttribute('data-id', qa.id);
-        linkBtn.textContent = 'Salin pautan soalan';
+        linkBtn.textContent = tr('qa.copy-link');
         actions.appendChild(linkBtn);
 
         answers.appendChild(actions);
@@ -4262,7 +4266,7 @@ const app = {
     focusQuestion: function(id) {
         const node = document.getElementById('q-' + String(id));
         if (!node) {
-            this.showToast('Soalan itu tidak dijumpai.');
+            this.showToast(tr('qa.not-found'));
             return;
         }
         document.querySelectorAll('.qa-item.qa-focused')
@@ -4276,11 +4280,11 @@ const app = {
             + this.buildHash('qa', id);
         if (navigator.clipboard && window.isSecureContext) {
             navigator.clipboard.writeText(url).then(
-                () => this.showToast('Pautan soalan disalin.'),
-                () => this.showToast('Tidak dapat menyalin. Salin dari bar alamat.')
+                () => this.showToast(tr('qa.link-copied')),
+                () => this.showToast(tr('qa.copy-failed'))
             );
         } else {
-            this.showToast('Tidak dapat menyalin. Salin dari bar alamat.');
+            this.showToast(tr('qa.copy-failed'));
         }
         this.switchTab('qa', id);
     },
@@ -4296,7 +4300,7 @@ const app = {
             const det = document.createElement('details');
             det.className = 'answer-collapse';
             const sum = document.createElement('summary');
-            sum.textContent = text.slice(0, this.ANSWER_CLAMP_CHARS).trimEnd() + '… Baca lagi';
+            sum.textContent = text.slice(0, this.ANSWER_CLAMP_CHARS).trimEnd() + tr('qa.read-more');
             det.appendChild(sum);
             const full = document.createElement('div');
             full.className = 'answer-full';
@@ -4314,7 +4318,7 @@ const app = {
 
         const who = document.createElement('span');
         who.className = 'answer-meta';
-        who.textContent = 'Oleh ' + (ans.answeredBy || 'Tanpa nama');
+        who.textContent = tr('qa.by', { name: ans.answeredBy || tr('qa.anonymous') });
         footer.appendChild(who);
 
         footer.appendChild(this.buildAnswerVote(qa, ans));
@@ -4341,10 +4345,10 @@ const app = {
         // Always print the count, including 0. Hiding it at zero made the pill
         // look like a static tag rather than a control with a tally.
         const n = Number(ans.helpfulCount) || 0;
-        btn.textContent = `Berguna ${n}`;
+        btn.textContent = tr('qa.helpful', { n });
         btn.setAttribute('aria-label',
-            voted ? `Tarik balik undi berguna. ${n} undi sekarang.`
-                  : `Tanda jawapan ini berguna. ${n} undi sekarang.`);
+            voted ? tr('qa.unvote-aria', { n })
+                  : tr('qa.vote-aria', { n }));
         return btn;
     },
 
@@ -4386,13 +4390,13 @@ const app = {
             form.appendChild(input);
         };
 
-        mkField('answer-name', 'Nama anda', 50);
-        mkField('answer-body', 'Tulis jawapan', 200);
+        mkField('answer-name', tr('qa.your-name'), 50);
+        mkField('answer-body', tr('qa.write-answer'), 200);
 
         const btn = document.createElement('button');
         btn.type = 'submit';
         btn.className = 'btn-primary btn-answer';
-        btn.textContent = 'Jawab';
+        btn.textContent = tr('qa.answer');
         form.appendChild(btn);
 
         return form;
@@ -4442,7 +4446,7 @@ const app = {
         };
 
         const form = e.target;
-        const done = this.lockForm(form, 'Menghantar...');
+        const done = this.lockForm(form, tr('common.sending'));
 
         this.apiFetch('/api/qa/questions', {
             method: 'POST',
@@ -4467,10 +4471,10 @@ const app = {
             this.saveToStorage();
             form.reset();
             this.renderQAView();
-            this.showToast('Soalan berjaya dipos!');
+            this.showToast(tr('qa.posted'));
         }).catch(() => {
             done();
-            this.showToast('Tiada sambungan. Soalan tidak dihantar, sila cuba lagi.');
+            this.showToast(tr('qa.offline-q'));
         });
     },
 
@@ -4492,7 +4496,7 @@ const app = {
         // other two forms: maxlength on the input is strippable.
         const answeredBy = nameEl.value.slice(0, 50).trim();
         const answerBody = bodyEl.value.slice(0, 200).trim();
-        const done = this.lockForm(form, 'Menghantar...');
+        const done = this.lockForm(form, tr('common.sending'));
 
         this.apiFetch(`/api/qa/${encodeURIComponent(questionId)}/answers`, {
             method: 'POST',
@@ -4509,7 +4513,7 @@ const app = {
                 // cached copy but not on the server. Say so rather than
                 // pretending the answer was saved.
                 this.showToast(res.status === 404
-                    ? 'Soalan ini tiada lagi di pelayan. Muat semula halaman.'
+                    ? tr('qa.gone')
                     : this.writeErrorMessage(res));
                 return;
             }
@@ -4522,10 +4526,10 @@ const app = {
             });
             this.saveToStorage();
             this.renderQAView();
-            this.showToast('Jawapan ditambah!');
+            this.showToast(tr('qa.answer-added'));
         }).catch(() => {
             done();
-            this.showToast('Tiada sambungan. Jawapan tidak dihantar, sila cuba lagi.');
+            this.showToast(tr('qa.offline-a'));
         });
     },
 
