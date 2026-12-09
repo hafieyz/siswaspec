@@ -32,8 +32,8 @@ const hero = {
         else { input.removeAttribute('aria-invalid'); input.removeAttribute('aria-describedby'); }
     },
 
-    HINTS: ['Kursus apa, bajet berapa?', 'Perubatan, RM3000?', 'Perlu GPU untuk Senibina?',
-        'RAM berapa, Data Sains?', 'Ringan untuk Perakaunan?', 'Multimedia, RM2000?'],
+    HINTS: [tr('ai.placeholder'), tr('hero.hint-medicine'), tr('hero.hint-gpu'),
+        tr('hero.hint-ram'), tr('hero.hint-light'), tr('hero.hint-multimedia')],
     ROLL_MS: 3000,
 
     initRoll: function() {

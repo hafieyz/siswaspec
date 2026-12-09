@@ -832,7 +832,7 @@ const app = {
             this._shopsLoaded = true;
 
             const attrib = document.getElementById('shop-attrib');
-            if (attrib) attrib.textContent = (data && data.attribution) || '';
+            if (attrib) attrib.textContent = (data && ((I18n.lang === 'en' && data.attribution_en) || data.attribution)) || '';
 
             // Populate the state filter from the data, not a hardcoded list, so
             // it can never drift from what is actually present.
@@ -917,10 +917,11 @@ const app = {
                 this.append(meta, this.metaParts([bits, s._km !== undefined ? `${s._km.toFixed(1)} km` : null]));
                 card.appendChild(meta);
 
-                if (s.note || s.hours || s.phone) {
+                const note = (I18n.lang === 'en' && s.note_en) || s.note;
+                if (note || s.hours || s.phone) {
                     const extra = document.createElement('span');
                     extra.className = 'shop-extra';
-                    extra.textContent = s.note || s.hours || s.phone;
+                    extra.textContent = note || s.hours || s.phone;
                     card.appendChild(extra);
                 }
                 if (s.source === 'curated') {
@@ -2189,10 +2190,17 @@ const app = {
         const wasOpen = [...tipsContainer.querySelectorAll('.tip-card')].map(d => d.open);
         tipsContainer.innerHTML = '';
         const tipsOpen = !window.matchMedia(this.SHEET_QUERY).matches;
+        // A tip with an id in the dictionary shows that language's text; any
+        // other tip shows its own (Malay) text.
+        const tipText = (tip, field) => {
+            const key = 'tip.' + tip.id + '.' + field;
+            const s = tr(key);
+            return s === key ? tip[field] : s;
+        };
         SEED_DATA.survivalTips.forEach((tip, i) => {
             const card = this.el('details', { class: 'tip-card' }, [
-                this.el('summary', null, [this.el('h3', null, [this.lineIcon(tip.icon, 'tip-icon'), tip.title])]),
-                this.el('p', { text: tip.content })
+                this.el('summary', null, [this.el('h3', null, [this.lineIcon(tip.icon, 'tip-icon'), tipText(tip, 'title')])]),
+                this.el('p', { text: tipText(tip, 'content') })
             ]);
             card.open = i < wasOpen.length ? wasOpen[i] : tipsOpen;
             tipsContainer.appendChild(card);

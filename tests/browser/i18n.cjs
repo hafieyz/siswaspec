@@ -10,6 +10,8 @@ const ORIGIN = 'https://siswaspecs.com';
 const AXE = require.resolve('axe-core/axe.min.js', { paths: [process.cwd(), __dirname] });
 const MS = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'i18n', 'ms.json'), 'utf8'));
 const EN = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'i18n', 'en.json'), 'utf8'));
+const SHOPS = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'data', 'shops.json'), 'utf8'));
+const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
 const failures = [];
 const I18nExpect = (D, key, vars) => D[key].replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
 const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
@@ -118,6 +120,59 @@ async function open(browser, url, opts = {}) {
     const leaked = await p.evaluate(() => [...document.body.querySelectorAll('*')].filter((e) => e.children.length === 0 && /^[a-z]+\.[a-z0-9-]+$/.test(e.textContent.trim())).map((e) => e.textContent.trim()));
     check(leaked.length === 0, `${lang}: no raw dictionary keys on the page (${leaked.slice(0, 5).join(', ')})`);
     check(errors.length === 0, `${lang}: no page errors (${errors.join('; ')})`);
+    await ctx.close();
+  }
+
+  // Step 3: advisor.js, hero.js, review-strip.js, the islands, the tips and
+  // the shop notes follow the page language; the chat sends it as
+  // forwardedProps.lang so the AI answers in it.
+  for (const [url, D, lang] of [['/', MS, 'ms'], ['/en/', EN, 'en']]) {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    const agent = [];
+    await ctx.route(/railway\.app/, async (r) => {
+      const u = r.request().url();
+      const cors = { 'access-control-allow-origin': '*' };
+      if (u.endsWith('/health')) return r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: '{"ok":true}' });
+      if (u.endsWith('/event')) return r.fulfill({ status: 204, headers: cors });
+      if (u.endsWith('/agent')) {
+        agent.push(JSON.parse(r.request().postData()));
+        return r.fulfill({ status: 200, contentType: 'text/event-stream', headers: cors, body: 'data: {"type":"RUN_STARTED"}\n\ndata: {"type":"RUN_FINISHED"}\n\n' });
+      }
+      return r.abort();
+    });
+    await ctx.route(/shopee|susercontent|lazada/, (r) => r.abort());
+    await serveFixtureApi(ctx);
+    const p = await ctx.newPage();
+    const errors = [];
+    p.on('pageerror', (e) => errors.push(e.message));
+    await p.goto(SITE + url);
+    await p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 5000 }).catch(() => {});
+    await p.waitForTimeout(500);
+    check(await p.getAttribute('#hero-input', 'placeholder') === D['ai.placeholder'], `${lang}: the AI box placeholder`);
+    const tip = await p.$eval('#tips-container .tip-card h3', (e) => e.textContent.trim());
+    check(tip === D['tip.t1.title'], `${lang}: survival tips (${tip})`);
+    const invite = await p.evaluate(() => { const e = document.querySelector('#hero-invite .hero-invite-text'); return e ? e.textContent : ''; });
+    const countRe = new RegExp('^' + D['strip.invite-count'].replace(/[.?*+()[\]\\^$|]/g, '\\$&').replace('{count}', '\\d+') + '$');
+    check(invite === D['strip.invite-first'] || countRe.test(invite), `${lang}: the Review invite (${invite})`);
+    await p.evaluate(() => app.switchTab('leaderboard'));
+    await p.waitForSelector('.podium-stage', { timeout: 3000 }).catch(() => {});
+    const podium = await p.getAttribute('.podium-stage', 'aria-label').catch(() => null);
+    check(podium === D['podium.stage-label'], `${lang}: the podium island (${podium})`);
+    await p.evaluate(() => { app.switchTab('explore'); document.getElementById('subtab-shops').click(); });
+    await p.waitForFunction(() => document.getElementById('shop-attrib').textContent.length > 0, null, { timeout: 5000 }).catch(() => {});
+    const attrib = await p.textContent('#shop-attrib');
+    check(attrib === (lang === 'en' ? SHOPS.attribution_en : SHOPS.attribution), `${lang}: shop data attribution (${attrib})`);
+    const cloud = SHOPS.shops.find((x) => x.id === 'c-cloud-tech-computer');
+    await p.fill('#shop-search', cloud.name);
+    await p.waitForTimeout(400);
+    const notes = await p.$$eval('#shop-list .shop-extra', (e) => e.map((x) => x.textContent));
+    check(notes.includes(lang === 'en' ? cloud.note_en : cloud.note), `${lang}: shop notes are in the page language (${notes.join(', ')})`);
+    await p.evaluate(() => app.switchTab('dashboard'));
+    await p.waitForTimeout(300);
+    await p.click('.hero-chip >> nth=0');
+    await p.waitForTimeout(800);
+    check(agent[0] && agent[0].forwardedProps && agent[0].forwardedProps.lang === lang, `${lang}: the chat sends forwardedProps.lang=${lang}`);
+    check(errors.length === 0, `${lang}: no page errors in step 3 (${errors.join('; ')})`);
     await ctx.close();
   }
 

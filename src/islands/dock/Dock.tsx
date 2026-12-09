@@ -19,6 +19,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { LiveActivityDock, type DockItem } from '@/components/ui/live-activity-dock';
 import { on, readAdvisor, readTab, type AdvisorState } from '@/lib/bridge';
+import { t } from '@/lib/i18n';
 import { initialTanya, nextTanya, tanyaShows } from './tanyaActivity';
 
 const MORE_TABS = ['compare', 'share', 'qa'];
@@ -36,8 +37,8 @@ const ICONS = {
 };
 
 const TABS = [
-  { id: 'dashboard', label: 'Utama' },
-  { id: 'explore', label: 'Teroka' },
+  { id: 'dashboard', label: t('dock.home') },
+  { id: 'explore', label: t('dock.explore') },
   { id: 'leaderboard', label: 'Leaderboard' },
   { id: 'quickmatch', label: 'Quick Match' },
 ] as const;
@@ -65,30 +66,30 @@ export default function Dock() {
       id, label, icon: ICONS[id], current: tab === id, attrs: { 'data-act': 'tab', 'data-arg': id },
     }));
     const home = tiles[0];
-    home.liveLabel = 'Jawapan Tanya';
+    home.liveLabel = t('dock.live-label');
     if (shows === 'running') home.status = 'running';
     if (shows === 'done') {
       home.status = 'done';
       home.attrs = { 'data-arg': 'dashboard' };
       home.activity = {
-        title: 'Jawapan sedia',
-        detail: 'Tanya SiswaSpecs sudah menjawab soalan anda.',
-        actions: [{ label: 'Lihat jawapan', tone: 'primary', attrs: goHome }],
+        title: t('dock.done-title'),
+        detail: t('dock.done-detail'),
+        actions: [{ label: t('dock.see-answer'), tone: 'primary', attrs: goHome }],
       };
     }
     if (shows === 'failed') {
       home.status = 'error';
       home.attrs = { 'data-arg': 'dashboard' };
       home.activity = {
-        title: 'Jawapan tidak sampai',
+        title: t('dock.failed-title'),
         detail: advisor.message || undefined,
         actions: advisor.retry
-          ? [{ label: 'Lihat', tone: 'ghost', attrs: goHome }, { label: 'Cuba lagi', tone: 'primary', attrs: { 'data-act': 'ai-retry' } }]
-          : [{ label: 'Lihat', tone: 'primary', attrs: goHome }],
+          ? [{ label: t('dock.see'), tone: 'ghost', attrs: goHome }, { label: t('common.retry'), tone: 'primary', attrs: { 'data-act': 'ai-retry' } }]
+          : [{ label: t('dock.see'), tone: 'primary', attrs: goHome }],
       };
     }
     tiles.push({
-      id: 'more', label: 'Lagi', icon: ICONS.more,
+      id: 'more', label: t('dock.more'), icon: ICONS.more,
       attrs: {
         id: 'bottom-nav-more', 'data-act': 'more-open', 'aria-haspopup': 'dialog', 'aria-controls': 'more-sheet',
         ...(MORE_TABS.includes(tab) ? { 'data-current': 'true' } : {}),
@@ -98,12 +99,12 @@ export default function Dock() {
   }, [tab, shows, advisor.message, advisor.retry]);
 
   return (
-    <nav id="bottom-nav" className="bottom-nav is-dock" aria-label="Navigasi bawah">
+    <nav id="bottom-nav" className="bottom-nav is-dock" aria-label={t('dock.nav-label')}>
       <LiveActivityDock
         items={items}
         labels
         reflection={false}
-        aria-label="Halaman"
+        aria-label={t('dock.pages-label')}
         expandedId={expanded}
         onExpandedChange={setExpanded}
         className="dock-shell"

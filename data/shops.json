@@ -1,6 +1,7 @@
 {
  "generated_at": "2026-07-30T00:09:41+00:00",
  "attribution": "Sebahagian data kedai daripada OpenStreetMap contributors (ODbL).",
+ "attribution_en": "Some shop data from OpenStreetMap contributors (ODbL).",
  "counts": {
   "total": 84,
   "curated": 5,
@@ -174,7 +175,8 @@
    "phone": null,
    "website": null,
    "hours": null,
-   "source": "curated"
+   "source": "curated",
+   "note_en": "Laptops, desktops, RAM and SSD upgrades."
   },
   {
    "id": "o-n6180580486",
@@ -252,7 +254,8 @@
    "phone": null,
    "website": null,
    "hours": null,
-   "source": "curated"
+   "source": "curated",
+   "note_en": "IT equipment and accessories."
   },
   {
    "id": "o-n7319616962",
@@ -330,7 +333,8 @@
    "phone": null,
    "website": null,
    "hours": null,
-   "source": "curated"
+   "source": "curated",
+   "note_en": "General computer shop, servicing and repairs."
   },
   {
    "id": "o-n14019168177",
@@ -590,7 +594,8 @@
    "phone": null,
    "website": null,
    "hours": null,
-   "source": "curated"
+   "source": "curated",
+   "note_en": "IT centre with many laptop shops."
   },
   {
    "id": "c-switch-n-bay-avenue",
@@ -603,7 +608,8 @@
    "phone": null,
    "website": null,
    "hours": null,
-   "source": "curated"
+   "source": "curated",
+   "note_en": "Gadget and computer shop at Bay Avenue."
   },
   {
    "id": "o-n2483240648",
