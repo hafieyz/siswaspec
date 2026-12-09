@@ -3414,14 +3414,14 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
     font-size: var(--text-sm); color: var(--text-muted);
 }
 .share-progress-steps li { display: flex; align-items: center; gap: 0.5rem; }
-.share-progress-steps span {
+.share-progress-steps span:first-child {
     flex: none; display: inline-flex; align-items: center; justify-content: center;
     width: 1.5rem; height: 1.5rem; border-radius: 50%;
     border: 1px solid var(--rule-strong); font-size: var(--text-xs); font-weight: 600;
 }
 .share-progress-steps li.is-current { color: var(--ink); font-weight: 600; }
-.share-progress-steps li.is-current span { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #1a1408); }
-.share-progress-steps li.is-done span { border-color: var(--accent-deep); color: var(--accent-deep); }
+.share-progress-steps li.is-current span:first-child { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #1a1408); }
+.share-progress-steps li.is-done span:first-child { border-color: var(--accent-deep); color: var(--accent-deep); }
 .share-progress-track { height: 4px; border-radius: 2px; background: var(--rule); overflow: hidden; }
 /* Grows by transform (scaleX, set by app.js), not width: no layout work per frame. */
 .share-progress-fill { display: block; height: 100%; width: 100%; transform: scaleX(0.3333); transform-origin: left center; background: var(--accent); transition: transform var(--dur-fast, 160ms) var(--ease-out, ease-out); }
@@ -4326,3 +4326,40 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
     .stats-note { margin-top: 0; }
 }
 
+
+/* ---- BM | EN switch (spec: docs/specs/english-support.md) ----
+   Two small segmented buttons. Hidden (.hidden) until English is live; i18n.js
+   unhides it. In the header it takes the auto margin the theme button had, so
+   the pair sits together at the right; on phones it lives in the Lagi sheet. */
+.lang-switch {
+    display: inline-flex;
+    flex-shrink: 0;
+    padding: 2px;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-pill);
+    background: var(--paper);
+}
+.lang-opt {
+    min-width: 44px;
+    min-height: 36px;
+    padding: 0 var(--space-xs);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: pointer;
+}
+.lang-opt[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.lang-opt:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lang-switch-nav { margin-left: auto; }
+/* The header row has a 2.5rem flex gap; pull the theme button back so the
+   two controls read as one group (about 0.5rem apart). */
+.lang-switch-nav:not(.hidden) + .theme-toggle { margin-left: calc(var(--space-xs) - var(--space-xl)); }
+.more-lang { cursor: default; }
+.lang-switch-footer { align-self: center; }
+@media (max-width: 640px) {
+    .navbar .lang-switch-nav { display: none !important; }
+}

@@ -6,7 +6,7 @@
     "node": ">=22.19 <23"
   },
   "scripts": {
-    "build": "tsc --noEmit && vite build && node scripts/copy-static.mjs",
+    "build": "tsc --noEmit && vite build && node scripts/copy-static.mjs && node scripts/build-i18n.mjs",
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run",
     "test:scripts": "node --test .github/scripts/*.test.mjs scripts/*.test.mjs",

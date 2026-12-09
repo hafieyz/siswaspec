@@ -180,6 +180,7 @@ const app = {
                 case 'shop-locate': this.locateMe(); break;
                 case 'menu': this.toggleMenu(); break;
                 case 'theme': this.toggleTheme(); break;
+                case 'lang': if (window.I18n) I18n.setLang(el.getAttribute('data-lang')); break;
                 case 'close-modal': this.closeModal(); break;
                 case 'qm-cat': this.qmSelectCategory(arg); break;
                 case 'qm-prio': this.qmSelectPriority(arg); break;
@@ -815,7 +816,7 @@ const app = {
     loadShops: function() {
         if (this._shopsLoaded) { this.renderShops(); return; }
 
-        this.loadJson('data/shops.json').then(data => {
+        this.loadJson('/data/shops.json').then(data => {
             const rows = Array.isArray(data && data.shops) ? data.shops : [];
             // Coordinate sanity: a bad lat/lon silently throws the whole map to
             // the wrong continent, so reject anything outside Malaysia.
@@ -951,11 +952,11 @@ const app = {
         this._leafletLoading = new Promise((resolve, reject) => {
             const css = document.createElement('link');
             css.rel = 'stylesheet';
-            css.href = 'vendor/leaflet.css';
+            css.href = '/vendor/leaflet.css';
             const site = document.querySelector('link[rel="stylesheet"][href$="styles.css"]');
             document.head.insertBefore(css, site || null);
             const js = document.createElement('script');
-            js.src = 'vendor/leaflet.js';
+            js.src = '/vendor/leaflet.js';
             js.onload = () => resolve();
             js.onerror = () => { this._leafletLoading = null; reject(new Error('leaflet')); };
             document.head.appendChild(js);
@@ -1070,7 +1071,7 @@ const app = {
     loadModelSpecs: function() {
         if (this._modelSpecsLoading) return;
         this._modelSpecsLoading = true;
-        this.loadJson('data/model-specs.json').then(data => {
+        this.loadJson('/data/model-specs.json').then(data => {
             const specs = (data && data.specs && typeof data.specs === 'object') ? data.specs : {};
             const names = {};
             Object.keys(specs).forEach(id => {
@@ -1087,7 +1088,7 @@ const app = {
         this.loadModelSpecs();
         if (this._modelsLoaded) { this.renderModels(); return; }
 
-        this.loadJson('data/models.json').then(data => {
+        this.loadJson('/data/models.json').then(data => {
             const rows = Array.isArray(data && data.models) ? data.models : [];
             // Each shop's own fetch date. Old files carry only generated_at,
             // which was Shopee's.
@@ -1227,7 +1228,7 @@ const app = {
         else if (days === 1) age = 'semalam';
         else age = `${days} hari lepas`;
 
-        const stamp = new Date(ts).toLocaleDateString('ms-MY', {
+        const stamp = new Date(ts).toLocaleDateString(this.locale(), {
             day: 'numeric', month: 'short', year: 'numeric'
         });
 
@@ -1803,6 +1804,11 @@ const app = {
         document.addEventListener('siswatheme:change', () => this.syncThemeToggle());
     },
 
+    // Page language for dates and sorting: 'ms-MY' or 'en-MY' (i18n.js).
+    locale: function() {
+        return (window.I18n && I18n.locale) || 'ms-MY';
+    },
+
     toggleTheme: function() {
         if (!window.SiswaTheme) return;
         window.SiswaTheme.toggle();
@@ -1988,7 +1994,7 @@ const app = {
         const price = Number(o.priceRm);
         const ts = o.date ? Date.parse(o.date) : NaN;
         const when = Number.isFinite(ts)
-            ? ` (harga pada ${new Date(ts).toLocaleDateString('ms-MY', { day: 'numeric', month: 'short' })})` : '';
+            ? ` (harga pada ${new Date(ts).toLocaleDateString(this.locale(), { day: 'numeric', month: 'short' })})` : '';
         return [
             'Laptop ni ok tak?',
             String(o.name || '').replace(/\s+/g, ' ').trim(),
@@ -3337,7 +3343,7 @@ const app = {
         const min = this.LEADERBOARD_MIN_SAMPLE;
         const ranking = all.filter(r => r.count >= min).sort((a, b) => b.score - a.score);
         const unranked = all.filter(r => r.count < min)
-            .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ms'));
+            .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, this.locale()));
 
         this.renderLeaderboardFormula(ranking.length, unranked.length);
 
@@ -4230,7 +4236,7 @@ const app = {
     formatDateMs: function(raw) {
         const ts = raw ? Date.parse(raw) : NaN;
         if (!Number.isFinite(ts)) return '';
-        return new Date(ts).toLocaleDateString('ms-MY', {
+        return new Date(ts).toLocaleDateString(this.locale(), {
             day: 'numeric', month: 'short', year: 'numeric'
         });
     },

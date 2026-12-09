@@ -92,7 +92,7 @@ async function noOverlap(t, tag) {
     check(fl.n === 10, `${tag}: 10 Floaters on desktop (${fl.n})`);
     check(fl.drifting, `${tag}: Floaters drift`);
     const imgs = await t.p.$$eval('[data-floater] img', (els) => els.map((e) => ({ src: e.getAttribute('src'), ok: e.complete && e.naturalWidth > 0, alt: e.getAttribute('alt') })));
-    check(imgs.length === 10 && imgs.every((i) => /^assets\/floaters\/[a-z-]+\.webp$/.test(i.src) && i.ok && i.alt === ''), `${tag}: every Floater is a loaded 3D image with empty alt`);
+    check(imgs.length === 10 && imgs.every((i) => /^\/assets\/floaters\/[a-z-]+\.webp$/.test(i.src) && i.ok && i.alt === ''), `${tag}: every Floater is a loaded 3D image with empty alt`);
     check(!(await requestsOf(t)).some((u) => /three-0\.170\.0/.test(u)), `${tag}: no three.js`);
     check(!(await requestsOf(t)).some((u) => /hero3d\.js|hero-laptop-/.test(u)), `${tag}: the old 3D laptop and pictures are gone`);
     await noOverlap(t, tag);
