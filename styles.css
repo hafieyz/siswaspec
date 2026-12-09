@@ -1315,7 +1315,7 @@ body:has(.shortlist-bar:not(.hidden)) .main-content {
 /* ---------- Filter bar ---------- */
 
 /* 5 controls. At a 180px floor all five fit on one row at ~187px each, which
-   clipped the longest option ("Paling Membantu (Helpful)" needed ~198px). A 200px
+   clips the longest option ("Paling Membantu (Helpful)" needs ~198px). A 200px
    floor drops the row to 4 tracks of ~249px and wraps the fifth — nothing is
    truncated. Pre-existing clip, not introduced by the restyle. */
 .filter-bar {
@@ -1327,17 +1327,13 @@ body:has(.shortlist-bar:not(.hidden)) .main-content {
 }
 
 /* Teroka Ulasan on a wide screen (site audit, D3): the four tracks wrapped the
-   sort select alone onto a second row. One row instead. Equal fifths (~187px)
-   cut text off, so each track gets a share sized to what it holds: the search
-   hint needs a ~239px track, the longest category ~203px, the brands and the
-   budget slider ~135-140px, and the sort select its longest option
-   (max-content; its first option lost the English "(Helpful)" to make room).
-   tests/browser/audit-ux.cjs checks every option, the hint and the budget
-   label still fit. */
+   sort select alone onto a second row. Five controls don't fit one row at
+   this width without cutting text off, so two even rows of three instead:
+   search (two columns) and category, then brand, budget and sort. DOM order
+   is kept, so the tab order still matches what is seen. */
 @media (min-width: 1100px) {
-    #pane-reviews .filter-bar {
-        grid-template-columns: minmax(0, 1.75fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) max-content;
-    }
+    #pane-reviews .filter-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #pane-reviews .filter-bar > #search-input { grid-column: span 2; }
 }
 
 /* A select is not a text input: it must show its selected option in full. */

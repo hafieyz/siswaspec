@@ -2,7 +2,7 @@
 // D1 Teroka opens on Cari Model while there are no reviews, Ulasan once there are;
 //    a link or a click that names a pane always wins.
 // D2 Quick Match has one name: its page title says "Quick Match" like the nav.
-// D3 Teroka desktop filters sit on one row at 1280px, the sort select unclipped.
+// D3 Teroka desktop filters: no control alone on a second row, no text cut off.
 // D4 Leaderboard with no reviews hides the row of zero stats; the podium and the
 //    empty-state card stay. With reviews, or while loading or down, it shows.
 const { chromium } = require('playwright');
@@ -100,30 +100,32 @@ const visible = (p, sel) => p.$eval(sel, (e) => { const r = e.getBoundingClientR
     await go(t.p, '#/explore/reviews');
     const f = await t.p.evaluate(() => {
       const ids = ['#search-input', '#filter-category', '#filter-brand', '#pane-reviews .budget-filter', '#sort-select'];
-      const r = ids.map((s) => document.querySelector(s)).map((e) => e && e.getBoundingClientRect());
+      const els = ids.map((s) => document.querySelector(s));
       const textWidth = (font, text) => {
         const probe = document.createElement('span');
         probe.style.cssText = `font:${font};position:absolute;visibility:hidden;white-space:nowrap`;
         probe.textContent = text; document.body.appendChild(probe);
         const w = probe.getBoundingClientRect().width; probe.remove(); return w;
       };
-      // Each select must show its longest option in full, and the search box its hint.
+      // Rows by top edge (the budget box is a little taller: its label sits above the slider).
+      const rows = [];
+      els.forEach((e, i) => { const r = e.getBoundingClientRect(); const row = rows.find((x) => Math.abs(x.mid - (r.top + r.bottom) / 2) < 20); if (row) row.items.push(ids[i]); else rows.push({ mid: (r.top + r.bottom) / 2, items: [ids[i]] }); });
+      // Generous margins: a select's arrow takes more than its padding says,
+      // and text renders a few px wider on some machines (CI).
       const fits = ['#search-input', '#filter-category', '#filter-brand', '#sort-select'].map((sel) => {
         const e = document.querySelector(sel), cs = getComputedStyle(e);
         const texts = e.tagName === 'SELECT' ? [...e.options].map((o) => o.text) : [e.placeholder];
-        const need = Math.max(...texts.map((x) => textWidth(cs.font, x)));
-        // A select's right padding holds its arrow.
+        const need = Math.max(...texts.map((x) => textWidth(cs.font, x))) + (e.tagName === 'SELECT' ? 16 : 0) + 8;
         const room = e.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
         return { sel, need: Math.round(need), room: Math.round(room) };
       });
       const label = document.querySelector('#pane-reviews .budget-filter label');
-      const lh = parseFloat(getComputedStyle(label).lineHeight) || 20;
-      fits.push({ sel: 'budget label (one line)', need: Math.round(lh * 1.5), room: Math.round(lh * 1.5) - (label.getBoundingClientRect().height > lh * 1.5 ? 1 : 0) });
-      return { missing: r.some((x) => !x), bottoms: r.map((x) => x && Math.round(x.bottom)), tops: r.map((x) => x && Math.round(x.top)), fits, overflow: document.documentElement.scrollWidth > innerWidth };
+      fits.push({ sel: 'budget label', need: Math.round(textWidth(getComputedStyle(label).font, label.textContent) + 8), room: Math.round(label.parentElement.getBoundingClientRect().width) });
+      return { missing: els.some((e) => !e), rows: rows.map((r) => r.items.length), fits, overflow: document.documentElement.scrollWidth > innerWidth };
     });
     check(!f.missing, `D3 ${width}: all five filters exist`);
-    check(Math.max(...f.tops) < Math.min(...f.bottoms), `D3 ${width}: the five filters share one row (tops ${f.tops}, bottoms ${f.bottoms})`);
-    for (const x of f.fits) check(x.room >= x.need, `D3 ${width}: ${x.sel} shows its longest text in full (room ${x.room}px, needs ${x.need}px)`);
+    check(f.rows.length <= 2 && f.rows.every((n) => n >= 2), `D3 ${width}: no filter sits alone on a row (per row: ${f.rows})`);
+    for (const x of f.fits) check(x.room >= x.need, `D3 ${width}: ${x.sel} shows its longest text in full, with room to spare (room ${x.room}px, needs ${x.need}px)`);
     check(!f.overflow, `D3 ${width}: no sideways scroll`);
     await t.ctx.close();
   }
