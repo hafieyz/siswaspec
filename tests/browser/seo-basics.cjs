@@ -1,6 +1,7 @@
 // SEO basics (owner's go-ahead, 2026-12-06): robots.txt and sitemap.xml are
 // served at the site root, and the page describes itself to search engines
-// with Schema.org data (a WebSite and an Organization).
+// with Schema.org data (a WebSite and an Organization). Since English went
+// live, the sitemap lists /en/ too.
 const { chromium } = require('playwright');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const ORIGIN = 'https://siswaspecs.com';
@@ -20,7 +21,7 @@ const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'o
   check(sitemap.ok, `sitemap.xml is served (${sitemap.status})`);
   check(xml.startsWith('<?xml') && xml.includes('http://www.sitemaps.org/schemas/sitemap/0.9'), 'sitemap.xml is a sitemap');
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  check(locs.length === 1 && locs[0] === ORIGIN + '/', `sitemap.xml lists the home page only (${locs.join(', ')})`);
+  check(locs.join(' ') === `${ORIGIN}/ ${ORIGIN}/en/`, `sitemap.xml lists the Malay and English home pages (${locs.join(', ')})`);
 
   const browser = await chromium.launch();
   const p = await browser.newPage();
