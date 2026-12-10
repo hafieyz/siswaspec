@@ -26,6 +26,8 @@ const pngSize = (f) => { const b = fs.readFileSync(path.join(ROOT, f)); return [
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   check(html.includes('<meta property="og:image" content="https://siswaspecs.com/assets/og-card.jpg">') && html.includes('<meta name="twitter:image" content="https://siswaspecs.com/assets/og-card.jpg">') && html.includes('<meta property="og:image:type" content="image/jpeg">'), 'og:image and twitter:image point to the share card, as a JPEG');
   check(!fs.existsSync(path.join(ROOT, 'assets/og-image.png')), 'the old generated card is gone');
+  // Links shared before 2026-12-10 cached the old address; it must lead to the new card, not a 404 (a blank preview).
+  check(/^\/assets\/og-image\.png\s+\/assets\/og-card\.jpg\s+301\s*$/m.test(fs.readFileSync(path.join(ROOT, '_redirects'), 'utf8')), 'the old card address redirects to the new card');
 
   const browser = await chromium.launch();
   for (const [width, theme] of [[1280, 'light'], [390, 'dark']]) {
