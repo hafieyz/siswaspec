@@ -3197,8 +3197,9 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
     align-items: center;
 }
 .footer-copy { font-size: var(--text-xs); color: var(--ink-2); font-weight: 600; }
-/* MakaKami badge: one image per theme (the row centres it with the text). */
-.footer-badge { display: inline-flex; border-radius: var(--radius); }
+/* MakaKami badge: one image per theme (the row centres it with the text).
+   2px above and below make the 40px image a 44px tap target. */
+.footer-badge { display: inline-flex; padding-block: 2px; border-radius: var(--radius); }
 .footer-badge img { display: block; }
 .footer-badge-dark { display: none !important; }
 [data-theme="dark"] .footer-badge-light { display: none !important; }
