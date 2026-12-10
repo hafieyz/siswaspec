@@ -232,7 +232,6 @@
   "html.meta.bandingkan-spesifikasi-laptop": "Compare laptop specs based on real reviews from Malaysian university graduates. Find a laptop that fits your course and budget.",
   "html.meta.siswaspecs": "SiswaSpecs",
   "html.meta.siswaspecs-portal-spesifikasi": "SiswaSpecs: The Graduate Laptop Spec Portal",
-  "html.meta.siswaspecs-portal-spesifikasi-2": "SiswaSpecs, the laptop spec portal for Malaysian university graduates",
   "html.modal-uni.nama-universiti": "University Name",
   "html.more-sheet.bandingkan": "Compare",
   "html.more-sheet.kongsi-pengalaman": "Share your experience",
@@ -550,5 +549,6 @@
   "podium.empty": "None yet",
   "podium.score": ", score {score}",
   "podium.stage-label": "Top three universities",
-  "html.footer.makakami": "Listed on MakaKami"
+  "html.footer.makakami": "Listed on MakaKami",
+  "html.meta.og-image-alt": "Two university students handing over a laptop, with the SiswaSpecs logo and the words: Laptop ikut kursus, bukan ikut hype (a laptop for your course, not the hype)"
 }

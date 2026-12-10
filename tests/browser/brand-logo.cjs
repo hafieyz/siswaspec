@@ -17,8 +17,15 @@ const pngSize = (f) => { const b = fs.readFileSync(path.join(ROOT, f)); return [
   check(/<circle[^>]+fill="#1B2028"/.test(fs.readFileSync(path.join(ROOT, 'assets/favicon.svg'), 'utf8')), 'the tab icon is the mark on the charcoal circle');
   const [iw, ih, itype] = pngSize('assets/apple-touch-icon.png');
   check(iw === 180 && ih === 180 && itype === 2, `the home-screen icon is 180x180 and opaque (${iw}x${ih}, colour type ${itype})`);
-  const [ow, oh] = pngSize('assets/og-image.png');
+  // The share card (owner's artwork, 2026-12-10): a JPEG; read its size from the SOF marker.
+  const jpgSize = (f) => { const b = fs.readFileSync(path.join(ROOT, f)); for (let i = 2; i < b.length;) { const m = b[i + 1]; if (m >= 0xC0 && m <= 0xC3) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; i += 2 + b.readUInt16BE(i + 2); } return [0, 0]; };
+  const [ow, oh] = jpgSize('assets/og-card.jpg');
   check(ow === 1200 && oh === 630, `the share card is 1200x630 (${ow}x${oh})`);
+  const card = fs.statSync(path.join(ROOT, 'assets/og-card.jpg')).size;
+  check(card < 300 * 1024, `the share card is under 300 KB, so WhatsApp shows it (${Math.round(card / 1024)} KB)`);
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  check(html.includes('<meta property="og:image" content="https://siswaspecs.com/assets/og-card.jpg">') && html.includes('<meta name="twitter:image" content="https://siswaspecs.com/assets/og-card.jpg">') && html.includes('<meta property="og:image:type" content="image/jpeg">'), 'og:image and twitter:image point to the share card, as a JPEG');
+  check(!fs.existsSync(path.join(ROOT, 'assets/og-image.png')), 'the old generated card is gone');
 
   const browser = await chromium.launch();
   for (const [width, theme] of [[1280, 'light'], [390, 'dark']]) {
