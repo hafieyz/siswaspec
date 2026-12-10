@@ -4338,7 +4338,6 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
 /* The header row has a 2.5rem flex gap; pull the theme button back so the
    two controls read as one group (about 0.5rem apart). */
 .lang-switch-nav:not(.hidden) + .theme-toggle { margin-left: calc(var(--space-xs) - var(--space-xl)); }
-.lang-switch-footer { align-self: center; }
 /* At 720px and below the header gap drops to 1rem, so the pull-back shrinks
    with it (the pair stays about 0.5rem apart). */
 @media (max-width: 720px) {

@@ -37,7 +37,8 @@ async function open(browser, url, opts = {}) {
     const { ctx, p, errors } = await open(browser, '/');
     check(await p.getAttribute('html', 'lang') === 'ms', 'the home page is in Malay');
     check(await p.evaluate(() => window.I18n && I18n.lang === 'ms' && I18n.locale === 'ms-MY'), 'I18n.lang is ms');
-    check(await p.evaluate(() => [...document.querySelectorAll('.lang-switch-nav, .lang-switch-footer')].every((e) => !e.classList.contains('hidden'))), 'the BM | EN switch shows');
+    check(await p.evaluate(() => !document.querySelector('.lang-switch-nav').classList.contains('hidden')), 'the BM | EN switch shows in the header');
+    check(await p.$('footer .lang-switch') === null, 'the footer has no BM | EN switch (header only)');
     check(await p.$('meta[name="robots"]') === null, 'the Malay page is indexable');
     const alt = await p.$$eval('link[hreflang]', (l) => l.map((e) => `${e.hreflang}=${e.getAttribute('href')}`));
     check(alt.join(' ') === `ms=${ORIGIN}/ en=${ORIGIN}/en/ x-default=${ORIGIN}/`, `/ has hreflang for both languages (${alt.join(' ')})`);
