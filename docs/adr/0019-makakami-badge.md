@@ -18,9 +18,12 @@ Options considered:
 ## Decision
 - `_headers`: add `https://makakami.com.my` to `img-src`. Exact host, images
   only; no script, style or connect permission.
-- The footer shows one image per theme (CSS on `data-theme`). Both are
-  `loading="lazy"`, so the hidden one is not fetched and neither loads before
-  the footer is near.
+- Placement (owner's choice): under the contact line in the footer's brand
+  block on desktop, after the trust rows on phones (640px and below). Two
+  copies in the markup, one shown by CSS.
+- One image per theme (CSS on `data-theme`). All four images are
+  `loading="lazy"`, so only the one shown is fetched, and only once the
+  footer is near.
 - The alt text is translated (`html.footer.makakami`).
 
 ## Consequences

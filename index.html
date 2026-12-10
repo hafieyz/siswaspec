@@ -840,6 +840,15 @@
                     <p class="footer-tagline" data-i18n="html.footer.cari-laptop-ikut">Cari laptop ikut course, dari pengalaman graduan sebenar.</p>
                     <p class="footer-contact"><span data-i18n="html.footer.jumpa-harga-salah">Jumpa harga salah, spesifikasi salah atau ulasan mengelirukan? Soalan atau kerjasama? E-mel kami:</span>
                         <a href="mailto:hello@siswaspecs.com">hello@siswaspecs.com</a></p>
+                    <!-- MakaKami listing badge, desktop place (under the contact line).
+                         Phones show the copy after the trust rows instead; CSS
+                         shows one, and lazy images that are not shown are never
+                         fetched. Light or dark to match the theme.
+                         docs/adr/0019-makakami-badge.md -->
+                    <a class="footer-badge footer-badge-wide" href="https://makakami.com.my/app/siswaspecs">
+                        <img class="footer-badge-light" src="https://makakami.com.my/badge/siswaspecs.svg" alt="Tersenarai di MakaKami" data-i18n-attr="alt:html.footer.makakami" width="150" height="40" loading="lazy" decoding="async">
+                        <img class="footer-badge-dark" src="https://makakami.com.my/badge/siswaspecs.svg?theme=dark" alt="Tersenarai di MakaKami" data-i18n-attr="alt:html.footer.makakami" width="150" height="40" loading="lazy" decoding="async">
+                    </a>
                 </div>
                 <nav class="footer-links" aria-label="Pautan kaki laman" data-i18n-attr="aria-label:html.footer.pautan-kaki-laman">
                     <div>
@@ -888,14 +897,12 @@
                     </div>
                 </details>
             </div>
+            <!-- MakaKami badge, phone place (see the desktop copy above). -->
+            <a class="footer-badge footer-badge-narrow" href="https://makakami.com.my/app/siswaspecs">
+                <img class="footer-badge-light" src="https://makakami.com.my/badge/siswaspecs.svg" alt="Tersenarai di MakaKami" data-i18n-attr="alt:html.footer.makakami" width="150" height="40" loading="lazy" decoding="async">
+                <img class="footer-badge-dark" src="https://makakami.com.my/badge/siswaspecs.svg?theme=dark" alt="Tersenarai di MakaKami" data-i18n-attr="alt:html.footer.makakami" width="150" height="40" loading="lazy" decoding="async">
+            </a>
             <div class="footer-bottom">
-                <!-- MakaKami listing badge: their image, light or dark to match
-                     the theme (CSS shows one; lazy, so the hidden one is not
-                     fetched). docs/adr/0019-makakami-badge.md -->
-                <a class="footer-badge" href="https://makakami.com.my/app/siswaspecs">
-                    <img class="footer-badge-light" src="https://makakami.com.my/badge/siswaspecs.svg" alt="Tersenarai di MakaKami" data-i18n-attr="alt:html.footer.makakami" width="150" height="40" loading="lazy" decoding="async">
-                    <img class="footer-badge-dark" src="https://makakami.com.my/badge/siswaspecs.svg?theme=dark" alt="Tersenarai di MakaKami" data-i18n-attr="alt:html.footer.makakami" width="150" height="40" loading="lazy" decoding="async">
-                </a>
                 <p class="footer-copy">© <span id="footer-year">2026</span> SiswaSpecs</p>
                 <p class="footer-note" data-i18n="html.footer.siswaspecs-bukan-penjual">SiswaSpecs bukan penjual dan tidak memberi nasihat pembelian profesional. Sahkan harga, waranti dan spesifikasi dengan penjual sebelum membeli.</p>
             </div>

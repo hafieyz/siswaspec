@@ -3194,12 +3194,19 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2xs) var(--space-lg);
-    align-items: center;
+    align-items: baseline;
 }
 .footer-copy { font-size: var(--text-xs); color: var(--ink-2); font-weight: 600; }
-/* MakaKami badge: one image per theme (the row centres it with the text).
-   2px above and below make the 40px image a 44px tap target. */
+/* MakaKami badge: under the contact line on desktop, after the trust rows on
+   phones (two copies, one shown), and one image per theme. 2px above and
+   below make the 40px image a 44px tap target. */
 .footer-badge { display: inline-flex; padding-block: 2px; border-radius: var(--radius); }
+.footer-badge-wide { margin-top: var(--space-md); }
+.footer-badge-narrow { display: none; margin-top: var(--space-xs); }
+@media (max-width: 640px) {
+    .footer-badge-wide { display: none; }
+    .footer-badge-narrow { display: inline-flex; }
+}
 .footer-badge img { display: block; }
 .footer-badge-dark { display: none !important; }
 [data-theme="dark"] .footer-badge-light { display: none !important; }

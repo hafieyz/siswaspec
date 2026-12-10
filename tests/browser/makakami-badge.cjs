@@ -1,5 +1,6 @@
-// MakaKami listing badge in the footer (docs/adr/0019-makakami-badge.md): one
-// image per theme, links to the listing, alt text follows the page language,
+// MakaKami listing badge in the footer (docs/adr/0019-makakami-badge.md): under
+// the contact line on desktop, after the trust rows on phones, one image per
+// theme, links to the listing, alt text follows the page language,
 // and the CSP allows exactly that image host. MakaKami is stubbed, so the test
 // runs offline.
 const { chromium } = require('playwright');
@@ -18,8 +19,8 @@ const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="150" height="40"><re
   check(!/(script|connect|style)-src[^;]*makakami/.test(headers), 'MakaKami is allowed for images only');
 
   const browser = await chromium.launch();
-  for (const [url, theme, lang] of [['/', 'light', 'ms'], ['/', 'dark', 'ms'], ['/en/', 'light', 'en']]) {
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: theme });
+  for (const [url, theme, lang, width] of [['/', 'light', 'ms', 1280], ['/', 'dark', 'ms', 1280], ['/en/', 'light', 'en', 1280], ['/', 'light', 'ms', 390], ['/', 'dark', 'ms', 390]]) {
+    const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme });
     const asked = [];
     await ctx.route(/makakami\.com\.my/, (r) => { asked.push(r.request().url()); return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: SVG }); });
     const p = await ctx.newPage();
@@ -28,7 +29,7 @@ const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="150" height="40"><re
     await p.goto(SITE + url + '#/explore');
     await p.waitForTimeout(600);
     await p.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
-    await p.evaluate(() => document.querySelector('.footer-badge').scrollIntoView());
+    await p.evaluate(() => document.querySelector('.footer-bottom').scrollIntoView());
     await p.waitForTimeout(800);
     const shown = await p.$$eval('.footer-badge img', (els) => els.filter((e) => e.getBoundingClientRect().width > 0).map((e) => ({ src: e.getAttribute('src'), alt: e.alt, w: e.width, h: e.height })));
     const want = theme === 'dark' ? 'https://makakami.com.my/badge/siswaspecs.svg?theme=dark' : 'https://makakami.com.my/badge/siswaspecs.svg';
@@ -36,7 +37,19 @@ const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="150" height="40"><re
     check(shown[0] && shown[0].w === 150 && shown[0].h === 40, `${lang} ${theme}: badge is 150x40`);
     const alt = lang === 'en' ? EN['html.footer.makakami'] : 'Tersenarai di MakaKami';
     check(shown[0] && shown[0].alt === alt, `${lang} ${theme}: alt text "${shown[0] && shown[0].alt}"`);
-    check(await p.getAttribute('.footer-badge', 'href') === 'https://makakami.com.my/app/siswaspecs', `${lang} ${theme}: links to the MakaKami listing`);
+    const where = await p.evaluate(() => {
+      const a = [...document.querySelectorAll('.footer-badge')].filter((e) => e.getBoundingClientRect().width > 0);
+      if (a.length !== 1) return `${a.length} visible`;
+      const trust = document.querySelector('.footer-trust');
+      if (a[0].closest('.footer-brand')) return 'brand';
+      return trust.compareDocumentPosition(a[0]) & Node.DOCUMENT_POSITION_FOLLOWING ? 'after-trust' : 'elsewhere';
+    });
+    check(where === (width > 640 ? 'brand' : 'after-trust'), `${lang} ${theme} ${width}px: badge sits ${width > 640 ? 'under the contact line' : 'after the trust rows'} (${where})`);
+    const href = await p.$$eval('.footer-badge', (els) => els.filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.getAttribute('href')));
+    check(href[0] === 'https://makakami.com.my/app/siswaspecs', `${lang} ${theme}: links to the MakaKami listing`);
+    check(asked.length === 1, `${lang} ${theme} ${width}px: one badge request in all (${asked.length})`);
+    const tap = await p.$$eval('.footer-badge', (els) => els.filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.getBoundingClientRect().height));
+    check(tap[0] >= 44, `${lang} ${theme} ${width}px: the badge link is a 44px tap target (${tap[0]})`);
     check(!asked.includes(theme === 'dark' ? 'https://makakami.com.my/badge/siswaspecs.svg' : 'https://makakami.com.my/badge/siswaspecs.svg?theme=dark'), `${lang} ${theme}: the hidden badge is not fetched (${asked.join(', ')})`);
     check(errors.length === 0, `${lang} ${theme}: no page errors (${errors.join('; ')})`);
     await ctx.close();
