@@ -549,5 +549,6 @@
   "podium.third": "Third place",
   "podium.empty": "None yet",
   "podium.score": ", score {score}",
-  "podium.stage-label": "Top three universities"
+  "podium.stage-label": "Top three universities",
+  "html.footer.makakami": "Listed on MakaKami"
 }

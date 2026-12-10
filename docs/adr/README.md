@@ -24,6 +24,7 @@ Superseded by NNNN.
 | [0016](0016-self-hosted-fonts.md) | Serve the fonts from the site, not Google Fonts; narrows `style-src` and `font-src` |
 | [0017](0017-lighthouse-baseline-75.md) | Lighthouse mobile baseline raised from 70 to 75 after the page-speed work; amends 0010 |
 | [0018](0018-ci-runs-once-per-ready-pr.md) | CI runs once per ready PR (no drafts, no pushes to main), one job, docs-only PRs skip it; amends 0013 |
+| [0019](0019-makakami-badge.md) | MakaKami listing badge in the footer: allow `makakami.com.my` in `img-src` |
 
 The full plan, guard rails and round list are in
 [docs/specs/react-tailwind.md](../specs/react-tailwind.md).
