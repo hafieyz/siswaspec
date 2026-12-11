@@ -1,0 +1,175 @@
+{
+  "note": "Hand-chosen Shopee picks (docs/specs/shopee-picks.md). Each one is chosen on fit for the courses listed, never on commission, and changed only by pull request. Prices are not kept here: the daily price job writes them to data/models.json, and only when the variant's price and the listing's sale price agree. deeplink stays null until the deeplink script makes it.",
+  "updated": "2026-12-11",
+  "picks": [
+    {
+      "id": "sp-502145232-23185710802-108403753270",
+      "name": "Lenovo ThinkBook 16 Gen 6",
+      "variant": "Ryzen 3 7330U, 12GB, 256GB SSD",
+      "shopId": "502145232",
+      "itemId": "23185710802",
+      "modelId": "108403753270",
+      "shopName": "Lenovo Certified Store - WIT",
+      "courses": [
+        "Business-Humanities",
+        "Health-Medicine"
+      ],
+      "why": "Large 16\" screen for notes and reading; 12GB is plenty for office work.",
+      "url": "https://shopee.com.my/product/502145232/23185710802",
+      "deeplink": null
+    },
+    {
+      "id": "sp-213243429-29160272508-331250929423",
+      "name": "Acer Aspire Lite 15",
+      "variant": "N150, 8GB, 512GB SSD (AL15-33P-C9WF)",
+      "shopId": "213243429",
+      "itemId": "29160272508",
+      "modelId": "331250929423",
+      "shopName": "Acer Online Store - Just IT",
+      "courses": [
+        "Business-Humanities",
+        "Health-Medicine"
+      ],
+      "why": "Cheapest new laptop from an official shop that meets the 8GB minimum; light use only.",
+      "url": "https://shopee.com.my/product/213243429/29160272508",
+      "deeplink": null
+    },
+    {
+      "id": "sp-18704435-28564271426-233330379701",
+      "name": "Lenovo IdeaPad Slim 3",
+      "variant": "Ryzen 5 7520U, 16GB, 512GB SSD (Grey)",
+      "shopId": "18704435",
+      "itemId": "28564271426",
+      "modelId": "233330379701",
+      "shopName": "JAYACOM",
+      "courses": [
+        "CS",
+        "Data-Science-AI",
+        "Art-Design",
+        "Business-Humanities",
+        "Health-Medicine"
+      ],
+      "why": "16GB and 512GB at about RM 2,500: meets the minimum for most courses without a GPU.",
+      "url": "https://shopee.com.my/product/18704435/28564271426",
+      "deeplink": null
+    },
+    {
+      "id": "sp-195327468-10913762252-76101126825",
+      "name": "HP Pavilion Aero 13",
+      "variant": "13-be0047AU (Light Gold)",
+      "shopId": "195327468",
+      "itemId": "10913762252",
+      "modelId": "76101126825",
+      "shopName": "HP Brand Store - Mobility Square",
+      "courses": [
+        "Business-Humanities",
+        "Health-Medicine"
+      ],
+      "why": "Very light 13\" for carrying to class all day.",
+      "url": "https://shopee.com.my/product/195327468/10913762252",
+      "deeplink": null
+    },
+    {
+      "id": "sp-195327468-22737761981-146798377306",
+      "name": "HP Laptop 14",
+      "variant": "Core 5 120U, 8GB, 512GB SSD (Gold)",
+      "shopId": "195327468",
+      "itemId": "22737761981",
+      "modelId": "146798377306",
+      "shopName": "HP Brand Store - Mobility Square",
+      "courses": [
+        "Business-Humanities",
+        "Health-Medicine"
+      ],
+      "why": "Recent Intel Core 5 chip in a compact 14\" body.",
+      "url": "https://shopee.com.my/product/195327468/22737761981",
+      "deeplink": null
+    },
+    {
+      "id": "sp-32615421-23154159532-235610089662",
+      "name": "ASUS Vivobook 15 M3504Y",
+      "variant": "Ryzen 7 7730U, 8GB, 1TB SSD",
+      "shopId": "32615421",
+      "itemId": "23154159532",
+      "modelId": "235610089662",
+      "shopName": "Superb Multimedia Sdn Bhd",
+      "courses": [
+        "Business-Humanities",
+        "Health-Medicine"
+      ],
+      "why": "Fast Ryzen 7 and 1TB storage for students who keep a lot of files.",
+      "url": "https://shopee.com.my/product/32615421/23154159532",
+      "deeplink": null
+    },
+    {
+      "id": "sp-195327468-18085983258-194719032491",
+      "name": "HP Victus 15",
+      "variant": "i5, 16GB, 512GB SSD, RTX 2050 4GB (15-fa2724TX Mica)",
+      "shopId": "195327468",
+      "itemId": "18085983258",
+      "modelId": "194719032491",
+      "shopName": "HP Brand Store - Mobility Square",
+      "courses": [
+        "Engineering",
+        "Architecture",
+        "CS",
+        "Data-Science-AI"
+      ],
+      "why": "Lowest-priced pick with a discrete GPU and 16GB, as engineering and architecture need.",
+      "url": "https://shopee.com.my/product/195327468/18085983258",
+      "deeplink": null
+    },
+    {
+      "id": "sp-32615421-26842564024-138430143787",
+      "name": "ASUS Vivobook K3605V",
+      "variant": "i5-13420H, 16GB, 512GB SSD, RTX 3050 (CRP2008WS)",
+      "shopId": "32615421",
+      "itemId": "26842564024",
+      "modelId": "138430143787",
+      "shopName": "Superb Multimedia Sdn Bhd",
+      "courses": [
+        "Engineering",
+        "Architecture",
+        "CS",
+        "Data-Science-AI",
+        "Art-Design"
+      ],
+      "why": "RTX 3050 and 16GB on a 16\" screen for CAD and 3D work.",
+      "url": "https://shopee.com.my/product/32615421/26842564024",
+      "deeplink": null
+    },
+    {
+      "id": "sp-91478005-5416336902-160627714631",
+      "name": "Illegear Ionic 15",
+      "variant": "Ryzen 5 5500U, 16GB, 512GB SSD",
+      "shopId": "91478005",
+      "itemId": "5416336902",
+      "modelId": "160627714631",
+      "shopName": "ILLEGEAR OFFICIAL STORE",
+      "courses": [
+        "CS",
+        "Data-Science-AI",
+        "Art-Design"
+      ],
+      "why": "Malaysian brand with local warranty; 16GB and a 100% sRGB screen.",
+      "url": "https://shopee.com.my/product/91478005/5416336902",
+      "deeplink": null
+    },
+    {
+      "id": "sp-213243429-41883585483-311370865087",
+      "name": "Acer Aspire Lite 14",
+      "variant": "Core 5 120U, 8GB, 512GB SSD (AL14-53M-56UN)",
+      "shopId": "213243429",
+      "itemId": "41883585483",
+      "modelId": "311370865087",
+      "shopName": "Acer Online Store - Just IT",
+      "courses": [
+        "Business-Humanities",
+        "Health-Medicine"
+      ],
+      "why": "Official-shop 14\" with a recent Intel chip.",
+      "url": "https://shopee.com.my/product/213243429/41883585483",
+      "deeplink": null
+    }
+  ]
+}
