@@ -57,8 +57,8 @@ export async function findShopeeOffer({ token, fetchImpl }) {
         || null;
 }
 
-export async function makeDeeplink({ token, offerId, url, fetchImpl }) {
-    const body = await post('/deeplink/generate', { offer_id: String(offerId), url, aff_sub: 'siswaspec-probe' }, { token, fetchImpl });
+export async function makeDeeplink({ token, offerId, url, fetchImpl, subIds = { aff_sub: 'siswaspec-probe' } }) {
+    const body = await post('/deeplink/generate', { offer_id: String(offerId), url, ...subIds }, { token, fetchImpl });
     return body.data && body.data.tracking_link;
 }
 
