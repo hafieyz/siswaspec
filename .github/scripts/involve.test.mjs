@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { gzipSync } from 'node:zlib';
 
-import { authenticate, columnReport, findShopeeOffer, maskFeedUrl, parseCsvLine, probeFeed, readFeedSample, secretsReport, shopeeIds } from './involve.mjs';
+import { Readable } from 'node:stream';
+
+import { authenticate, columnReport, csvRecords, findShopeeOffer, isLaptopCategory, LAPTOP_CSV_FIELDS, laptopCsvRow, maskFeedUrl, parseCsvLine, probeFeed, readFeedSample, scanLaptops, scanMarkdown, secretsReport, shopeeIds, variantCheck } from './involve.mjs';
 
 const json = (status, body) => ({ ok: status < 400, status, text: async () => JSON.stringify(body) });
 
@@ -132,4 +134,110 @@ test('probeFeed explains an HTTP error without the URL', async () => {
     const md = await probeFeed({ feedUrl: 'https://feed.example.com/f?token=SECRET', fetchImpl });
     assert.match(md, /HTTP 403/);
     assert.ok(!md.includes('SECRET'));
+});
+
+// ---- probe v2 ----
+
+const collect = async (chunks, sep) => { const out = []; for await (const r of csvRecords(Readable.from(chunks), sep)) out.push(r); return out; };
+
+test('csvRecords keeps line breaks inside quoted fields as one record', async () => {
+    const rows = await collect(['a,b,c\n1,"two\nlines, here",3\n4,5,6\n']);
+    assert.deepEqual(rows, [['a', 'b', 'c'], ['1', 'two\nlines, here', '3'], ['4', '5', '6']]);
+});
+
+test('csvRecords handles quotes, escaped quotes and CRLF split across chunks', async () => {
+    const rows = await collect(['x,"say ""h', 'i""",y\r', '\nlast,"q"', '"","end"']);
+    assert.deepEqual(rows, [['x', 'say "hi"', 'y'], ['last', 'q"', 'end']]);
+});
+
+test('csvRecords reads multi-byte text split across chunks', async () => {
+    const buf = Buffer.from('n\nKomputer riba \u2014 baharu\n');
+    const rows = await collect([buf.subarray(0, 20), buf.subarray(20)]);
+    assert.deepEqual(rows, [['n'], ['Komputer riba \u2014 baharu']]);
+});
+
+test('isLaptopCategory uses the most specific category, not the title', () => {
+    assert.equal(isLaptopCategory(['Computers & Accessories', 'Laptops', '']), true);
+    assert.equal(isLaptopCategory(['Computers & Accessories', 'Laptops & Notebooks', 'Gaming Laptops']), true);
+    assert.equal(isLaptopCategory(['Computers & Accessories', 'Laptop Accessories', 'Laptop Bags']), false);
+    assert.equal(isLaptopCategory(['Computers & Accessories', 'Keyboards & Mice', 'Keyboards']), false);
+    assert.equal(isLaptopCategory(['Sports & Outdoors', 'Yoga', 'Yoga Mats']), false);
+});
+
+test('variantCheck lines up variant ids, names and prices', () => {
+    assert.deepEqual(variantCheck({ model_ids: '1|2', model_names: '8GB|16GB', model_prices: '2199|2499', sale_price: '2199' }),
+        { count: 2, aligned: true, min: 2199, max: 2499, saleInRange: true });
+    assert.equal(variantCheck({ model_ids: '1|2|3', model_names: '8GB|16GB', model_prices: '2199|2499', sale_price: '2199' }).aligned, false);
+    assert.equal(variantCheck({ model_ids: '1', model_names: 'Default', model_prices: '64.78', sale_price: '64.57' }).saleInRange, false);
+    assert.deepEqual(variantCheck({ model_ids: '', model_names: '', model_prices: '', sale_price: '999' }),
+        { count: 0, aligned: true, min: null, max: null, saleInRange: null });
+});
+
+const FEED_HEAD = 'shopid,itemid,title,description,global_category1,global_category2,global_category3,price,sale_price,model_ids,model_names,model_prices,is_official_shop,is_preferred_shop,global_brand,shop_name,product_link';
+const feedRow = (o) => [o.shop ?? '1', o.item ?? '2', o.title ?? 'X', o.desc ?? '', o.c1 ?? 'Computers & Accessories', o.c2 ?? 'Laptops', o.c3 ?? '',
+    o.price ?? '2199', o.sale ?? '2199', o.ids ?? '11|12', o.names ?? '8GB|16GB', o.prices ?? '2199|2499', o.official ?? 'Yes', o.preferred ?? 'No', o.brand ?? 'ASUS', o.shopName ?? 'ASUS Official', 'https://shopee.com.my/x-i.1.2']
+    .map(v => /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v).join(',');
+
+test('scanLaptops counts laptops by category across the whole feed and keeps their rows', async () => {
+    const csv = [FEED_HEAD,
+        feedRow({ item: '1', title: 'ASUS Vivobook 14', desc: 'Great for\nstudents, laptops and more.', sale: '2199' }),
+        feedRow({ item: '2', title: 'Lenovo IdeaPad Slim 3', sale: '3299', prices: '3299|3599', official: 'No', preferred: 'Yes', brand: 'Lenovo' }),
+        feedRow({ item: '3', title: 'Yoga pants', c1: 'Sports', c2: 'Yoga', c3: 'Pants', sale: '30', prices: '30|30' }),
+        feedRow({ item: '4', title: 'Laptop bag', c2: 'Laptop Accessories', c3: 'Laptop Bags', sale: '50', prices: '50|50' }),
+        feedRow({ item: '5', title: 'Odd variants', ids: '1|2|3', sale: '5200', prices: '5200|5300' }),
+    ].join('\n') + '\n';
+    const kept = [];
+    const r = await scanLaptops({ ok: true, status: 200, headers: new Map(), body: Buffer.from(csv) }, { onLaptop: row => kept.push(row) });
+    assert.equal(r.rows, 5);
+    assert.equal(r.laptops, 3);
+    assert.deepEqual(kept.map(k => k.itemid), ['1', '2', '5']);
+    assert.equal(r.official, 2);
+    assert.equal(r.preferred, 1);
+    assert.equal(r.variantMismatch, 1);
+    assert.equal(r.buckets['2000-2499'], 1);
+    assert.equal(r.buckets['3000-3499'], 1);
+    assert.equal(r.buckets['5000+'], 1);
+    assert.equal(r.inPilotRange, 2);
+    assert.ok(r.laptopPaths.some(([p]) => p === 'Computers & Accessories > Laptops'));
+    assert.ok(r.otherLaptopPaths.some(([p]) => p.includes('Laptop Bags')));
+    const md = scanMarkdown(r);
+    assert.match(md, /Laptops: \*\*3\*\* of 5 rows/);
+    assert.match(md, /RM 2,000 to 3,500: \*\*2\*\*/);
+});
+
+test('laptopCsvRow writes ids and variants but no links or descriptions', () => {
+    const row = { shopid: '1', itemid: '2', title: 'A, "B"', description: 'long', product_link: 'https://x', model_ids: '1|2', model_names: 'a|b', model_prices: '1|2', sale_price: '2199' };
+    const line = laptopCsvRow(row);
+    assert.ok(!LAPTOP_CSV_FIELDS.includes('product_link') && !LAPTOP_CSV_FIELDS.includes('description'));
+    assert.ok(line.startsWith('1,2,"A, ""B"""'));
+    assert.ok(!line.includes('https://x'));
+});
+
+test('probeFeed counts laptops by category when the feed has categories', async () => {
+    const csv = [FEED_HEAD, feedRow({ item: '1' }), feedRow({ item: '3', title: 'Yoga pants laptop', c1: 'Sports', c2: 'Yoga', c3: 'Pants' })].join('\n');
+    const fetchImpl = async () => ({ ok: true, status: 200, headers: new Map(), body: Buffer.from(csv) });
+    const md = await probeFeed({ feedUrl: 'https://feed.example.com/f', fetchImpl });
+    assert.match(md, /Laptop rows in sample: \*\*1\*\*/);
+});
+
+test('the command line prints every section of the laptops report', async () => {
+    const { createServer } = await import('node:http');
+    const { execFile } = await import('node:child_process');
+    const { mkdtempSync, readFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const csv = [FEED_HEAD, feedRow({ item: '1' }), feedRow({ item: '2', c2: 'Women', c1: 'Fashion' })].join('\n') + '\n';
+    const server = createServer((req, res) => { res.writeHead(200, { 'content-type': 'binary/octet-stream' }); res.end(csv); });
+    await new Promise(ok => server.listen(0, '127.0.0.1', ok));
+    const dir = mkdtempSync(join(tmpdir(), 'probe-'));
+    const env = { PATH: process.env.PATH, MODE: 'laptops', INVOLVE_SHOPEE_FEED_URL: `http://127.0.0.1:${server.address().port}/f?token=TOK3N-XYZ`,
+        OUT: join(dir, 'l.csv'), GITHUB_STEP_SUMMARY: join(dir, 's.md') };
+    const code = await new Promise(ok => execFile(process.execPath, [new URL('./involve.mjs', import.meta.url).pathname], { env }, (err) => ok(err ? err.code : 0)));
+    server.close();
+    const summary = readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8');
+    assert.equal(code, 1, 'missing API secrets fail the run');
+    assert.match(summary, /## Laptops in the Shopee MY - CPS feed/);
+    assert.match(summary, /Laptops: \*\*1\*\* of 2 rows/);
+    assert.ok(!summary.includes('TOK3N-XYZ') && !summary.includes('127.0.0.1'));
+    assert.equal(readFileSync(env.OUT, 'utf8').trim().split('\n').length, 2);
 });
