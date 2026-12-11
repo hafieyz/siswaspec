@@ -4,7 +4,7 @@
 |---|---|---|
 | `models.json` | Shopee rows: `.github/scripts/shopee-prices.mjs` (daily, 08:17 MYT), one row per priced Shopee pick (`pickId`, `variant`, `priceCheckedAt`, `url` on `invl.me`; no commission field), plus `shopee_picks` (`checkedAt`, `priced`, `linkOnly`, `missing` pick ids). It replaces every Shopee row each run. Lazada rows (`shop: "lazada"`, ids `lz-<productId>`): `.github/scripts/lazada-fetch.mjs`, which keeps every Shopee row as it is | Site (Teroka), spec extraction, AI advisor |
 | `model-specs.json` | `.github/workflows/extract-specs.yml` only. Don't edit by hand | AI advisor |
-| `shopee-picks.json` | By hand, through pull requests only: the Shopee picks (exact listing + variant, course groups, deeplink). Chosen on fit, never on commission. Checked by `.github/scripts/shopee-picks.test.mjs`. Spec: `docs/specs/shopee-picks.md` | Site (Teroka picks, Tanya chat), AI advisor (course step), `shopee-prices.mjs` |
+| `shopee-picks.json` | By hand, through pull requests only: the Shopee picks (exact listing + variant, course groups, deeplink). Chosen on fit, never on commission. Checked by `.github/scripts/shopee-picks.test.mjs`. Spec: `docs/specs/shopee-picks.md` | AI advisor (course step, shown in Tanya's chat), `shopee-prices.mjs` |
 | `shops.json` | `siswaspec-orchestra/shops/fetch_shops.py` (manual) | Site (Teroka map) |
 
 ## Contract for `models.json`
@@ -19,15 +19,23 @@ in this shape. Everything downstream feeds itself.
   "has_product_links": true,
   "models": [
     {
-      "id": "m-157405:14608336567",
-      "name": "MSI Thin GF63 ... (i7-10750H, 512GB SSD, 8GB, RTX3050 ...)",
-      "priceRm": 2899,
-      "url": "https://shopee.com.my/product/157405/14608336567?...",
-      "imageHash": "my-11134207-...",
-      "ratingStar": 4.8,
-      "sold": 120,
-      "shopName": "MSI Official Store",
-      "specNote": "SSD 512GB · I7-10750"
+      "id": "m-1063283:24468395339",
+      "shop": "shopee",
+      "pickId": "sp-1063283-24468395339-...",
+      "name": "Acer Aspire Lite 15 N150, 8GB, 512GB SSD (AL15-33P-C9WF)",
+      "variant": "N150, 8GB, 512GB SSD (AL15-33P-C9WF)",
+      "priceRm": 2299,
+      "priceCheckedAt": "2026-12-11T12:10:18.214Z",
+      "url": "https://invl.me/...",
+      "shopName": "Acer Online Store - Just IT"
+    },
+    {
+      "id": "lz-15002900664",
+      "shop": "lazada",
+      "name": "ASUS Vivobook 15 A1504M ...",
+      "priceRm": 3429,
+      "url": "https://c.lazada.com.my/t/...",
+      "imageUrl": "https://my-live-01.slatic.net/p/..."
     }
   ]
 }
@@ -45,6 +53,9 @@ in this shape. Everything downstream feeds itself.
   the Lazada fetch keeps it at the Shopee snapshot date (also in
   `shopee_generated_at`) and records its own run in `lazada_generated_at`.
 - `shop`: if present, `"shopee"` or `"lazada"`. A row without it is a Shopee row.
+- Shopee means Involve Asia picks only: a Shopee row needs a `pickId`, a `url`
+  on `invl.me` and an ISO `priceCheckedAt`, and no commission field. (The old
+  July import's rows, with plain `shopee.com.my` links, are gone and rejected.)
 - A `"lazada"` row needs `url` on a Lazada tracking-link host (`c.lazada.com.my`,
   `s.lazada.com.my`, `www.lazada.com.my`). A Lazada product without a tracking
   link is never written.

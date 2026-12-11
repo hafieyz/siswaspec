@@ -5,9 +5,10 @@ import test from 'node:test';
 
 import { checkModels } from './check-models.mjs';
 
+const LZ = { shop: 'lazada', url: 'https://c.lazada.com.my/t/abc' };
 const ok = {
     generated_at: '2026-12-03T22:30:00+00:00',
-    models: [{ id: 'm-1:2', name: 'ASUS Vivobook 14 i5 16GB 512GB', priceRm: 2499, url: 'https://shopee.com.my/x' }],
+    models: [{ id: 'lz-2', ...LZ, name: 'ASUS Vivobook 14 i5 16GB 512GB', priceRm: 2499 }],
 };
 
 test('the committed models.json passes', async () => {
@@ -33,23 +34,31 @@ test('rejects bad listings', () => {
         models: [
             ok.models[0],
             { ...ok.models[0] },                                  // duplicate id
-            { id: '', name: 'x', priceRm: 1 },                    // empty id
-            { id: 'a', name: '  ', priceRm: 1 },                  // blank name
-            { id: 'b', name: 'x', priceRm: 0 },                   // zero price
-            { id: 'c', name: 'x', priceRm: '2499' },              // price as string
-            { id: 'd', name: 'x', priceRm: 1, url: 'http://x' },  // not https
+            { ...LZ, id: '', name: 'x', priceRm: 1 },                    // empty id
+            { ...LZ, id: 'a', name: '  ', priceRm: 1 },                  // blank name
+            { ...LZ, id: 'b', name: 'x', priceRm: 0 },                   // zero price
+            { ...LZ, id: 'c', name: 'x', priceRm: '2499' },              // price as string
+            { ...LZ, id: 'd', name: 'x', priceRm: 1, url: 'http://x' },  // not https, not Lazada
             'not an object',
         ],
     };
     const p = checkModels(bad);
-    assert.equal(p.length, 7, p.join('\n'));
+    assert.equal(p.length, 8, p.join('\n'));
     assert.ok(p.some(x => x.includes('duplicate')));
 });
 
 test('shop must be shopee or lazada when present', () => {
     const m = ok.models[0];
-    assert.deepEqual(checkModels({ ...ok, models: [{ ...m, shop: 'shopee' }] }), []);
+    assert.deepEqual(checkModels({ ...ok, models: [{ ...m, shop: 'lazada' }] }), []);
     assert.ok(checkModels({ ...ok, models: [{ ...m, shop: 'amazon' }] }).some(p => p.includes('shop')));
+});
+
+test('Shopee means Involve Asia picks only: a Shopee row without a pickId is rejected', () => {
+    // The July import's kind: Shopee (or no shop, which the site reads as
+    // Shopee), no pickId, a plain shopee.com.my link.
+    const july = { id: 'm-9:9', name: 'ASUS Vivobook 14 i5 16GB 512GB', priceRm: 1500, url: 'https://shopee.com.my/product/9/9' };
+    assert.ok(checkModels({ ...ok, models: [{ ...july, shop: 'shopee' }] }).some(p => p.includes('pickId')));
+    assert.ok(checkModels({ ...ok, models: [july] }).some(p => p.includes('pickId')));
 });
 
 test('a Lazada row needs a tracking link on a Lazada link host', () => {

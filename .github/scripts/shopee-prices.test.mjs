@@ -84,6 +84,16 @@ test('applyPrices replaces the Shopee rows with priced picks and keeps Lazada', 
     assert.equal(OLD.models.length, 3, 'the old document is not changed');
 });
 
+test('applyPrices drops what the July import left at the top level', () => {
+    // affiliate_id was the old direct Shopee affiliate id; with_link and
+    // with_image counted the 345 July rows. Shopee is Involve Asia picks now.
+    const july = { ...OLD, affiliate_id: '12329840024', counts: { total: 273, with_link: 345, with_image: 345, lazada: 1, shopee: 8 } };
+    const doc = applyPrices(july, [{ pick: pick(), status: 'priced', priceRm: 2399 }], { now: NOW });
+    assert.ok(!('affiliate_id' in doc), 'no affiliate_id');
+    assert.deepEqual(doc.counts, { total: 2, shopee: 1, lazada: 1 });
+    assert.equal(doc.image_base, OLD.image_base, 'image_base stays');
+});
+
 test('safety: nothing is written when the feed is empty or prices collapse', () => {
     const priced = (n) => Array.from({ length: n }, (_, i) => ({ pick: pick({ id: 'p' + i }), status: 'priced', priceRm: 2000 }));
     assert.match(safetyCheck(OLD, [], { rows: 0 }).stop, /empty/);

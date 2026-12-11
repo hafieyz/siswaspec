@@ -8,6 +8,7 @@
 //   with its price, shop and link (a shared site link cannot carry shop
 //   listings), then the SiswaSpecs link.
 const { chromium } = require('playwright');
+const { pickRow } = require('../fixtures/pick-row.cjs');
 const { page, check, failures } = require('./motion-chat.cjs');
 
 const SG = 'https://sg-test-11.slatic.net/p/d85e8629a02becf3d9a7b8c52e914baf.png';
@@ -15,8 +16,8 @@ const MODELS = {
   generated_at: '2026-12-06T09:00:00Z',
   models: [
     { id: 'lz-1', shop: 'lazada', name: 'LENOVO IDEAPAD SLIM 3 15IWC11 murah', priceRm: 3009, url: 'https://s.lazada.com.my/s.AAA', imageUrl: SG },
-    { id: 'm-2:2', shop: 'shopee', name: 'ACER ASPIRE 5 laptop', priceRm: 2199, url: 'https://shopee.com.my/product/2/2?utm_source=an_1', imageHash: 'my-11134207-abcdefgh' },
-    { id: 'm-3:3', shop: 'shopee', name: 'HP 15 laptop', priceRm: 1899, url: 'https://shopee.com.my/product/3/3?utm_source=an_1' },
+    pickRow({ id: 'm-2:2', name: 'ACER ASPIRE 5 laptop', priceRm: 2199, imageHash: 'my-11134207-abcdefgh' }),
+    pickRow({ id: 'm-3:3', name: 'HP 15 laptop', priceRm: 1899 }),
   ],
 };
 const SPECS = { specs: {
@@ -73,7 +74,7 @@ const bar = (p) => p.$$eval('#shortlist-bar .shortlist-bar-actions > *', (els) =
     check(s[2] && s[2].ph && !s[2].img, `${tag}: a laptop with no photo shows the laptop icon`);
     check(s[0] && s[0].link && s[0].link.href === 'https://s.lazada.com.my/s.AAA' && s[0].link.text === 'Lihat di Lazada'
       && s[0].link.target === '_blank' && /sponsored/.test(s[0].link.rel) && /noopener/.test(s[0].link.rel), `${tag}: "Lihat di Lazada" links to the shop (${JSON.stringify(s[0] && s[0].link)})`);
-    check(s[1] && s[1].link && s[1].link.text === 'Lihat di Shopee' && /^https:\/\/shopee\.com\.my\//.test(s[1].link.href), `${tag}: "Lihat di Shopee" on the Shopee laptop`);
+    check(s[1] && s[1].link && s[1].link.text === 'Lihat di Shopee' && s[1].link.href === 'https://invl.me/m22', `${tag}: "Lihat di Shopee" on the Shopee pick, through its invl.me link (${s[1] && s[1].link && s[1].link.href})`);
 
     const b = await bar(t.p);
     check(!b.some((x) => x.act === 'tab'), `${tag}: no Bandingkan button on the Bandingkan page (${b.map((x) => x.name).join(' · ')})`);
@@ -93,8 +94,8 @@ const bar = (p) => p.$$eval('#shortlist-bar .shortlist-bar-actions > *', (els) =
     check(text === [
       'Tolong tengok, mana satu ok?', '',
       '1. Lenovo IdeaPad Slim 3 15IWC11', 'RM 3,009 di Lazada', 'https://s.lazada.com.my/s.AAA', '',
-      '2. Acer Aspire 5', 'RM 2,199 di Shopee', 'https://shopee.com.my/product/2/2?utm_source=an_1', '',
-      '3. HP 15', 'RM 1,899 di Shopee', 'https://shopee.com.my/product/3/3?utm_source=an_1', '',
+      '2. Acer Aspire 5', 'RM 2,199 di Shopee', 'https://invl.me/m22', '',
+      '3. HP 15', 'RM 1,899 di Shopee', 'https://invl.me/m33', '',
       'Jumpa kat SiswaSpecs, cari laptop ikut course:', 'https://siswaspecs.com',
     ].join('\n'), `${tag}: the message lists every laptop with price, shop and link, then the site\n${text}`);
 

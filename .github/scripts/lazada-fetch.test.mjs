@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mergeModels, guard } from './lazada-fetch.mjs';
 
-const shopeeA = { id: 'm-1:2', name: 'ASUS Vivobook 14', priceRm: 2499, url: 'https://shopee.com.my/x', ratingStar: 4.8 };
-const shopeeB = { id: 'm-3:4', shop: 'shopee', name: 'Acer Aspire 5', priceRm: 2199, url: 'https://shopee.com.my/y' };
+// Shopee rows are Involve Asia picks (one without a shop field, read as Shopee).
+const shopeeA = { id: 'm-1:2', pickId: 'sp-1-2-0', name: 'ASUS Vivobook 14', priceRm: 2499, priceCheckedAt: '2026-12-19T00:17:00.000Z', url: 'https://invl.me/x' };
+const shopeeB = { id: 'm-3:4', shop: 'shopee', pickId: 'sp-3-4-0', name: 'Acer Aspire 5', priceRm: 2199, priceCheckedAt: '2026-12-19T00:17:00.000Z', url: 'https://invl.me/y' };
 const oldLz = [1, 2, 3].map(n => ({ id: `lz-${n}`, shop: 'lazada', name: `Old ${n} Laptop`, priceRm: 2000, url: 'https://c.lazada.com.my/t/o' }));
 const newLz = [7, 8].map(n => ({ id: `lz-${n}`, shop: 'lazada', name: `New ${n} Laptop`, priceRm: 3000, url: 'https://c.lazada.com.my/t/n' }));
 const previous = {

@@ -4,6 +4,7 @@
 // itself once that shop's data is fresh again. The advisor applies the same
 // limit to Quick Match and the AI (siswaspec-advisor, LISTING_MAX_AGE_DAYS).
 const { chromium } = require('playwright');
+const { pickRow } = require('../fixtures/pick-row.cjs');
 const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const failures = [];
@@ -11,8 +12,8 @@ const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'o
 const ago = (d) => new Date(Date.now() - d * 864e5).toISOString();
 
 const ROWS = [
-  { id: 'm-1:1', name: 'ASUS Vivobook 14 Shopee', priceRm: 2100, url: 'https://shopee.com.my/a', ratingStar: 4.8, sold: 120 },
-  { id: 'm-2:2', shop: 'shopee', name: 'Acer Aspire 5 Shopee', priceRm: 2200, url: 'https://shopee.com.my/b' },
+  pickRow({ id: 'm-1:1', name: 'ASUS Vivobook 14 Shopee', priceRm: 2100, ratingStar: 4.8, sold: 120 }),
+  pickRow({ id: 'm-2:2', name: 'Acer Aspire 5 Shopee', priceRm: 2200 }),
   { id: 'lz-3', shop: 'lazada', name: 'Lenovo IdeaPad Slim 3 Lazada', priceRm: 2300, url: 'https://s.lazada.com.my/s.AAA' },
   { id: 'lz-4', shop: 'lazada', name: 'HP 15 Laptop Lazada', priceRm: 2400, url: 'https://s.lazada.com.my/s.BBB' },
 ];
