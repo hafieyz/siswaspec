@@ -21,6 +21,18 @@ _Avoid_: Dummy data, demo row
 A laptop for sale on Shopee or Lazada, with its price and specs as of the last fetch.
 _Avoid_: Product, model
 
+**Shopee pick**:
+One exact Shopee listing and variant (e.g. 16GB / 512GB) that the team chose for the courses it suits, on fit alone and never on commission.
+_Avoid_: Recommended product, featured listing, sponsored item
+
+**Deeplink**:
+The tracking link to a **Shopee pick**, made through Involve Asia. Kept apart from the pick's price.
+_Avoid_: Affiliate URL (in user-facing talk), short link
+
+**Price check**:
+The moment a **Shopee pick**'s price was last confirmed from the official feed, for its exact variant. A price with no check in the last 48 hours is not shown.
+_Avoid_: Last update, fetch date
+
 **WhatsApp share**:
 Sending a **Listing** to someone on WhatsApp from a card: a message with the laptop, its price, its shop link and the site.
 _Avoid_: Kongsi (that is where a **Senior** writes a **Review**), share button
