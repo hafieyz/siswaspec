@@ -7,8 +7,8 @@
   "image_base": "https://down-my.img.susercontent.com/file/",
   "counts": {
     "total": 273,
-    "lazada": 265,
-    "shopee": 8
+    "shopee": 8,
+    "lazada": 265
   },
   "models": [
     {
@@ -2933,7 +2933,7 @@
       "name": "Lenovo ThinkBook 16 Gen 6 Ryzen 3 7330U, 12GB, 256GB SSD",
       "variant": "Ryzen 3 7330U, 12GB, 256GB SSD",
       "priceRm": 1899,
-      "priceCheckedAt": "2026-12-11T12:10:18.214Z",
+      "priceCheckedAt": "2026-12-11T14:33:13.070Z",
       "url": "https://invl.me/clodkf6",
       "shopName": "Lenovo Certified Store - WIT"
     },
@@ -2944,7 +2944,7 @@
       "name": "Acer Aspire Lite 15 N150, 8GB, 512GB SSD (AL15-33P-C9WF)",
       "variant": "N150, 8GB, 512GB SSD (AL15-33P-C9WF)",
       "priceRm": 2299,
-      "priceCheckedAt": "2026-12-11T12:10:18.214Z",
+      "priceCheckedAt": "2026-12-11T14:33:13.070Z",
       "url": "https://invl.me/clodkf7",
       "shopName": "Acer Online Store - Just IT"
     },
@@ -2955,7 +2955,7 @@
       "name": "Lenovo IdeaPad Slim 3 Ryzen 5 7520U, 16GB, 512GB SSD (Grey)",
       "variant": "Ryzen 5 7520U, 16GB, 512GB SSD (Grey)",
       "priceRm": 2509,
-      "priceCheckedAt": "2026-12-11T12:10:18.214Z",
+      "priceCheckedAt": "2026-12-11T14:33:13.070Z",
       "url": "https://invl.me/clodkfa",
       "shopName": "JAYACOM"
     },
@@ -2966,7 +2966,7 @@
       "name": "HP Pavilion Aero 13 13-be0047AU (Light Gold)",
       "variant": "13-be0047AU (Light Gold)",
       "priceRm": 2849,
-      "priceCheckedAt": "2026-12-11T12:10:18.214Z",
+      "priceCheckedAt": "2026-12-11T14:33:13.070Z",
       "url": "https://invl.me/clodkfb",
       "shopName": "HP Brand Store - Mobility Square"
     },
@@ -2977,7 +2977,7 @@
       "name": "HP Laptop 14 Core 5 120U, 8GB, 512GB SSD (Gold)",
       "variant": "Core 5 120U, 8GB, 512GB SSD (Gold)",
       "priceRm": 2979,
-      "priceCheckedAt": "2026-12-11T12:10:18.214Z",
+      "priceCheckedAt": "2026-12-11T14:33:13.070Z",
       "url": "https://invl.me/clodkfc",
       "shopName": "HP Brand Store - Mobility Square"
     },
@@ -2988,7 +2988,7 @@
       "name": "ASUS Vivobook 15 M3504Y Ryzen 7 7730U, 8GB, 1TB SSD",
       "variant": "Ryzen 7 7730U, 8GB, 1TB SSD",
       "priceRm": 3299,
-      "priceCheckedAt": "2026-12-11T12:10:18.214Z",
+      "priceCheckedAt": "2026-12-11T14:33:13.070Z",
       "url": "https://invl.me/clodkfd",
       "shopName": "Superb Multimedia Sdn Bhd"
     },
@@ -2999,7 +2999,7 @@
       "name": "HP Victus 15 i5, 16GB, 512GB SSD, RTX 2050 4GB (15-fa2724TX Mica)",
       "variant": "i5, 16GB, 512GB SSD, RTX 2050 4GB (15-fa2724TX Mica)",
       "priceRm": 3199,
-      "priceCheckedAt": "2026-12-11T12:10:18.214Z",
+      "priceCheckedAt": "2026-12-11T14:33:13.070Z",
       "url": "https://invl.me/clodkfe",
       "shopName": "HP Brand Store - Mobility Square"
     },
@@ -3010,15 +3010,15 @@
       "name": "Illegear Ionic 15 Ryzen 5 5500U, 16GB, 512GB SSD",
       "variant": "Ryzen 5 5500U, 16GB, 512GB SSD",
       "priceRm": 3399,
-      "priceCheckedAt": "2026-12-11T12:10:18.214Z",
+      "priceCheckedAt": "2026-12-11T14:33:13.070Z",
       "url": "https://invl.me/clodkfg",
       "shopName": "ILLEGEAR OFFICIAL STORE"
     }
   ],
   "lazada_generated_at": "2026-12-11T11:48:12.618Z",
-  "shopee_generated_at": "2026-12-11T12:10:18.214Z",
+  "shopee_generated_at": "2026-12-11T14:33:13.070Z",
   "shopee_picks": {
-    "checkedAt": "2026-12-11T12:10:18.214Z",
+    "checkedAt": "2026-12-11T14:33:13.070Z",
     "priced": [
       "sp-502145232-23185710802-108403753270",
       "sp-213243429-29160272508-331250929423",
