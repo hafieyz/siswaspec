@@ -132,11 +132,19 @@ scored exactly like any other listing.
 ## Whole feed (decided 2026-12-11)
 
 The owner asked for the whole Shopee feed, not just the 10 picks (about 500
-laptops instead of 8). Decided in a grilling session:
+laptops instead of 8). Decided in a grilling session. Where this section and the
+picks-only rules above it (Picks, Prices, Tanya, When a pick leaves the feed)
+disagree, this section wins:
 
 - **What shows:** every laptop in the feed's laptop category. Removed only:
-  no usable price; a bait price (under RM 500 or over RM 20,000); the same
-  title listed twice by one shop. Refurbished and unbranded laptops stay.
+  no usable price; a bait price (no price from RM 500 to RM 20,000); the
+  same title listed twice by one shop; instalment listings ("ansuran",
+  "instalment(s)", "Aeon Credit" in the title or shop name: prices padded
+  for monthly plans). Unbranded laptops stay.
+- **Used laptops** stay, flagged `used` when the title says used, terpakai,
+  second hand, 2nd hand, refurbished, recond, pre-owned or "original use".
+  Teroka shows "Terpakai" ("Used") by the price; Tanya leaves them out, so a
+  used laptop is never ranked as if it were new.
 - **Sold out:** the feed has no stock, sold-count or rating column, and
   Shopee pages are never scraped. A laptop shows only while it is in today's
   feed and is gone the day it drops out; a price still hides 48 hours after
@@ -144,10 +152,16 @@ laptops instead of 8). Decided in a grilling session:
   seen; the student finds out on Shopee.
 - **Links:** every card links through its own `invl.me` tracking link, kept
   once made, with new ones made daily (up to about 600 a run). A laptop with
-  no tracking link is not shown, never with a plain Shopee link. Step 1
-  reports whether the feed's `product_short link` is already a tracking link.
-- **Price:** "Dari RM X": the cheapest variant when the variant lists line
-  up, else `sale_price`, else `price`. "Link only" cards go away.
+  no tracking link is not shown, never with a plain Shopee link. (Step 1
+  found the feed's `product_short link` is Shopee's own `shope.ee`, not a
+  tracking link, so links are made through the Involve Asia API and kept in
+  `data/shopee-links.json`.)
+- **Price:** the lower of `sale_price` and the cheapest variant at RM 500 or
+  more, else `price`. Variant prices can be from before a discount (Acer
+  Aspire Lite 14: variant RM 3,999, `sale_price` RM 2,793), and variants
+  under RM 500 are add-ons (a bag, a RAM upgrade). "Dari RM X" ("From RM X")
+  when the listing has more than one price (`priceFrom`), on Teroka and on
+  Tanya's cards. "Link only" cards go away.
 - **Photos:** the seller's first feed photo; an owner-approved photo in
   `shopee-picks.json` wins. That file becomes the approved-photo list; its
   course and why fields stop being used.
@@ -159,15 +173,23 @@ laptops instead of 8). Decided in a grilling session:
 
 Rollout:
 
-1. **Report only** (this step): the daily price job, in the same pass over
+1. **Report only** (#148): the daily price job, in the same pass over
    the feed, tallies every laptop row (`.github/scripts/shopee-feed.mjs`) and
    adds "Whole Shopee feed (report only)" to its run summary: how many would
    show, how many each filter removed, photos, short-link hosts, and 20
    samples cheapest to dearest. `models.json` is unchanged (picks only).
-2. **Switch on**, after the owner has read that summary: tracking links for
-   every shown laptop, the rows in `models.json`, `check-models` accepting a
-   Shopee row with an `invl.me` link and a checked price (no `pickId`
-   needed), and the advisor ranking them like Lazada rows.
+2. **Switch on**, after the owner read that summary (460 of 504 would show;
+   44 removed for price, which led to the RM 500 variant rule; all 460 with a
+   photo; short links all `shope.ee`). Its 20 samples showed padded
+   instalment prices and used laptops, which led to those two rules. The
+   advisor PR goes first (any Shopee row needs `invl.me` and a fresh check;
+   used left out; `priceFrom` on cards), then the site PR: the job writes
+   every listed laptop with a link (up to 600 new links a run, the rest the
+   next day), `check-models` accepts a Shopee row without `pickId`, Teroka
+   shows any fresh Shopee row with "Dari" and "Terpakai". The pick-pilot
+   pricing (exact variant, link-only, `shopee_picks`) is retired. If the
+   list shrinks under half of last time (once it has 20 or more rows),
+   nothing is written.
 
 ## What the probe found (2026-12-11)
 

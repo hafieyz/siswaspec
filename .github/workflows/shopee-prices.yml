@@ -1,18 +1,19 @@
-# Daily price check for the Shopee picks (docs/specs/shopee-picks.md, Prices).
-# Streams the Shopee MY - CPS data feed (about 2.2 GB, not saved), prices each
-# pick's exact variant when its variant price and sale_price agree within
-# RM 1, and writes those rows into data/models.json (Lazada rows kept). Then
-# starts spec extraction for any new pick row. The same pass also reports
-# what the whole feed would show (step 1, report only; nothing written).
+# The daily Shopee job (docs/specs/shopee-picks.md, Whole feed). Streams the
+# Shopee MY - CPS feed (about 2.2 GB, not saved), lists every laptop the feed
+# rules keep, makes an invl.me tracking link for each new one (kept in
+# data/shopee-links.json, up to 600 a run), and writes every listed laptop
+# with a link into data/models.json (Lazada rows kept). Then starts spec
+# extraction for the new rows.
 #
 # Runs daily at 00:17 UTC (08:17 MYT), after the feed's overnight refresh, and
 # can be run by hand: Actions → Shopee prices → Run workflow.
 #
-# Stops without committing (job fails, summary says why) when the feed is
-# empty or unreadable, when it prices under half the picks priced last time,
-# or when the result fails the models.json contract. Old prices then hide by
-# themselves 48 hours after their last check.
-# Needs INVOLVE_SHOPEE_FEED_URL (never printed).
+# Stops without changing models.json (job fails, summary says why) when the
+# feed is empty or unreadable, when the list shrinks under half of last time,
+# or when the result fails the models.json contract. Links made are still
+# committed. Old prices hide by themselves 48 hours after their last check.
+# Needs INVOLVE_SHOPEE_FEED_URL (never printed), INVOLVE_API_KEY and
+# INVOLVE_API_SECRET.
 name: Shopee prices
 
 on:
@@ -47,19 +48,24 @@ jobs:
       - name: Check pick prices
         env:
           INVOLVE_SHOPEE_FEED_URL: ${{ secrets.INVOLVE_SHOPEE_FEED_URL }}
+          INVOLVE_API_KEY: ${{ secrets.INVOLVE_API_KEY }}
+          INVOLVE_API_SECRET: ${{ secrets.INVOLVE_API_SECRET }}
         run: node .github/scripts/shopee-prices.mjs
 
+      # Runs even when the price step stopped: links made are kept, so they
+      # are not made twice.
       - name: Commit if changed
         id: commit
+        if: always()
         run: |
-          if git diff --quiet -- data/models.json; then
-            echo "No price changes."
+          if git diff --quiet -- data/models.json data/shopee-links.json; then
+            echo "No changes."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/models.json
-          git commit -m "Update Shopee pick prices"
+          git add data/models.json data/shopee-links.json
+          git commit -m "Update Shopee prices"
           for attempt in 1 2 3; do
             if git pull --rebase origin main && git push origin HEAD:main; then
               echo "pushed=true" >> "$GITHUB_OUTPUT"

@@ -2,9 +2,10 @@
 
 | File | Written by | Read by |
 |---|---|---|
-| `models.json` | Shopee rows: `.github/scripts/shopee-prices.mjs` (daily, 08:17 MYT), one row per priced Shopee pick (`pickId`, `variant`, `priceCheckedAt`, `url` on `invl.me`; no commission field), plus `shopee_picks` (`checkedAt`, `priced`, `linkOnly`, `missing` pick ids). It replaces every Shopee row each run. Lazada rows (`shop: "lazada"`, ids `lz-<productId>`): `.github/scripts/lazada-fetch.mjs`, which keeps every Shopee row as it is | Site (Teroka), spec extraction, AI advisor |
+| `models.json` | Shopee rows: `.github/scripts/shopee-prices.mjs` (daily, 08:17 MYT), one row per laptop the whole Involve Asia feed lists (`priceCheckedAt`, `url` on `invl.me`, optional `priceFrom`, `used`, `pickId`; no commission field). It replaces every Shopee row each run. Lazada rows (`shop: "lazada"`, ids `lz-<productId>`): `.github/scripts/lazada-fetch.mjs`, which keeps every Shopee row as it is | Site (Teroka), spec extraction, AI advisor |
 | `model-specs.json` | `.github/workflows/extract-specs.yml` only. Don't edit by hand | AI advisor |
-| `shopee-picks.json` | By hand, through pull requests only: the Shopee picks (exact listing + variant, course groups, deeplink, and `photoHash`: the feed photo the owner approved, if any). Chosen on fit, never on commission. Checked by `.github/scripts/shopee-picks.test.mjs`. Spec: `docs/specs/shopee-picks.md` | `shopee-prices.mjs` (the advisor still parses it but shows no picks) |
+| `shopee-picks.json` | By hand, through pull requests only: the approved-photo list. A pick's `photoHash` (the feed photo the owner approved) wins over the feed photo; its deeplink is reused. The course and why fields are no longer used. Checked by `.github/scripts/shopee-picks.test.mjs`. Spec: `docs/specs/shopee-picks.md` | `shopee-prices.mjs` (the advisor still parses it but shows no picks) |
+| `shopee-links.json` | `shopee-prices.mjs` only: the `invl.me` tracking link of each listed Shopee laptop (`"<shopid>:<itemid>"` → link), made once through the Involve Asia API and kept while the laptop stays listed | `shopee-prices.mjs` |
 | `shops.json` | `siswaspec-orchestra/shops/fetch_shops.py` (manual) | Site (Teroka map) |
 
 ## Contract for `models.json`
@@ -53,11 +54,13 @@ in this shape. Everything downstream feeds itself.
   the Lazada fetch keeps it at the Shopee snapshot date (also in
   `shopee_generated_at`) and records its own run in `lazada_generated_at`.
 - `shop`: if present, `"shopee"` or `"lazada"`. A row without it is a Shopee row.
-- Shopee means Involve Asia picks only: a Shopee row needs a `pickId`, a `url`
-  on `invl.me` and an ISO `priceCheckedAt`, and no commission field. Its
-  `imageHash` is written only when the feed photo is the one approved in
-  `shopee-picks.json` (`photoHash`). (The old
-  July import's rows, with plain `shopee.com.my` links, are gone and rejected.)
+- Shopee is the whole Involve Asia feed: a Shopee row needs a `url` on
+  `invl.me` and an ISO `priceCheckedAt`, and no commission field; `pickId` is
+  optional. `priceFrom: true` means "Dari RM X" (the cheapest of several
+  prices); `used: true` means a used laptop (the site says "Terpakai"; Tanya
+  leaves it out). `imageHash` is the approved photo (`photoHash` in
+  `shopee-picks.json`) or else the feed photo. (The old July import's rows,
+  with plain `shopee.com.my` links, are gone and rejected.)
 - A `"lazada"` row needs `url` on a Lazada tracking-link host (`c.lazada.com.my`,
   `s.lazada.com.my`, `www.lazada.com.my`). A Lazada product without a tracking
   link is never written.

@@ -2972,6 +2972,8 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
 
 .model-card h2 { font-size: var(--text-base); margin: 0; }
 .model-price { font-weight: 600; color: var(--text-primary); margin: 0; }
+/* A used laptop (docs/specs/shopee-picks.md, Whole feed): a plain word, not a badge. */
+.model-used { margin-left: 0.25em; font-weight: 400; font-size: var(--text-sm); color: var(--text-secondary); }
 .model-spec { font-size: var(--text-sm); color: var(--text-muted); margin: 0; }
 .model-meta { font-size: var(--text-sm); color: var(--text-secondary); margin: 0; }
 .model-shop {

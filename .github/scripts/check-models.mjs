@@ -46,20 +46,21 @@ export function checkModels(doc) {
         if (m.shop === 'lazada' && !onHost(m.url, LAZADA_LINK_HOSTS)) {
             problems.push(`${where}.url must be a Lazada tracking link (${LAZADA_LINK_HOSTS.join(', ')})`);
         }
-        // Shopee pick rows (docs/specs/shopee-picks.md): written by the daily
-        // price job, linked through Involve Asia, hidden 48h after the check.
-        // Shopee means picks only: a row with no shop is read as Shopee, so it
-        // needs a pickId too (the old July import had none).
-        if (m.shop !== 'lazada' && (typeof m.pickId !== 'string' || !m.pickId)) {
-            problems.push(`${where} is a Shopee row without a pickId (Shopee rows are Involve Asia picks only)`);
-        }
-        if (m.pickId != null) {
-            if (!onHost(m.url, PICK_LINK_HOSTS)) problems.push(`${where}.url must be a pick tracking link (${PICK_LINK_HOSTS.join(', ')})`);
+        // Shopee rows (docs/specs/shopee-picks.md, Whole feed): every laptop
+        // in the Involve Asia feed, written by the daily price job, linked
+        // through invl.me, hidden 48h after the check. A row with no shop is
+        // read as Shopee, so the same rules apply (the old July import broke
+        // them: plain shopee.com.my links, no check time). pickId is optional.
+        if (m.shop !== 'lazada') {
+            if (!onHost(m.url, PICK_LINK_HOSTS)) problems.push(`${where}.url must be an Involve Asia tracking link (${PICK_LINK_HOSTS.join(', ')})`);
             if (typeof m.priceCheckedAt !== 'string' || Number.isNaN(Date.parse(m.priceCheckedAt))) {
                 problems.push(`${where}.priceCheckedAt must be an ISO 8601 timestamp string`);
             }
             if ('commRate' in m) problems.push(`${where} must not carry a commission field (commRate)`);
+            if (m.pickId != null && (typeof m.pickId !== 'string' || !m.pickId)) problems.push(`${where}.pickId must be a non-empty string when present`);
         }
+        if (m.priceFrom != null && typeof m.priceFrom !== 'boolean') problems.push(`${where}.priceFrom must be true or false when present`);
+        if (m.used != null && typeof m.used !== 'boolean') problems.push(`${where}.used must be true or false when present`);
         if (m.imageUrl != null && !onHost(m.imageUrl, LAZADA_IMAGE_HOSTS)) {
             problems.push(`${where}.imageUrl must be on ${LAZADA_IMAGE_HOSTS.join(' or ')} when present`);
         }

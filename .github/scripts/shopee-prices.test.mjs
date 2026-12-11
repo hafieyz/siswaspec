@@ -1,286 +1,165 @@
 // node --test .github/scripts/shopee-prices.test.mjs
-// The daily Shopee price check for the picks (docs/specs/shopee-picks.md,
-// Prices). A pick gets a price only when its exact variant's price and the
-// listing's sale_price agree within RM 1. Never a blank price, never a
-// "dari RM…" price, never a write when the feed looks broken.
+// The daily Shopee job (docs/specs/shopee-picks.md, Whole feed). It streams
+// the Involve Asia feed once, keeps every laptop the feed rules list
+// (shopee-feed.mjs), makes an invl.me tracking link for each one that has
+// none yet (kept in data/shopee-links.json), and writes every listed laptop
+// that has a link as a Shopee row in data/models.json. Lazada rows are kept.
+// Nothing is written when the feed looks broken.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Readable } from 'node:stream';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 
-import { priceForPick, findPickRows, applyPrices, safetyCheck, summary, photoFrom, photoStatus } from './shopee-prices.mjs';
-
-const pick = (o = {}) => ({ id: 'sp-1-10-100', name: 'Acer Aspire Lite 15', variant: '8GB, 512GB', shopId: '1', itemId: '10',
-    modelId: '100', shopName: 'Acer Store', courses: ['CS'], url: 'https://shopee.com.my/product/1/10', deeplink: 'https://invl.me/a', ...o });
-const row = (o = {}) => ({ shopid: '1', itemid: '10', sale_price: '2299.00', price: '2599.00',
-    model_ids: '99|100', model_names: '4GB|8GB', model_prices: '1999.00|2299.00', ...o });
-
-test('a variant whose price agrees with sale_price within RM 1 is priced', () => {
-    assert.deepEqual(priceForPick(pick(), row()), { status: 'priced', priceRm: 2299 });
-    assert.equal(priceForPick(pick(), row({ sale_price: '2299.90' })).status, 'priced');
-});
-
-test('a disagreement over RM 1 is link only, whichever column is right', () => {
-    const r = priceForPick(pick(), row({ sale_price: '1999.00' }));
-    assert.equal(r.status, 'link-only');
-    assert.match(r.why, /2,299.*1,999/);
-});
-
-test('missing listing or variant hides the pick', () => {
-    assert.equal(priceForPick(pick(), undefined).status, 'missing');
-    assert.equal(priceForPick(pick({ modelId: '555' }), row()).status, 'missing');
-});
-
-test('variant lists that do not line up, or no price, are link only', () => {
-    assert.equal(priceForPick(pick(), row({ model_prices: '2299.00' })).status, 'link-only');
-    assert.equal(priceForPick(pick(), row({ model_prices: '1999|' })).status, 'link-only');
-    assert.equal(priceForPick(pick(), row({ sale_price: '' })).status, 'link-only');
-    assert.equal(priceForPick(pick(), row({ model_prices: '1999|0' })).status, 'link-only');
-});
-
-test('a pick without a deeplink is skipped, not priced', () => {
-    assert.equal(priceForPick(pick({ deeplink: null }), row()).status, 'no-link');
-});
-
-test('findPickRows streams the feed and keeps only the picks\' rows', async () => {
-    const csv = 'shopid,itemid,title,description,sale_price,model_ids,model_prices\n'
-        + '1,10,Acer,"line one\nline two",2299,100,2299\n'
-        + '2,20,Other,x,999,1,999\n'
-        + '3,30,Asus,y,3000,7,3000\n';
-    const res = { body: Readable.toWeb(Readable.from([Buffer.from(csv)])) };
-    const { rows, found } = await findPickRows(res, [pick(), pick({ id: 'sp-3-30-7', shopId: '3', itemId: '30', modelId: '7' })]);
-    assert.equal(rows, 3);
-    assert.deepEqual([...found.keys()].sort(), ['1:10', '3:30']);
-    assert.equal(found.get('1:10').title, 'Acer');
-});
+import { findLaptopRows, addLinks, applyFeed, safetyCheck, summary, run, photoFrom } from './shopee-prices.mjs';
 
 const NOW = '2026-12-12T00:17:00.000Z';
+const listing = (o = {}) => ({ key: '1:10', shopId: '1', itemId: '10', title: 'Acer Aspire Lite 15 i5 16GB 512GB', shopName: 'Acer Store',
+    official: true, fromRm: 2299, priceFrom: true, used: false, photo: 'my-feed-photo-1', ...o });
 const OLD = {
-    generated_at: '2026-07-30T22:31:23+00:00', shopee_generated_at: '2026-07-30T22:31:23+00:00',
-    lazada_generated_at: '2026-12-09T07:10:39.193Z', source: 'old', note: 'n', image_base: 'https://down-my.img.susercontent.com/file/',
-    counts: { total: 3, lazada: 1 },
+    generated_at: '2026-12-09T07:10:39.193Z', shopee_generated_at: '2026-12-11T00:17:00.000Z',
+    lazada_generated_at: '2026-12-09T07:10:39.193Z', source: 'old', image_base: 'https://down-my.img.susercontent.com/file/',
+    shopee_picks: { checkedAt: 'x', priced: [], linkOnly: [], missing: [] },
+    counts: { total: 2, shopee: 1, lazada: 1 },
     models: [
-        { id: 'm-9:9', name: 'Old July row', priceRm: 800, commRate: 10, url: 'https://shopee.com.my/product/9/9' },
         { id: 'lz-1', shop: 'lazada', name: 'Lazada row', priceRm: 3000, url: 'https://s.lazada.com.my/x' },
         { id: 'm-1:10', shop: 'shopee', pickId: 'sp-1-10-100', name: 'Acer Aspire Lite 15 8GB, 512GB', priceRm: 2299, priceCheckedAt: '2026-12-11T00:17:00.000Z', url: 'https://invl.me/a' },
     ],
 };
 
-test('applyPrices replaces the Shopee rows with priced picks and keeps Lazada', () => {
-    const results = [
-        { pick: pick(), status: 'priced', priceRm: 2399 },
-        { pick: pick({ id: 'sp-2-20-200', shopId: '2', itemId: '20' }), status: 'link-only', why: 'x' },
-        { pick: pick({ id: 'sp-3-30-300', shopId: '3', itemId: '30' }), status: 'missing', why: 'y' },
-    ];
-    const doc = applyPrices(OLD, results, { now: NOW });
-    assert.deepEqual(doc.models.map(m => m.id), ['lz-1', 'm-1:10']);
-    const m = doc.models[1];
-    assert.deepEqual(m, { id: 'm-1:10', shop: 'shopee', pickId: 'sp-1-10-100', name: 'Acer Aspire Lite 15 8GB, 512GB', variant: '8GB, 512GB',
-        priceRm: 2399, priceCheckedAt: NOW, url: 'https://invl.me/a', shopName: 'Acer Store' });
-    assert.ok(!('commRate' in m));
-    assert.equal(doc.shopee_generated_at, NOW);
-    assert.equal(doc.lazada_generated_at, OLD.lazada_generated_at);
-    assert.deepEqual(doc.shopee_picks, { checkedAt: NOW, priced: ['sp-1-10-100'], linkOnly: ['sp-2-20-200'], missing: ['sp-3-30-300'] });
-    assert.equal(doc.counts.total, 2);
-    assert.equal(OLD.models.length, 3, 'the old document is not changed');
-});
-
-test('applyPrices drops what the July import left at the top level', () => {
-    // affiliate_id was the old direct Shopee affiliate id; with_link and
-    // with_image counted the 345 July rows. Shopee is Involve Asia picks now.
-    const july = { ...OLD, affiliate_id: '12329840024', counts: { total: 273, with_link: 345, with_image: 345, lazada: 1, shopee: 8 } };
-    const doc = applyPrices(july, [{ pick: pick(), status: 'priced', priceRm: 2399 }], { now: NOW });
-    assert.ok(!('affiliate_id' in doc), 'no affiliate_id');
-    assert.deepEqual(doc.counts, { total: 2, shopee: 1, lazada: 1 });
-    assert.equal(doc.image_base, OLD.image_base, 'image_base stays');
-});
-
-test('safety: nothing is written when the feed is empty or prices collapse', () => {
-    const priced = (n) => Array.from({ length: n }, (_, i) => ({ pick: pick({ id: 'p' + i }), status: 'priced', priceRm: 2000 }));
-    assert.match(safetyCheck(OLD, [], { rows: 0 }).stop, /empty/);
-    const many = { ...OLD, models: Array.from({ length: 6 }, (_, i) => ({ id: 'x' + i, shop: 'shopee', pickId: 'p' + i, priceRm: 2000 })) };
-    assert.match(safetyCheck(many, priced(2), { rows: 1000 }).stop, /half/);
-    assert.equal(safetyCheck(many, priced(3), { rows: 1000 }).stop, null);
-    const first = { ...OLD, models: OLD.models.filter(m => !m.pickId) };
-    assert.equal(safetyCheck(first, [], { rows: 1000 }).stop, null, 'first run with nothing priced before is fine');
-});
-
-test('safety: a move over 15% in a day is flagged for a hand check', () => {
-    const r = safetyCheck(OLD, [{ pick: pick(), status: 'priced', priceRm: 2700 }], { rows: 1000 });
-    assert.deepEqual(r.moves, [{ id: 'sp-1-10-100', name: 'Acer Aspire Lite 15', from: 2299, to: 2700 }]);
-    assert.deepEqual(safetyCheck(OLD, [{ pick: pick(), status: 'priced', priceRm: 2400 }], { rows: 1000 }).moves, []);
-});
-
-test('the summary lists each pick\'s outcome and flags, never the feed URL', () => {
-    const md = summary({
-        results: [{ pick: pick(), status: 'priced', priceRm: 2299 }, { pick: pick({ id: 'sp-x', name: 'Gone' }), status: 'missing', why: 'listing not in the feed' }],
-        rows: 12345, moves: [{ id: 'sp-1-10-100', name: 'Acer Aspire Lite 15', from: 2000, to: 2400 }], wrote: true, seconds: 61,
-    });
-    assert.match(md, /Priced: 1/);
-    assert.match(md, /Missing.*1/);
-    assert.match(md, /Gone/);
-    assert.match(md, /RM 2,299/);
-    assert.match(md, /check by hand/i);
-    assert.doesNotMatch(md, /https?:\/\/(?!invl)/);
-});
-
-test('run() reads the feed, writes priced picks, and leaves the file alone when it must stop', async () => {
-    const { run } = await import('./shopee-prices.mjs');
-    const fs = await import('node:fs/promises');
-    const os = await import('node:os');
-    const path = await import('node:path');
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'spp-'));
-    const picksFile = path.join(dir, 'picks.json'), modelsFile = path.join(dir, 'models.json');
-    await fs.writeFile(picksFile, JSON.stringify({ picks: [pick(), pick({ id: 'sp-2-20-200', shopId: '2', itemId: '20', modelId: '200' })] }));
-    const first = { ...OLD, models: OLD.models.filter(m => !m.pickId) };
-    await fs.writeFile(modelsFile, JSON.stringify(first));
-    const csv = 'shopid,itemid,sale_price,model_ids,model_prices,image_link\n1,10,2299,99|100,1999|2299,https://down-my.img.susercontent.com/file/abcdef123456\n';
-    const feed = (body) => async () => new Response(body);
-    const r = await run({ feedUrl: 'https://feed.test/x', picksFile, modelsFile, fetchImpl: feed(csv), now: () => NOW });
-    assert.equal(r.wrote, true);
-    const doc = JSON.parse(await fs.readFile(modelsFile, 'utf8'));
-    // No feed photo: sellers lead with promo images.
-    assert.deepEqual(doc.models.filter(m => m.shop === 'shopee').map(m => [m.pickId, m.priceRm, 'imageHash' in m]), [['sp-1-10-100', 2299, false]]);
-    assert.deepEqual(doc.shopee_picks.missing, ['sp-2-20-200']);
-
-    const before = await fs.readFile(modelsFile, 'utf8');
-    const empty = await run({ feedUrl: 'https://feed.test/x', picksFile, modelsFile, fetchImpl: feed('shopid,itemid\n'), now: () => NOW });
-    assert.equal(empty.wrote, false);
-    assert.match(empty.stop, /empty/);
-    assert.equal(await fs.readFile(modelsFile, 'utf8'), before);
-
-    await assert.rejects(run({ feedUrl: 'https://feed.test/x', picksFile, modelsFile, fetchImpl: async () => new Response('no', { status: 403 }) }), /HTTP 403/);
-    assert.equal(await fs.readFile(modelsFile, 'utf8'), before);
-});
-
-test('generated_at stays the older of the two shops\' dates', () => {
-    const results = [{ pick: pick(), status: 'priced', priceRm: 2299 }];
-    assert.equal(applyPrices(OLD, results, { now: NOW }).generated_at, OLD.lazada_generated_at);
-    const noLazada = { ...OLD, models: OLD.models.filter(m => m.shop !== 'lazada') };
-    assert.equal(applyPrices(noLazada, results, { now: NOW }).generated_at, NOW);
-});
-
-test('run() refuses to write a file that fails the models.json contract', async () => {
-    const { run } = await import('./shopee-prices.mjs');
-    const fs = await import('node:fs/promises');
-    const os = await import('node:os');
-    const path = await import('node:path');
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'spp-'));
-    const picksFile = path.join(dir, 'picks.json'), modelsFile = path.join(dir, 'models.json');
-    // A deeplink off invl.me would make a row the contract rejects.
-    await fs.writeFile(picksFile, JSON.stringify({ picks: [pick({ deeplink: 'https://evil.test/a' })] }));
-    const text = JSON.stringify({ ...OLD, models: OLD.models.filter(m => !m.pickId) });
-    await fs.writeFile(modelsFile, text);
-    const csv = 'shopid,itemid,sale_price,model_ids,model_prices\n1,10,2299,99|100,1999|2299\n';
-    const r = await run({ feedUrl: 'https://feed.test/x', picksFile, modelsFile, fetchImpl: async () => new Response(csv), now: () => NOW });
-    assert.equal(r.wrote, false);
-    assert.match(r.stop, /contract/);
-    assert.equal(await fs.readFile(modelsFile, 'utf8'), text);
-});
-
-// Approved photos (docs/specs/shopee-picks.md, Photos). Sellers often lead
-// with promo images, so a pick shows its feed photo only once the owner has
-// approved that exact photo (photoHash in shopee-picks.json).
-const HASH = 'my-11134207-7r98o-abcdefgh';
-const IMG = 'https://down-my.img.susercontent.com/file/';
-
-test('photoFrom takes the photo hash from a Shopee image column only', () => {
-    assert.equal(photoFrom(row({ image_link: IMG + HASH })), HASH);
-    assert.equal(photoFrom(row({ image_link: IMG + HASH + '|' + IMG + 'other-hash-1234' })), HASH, 'the first of a list');
-    assert.equal(photoFrom(row({ image_link: 'https://evil.test/file/' + HASH })), null, 'another host');
-    assert.equal(photoFrom(row({ image_link: 'http://down-my.img.susercontent.com/file/' + HASH })), null, 'not https');
-    assert.equal(photoFrom(row({ title: IMG + HASH })), null, 'not an image column');
-    assert.equal(photoFrom(row()), null);
-    assert.equal(photoFrom(undefined), null);
-});
-
-test('photoStatus: shown only when the feed photo is the approved one', () => {
-    assert.equal(photoStatus(pick({ photoHash: HASH }), HASH), 'shown');
-    assert.equal(photoStatus(pick(), HASH), 'not-approved');
-    assert.equal(photoStatus(pick({ photoHash: '' }), HASH), 'not-approved');
-    assert.equal(photoStatus(pick({ photoHash: 'my-11134207-old-photo1' }), HASH), 'changed');
-    assert.equal(photoStatus(pick({ photoHash: HASH }), null), 'no-photo');
-});
-
-test('applyPrices writes a pick\'s photo only when it is the approved one', () => {
-    const results = [
-        { pick: pick({ photoHash: HASH }), status: 'priced', priceRm: 2299, photo: HASH },
-        { pick: pick({ id: 'sp-2-20-200', shopId: '2', itemId: '20' }), status: 'priced', priceRm: 2599, photo: HASH },
-        { pick: pick({ id: 'sp-3-30-300', shopId: '3', itemId: '30', photoHash: 'my-11134207-old-photo1' }), status: 'priced', priceRm: 2999, photo: HASH },
-    ];
-    const rows = applyPrices(OLD, results, { now: NOW }).models.filter(m => m.pickId);
-    assert.deepEqual(rows.map(m => [m.pickId, m.imageHash ?? null]), [
-        ['sp-1-10-100', HASH],          // approved: shown
-        ['sp-2-20-200', null],          // nothing approved yet: placeholder
-        ['sp-3-30-300', null],          // the seller changed it: placeholder until checked again
-    ]);
-});
-
-test('the summary lists every pick\'s current photo link and whether it shows', () => {
-    const results = [
-        { pick: pick({ photoHash: HASH }), status: 'priced', priceRm: 2299, photo: HASH },
-        { pick: pick({ id: 'sp-2-20-200', name: 'Asus Vivobook', variant: '' }), status: 'link-only', why: 'x', photo: 'my-11134207-new-photo22' },
-        { pick: pick({ id: 'sp-3-30-300', name: 'HP 14', variant: '' }), status: 'missing', why: 'y', photo: null },
-    ];
-    const text = summary({ results, rows: 10, wrote: true });
-    assert.match(text, /### Photos/);
-    assert.ok(text.includes(IMG + HASH), 'the approved photo link');
-    assert.ok(text.includes(IMG + 'my-11134207-new-photo22'), 'an unapproved photo link, to look at');
-    assert.match(text, /Acer Aspire Lite 15.*shown/);
-    assert.match(text, /Asus Vivobook.*not approved yet/);
-    assert.match(text, /HP 14.*no photo in the feed/);
-});
-
-test('run() writes the approved photo from the feed into models.json', async () => {
-    const { run } = await import('./shopee-prices.mjs');
-    const fs = await import('node:fs/promises');
-    const os = await import('node:os');
-    const path = await import('node:path');
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'spp-'));
-    const picksFile = path.join(dir, 'picks.json'), modelsFile = path.join(dir, 'models.json');
-    await fs.writeFile(picksFile, JSON.stringify({ picks: [pick({ photoHash: HASH })] }));
-    await fs.writeFile(modelsFile, JSON.stringify({ ...OLD, models: OLD.models.filter(m => !m.pickId && m.shop === 'lazada') }));
-    const csv = `shopid,itemid,sale_price,model_ids,model_prices,image_link\n1,10,2299,99|100,1999|2299,${IMG}${HASH}\n`;
-    const r = await run({ feedUrl: 'https://feed.test/x', picksFile, modelsFile, fetchImpl: async () => new Response(csv), now: () => NOW });
-    assert.equal(r.wrote, true, r.stop);
-    assert.equal(r.results[0].photo, HASH);
-    const doc = JSON.parse(await fs.readFile(modelsFile, 'utf8'));
-    assert.equal(doc.models.find(m => m.pickId).imageHash, HASH);
-});
-
-// Whole feed, step 1 (docs/specs/shopee-picks.md, Whole feed): the same pass
-// over the feed keeps every laptop row, and the summary reports what would
-// show. models.json is written exactly as before: picks only.
-test('findPickRows also keeps every laptop row of the feed', async () => {
-    const csv = 'shopid,itemid,title,global_category1,global_category2,global_category3,sale_price\n'
-        + '1,10,Acer,Computers & Accessories,Laptops,,2299\n'
-        + '2,20,Bag,Men Bags,Laptop Bags,Laptop Backpacks,99\n'
-        + '3,30,Asus,Computers & Accessories,Laptops,,3000\n'
-        + '4,40,Mouse,Computers & Accessories,Peripherals,Mice,50\n';
+test('findLaptopRows keeps only the laptop rows of the feed', async () => {
+    const csv = 'shopid,itemid,title,description,global_category1,global_category2,global_category3,sale_price\n'
+        + '1,10,Acer,"line one\nline two",Computers & Accessories,Laptops,,2299\n'
+        + '2,20,Bag,x,Men Bags,Laptop Bags,Laptop Backpacks,99\n'
+        + '3,30,Asus,y,Computers & Accessories,Laptops,,3000\n'
+        + '4,40,Mouse,z,Computers & Accessories,Peripherals,Mice,50\n';
     const res = { body: Readable.toWeb(Readable.from([Buffer.from(csv)])) };
-    const { laptops } = await findPickRows(res, [pick()]);
+    const { rows, laptops } = await findLaptopRows(res);
+    assert.equal(rows, 4);
     assert.deepEqual(laptops.map(r => r.title), ['Acer', 'Asus']);
 });
 
-test('run() adds the whole-feed report to its summary and writes only picks', async () => {
-    const { run } = await import('./shopee-prices.mjs');
-    const fs = await import('node:fs/promises');
-    const os = await import('node:os');
-    const path = await import('node:path');
-    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'spp-'));
-    const picksFile = path.join(dir, 'picks.json'), modelsFile = path.join(dir, 'models.json');
-    await fs.writeFile(picksFile, JSON.stringify({ picks: [pick()] }));
-    await fs.writeFile(modelsFile, JSON.stringify({ ...OLD, models: OLD.models.filter(m => !m.pickId) }));
-    const csv = 'shopid,itemid,title,shop_name,global_category1,global_category2,sale_price,model_ids,model_prices\n'
-        + '1,10,Acer Aspire Lite 15,Acer Store,Computers & Accessories,Laptops,2299,99|100,1999|2299\n'
-        + '5,50,Lenovo IdeaPad Slim 3,Lenovo,Computers & Accessories,Laptops,2599,,\n'
-        + '6,60,Laptop RM1 promo,Kedai,Computers & Accessories,Laptops,1,,\n';
-    const r = await run({ feedUrl: 'https://feed.test/x', picksFile, modelsFile, fetchImpl: async () => new Response(csv), now: () => NOW });
-    assert.equal(r.wrote, true);
-    assert.equal(r.feed.shown.length, 2);
-    const doc = JSON.parse(await fs.readFile(modelsFile, 'utf8'));
-    assert.deepEqual(doc.models.filter(m => m.shop === 'shopee').map(m => m.pickId), ['sp-1-10-100'], 'still picks only');
-    const text = summary(r);
-    assert.match(text, /## Shopee pick prices/);
-    assert.match(text, /## Whole Shopee feed \(report only\)[\s\S]*Would show: \*\*2\*\* of 3 laptops/);
-    assert.match(text, /Lenovo IdeaPad Slim 3 \| Dari RM 2,599/);
+test('addLinks makes an invl.me link for each listing without one, up to the limit', async () => {
+    const links = { links: { '1:10': 'https://invl.me/kept' } };
+    const asked = [];
+    const make = async (l) => { asked.push(l.key); return l.key === '3:30' ? 'https://evil.test/x' : `https://invl.me/${l.shopId}${l.itemId}`; };
+    const r = await addLinks([listing(), listing({ key: '2:20', shopId: '2', itemId: '20' }), listing({ key: '3:30', shopId: '3', itemId: '30' }),
+        listing({ key: '4:40', shopId: '4', itemId: '40' })], links, make, { limit: 2 });
+    assert.deepEqual(asked, ['2:20', '3:30'], 'the kept link is not remade; the limit counts tries');
+    assert.deepEqual(r, { made: 1, failed: [{ key: '3:30', why: 'link is not on invl.me' }], skipped: 1 });
+    assert.deepEqual(links.links, { '1:10': 'https://invl.me/kept', '2:20': 'https://invl.me/220' });
+});
+
+test('addLinks without a maker leaves every new listing waiting', async () => {
+    const r = await addLinks([listing({ key: '2:20' })], { links: {} }, null, { limit: 10 });
+    assert.deepEqual(r, { made: 0, failed: [], skipped: 1 });
+});
+
+test('applyFeed writes every listed laptop with a link as a Shopee row and keeps Lazada', () => {
+    const links = { '1:10': 'https://invl.me/a', '5:50': 'https://invl.me/b' };
+    const picks = [{ id: 'sp-1-10-100', shopId: '1', itemId: '10', photoHash: 'approved-photo-1' }];
+    const doc = applyFeed(OLD, [listing(), listing({ key: '5:50', shopId: '5', itemId: '50', title: 'USED Dell', fromRm: 1500, priceFrom: false, used: true, photo: null }),
+        listing({ key: '6:60', shopId: '6', itemId: '60' })], links, picks, { now: NOW });
+    assert.deepEqual(doc.models, [
+        OLD.models[0],
+        { id: 'm-1:10', shop: 'shopee', name: 'Acer Aspire Lite 15 i5 16GB 512GB', priceRm: 2299, priceFrom: true, priceCheckedAt: NOW,
+            url: 'https://invl.me/a', shopName: 'Acer Store', imageHash: 'approved-photo-1', pickId: 'sp-1-10-100' },
+        { id: 'm-5:50', shop: 'shopee', name: 'USED Dell', priceRm: 1500, priceCheckedAt: NOW, url: 'https://invl.me/b', shopName: 'Acer Store', used: true },
+    ], 'no link, no row; the approved photo wins over the feed photo');
+    assert.equal(doc.shopee_generated_at, NOW);
+    assert.equal(doc.generated_at, OLD.lazada_generated_at, 'the older shop date');
+    assert.deepEqual(doc.counts, { total: 3, shopee: 2, lazada: 1 });
+    assert.equal('shopee_picks' in doc, false, 'the pick pilot report is gone');
+    assert.equal(doc.source, 'Shopee MY data feed (Involve Asia)');
+});
+
+test('applyFeed uses the feed photo when no photo is approved', () => {
+    const doc = applyFeed(OLD, [listing()], { '1:10': 'https://invl.me/a' }, [], { now: NOW });
+    assert.equal(doc.models[1].imageHash, 'my-feed-photo-1');
+});
+
+test('safety: nothing is written when the feed is empty or the list collapses', () => {
+    const rows = n => Array.from({ length: n }, (_, i) => ({ id: `m-1:${i}`, shop: 'shopee', priceRm: 2000 }));
+    const old = n => ({ models: [OLD.models[0], ...rows(n)] });
+    assert.match(safetyCheck(old(100), rows(100), { laptops: 0 }).stop, /empty/);
+    assert.match(safetyCheck(old(100), rows(49), { laptops: 400 }).stop, /49.*under half.*100/);
+    assert.equal(safetyCheck(old(100), rows(50), { laptops: 400 }).stop, null);
+    assert.equal(safetyCheck(old(8), rows(0), { laptops: 400 }).stop, null, 'the 8-pick pilot is too small to judge');
+});
+
+test('safety: moves over 15% are counted for a hand check', () => {
+    const before = { models: [{ id: 'm-1:1', shop: 'shopee', name: 'A', priceRm: 2000 }, { id: 'm-1:2', shop: 'shopee', name: 'B', priceRm: 2000 }] };
+    const { moves } = safetyCheck(before, [{ id: 'm-1:1', name: 'A', priceRm: 2400 }, { id: 'm-1:2', name: 'B', priceRm: 2200 }], { laptops: 2 });
+    assert.deepEqual(moves, [{ id: 'm-1:1', name: 'A', from: 2000, to: 2400 }]);
+});
+
+test('the summary gives the counts, links and moves, never a URL', () => {
+    const text = summary({ rows: 1000, seconds: 9, wrote: true, written: 455, links: { made: 450, failed: [{ key: '9:9', why: 'HTTP 500' }], skipped: 4 },
+        moves: [{ id: 'm-1:1', name: 'A', from: 2000, to: 2400 }],
+        feed: { laptops: 504, shown: [listing()], removed: { 'no-price': 0, 'bait-price': 3, duplicate: 0, instalment: 12 }, withPhoto: 1, used: 0 } });
+    assert.match(text, /## Shopee prices/);
+    assert.match(text, /Feed rows read: 1000 \(in 9s\)/);
+    assert.match(text, /Shopee rows written: \*\*455\*\*/);
+    assert.match(text, /Tracking links made: 450/);
+    assert.match(text, /Failed: 1/);
+    assert.match(text, /Waiting for the next run \(limit or no API key\): 4/);
+    assert.match(text, /A: RM 2,000 → RM 2,400/);
+    assert.match(text, /## Whole Shopee feed/);
+    assert.doesNotMatch(text, /https?:\/\//);
+});
+
+async function files({ models = OLD, picks = [], links = { links: {} } } = {}) {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'spp-'));
+    const f = { picksFile: path.join(dir, 'picks.json'), modelsFile: path.join(dir, 'models.json'), linksFile: path.join(dir, 'links.json') };
+    await writeFile(f.picksFile, JSON.stringify({ picks }));
+    await writeFile(f.modelsFile, JSON.stringify(models));
+    await writeFile(f.linksFile, JSON.stringify(links));
+    return f;
+}
+const CSV = 'shopid,itemid,title,shop_name,global_category1,global_category2,sale_price,model_ids,model_prices,image_link\n'
+    + '1,10,Acer Aspire Lite 15,Acer Store,Computers & Accessories,Laptops,2299,99|100,1999|2299,https://down-my.img.susercontent.com/file/abcdef123456\n'
+    + '5,50,Lenovo IdeaPad Slim 3,Lenovo,Computers & Accessories,Laptops,2599,,,\n'
+    + '6,60,Laptop RM1 promo,Kedai,Computers & Accessories,Laptops,1,,,\n'
+    + '7,70,HP 14 Ansuran,Kedai,Computers & Accessories,Laptops,1999,,,\n';
+
+test('run() lists the feed, makes the missing links, and writes both files', async () => {
+    const f = await files({ picks: [{ id: 'sp-1-10-100', shopId: '1', itemId: '10', deeplink: 'https://invl.me/pick' }] });
+    const made = [];
+    const make = async (l) => { made.push(l.key); return `https://invl.me/${l.shopId}x${l.itemId}`; };
+    const r = await run({ feedUrl: 'https://feed.test/x', ...f, make, fetchImpl: async () => new Response(CSV), now: () => NOW });
+    assert.equal(r.wrote, true, r.stop);
+    assert.deepEqual(made, ['5:50'], 'the pick reuses its deeplink');
+    const doc = JSON.parse(await readFile(f.modelsFile, 'utf8'));
+    assert.deepEqual(doc.models.filter(m => m.shop === 'shopee').map(m => [m.id, m.priceRm, m.url]),
+        [['m-1:10', 1999, 'https://invl.me/pick'], ['m-5:50', 2599, 'https://invl.me/5x50']]);
+    const links = JSON.parse(await readFile(f.linksFile, 'utf8'));
+    assert.deepEqual(links.links, { '1:10': 'https://invl.me/pick', '5:50': 'https://invl.me/5x50' });
+    assert.match(summary(r), /Shopee rows written: \*\*2\*\*/);
+});
+
+test('run() leaves both files alone when the feed is empty or unreadable', async () => {
+    const f = await files();
+    const before = await readFile(f.modelsFile, 'utf8');
+    const empty = await run({ feedUrl: 'https://feed.test/x', ...f, make: null, fetchImpl: async () => new Response('shopid,itemid\n'), now: () => NOW });
+    assert.equal(empty.wrote, false);
+    assert.match(empty.stop, /empty/);
+    assert.equal(await readFile(f.modelsFile, 'utf8'), before);
+    await assert.rejects(run({ feedUrl: 'https://feed.test/x', ...f, make: null, fetchImpl: async () => new Response('no', { status: 403 }) }), /HTTP 403/);
+    assert.equal(await readFile(f.modelsFile, 'utf8'), before);
+});
+
+test('run() keeps links it made even when it must stop, so they are not remade', async () => {
+    const big = { ...OLD, models: [OLD.models[0], ...Array.from({ length: 40 }, (_, i) => ({ id: `m-9:${i}`, shop: 'shopee', name: 'x', priceRm: 2000,
+        priceCheckedAt: NOW, url: 'https://invl.me/z' }))] };
+    const f = await files({ models: big });
+    const r = await run({ feedUrl: 'https://feed.test/x', ...f, make: async (l) => `https://invl.me/${l.itemId}`, fetchImpl: async () => new Response(CSV), now: () => NOW });
+    assert.equal(r.wrote, false);
+    assert.match(r.stop, /under half/);
+    assert.deepEqual(Object.keys(JSON.parse(await readFile(f.linksFile, 'utf8')).links).sort(), ['1:10', '5:50']);
+});
+
+test('photoFrom takes the photo hash from a Shopee image column only', () => {
+    assert.equal(photoFrom({ image_link: 'https://down-my.img.susercontent.com/file/abcdef123456' }), 'abcdef123456');
+    assert.equal(photoFrom({ image_link: 'https://evil.test/file/abcdef123456' }), null);
 });

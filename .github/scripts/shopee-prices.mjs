@@ -1,60 +1,39 @@
-// Daily price check for the Shopee picks (docs/specs/shopee-picks.md, Prices).
-// Streams the official Shopee MY - CPS data feed (Involve Asia), finds each
-// pick's exact listing and variant, and writes a price only when the variant's
-// own price (model_prices, matched by model_ids) and the listing's sale_price
-// agree within RM 1. Prices go into data/models.json as Shopee rows with
-// priceCheckedAt; the site and Tanya hide a price after 48 hours without a
-// check. No scraping: the feed is the only source.
+// The daily Shopee job (docs/specs/shopee-picks.md, Whole feed).
+// Streams the official Shopee MY - CPS data feed (Involve Asia) once, keeps
+// every laptop the feed rules list (shopee-feed.mjs), makes an invl.me
+// tracking link for each one that has none yet (kept in
+// data/shopee-links.json), and writes every listed laptop that has a link as
+// a Shopee row in data/models.json, with priceCheckedAt; the site and Tanya
+// hide a price 48 hours after its check. Lazada rows are kept as they are.
+// No scraping: the feed is the only source.
 //
-// Writes nothing when the feed is empty or unreadable, or prices fewer than
-// half the picks priced last time. Never writes a blank price. Ranking never
-// uses commission, and no commission field is written.
+// Writes nothing to models.json when the feed is empty or unreadable, or the
+// list shrinks under half of last time. Links made are kept either way, so
+// they are not made twice. Ranking never uses commission, and no commission
+// field is written. Approved photos (photoHash in shopee-picks.json) win over
+// the feed photo.
 //
-// Env: INVOLVE_SHOPEE_FEED_URL (never printed); optional PICKS_FILE, MODELS_FILE.
+// Env: INVOLVE_SHOPEE_FEED_URL (never printed); INVOLVE_API_KEY and
+// INVOLVE_API_SECRET for new links (without them, new laptops wait); optional
+// PICKS_FILE, MODELS_FILE, LINKS_FILE, LINK_LIMIT.
 import { readFile, writeFile, appendFile } from 'node:fs/promises';
 
 import { checkModels } from './check-models.mjs';
-import { csvRecords, textStream, isLaptopCategory } from './involve.mjs';
-import { photoFrom, PHOTO_BASE, tallyFeed, feedMarkdown } from './shopee-feed.mjs';
+import { authenticate, csvRecords, findShopeeOffer, isLaptopCategory, makeDeeplink, textStream } from './involve.mjs';
+import { feedMarkdown, photoFrom, PHOTO_BASE, tallyFeed } from './shopee-feed.mjs';
 
 export { photoFrom, PHOTO_BASE };
 
-const num = v => { const t = String(v ?? '').replace(/,/g, '').trim(); const n = Number(t); return t !== '' && Number.isFinite(n) && n > 0 ? n : null; };
-const split = v => (String(v ?? '').trim() === '' ? [] : String(v).split('|').map(s => s.trim()));
+const LINK_HOST = 'invl.me';
+const LINK_LIMIT = 600;
 const key = (shopId, itemId) => `${String(shopId).trim()}:${String(itemId).trim()}`;
 const rm = n => 'RM ' + Math.round(n).toLocaleString('en-MY');
+const onLinkHost = (link) => { try { const u = new URL(String(link)); return u.protocol === 'https:' && u.hostname === LINK_HOST; } catch { return false; } };
+const isShopee = m => m && m.shop !== 'lazada';
 
-// One pick against its feed row. status: priced | link-only | missing | no-link.
-export function priceForPick(pick, row) {
-    if (!pick.deeplink) return { status: 'no-link', why: 'no deeplink yet' };
-    if (!row) return { status: 'missing', why: 'listing not in the feed' };
-    const ids = split(row.model_ids), prices = split(row.model_prices);
-    const i = ids.indexOf(String(pick.modelId));
-    if (i < 0) return { status: 'missing', why: 'variant not in the feed' };
-    if (ids.length !== prices.length) return { status: 'link-only', why: "variant ids and prices don't line up" };
-    const variant = num(prices[i]), sale = num(row.sale_price);
-    if (variant === null || sale === null) return { status: 'link-only', why: 'no variant price or sale price' };
-    if (Math.abs(variant - sale) > 1) return { status: 'link-only', why: `variant ${rm(variant)} vs sale_price ${rm(sale)}` };
-    return { status: 'priced', priceRm: Math.round(variant * 100) / 100 };
-}
-
-// Photos (docs/specs/shopee-picks.md, Photos). Sellers often lead with promo
-// images (a free bag; an "RTX 4060" banner on an RTX 2050 laptop), so a pick
-// shows its feed photo only once the owner has approved that exact photo:
-// its photoHash in shopee-picks.json. A seller who swaps the photo changes
-// its hash, and the card goes back to the placeholder until checked again.
-// shown | not-approved | changed | no-photo
-export function photoStatus(pick, photo) {
-    if (!photo) return 'no-photo';
-    if (typeof pick.photoHash !== 'string' || !pick.photoHash) return 'not-approved';
-    return pick.photoHash === photo ? 'shown' : 'changed';
-}
-
-// Streams the whole feed once and keeps the rows of the picks' listings, and
-// every laptop row for the whole-feed report (shopee-feed.mjs).
-export async function findPickRows(res, picks) {
-    const want = new Set(picks.map(p => key(p.shopId, p.itemId)));
-    const found = new Map(), laptops = [];
+// Streams the whole feed once and keeps its laptop rows.
+export async function findLaptopRows(res) {
+    const laptops = [];
     const { stream } = await textStream(res.body);
     let columns = null, idx = {}, rows = 0;
     for await (const rec of csvRecords(stream, ',')) {
@@ -66,127 +45,165 @@ export async function findPickRows(res, picks) {
         if (rec.length === 1 && rec[0] === '') continue;
         rows++;
         if (rec.length !== columns.length) continue;
-        const k = key(rec[idx.shopid], rec[idx.itemid]);
-        const laptop = isLaptopCategory([rec[idx.global_category1], rec[idx.global_category2], rec[idx.global_category3]]);
-        if (!want.has(k) && !laptop) continue;
-        const row = Object.fromEntries(columns.map((c, i) => [c, rec[i]]));
-        if (want.has(k)) found.set(k, row);
-        if (laptop) laptops.push(row);
+        if (!isLaptopCategory([rec[idx.global_category1], rec[idx.global_category2], rec[idx.global_category3]])) continue;
+        laptops.push(Object.fromEntries(columns.map((c, i) => [c, rec[i]])));
     }
-    return { rows, found, laptops };
+    return { rows, laptops };
 }
 
-const isShopee = m => m && m.shop !== 'lazada';
+// make(listing) returns a link, or make is null (no API key). Each link must
+// be https on invl.me. limit counts tries; the rest wait for the next run.
+export async function addLinks(listings, linksDoc, make, { limit = LINK_LIMIT } = {}) {
+    const links = linksDoc.links || (linksDoc.links = {});
+    let made = 0, skipped = 0, tries = 0;
+    const failed = [];
+    for (const l of listings) {
+        if (links[l.key]) continue;
+        if (!make || tries >= limit) { skipped++; continue; }
+        tries++;
+        try {
+            const link = await make(l);
+            if (!onLinkHost(link)) { failed.push({ key: l.key, why: `link is not on ${LINK_HOST}` }); continue; }
+            links[l.key] = link;
+            made++;
+        } catch (err) {
+            failed.push({ key: l.key, why: String(err.message).replace(/https?:\/\/\S+/g, '<url>') });
+        }
+    }
+    return { made, failed, skipped };
+}
 
-// The new models.json: Lazada rows kept as they are; every Shopee row replaced
-// by the priced picks (Shopee is Involve Asia picks only). What the July
-// import left at the top level goes too: affiliate_id (the old direct Shopee
-// id) and the with_link / with_image counts. Does not change oldDoc.
-export function applyPrices(oldDoc, results, { now }) {
+// The new models.json: Lazada rows kept; every Shopee row replaced by the
+// listed laptops that have a link. Does not change oldDoc.
+export function applyFeed(oldDoc, listings, links, picks, { now }) {
+    const { shopee_picks: _pilot, ...kept } = oldDoc;
     const lazada = (oldDoc.models || []).filter(m => !isShopee(m));
-    const priced = results.filter(r => r.status === 'priced').map(({ pick, priceRm, photo }) => {
-        const row = {
-            id: `m-${pick.shopId}:${pick.itemId}`, shop: 'shopee', pickId: pick.id,
-            name: `${pick.name} ${pick.variant}`.trim(), variant: pick.variant,
-            priceRm, priceCheckedAt: now, url: pick.deeplink, shopName: pick.shopName || null,
+    const pickBy = new Map((picks || []).map(p => [key(p.shopId, p.itemId), p]));
+    const shopee = listings.filter(l => links[l.key]).map(l => {
+        const pick = pickBy.get(l.key);
+        const photo = (pick && typeof pick.photoHash === 'string' && pick.photoHash) || l.photo;
+        return {
+            id: `m-${l.shopId}:${l.itemId}`, shop: 'shopee', name: l.title, priceRm: l.fromRm,
+            ...(l.priceFrom ? { priceFrom: true } : {}),
+            priceCheckedAt: now, url: links[l.key], shopName: l.shopName || null,
+            ...(photo ? { imageHash: photo } : {}),
+            ...(l.used ? { used: true } : {}),
+            ...(pick ? { pickId: pick.id } : {}),
         };
-        if (photoStatus(pick, photo) === 'shown') row.imageHash = photo;
-        return row;
     });
-    const ids = (s) => results.filter(r => r.status === s).map(r => r.pick.id);
     // generated_at is the one date quoted for every price: the older shop's.
     const lz = oldDoc.lazada_generated_at;
     const generatedAt = lazada.length && lz && Date.parse(lz) < Date.parse(now) ? lz : now;
-    const { affiliate_id: _julyId, ...kept } = oldDoc;
     return {
         ...kept,
         generated_at: generatedAt,
         source: 'Shopee MY data feed (Involve Asia)',
         shopee_generated_at: now,
-        shopee_picks: { checkedAt: now, priced: ids('priced'), linkOnly: ids('link-only'), missing: ids('missing') },
-        counts: { total: lazada.length + priced.length, shopee: priced.length, lazada: lazada.length },
-        models: [...lazada, ...priced],
+        counts: { ...(oldDoc.counts || {}), total: lazada.length + shopee.length, shopee: shopee.length, lazada: lazada.length },
+        models: [...lazada, ...shopee],
     };
 }
 
 // stop: why nothing may be written (or null). moves: prices that moved more
-// than 15% since the last check, for the owner to check by hand.
-export function safetyCheck(oldDoc, results, { rows }) {
-    if (!rows) return { stop: 'the feed is empty or could not be read', moves: [] };
-    const before = new Map((oldDoc.models || []).filter(m => isShopee(m) && m.pickId && num(m.priceRm)).map(m => [m.pickId, m.priceRm]));
-    const priced = results.filter(r => r.status === 'priced');
-    if (before.size > 0 && priced.length < before.size / 2) {
-        return { stop: `only ${priced.length} picks priced, under half of the ${before.size} priced last time`, moves: [] };
+// than 15% since the last check, for a hand check.
+export function safetyCheck(oldDoc, rows, { laptops }) {
+    if (!laptops) return { stop: 'the feed is empty or has no laptops', moves: [] };
+    const before = new Map((oldDoc.models || []).filter(m => isShopee(m) && Number(m.priceRm) > 0).map(m => [m.id, m.priceRm]));
+    // The 8-pick pilot is too small to judge a collapse by.
+    if (before.size >= 20 && rows.length < before.size / 2) {
+        return { stop: `only ${rows.length} Shopee rows, under half of the ${before.size} last time`, moves: [] };
     }
-    const moves = priced.filter(r => before.has(r.pick.id) && Math.abs(r.priceRm - before.get(r.pick.id)) / before.get(r.pick.id) > 0.15)
-        .map(r => ({ id: r.pick.id, name: r.pick.name, from: before.get(r.pick.id), to: r.priceRm }));
+    const moves = rows.filter(r => before.has(r.id) && Math.abs(r.priceRm - before.get(r.id)) / before.get(r.id) > 0.15)
+        .map(r => ({ id: r.id, name: r.name, from: before.get(r.id), to: r.priceRm }));
     return { stop: null, moves };
 }
 
-export function summary({ results, rows, moves = [], wrote, stop = null, seconds = null, feed = null }) {
-    const n = s => results.filter(r => r.status === s).length;
-    const L = ['## Shopee pick prices', ''];
+const plain = (s, n) => String(s || '').replace(/https?:\/\/\S+/gi, '').replace(/[<>[\]()|`*_\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+
+export function summary({ rows, seconds = null, wrote, stop = null, written = 0, links, moves = [], feed = null }) {
+    const L = ['## Shopee prices', ''];
     L.push(`Feed rows read: ${rows}${seconds !== null ? ` (in ${seconds}s)` : ''}.`);
-    L.push(`- Priced: ${n('priced')}`, `- Link only: ${n('link-only')}`, `- Missing from the feed (hidden, replace these): ${n('missing')}`);
-    if (n('no-link')) L.push(`- No deeplink yet (skipped): ${n('no-link')}`);
-    L.push('', wrote ? 'data/models.json updated.' : `Nothing written${stop ? `: ${stop}` : ''}.`);
+    L.push(wrote ? `Shopee rows written: **${written}**. data/models.json updated.` : `Nothing written to data/models.json${stop ? `: ${stop}` : ''}.`);
+    if (links) {
+        L.push('', `- Tracking links made: ${links.made}`, `- Failed: ${links.failed.length}`, `- Waiting for the next run (limit or no API key): ${links.skipped}`);
+        for (const f of links.failed.slice(0, 10)) L.push(`  - ${f.key}: ${plain(f.why, 120)}`);
+    }
     if (moves.length) {
-        L.push('', '### Moved more than 15% since the last check: please check by hand in the Shopee app', '');
-        for (const m of moves) L.push(`- ${m.name}: ${rm(m.from)} → ${rm(m.to)}`);
-    }
-    L.push('', '| Pick | Result |', '|---|---|');
-    for (const r of results) {
-        const what = r.status === 'priced' ? rm(r.priceRm) : `${r.status}${r.why ? ` (${r.why})` : ''}`;
-        L.push(`| ${r.pick.name} ${r.pick.variant || ''} | ${what} |`);
-    }
-    const said = { 'shown': 'shown', 'not-approved': 'not approved yet', 'changed': 'changed since it was approved (placeholder)', 'no-photo': 'no photo in the feed' };
-    L.push('', '### Photos', '', 'A photo shows only once it is approved: its hash goes in that pick\'s photoHash in data/shopee-picks.json.', '',
-        '| Pick | Photo | Status |', '|---|---|---|');
-    for (const r of results) {
-        const st = photoStatus(r.pick, r.photo);
-        L.push(`| ${r.pick.name} ${r.pick.variant || ''} | ${r.photo ? `${PHOTO_BASE}${r.photo}` : '-'} | ${said[st]} |`);
+        L.push('', `### ${moves.length} prices moved more than 15% since the last check`, '');
+        for (const m of moves.slice(0, 15)) L.push(`- ${plain(m.name, 80)}: ${rm(m.from)} → ${rm(m.to)}`);
     }
     return L.join('\n') + '\n' + (feed ? '\n' + feedMarkdown(feed) : '');
 }
 
-export async function run({ feedUrl, picksFile, modelsFile, fetchImpl = fetch, now = () => new Date().toISOString() }) {
+export async function run({ feedUrl, picksFile, modelsFile, linksFile, make = null, fetchImpl = fetch,
+    now = () => new Date().toISOString(), limit = LINK_LIMIT }) {
     const started = Date.now();
     const picks = JSON.parse(await readFile(picksFile, 'utf8')).picks || [];
     const oldDoc = JSON.parse(await readFile(modelsFile, 'utf8'));
+    let linksDoc;
+    try { linksDoc = JSON.parse(await readFile(linksFile, 'utf8')); } catch { linksDoc = { links: {} }; }
     const res = await fetchImpl(feedUrl);
     if (!res.ok || !res.body) throw new Error(`feed: HTTP ${res.status}`);
-    const { rows, found, laptops } = await findPickRows(res, picks);
-    const results = picks.map(pick => {
-        const row = found.get(key(pick.shopId, pick.itemId));
-        const r = priceForPick(pick, row);
-        return { pick, ...r, photo: photoFrom(row) };
-    });
-    let { stop, moves } = safetyCheck(oldDoc, results, { rows });
+    const { rows, laptops } = await findLaptopRows(res);
+    const feed = tallyFeed(laptops);
+
+    // A pick's deeplink is a link already made: reuse it.
+    linksDoc.links = linksDoc.links || {};
+    for (const p of picks) {
+        const k = key(p.shopId, p.itemId);
+        if (!linksDoc.links[k] && onLinkHost(p.deeplink)) linksDoc.links[k] = p.deeplink;
+    }
+    const links = await addLinks(feed.shown, linksDoc, make, { limit });
+    // Keep only the links of laptops listed today; one that comes back later
+    // gets a new link.
+    if (laptops.length) {
+        const listed = new Set(feed.shown.map(l => l.key));
+        linksDoc.links = Object.fromEntries(Object.entries(linksDoc.links).filter(([k]) => listed.has(k)).sort());
+        await writeFile(linksFile, JSON.stringify(linksDoc, null, 2) + '\n');
+    }
+
+    const nowIso = now();
+    const doc = applyFeed(oldDoc, feed.shown, linksDoc.links, picks, { now: nowIso });
+    const shopeeRows = doc.models.filter(isShopee);
+    let { stop, moves } = safetyCheck(oldDoc, shopeeRows, { laptops: laptops.length });
     if (!stop) {
-        const doc = applyPrices(oldDoc, results, { now: now() });
         const problems = checkModels(doc);
         if (problems.length) stop = `the new models.json fails the contract: ${problems.slice(0, 3).join('; ')}`;
         else await writeFile(modelsFile, JSON.stringify(doc, null, 2) + '\n');
     }
     const seconds = Math.round((Date.now() - started) / 1000);
-    return { results, rows, moves, stop, wrote: !stop, seconds, feed: tallyFeed(laptops) };
+    return { rows, seconds, wrote: !stop, stop, written: stop ? 0 : shopeeRows.length, links, moves, feed };
+}
+
+// The Involve Asia deeplink maker, or null without an API key.
+async function linkMaker({ key: apiKey, secret, fetchImpl = fetch }) {
+    if (!apiKey || !secret) return null;
+    const token = await authenticate({ key: apiKey, secret, fetchImpl });
+    const offer = await findShopeeOffer({ token, fetchImpl });
+    if (!offer) throw new Error('Shopee MY - CPS offer not found');
+    return (l) => makeDeeplink({
+        token, offerId: offer.offer_id, url: `https://shopee.com.my/product/${l.shopId}/${l.itemId}`, fetchImpl,
+        subIds: { aff_sub: 'siswaspec', aff_sub2: `${l.shopId}-${l.itemId}` },
+    });
 }
 
 async function main() {
     const env = process.env;
     let text;
     if (!env.INVOLVE_SHOPEE_FEED_URL) {
-        text = '## Shopee pick prices\n\nINVOLVE_SHOPEE_FEED_URL is not set.\n';
+        text = '## Shopee prices\n\nINVOLVE_SHOPEE_FEED_URL is not set.\n';
         process.exitCode = 1;
     } else {
         try {
-            const r = await run({ feedUrl: env.INVOLVE_SHOPEE_FEED_URL, picksFile: env.PICKS_FILE || 'data/shopee-picks.json',
-                modelsFile: env.MODELS_FILE || 'data/models.json' });
+            const make = await linkMaker({ key: env.INVOLVE_API_KEY, secret: env.INVOLVE_API_SECRET });
+            const r = await run({ feedUrl: env.INVOLVE_SHOPEE_FEED_URL, make,
+                picksFile: env.PICKS_FILE || 'data/shopee-picks.json', modelsFile: env.MODELS_FILE || 'data/models.json',
+                linksFile: env.LINKS_FILE || 'data/shopee-links.json', limit: Number(env.LINK_LIMIT) || LINK_LIMIT });
             text = summary(r);
             if (r.stop) process.exitCode = 1;
         } catch (err) {
             // The message never carries the feed URL: fetch errors name only the cause.
-            text = `## Shopee pick prices\n\nStopped, nothing written: ${String(err.message).replace(/https?:\/\/\S+/g, '<feed>')}\n`;
+            text = `## Shopee prices\n\nStopped, nothing written: ${String(err.message).replace(/https?:\/\/\S+/g, '<url>')}\n`;
             process.exitCode = 1;
         }
     }

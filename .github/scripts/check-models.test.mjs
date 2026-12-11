@@ -53,12 +53,18 @@ test('shop must be shopee or lazada when present', () => {
     assert.ok(checkModels({ ...ok, models: [{ ...m, shop: 'amazon' }] }).some(p => p.includes('shop')));
 });
 
-test('Shopee means Involve Asia picks only: a Shopee row without a pickId is rejected', () => {
+test('Shopee means the Involve Asia feed: a Shopee row needs invl.me and a check time, pick or not', () => {
     // The July import's kind: Shopee (or no shop, which the site reads as
-    // Shopee), no pickId, a plain shopee.com.my link.
+    // Shopee), a plain shopee.com.my link, no check time.
     const july = { id: 'm-9:9', name: 'ASUS Vivobook 14 i5 16GB 512GB', priceRm: 1500, url: 'https://shopee.com.my/product/9/9' };
-    assert.ok(checkModels({ ...ok, models: [{ ...july, shop: 'shopee' }] }).some(p => p.includes('pickId')));
-    assert.ok(checkModels({ ...ok, models: [july] }).some(p => p.includes('pickId')));
+    assert.ok(checkModels({ ...ok, models: [{ ...july, shop: 'shopee' }] }).some(p => p.includes('invl.me')));
+    assert.ok(checkModels({ ...ok, models: [july] }).some(p => p.includes('priceCheckedAt')));
+    // A whole-feed row: no pickId, an invl.me link, a check time.
+    const feed = { id: 'm-9:10', shop: 'shopee', name: 'Lenovo IdeaPad Slim 3', priceRm: 2599, priceFrom: true, used: true,
+        priceCheckedAt: '2026-12-12T00:17:00.000Z', url: 'https://invl.me/xyz' };
+    assert.deepEqual(checkModels({ ...ok, models: [feed] }), []);
+    assert.ok(checkModels({ ...ok, models: [{ ...feed, priceFrom: 'yes' }] }).some(p => p.includes('priceFrom')));
+    assert.ok(checkModels({ ...ok, models: [{ ...feed, used: 1 }] }).some(p => p.includes('used')));
 });
 
 test('a Lazada row needs a tracking link on a Lazada link host', () => {
@@ -75,7 +81,7 @@ test('imageUrl must be on a Lazada image host when present', () => {
     assert.ok(checkModels({ ...ok, models: [{ ...lz, imageUrl: 'https://evil.example/a.jpg' }] }).some(p => p.includes('imageUrl')));
 });
 
-test('a Shopee pick row links to invl.me and says when its price was checked', () => {
+test('a Shopee row links to invl.me and says when its price was checked', () => {
     const sp = { id: 'm-1:10', shop: 'shopee', pickId: 'sp-1-10-100', name: 'Acer Aspire Lite 15 8GB', priceRm: 2299,
         priceCheckedAt: '2026-12-12T00:17:00.000Z', url: 'https://invl.me/abc' };
     assert.deepEqual(checkModels({ ...ok, models: [sp] }), []);

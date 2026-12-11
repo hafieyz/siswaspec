@@ -1143,15 +1143,13 @@ const app = {
                 const age = this.priceAge(shopDate[shop]);
                 return !!age && age.days > this.MODEL_MAX_AGE_DAYS;
             };
-            // Shopee means Involve Asia picks only (docs/specs/shopee-picks.md):
-            // a pick row, written daily by the price job, with an invl.me link
-            // and a price checked within 48 hours. A Shopee row without a
-            // pickId (the old July import's kind) never shows.
-            const pickRowOk = (m) => (m.pickId
-                ? !!this.safePickUrl(m.url) && this.pickPriceFresh(m.priceCheckedAt)
-                : this.shopOf(m) === 'lazada');
-            // A pick row's photo: the price job writes imageHash only once the
-            // owner has approved that exact feed photo (sellers lead with promos).
+            // Shopee is the whole Involve Asia feed (docs/specs/shopee-picks.md,
+            // Whole feed): any Shopee row, pick or not, written daily by the
+            // price job, with an invl.me link and a price checked within 48
+            // hours. A row with a plain shopee.com.my link (the old July
+            // import's kind) never shows.
+            const pickRowOk = (m) => (this.shopOf(m) === 'lazada'
+                || (!!this.safePickUrl(m.url) && this.pickPriceFresh(m.priceCheckedAt)));
             const named = rows.filter(m => m && typeof m.name === 'string' && m.name.length > 0 && pickRowOk(m));
             this.state.modelShopDate = shopDate; // WhatsApp share says "harga pada …"
             this.state.hiddenShops = ['shopee', 'lazada'].filter(shop =>
@@ -1521,7 +1519,10 @@ const app = {
             const price = document.createElement('p');
             price.className = 'model-price';
             price.textContent = (m.priceRm === null || m.priceRm === undefined)
-                ? tr('models.no-price') : this.formatPrice(m.priceRm);
+                ? tr('models.no-price') : this.priceText(m.priceRm, m.priceFrom === true);
+            // A used laptop says so by its price (the feed's seller title may
+            // bury it).
+            if (m.used === true) price.append(' ', this.el('span', { class: 'model-used', text: tr('models.used') }));
             main.appendChild(price);
 
             // A clean name already says what the laptop is; the note is for
@@ -1662,6 +1663,13 @@ const app = {
         let u;
         try { u = new URL(raw); } catch (e) { return null; }
         return u.protocol === 'https:' && u.hostname.toLowerCase() === this.PICK_LINK_HOST ? u.href : null;
+    },
+
+    // "Dari RM X" when the price is the cheapest variant's (priceFrom), else
+    // the plain price (docs/specs/shopee-picks.md, Whole feed).
+    priceText: function(priceRm, from) {
+        const p = this.formatPrice(priceRm);
+        return from ? tr('models.from', { price: p }) : p;
     },
 
     showMoreModels: function() {

@@ -139,6 +139,8 @@
   "models.may-have-changed": ", mungkin sudah berubah",
   "models.no-links": "Link terus ke produk belum tersedia, cari nama model di Shopee.",
   "models.no-price": "Harga tidak tersedia",
+  "models.from": "Dari {price}",
+  "models.used": "Terpakai",
   "models.none-match": "Tiada model sepadan dengan carian anda.",
   "models.none-yet": "Senarai model belum tersedia.",
   "models.open-on-aria": "{name}, buka di {shopLabel}",
