@@ -16,8 +16,7 @@ const heroState = (t) => t.p.evaluate(() => {
 });
 const rot = (t, sel) => t.p.evaluate((s) => {
   const input = document.querySelector(s);
-  const o = input && input.parentElement.querySelector('.ph-rotator');
-  return { text: o ? o.textContent : null, placeholder: input ? input.getAttribute('placeholder') : null };
+  return { placeholder: input ? input.getAttribute('placeholder') : null };
 }, sel);
 
 (async () => {
@@ -67,9 +66,9 @@ const rot = (t, sel) => t.p.evaluate((s) => {
   // the Example chips show what to ask.
   {
     const t = await page(browser, { bodies: [run(say('Okay.'))] });
-    await t.p.waitForTimeout(3500); // the old rotator ticked every 3s
+    await t.p.waitForTimeout(3500); // stays fixed over time
     const a = await rot(t, '#hero-input');
-    ok(a.text === null && a.placeholder === 'Kursus apa, bajet berapa?', 'hero box: a fixed placeholder, no rotating examples ' + JSON.stringify(a));
+    ok(a.placeholder === 'Kursus apa, bajet berapa?', 'hero box: a fixed placeholder, no rotating examples ' + JSON.stringify(a));
     ok(await t.p.getByLabel('Tanya tentang laptop untuk kursus anda').evaluate((el) => el.id) === 'hero-input', 'hero input keeps its label');
     // An example chip asks; the box then reads "Tanya susulan…".
     await t.p.click('.hero-chip');

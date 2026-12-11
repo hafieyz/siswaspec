@@ -4051,19 +4051,6 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
     .beam.is-idle::after { background: var(--accent-deep); opacity: 1; animation: none; }
 }
 
-/* Rotating example text over an empty input (A4). Visual only (aria-hidden);
-   the input keeps its own label. */
-.ph-rotator {
-    position: absolute;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    color: var(--muted);
-    pointer-events: none;
-    transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
-}
-.ph-rotator.is-swapping { opacity: 0; transform: translateY(-4px); }
-
 /* Thinking orb (A2): marigold dots on a disc, slowly turning, label beside. */
 .ai-thinking {
     display: flex;
