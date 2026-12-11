@@ -48,6 +48,11 @@ export function checkModels(doc) {
         }
         // Shopee pick rows (docs/specs/shopee-picks.md): written by the daily
         // price job, linked through Involve Asia, hidden 48h after the check.
+        // Shopee means picks only: a row with no shop is read as Shopee, so it
+        // needs a pickId too (the old July import had none).
+        if (m.shop !== 'lazada' && (typeof m.pickId !== 'string' || !m.pickId)) {
+            problems.push(`${where} is a Shopee row without a pickId (Shopee rows are Involve Asia picks only)`);
+        }
         if (m.pickId != null) {
             if (!onHost(m.url, PICK_LINK_HOSTS)) problems.push(`${where}.url must be a pick tracking link (${PICK_LINK_HOSTS.join(', ')})`);
             if (typeof m.priceCheckedAt !== 'string' || Number.isNaN(Date.parse(m.priceCheckedAt))) {

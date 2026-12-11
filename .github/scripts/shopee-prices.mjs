@@ -59,8 +59,9 @@ export async function findPickRows(res, picks) {
 const isShopee = m => m && m.shop !== 'lazada';
 
 // The new models.json: Lazada rows kept as they are; every Shopee row replaced
-// by the priced picks (during the pilot only picks are shown, and the old
-// July rows are long past the 60-day rule). Does not change oldDoc.
+// by the priced picks (Shopee is Involve Asia picks only). What the July
+// import left at the top level goes too: affiliate_id (the old direct Shopee
+// id) and the with_link / with_image counts. Does not change oldDoc.
 export function applyPrices(oldDoc, results, { now }) {
     const lazada = (oldDoc.models || []).filter(m => !isShopee(m));
     const priced = results.filter(r => r.status === 'priced').map(({ pick, priceRm }) => {
@@ -75,13 +76,14 @@ export function applyPrices(oldDoc, results, { now }) {
     // generated_at is the one date quoted for every price: the older shop's.
     const lz = oldDoc.lazada_generated_at;
     const generatedAt = lazada.length && lz && Date.parse(lz) < Date.parse(now) ? lz : now;
+    const { affiliate_id: _julyId, ...kept } = oldDoc;
     return {
-        ...oldDoc,
+        ...kept,
         generated_at: generatedAt,
         source: 'Shopee MY data feed (Involve Asia)',
         shopee_generated_at: now,
         shopee_picks: { checkedAt: now, priced: ids('priced'), linkOnly: ids('link-only'), missing: ids('missing') },
-        counts: { ...(oldDoc.counts || {}), total: lazada.length + priced.length, shopee: priced.length, lazada: lazada.length },
+        counts: { total: lazada.length + priced.length, shopee: priced.length, lazada: lazada.length },
         models: [...lazada, ...priced],
     };
 }

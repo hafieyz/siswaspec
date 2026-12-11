@@ -1126,7 +1126,6 @@ const app = {
 
     loadModels: function() {
         this.loadModelSpecs();
-        this.loadPicks();
         if (this._modelsLoaded) { this.renderModels(); return; }
 
         this.loadJson('/data/models.json').then(data => {
@@ -1144,21 +1143,17 @@ const app = {
                 const age = this.priceAge(shopDate[shop]);
                 return !!age && age.days > this.MODEL_MAX_AGE_DAYS;
             };
-            // Shopee pick rows (written daily by the price job) count only with
-            // an invl.me link and a price checked within 48 hours.
-            const pickRowOk = (m) => !m.pickId || (!!this.safePickUrl(m.url) && this.pickPriceFresh(m.priceCheckedAt));
+            // Shopee means Involve Asia picks only (docs/specs/shopee-picks.md):
+            // a pick row, written daily by the price job, with an invl.me link
+            // and a price checked within 48 hours. A Shopee row without a
+            // pickId (the old July import's kind) never shows.
+            const pickRowOk = (m) => (m.pickId
+                ? !!this.safePickUrl(m.url) && this.pickPriceFresh(m.priceCheckedAt)
+                : this.shopOf(m) === 'lazada');
             // A pick row never shows the feed's photo: sellers lead with promos
             // (a free bag, an RTX 4060 banner on an RTX 2050 laptop).
             const named = rows.filter(m => m && typeof m.name === 'string' && m.name.length > 0 && pickRowOk(m))
                 .map(m => (m.pickId ? Object.assign({}, m, { imageHash: undefined, imageUrl: undefined }) : m));
-            this.state.pickPrices = {};
-            named.forEach(m => {
-                if (typeof m.pickId === 'string' && Number.isFinite(m.priceRm) && m.priceRm > 0) {
-                    this.state.pickPrices[m.pickId] = { priceRm: m.priceRm, checkedAt: m.priceCheckedAt };
-                }
-            });
-            const sp = data && data.shopee_picks;
-            this.state.missingPicks = new Set(sp && Array.isArray(sp.missing) ? sp.missing.filter(x => typeof x === 'string') : []);
             this.state.modelShopDate = shopDate; // WhatsApp share says "harga pada …"
             this.state.hiddenShops = ['shopee', 'lazada'].filter(shop =>
                 tooOld(shop) && named.some(m => this.shopOf(m) === shop));
@@ -1212,7 +1207,6 @@ const app = {
                 fresh.textContent += tr('models.hidden-shops', { names, MODEL_MAX_AGE_DAYS: this.MODEL_MAX_AGE_DAYS });
             }
             this.renderModels();
-            this.renderPicks();
         }).catch(() => {
             const grid = document.getElementById('model-grid');
             if (grid) grid.textContent = tr('models.load-error');
@@ -1524,7 +1518,7 @@ const app = {
             // it, so tidying can never hide a spec the buyer was looking for.
             if (tidy && tidy !== m.name) h.title = m.name;
             main.appendChild(h);
-            // The same laptop is in "Pilihan pelajar di Shopee" above; say so.
+            // A hand-chosen Shopee pick (docs/specs/shopee-picks.md).
             if (m.pickId) {
                 const tag = document.createElement('p');
                 tag.className = 'model-pick-tag';
@@ -1612,6 +1606,10 @@ const app = {
                 actions.appendChild(btn);
             }
             if (actions.childNodes.length) card.appendChild(actions);
+            // A pick links through our Involve Asia tracking link, so its card
+            // says so, right under its buttons: the one place Teroka names
+            // commission.
+            if (m.pickId && href) card.appendChild(this.el('p', { class: 'model-commission', text: tr('picks.commission') }));
             grid.appendChild(card);
         });
         if (refocusId !== null) {
@@ -1653,41 +1651,22 @@ const app = {
         document.querySelectorAll('[data-act="shop-filter"]').forEach(b =>
             b.setAttribute('aria-pressed', b.getAttribute('data-arg') === this.state.shopFilter ? 'true' : 'false'));
         this.renderModelsFromInput();
-        this.renderPicks();
     },
 
     // --- Shopee picks (docs/specs/shopee-picks.md) ------------------------
-    // Hand-chosen listings from data/shopee-picks.json, shown above the model
-    // list. Chosen on fit, never on commission. Phase 1 shows no price: the
-    // button says "Semak harga di Shopee". A pick shows only once its tracking
-    // link exists, and only on invl.me (the Involve Asia link host).
+    // Hand-chosen listings from data/shopee-picks.json, chosen on fit, never on
+    // commission. Priced picks are ordinary rows in the model list; Tanya's
+    // course step shows the rest. Links only on invl.me (Involve Asia).
     PICK_LINK_HOST: 'invl.me',
     // A pick's price is shown only within this many hours of its last check,
     // counted from the real check time (scheduled runs can start late).
     PICK_PRICE_MAX_AGE_HOURS: 48,
-    PICKS_FIRST: 3,
 
     pickPriceFresh: function(iso) {
         const ts = typeof iso === 'string' ? Date.parse(iso) : NaN;
         if (!Number.isFinite(ts)) return false;
         const hours = (Date.now() - ts) / 3600000;
         return hours >= -1 && hours <= this.PICK_PRICE_MAX_AGE_HOURS;
-    },
-
-    // "12 Dis, 8:17 pagi" / "12 Dec, 8:17 am", in Malaysia time (UTC+8, no
-    // daylight saving) whatever the reader's own time zone.
-    formatCheckedAt: function(iso) {
-        const ts = Date.parse(iso);
-        if (!Number.isFinite(ts)) return '';
-        const d = new Date(ts + 8 * 3600000);
-        const en = typeof I18n !== 'undefined' && I18n.lang === 'en';
-        const months = en ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-            : ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
-        const h = d.getUTCHours();
-        const mm = String(d.getUTCMinutes()).padStart(2, '0');
-        const part = en ? (h < 12 ? 'am' : 'pm')
-            : h < 12 ? 'pagi' : h < 14 ? 'tengah hari' : h < 19 ? 'petang' : 'malam';
-        return `${d.getUTCDate()} ${months[d.getUTCMonth()]}, ${h % 12 || 12}:${mm} ${part}`;
     },
 
     safePickUrl: function(raw) {
@@ -1697,65 +1676,11 @@ const app = {
         return u.protocol === 'https:' && u.hostname.toLowerCase() === this.PICK_LINK_HOST ? u.href : null;
     },
 
-    loadPicks: function() {
-        if (this._picksLoaded) { this.renderPicks(); return; }
-        this._picksLoaded = true;
-        this.loadJson('/data/shopee-picks.json')
-            .then(data => { this.state.picks = Array.isArray(data && data.picks) ? data.picks : []; })
-            .catch(() => { this.state.picks = []; })
-            .then(() => this.renderPicks());
-    },
-
-    renderPicks: function() {
-        const sec = document.getElementById('shopee-picks');
-        if (!sec) return;
-        const str = (v) => (typeof v === 'string' ? v : '');
-        const missing = this.state.missingPicks || new Set();
-        const picks = (this.state.picks || []).filter(p => p && str(p.name) && this.safePickUrl(p.deeplink) && !missing.has(p.id));
-        const show = picks.length > 0 && (this.state.shopFilter || 'all') !== 'lazada';
-        sec.classList.toggle('hidden', !show);
-        sec.textContent = '';
-        if (!show) return;
-
-        const el = (tag, cls, text) => {
-            const e = document.createElement(tag);
-            if (cls) e.className = cls;
-            if (text) e.textContent = text;
-            return e;
-        };
-        const h = el('h2', 'picks-title', tr('picks.title'));
-        h.id = 'shopee-picks-title';
-        sec.setAttribute('aria-labelledby', h.id);
-        sec.append(h, el('p', 'picks-intro', tr('picks.intro')));
-
-        const list = el('div', 'picks-grid');
-        const prices = this.state.pickPrices || {};
-        // Three at first, so the model list is not a screen away; the rest on
-        // request.
-        const shown = this.state.picksExpanded ? picks : picks.slice(0, this.PICKS_FIRST);
-        shown.forEach(p => list.appendChild(this.buildPickCard(p, { courses: true, price: prices[p.id] })));
-        sec.appendChild(list);
-        if (shown.length < picks.length) {
-            const more = el('button', 'btn-secondary picks-more', tr('picks.show-all', { n: picks.length }));
-            more.type = 'button';
-            more.setAttribute('aria-expanded', 'false');
-            more.addEventListener('click', () => {
-                this.state.picksExpanded = true;
-                this.renderPicks();
-                // Keyboard and screen-reader users land on the first new pick.
-                const next = sec.querySelectorAll('.pick-card')[this.PICKS_FIRST];
-                const link = next && next.querySelector('a.pick-cta');
-                if (link) link.focus();
-            });
-            sec.appendChild(more);
-        }
-    },
-
-    // One pick card, for Teroka and for Tanya's course step (advisor.js).
-    // p: { id, name, variant, courses?, why, whyMs, shopName } plus the link,
-    // as deeplink (the picks file) or url (the advisor). The commission line
-    // goes right under the button: the one place the site names commission.
-    buildPickCard: function(p, opts) {
+    // One pick card, for Tanya's course step (advisor.js): picks with no price
+    // yet. p: { id, name, variant, why, whyMs, shopName } plus the link, as
+    // deeplink (the picks file) or url (the advisor). The commission line goes
+    // right under the button.
+    buildPickCard: function(p) {
         const str = (v) => (typeof v === 'string' ? v : '');
         const href = this.safePickUrl(p && (p.deeplink || p.url));
         if (!href || !str(p.name)) return null;
@@ -1769,26 +1694,11 @@ const app = {
         card.setAttribute('data-id', str(p.id));
         card.appendChild(el('h3', 'pick-name', str(p.name)));
         if (str(p.variant)) card.appendChild(el('p', 'pick-variant', str(p.variant)));
-        const labels = new Map(this.COURSE_CATEGORIES);
-        const courses = opts && opts.courses && Array.isArray(p.courses) ? p.courses.filter(c => labels.has(c)) : [];
-        if (courses.length) {
-            const ul = el('ul', 'pick-courses');
-            ul.setAttribute('aria-label', tr('picks.courses'));
-            courses.forEach(c => ul.appendChild(el('li', null, labels.get(c))));
-            card.appendChild(ul);
-        }
         const en = typeof I18n !== 'undefined' && I18n.lang === 'en';
         const why = en ? str(p.why) : (str(p.whyMs) || str(p.why));
         if (why) card.appendChild(el('p', 'pick-why', why));
         if (str(p.shopName)) card.appendChild(el('p', 'pick-shop', tr('picks.shop', { shop: str(p.shopName) })));
-        // A price checked within 48 hours: the price, when it was checked, and
-        // "Beli di Shopee". Otherwise no price and "Semak harga di Shopee".
-        const price = opts && opts.price && Number.isFinite(opts.price.priceRm) && this.pickPriceFresh(opts.price.checkedAt) ? opts.price : null;
-        if (price) {
-            card.appendChild(el('p', 'pick-price', this.formatPrice(price.priceRm)));
-            card.appendChild(el('p', 'pick-checked', tr('picks.checked', { when: this.formatCheckedAt(price.checkedAt) })));
-        }
-        const a = el('a', 'btn-secondary pick-cta', tr(price ? 'picks.buy' : 'picks.check-price'));
+        const a = el('a', 'btn-secondary pick-cta', tr('picks.check-price'));
         a.href = href;
         a.target = '_blank';
         a.rel = 'noopener noreferrer nofollow sponsored';

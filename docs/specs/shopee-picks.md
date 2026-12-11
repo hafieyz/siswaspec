@@ -78,14 +78,18 @@ scored exactly like any other listing.
 
 ### What visitors see
 
-- **No checked price:** a card with the laptop, the variant, "Semak harga di
+- **Teroka (Cari Model) is the browse list.** A priced pick (checked within 48
+  hours) is an ordinary card in it: the "Pilihan pelajar" tag ("Student pick")
+  under its name, "Lihat di Shopee", WhatsApp and Bandingkan, and the
+  commission line under its buttons. There is no picks section above the list.
+- **Tanya** shows the course guidance: picks with no checked price, as cards
+  with the laptop, the variant, why it suits the course, "Semak harga di
   Shopee", and the commission line.
-- **Checked price:** the price, "Harga disemak 11 Dis, 8:17 pagi", "Beli di
-  Shopee", and the commission line.
-- **Commission line**, under the Shopee button only: "Kami mungkin terima
+- **Commission line**, under a pick's buttons only: "Kami mungkin terima
   komisen. Harga anda sama." (English: "We may earn a commission. Your price is
   the same."). This replaces the 2026-12-08 "no affiliate words" rule for this
-  one line in this one place; the test keeps the rule everywhere else.
+  one line on pick cards; the test keeps the rule everywhere else. Lazada
+  cards carry none (settled earlier).
 
 ### Tanya
 
@@ -141,6 +145,8 @@ scored exactly like any other listing.
   ("13-be0047AU (Light Gold)") names no RAM or CPU, so spec extraction finds
   none, and listings without RAM and CPU are never recommended. Fix by putting
   RAM, CPU and storage in that pick's `variant`. It still shows in Teroka.
+- Open: wider Shopee coverage (more than the picks) from the feed's ~504
+  laptops is a separate project, to be planned on its own.
 - Open: no pick yet for Multimedia-Film (GPU and 1TB).
 
 ## Decisions made while building
@@ -161,9 +167,20 @@ scored exactly like any other listing.
   same card as Teroka.
 - Picks never show the feed's photo: sellers lead with promo images (a free
   bag; an "RTX 4060" banner on an RTX 2050 laptop). Cards use the placeholder.
-- Teroka shows the first 3 picks and a "Lihat semua N pilihan" button. A priced
-  pick's copy in the model list carries a "Pilihan pelajar" tag, so the repeat
-  reads as deliberate; it stays there for sorting, comparing and WhatsApp.
+- Teroka had a "Pilihan pelajar di Shopee" section above the model list
+  (#134, then 3 cards and a "Lihat semua" button in #143). It was removed on
+  2026-12-11: once Shopee in the list was just the priced picks, the section
+  repeated the list's first cards. Cari Model is the browse list; course
+  guidance (why, course groups, unpriced picks) lives in Tanya. A pick's list
+  card keeps the "Pilihan pelajar" tag and gains the commission line, since
+  it links through `invl.me`. No picks filter chip: the Shopee chip already
+  shows exactly the picks.
+- Shopee means Involve Asia picks only. A Shopee row without a `pickId` (the
+  July import's kind, plain `shopee.com.my` links) is rejected by
+  `check-models` and never shown by the site. The price job also drops the
+  July import's `affiliate_id` and `with_link` / `with_image` counts. The
+  advisor is left as is: `models.json` is its only source and can no longer
+  carry such rows.
 
 ## Runner and storage
 

@@ -4,12 +4,9 @@
   "status": "ok",
   "note": "Harga sebenar dari Shopee pada masa data diambil. Harga boleh berubah. Pautan adalah pautan afiliat.",
   "has_product_links": true,
-  "affiliate_id": "12329840024",
   "image_base": "https://down-my.img.susercontent.com/file/",
   "counts": {
     "total": 273,
-    "with_link": 345,
-    "with_image": 345,
     "lazada": 265,
     "shopee": 8
   },
