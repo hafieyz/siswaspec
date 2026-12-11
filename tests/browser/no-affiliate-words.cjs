@@ -3,10 +3,8 @@
 // text, in screen-reader labels, in the AI answer cards or in Quick Match.
 // The footer already says SiswaSpecs is not a seller. Invisible markers stay:
 // shop links keep rel="sponsored nofollow" for search engines.
-// One exception (docs/specs/shopee-picks.md): the commission line under each
-// Shopee pick's buttons on Teroka list cards, "Kami mungkin terima komisen.
-// Harga anda sama." It is left out of the scan here; teroka-picks.cjs checks
-// it sits only there.
+// No exceptions: the commission line on Shopee pick cards was removed on
+// 2026-12-11 (docs/specs/shopee-picks.md).
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
@@ -30,13 +28,9 @@ const card = { id: 'lz-3', shop: 'lazada', name: 'Lenovo IdeaPad Slim 3', priceR
 // Everything a visitor sees or a screen reader says, in the current page.
 const said = (p) => p.evaluate(() => {
   document.querySelectorAll('details').forEach((d) => { d.open = true; });
-  const allowed = [...document.querySelectorAll('.model-card > .model-actions + p.model-commission')];
-  allowed.forEach((e) => { e.dataset.keep = e.textContent; e.textContent = ''; });
-  const restore = () => allowed.forEach((e) => { e.textContent = e.dataset.keep; });
   const attrs = [...document.querySelectorAll('[aria-label], [title], [alt], [placeholder]')]
     .flatMap((e) => ['aria-label', 'title', 'alt', 'placeholder'].map((a) => e.getAttribute(a) || ''));
   const text = document.body.innerText;
-  restore();
   return [text, ...attrs].join('\n');
 });
 const hits = (text) => text.split('\n').filter((l) => /afiliat|affiliat|komisen|commission/i.test(l)).map((l) => l.trim().slice(0, 90));

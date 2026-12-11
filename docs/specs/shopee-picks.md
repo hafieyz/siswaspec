@@ -79,17 +79,15 @@ scored exactly like any other listing.
 ### What visitors see
 
 - **Teroka (Cari Model) is the browse list.** A priced pick (checked within 48
-  hours) is an ordinary card in it, with no tag: "Lihat di Shopee", WhatsApp
-  and Bandingkan, and the commission line under its buttons. There is no
-  picks section above the list.
+  hours) is an ordinary card in it, with no tag and no commission line:
+  "Lihat di Shopee", WhatsApp and Bandingkan. There is no picks section above
+  the list.
 - **Tanya** shows no pick cards. Priced picks reach students as ordinary
   budget-ranked cards; a pick with no checked price shows nowhere until the
   price job prices it.
-- **Commission line**, under a pick's buttons only: "Kami mungkin terima
-  komisen. Harga anda sama." (English: "We may earn a commission. Your price is
-  the same."). This replaces the 2026-12-08 "no affiliate words" rule for this
-  one line on pick cards; the test keeps the rule everywhere else. Lazada
-  cards carry none (settled earlier).
+- **No affiliate words anywhere** (the 2026-12-08 rule, with no exception):
+  no "komisen", "commission", "afiliat" or "affiliate" in what visitors see
+  or hear. Links keep `rel="sponsored nofollow"` for search engines.
 
 ### Photos
 
@@ -184,8 +182,7 @@ scored exactly like any other listing.
   (#134, then 3 cards and a "Lihat semua" button in #143). It was removed on
   2026-12-11: once Shopee in the list was just the priced picks, the section
   repeated the list's first cards. Cari Model is the browse list; course
-  guidance lives in Tanya. A pick's list card gained the commission line,
-  since it links through `invl.me`. No picks filter chip: the Shopee chip already
+  guidance lives in Tanya. No picks filter chip: the Shopee chip already
   shows exactly the picks.
 - Shopee means Involve Asia picks only. A Shopee row without a `pickId` (the
   July import's kind, plain `shopee.com.my` links) is rejected by
@@ -197,6 +194,10 @@ scored exactly like any other listing.
   Teroka's cards and the "Pilihan pelajar di Shopee" cards from Tanya's
   course step. The site ignores any `picks` an older advisor still sends.
   The cost: a pick with no confirmed price is not shown anywhere.
+- The commission line ("Kami mungkin terima komisen. Harga anda sama.") that
+  #135 and #144 put under pick buttons was removed the same day at the
+  owner's request: no affiliate wording anywhere, as the 2026-12-08 rule
+  says.
 
 ## Runner and storage
 

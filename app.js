@@ -1598,10 +1598,6 @@ const app = {
                 actions.appendChild(btn);
             }
             if (actions.childNodes.length) card.appendChild(actions);
-            // A pick links through our Involve Asia tracking link, so its card
-            // says so, right under its buttons: the one place Teroka names
-            // commission.
-            if (m.pickId && href) card.appendChild(this.el('p', { class: 'model-commission', text: tr('picks.commission') }));
             grid.appendChild(card);
         });
         if (refocusId !== null) {
@@ -1647,8 +1643,8 @@ const app = {
 
     // --- Shopee picks (docs/specs/shopee-picks.md) ------------------------
     // Hand-chosen listings from data/shopee-picks.json, chosen on fit, never on
-    // commission. Priced picks are ordinary rows in the model list; Tanya's
-    // course step shows the rest. Links only on invl.me (Involve Asia).
+    // commission. Priced picks are ordinary rows in the model list, with no
+    // tag or commission line. Links only on invl.me (Involve Asia).
     PICK_LINK_HOST: 'invl.me',
     // A pick's price is shown only within this many hours of its last check,
     // counted from the real check time (scheduled runs can start late).

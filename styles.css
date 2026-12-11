@@ -3069,10 +3069,6 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
 
 .muted-note { color: var(--text-muted); font-size: var(--text-sm); }
 
-/* A Shopee pick's model card in Teroka has the commission line under its
-   buttons (docs/specs/shopee-picks.md). */
-.model-commission { font-size: var(--text-xs); color: var(--text-muted); margin: 0; text-align: center; }
-
 /* ---------- Model grid paging ---------- */
 
 /* Sits directly under the grid: the count and the way past the cap read as one
