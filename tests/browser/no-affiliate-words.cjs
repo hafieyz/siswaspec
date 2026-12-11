@@ -3,6 +3,9 @@
 // text, in screen-reader labels, in the AI answer cards or in Quick Match.
 // The footer already says SiswaSpecs is not a seller. Invisible markers stay:
 // shop links keep rel="sponsored nofollow" for search engines.
+// One exception (docs/specs/shopee-picks.md): the commission line right under
+// each Shopee pick's button, "Kami mungkin terima komisen. Harga anda sama."
+// It is left out of the scan here; shopee-picks.cjs checks it sits only there.
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
@@ -19,14 +22,20 @@ const models = {
     { id: 'lz-3', shop: 'lazada', name: 'Lenovo IdeaPad Slim 3', priceRm: 2300, url: 'https://s.lazada.com.my/s.AAA' },
   ],
 };
+const picks = { picks: [{ id: 'sp-1-2-3', name: 'Acer Aspire Lite 15', variant: '8GB, 512GB', courses: ['CS'], why: 'Light.', whyMs: 'Ringan.', shopName: 'Acer', url: 'https://shopee.com.my/product/1/2', deeplink: 'https://invl.me/abc' }] };
 const card = { id: 'lz-3', shop: 'lazada', name: 'Lenovo IdeaPad Slim 3', priceRm: 2300, url: 'https://s.lazada.com.my/s.AAA', score: 80, scoreParts: { headroom: 30, value: 20, shopee: 10, reviews: 20 } };
 
 // Everything a visitor sees or a screen reader says, in the current page.
 const said = (p) => p.evaluate(() => {
   document.querySelectorAll('details').forEach((d) => { d.open = true; });
+  const allowed = [...document.querySelectorAll('.pick-card > a.pick-cta + p.pick-commission')];
+  allowed.forEach((e) => { e.dataset.keep = e.textContent; e.textContent = ''; });
+  const restore = () => allowed.forEach((e) => { e.textContent = e.dataset.keep; });
   const attrs = [...document.querySelectorAll('[aria-label], [title], [alt], [placeholder]')]
     .flatMap((e) => ['aria-label', 'title', 'alt', 'placeholder'].map((a) => e.getAttribute(a) || ''));
-  return [document.body.innerText, ...attrs].join('\n');
+  const text = document.body.innerText;
+  restore();
+  return [text, ...attrs].join('\n');
 });
 const hits = (text) => text.split('\n').filter((l) => /afiliat|affiliat|komisen|commission/i.test(l)).map((l) => l.trim().slice(0, 90));
 
@@ -45,6 +54,7 @@ const hits = (text) => text.split('\n').filter((l) => /afiliat|affiliat|komisen|
     await ctx.route(/railway\.app/, (r) => r.abort());
     await ctx.route(/shopee\.com|lazada\.com|susercontent|slatic/, (r) => r.abort());
     await ctx.route(/\/data\/models\.json/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(models) }));
+    await ctx.route(/\/data\/shopee-picks\.json/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(picks) }));
     await serveFixtureApi(ctx);
     const p = await ctx.newPage();
     await p.goto(SITE + '/index.html#/dashboard'); await p.waitForTimeout(800);

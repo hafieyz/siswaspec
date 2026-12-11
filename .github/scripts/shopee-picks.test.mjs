@@ -53,3 +53,14 @@ test('no pick carries commission or ranking fields', () => {
         for (const k of Object.keys(p)) assert.doesNotMatch(k, /comm|rank|score|payout/i, `${p.id} ${k}`);
     }
 });
+
+test('every pick says why in English and Malay, with no price in it', () => {
+    for (const p of picks) {
+        for (const k of ['why', 'whyMs']) {
+            assert.ok(typeof p[k] === 'string' && p[k].length > 0 && p[k].length <= 160, `${p.id} ${k}`);
+            // Phase 1 shows no price, and a price in the why would go stale unchecked.
+            assert.doesNotMatch(p[k], /RM\s?\d/i, `${p.id} ${k} names a price`);
+            assert.doesNotMatch(p[k], /[–—]/, `${p.id} ${k} has a dash`);
+        }
+    }
+});

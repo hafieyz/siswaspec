@@ -1126,6 +1126,7 @@ const app = {
 
     loadModels: function() {
         this.loadModelSpecs();
+        this.loadPicks();
         if (this._modelsLoaded) { this.renderModels(); return; }
 
         this.loadJson('/data/models.json').then(data => {
@@ -1628,6 +1629,87 @@ const app = {
         document.querySelectorAll('[data-act="shop-filter"]').forEach(b =>
             b.setAttribute('aria-pressed', b.getAttribute('data-arg') === this.state.shopFilter ? 'true' : 'false'));
         this.renderModelsFromInput();
+        this.renderPicks();
+    },
+
+    // --- Shopee picks (docs/specs/shopee-picks.md) ------------------------
+    // Hand-chosen listings from data/shopee-picks.json, shown above the model
+    // list. Chosen on fit, never on commission. Phase 1 shows no price: the
+    // button says "Semak harga di Shopee". A pick shows only once its tracking
+    // link exists, and only on invl.me (the Involve Asia link host).
+    PICK_LINK_HOST: 'invl.me',
+
+    safePickUrl: function(raw) {
+        if (typeof raw !== 'string' || !raw) return null;
+        let u;
+        try { u = new URL(raw); } catch (e) { return null; }
+        return u.protocol === 'https:' && u.hostname.toLowerCase() === this.PICK_LINK_HOST ? u.href : null;
+    },
+
+    loadPicks: function() {
+        if (this._picksLoaded) { this.renderPicks(); return; }
+        this._picksLoaded = true;
+        this.loadJson('/data/shopee-picks.json')
+            .then(data => { this.state.picks = Array.isArray(data && data.picks) ? data.picks : []; })
+            .catch(() => { this.state.picks = []; })
+            .then(() => this.renderPicks());
+    },
+
+    renderPicks: function() {
+        const sec = document.getElementById('shopee-picks');
+        if (!sec) return;
+        const str = (v) => (typeof v === 'string' ? v : '');
+        const picks = (this.state.picks || []).filter(p => p && str(p.name) && this.safePickUrl(p.deeplink));
+        const show = picks.length > 0 && (this.state.shopFilter || 'all') !== 'lazada';
+        sec.classList.toggle('hidden', !show);
+        sec.textContent = '';
+        if (!show) return;
+
+        const el = (tag, cls, text) => {
+            const e = document.createElement(tag);
+            if (cls) e.className = cls;
+            if (text) e.textContent = text;
+            return e;
+        };
+        const h = el('h2', 'picks-title', tr('picks.title'));
+        h.id = 'shopee-picks-title';
+        sec.setAttribute('aria-labelledby', h.id);
+        sec.append(h, el('p', 'picks-intro', tr('picks.intro')));
+
+        const labels = new Map(this.COURSE_CATEGORIES);
+        const en = typeof I18n !== 'undefined' && I18n.lang === 'en';
+        const list = el('div', 'picks-grid');
+        picks.forEach(p => {
+            const card = el('article', 'pick-card');
+            card.setAttribute('data-id', str(p.id));
+            card.appendChild(el('h3', 'pick-name', str(p.name)));
+            if (str(p.variant)) card.appendChild(el('p', 'pick-variant', str(p.variant)));
+            const courses = (Array.isArray(p.courses) ? p.courses : []).filter(c => labels.has(c));
+            if (courses.length) {
+                const ul = el('ul', 'pick-courses');
+                ul.setAttribute('aria-label', tr('picks.courses'));
+                courses.forEach(c => ul.appendChild(el('li', null, labels.get(c))));
+                card.appendChild(ul);
+            }
+            const why = en ? str(p.why) : (str(p.whyMs) || str(p.why));
+            if (why) card.appendChild(el('p', 'pick-why', why));
+            if (str(p.shopName)) card.appendChild(el('p', 'pick-shop', tr('picks.shop', { shop: str(p.shopName) })));
+            const a = el('a', 'btn-secondary pick-cta', tr('picks.check-price'));
+            a.href = this.safePickUrl(p.deeplink);
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer nofollow sponsored';
+            const counted = () => {
+                if (typeof advisor !== 'undefined' && advisor.track) advisor.track('listing_shopee_click');
+            };
+            a.addEventListener('click', counted);
+            a.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
+            card.appendChild(a);
+            // The one place the site names commission (spec: right under the
+            // Shopee button, nowhere else).
+            card.appendChild(el('p', 'pick-commission', tr('picks.commission')));
+            list.appendChild(card);
+        });
+        sec.appendChild(list);
     },
 
     showMoreModels: function() {
