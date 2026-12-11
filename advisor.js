@@ -37,7 +37,7 @@ const advisor = {
         open: false,
         status: 'ready', // ready | streaming | error | unavailable | limited | capped
         threadId: null,
-        items: [],       // {kind:'user'|'assistant'|'cards'|'notice', ...}
+        items: [],       // {kind:'user'|'assistant'|'cards'|'peers'|'notice', ...}
         followups: null, // chips under the latest reply; memory only, never saved
         healthChecked: false
     },
@@ -82,7 +82,9 @@ const advisor = {
         this.state.items = ok ? raw.items.filter(it => it && (
             ((it.kind === 'user' || it.kind === 'assistant') && typeof it.text === 'string')
             || (it.kind === 'cards' && it.payload && Array.isArray(it.payload.listings))
-        )).slice(-this.MAX_ITEMS).map(it => (it.text ? { ...it, text: it.text.slice(0, 4000) } : it)) : [];
+            || (it.kind === 'peers' && this.peersPayload(it.payload))
+        )).slice(-this.MAX_ITEMS).map(it => (it.kind === 'peers' ? { kind: 'peers', payload: this.peersPayload(it.payload) }
+            : it.text ? { ...it, text: it.text.slice(0, 4000) } : it)) : [];
     },
 
     save: function() {
@@ -112,6 +114,8 @@ const advisor = {
                 case 'ai-compare': this.compare(el.getAttribute('data-id')); break;
                 case 'ai-quickmatch': app.switchTab('quickmatch'); break;
                 case 'ai-followup': this.useFollowup(parseInt(el.getAttribute('data-i'), 10)); break;
+                case 'ai-peers': app.openPeerReviews({ scope: el.getAttribute('data-scope'),
+                    category: el.getAttribute('data-category'), label: el.getAttribute('data-label') }); break;
                 default: break;
             }
         });
@@ -487,9 +491,53 @@ const advisor = {
             this.state.items.push({ kind: 'cards', payload: payload });
             this.save();
             this.renderLog();
+        } else if (name === 'show_peers') {
+            // Peer summary (docs/specs/peer-summary.md): once per chat, from
+            // the advisor's counts, never from the AI's text.
+            const p = this.peersPayload(payload);
+            if (!p || this.state.items.some(it => it.kind === 'peers')) return;
+            this.state.items.push({ kind: 'peers', payload: p });
+            this.save();
+            this.renderLog();
         } else if (name === 'add_to_compare' && payload && payload.listing) {
             app.addListingToCompare(payload.listing); // app.js shows the toast
         }
+    },
+
+    // The show_peers payload, checked like anything from the network.
+    // scope 'none': nobody in the category has shared yet (the invite).
+    peersPayload: function(p) {
+        if (!p || typeof p !== 'object') return null;
+        const category = typeof p.category === 'string' ? p.category.slice(0, 40) : '';
+        if (!category) return null;
+        if (p.scope === 'none') return { scope: 'none', category };
+        if (p.scope !== 'course' && p.scope !== 'category') return null;
+        const students = Math.floor(Number(p.students));
+        const label = typeof p.label === 'string' ? p.label.replace(/\s+/g, ' ').trim().slice(0, 100) : '';
+        if (!(students >= 1) || !label) return null;
+        return { scope: p.scope, category, label, students: Math.min(students, 99999) };
+    },
+
+    // A category group is named the way the site names categories.
+    peerLabel: function(scope, label) {
+        return scope === 'category' ? app.categoryLabel(label) : label;
+    },
+
+    peersText: function(p) {
+        return tr(p.students === 1 ? 'ai.peers-one' : 'ai.peers-many', { n: p.students, label: this.peerLabel(p.scope, p.label) });
+    },
+
+    // Above the reply: the strip (opens Teroka on those reviews), or the
+    // invite to share when nobody has.
+    buildPeers: function(p) {
+        if (p.scope === 'none') {
+            return app.el('button', { type: 'button', class: 'btn-secondary ai-peers-invite', 'data-act': 'tab', 'data-arg': 'share' },
+                [app.lineIcon('pen'), tr('ai.peers-invite')]);
+        }
+        return app.el('button', {
+            type: 'button', class: 'ai-peers', 'data-act': 'ai-peers',
+            'data-scope': p.scope, 'data-category': p.category, 'data-label': p.label
+        }, [app.lineIcon('users', 'ai-peers-icon'), app.el('span', { text: this.peersText(p) }), app.lineIcon('chevron', 'ai-peers-go')]);
     },
 
     compare: function(id) {
@@ -734,6 +782,7 @@ const advisor = {
     turnKey: function(turn) {
         return turn.map(it => {
             if (it.kind === 'cards') return 'c' + it.payload.listings.map(l => (l && l.id) || '').join(',');
+            if (it.kind === 'peers') return 'g' + it.payload.scope + (it.payload.students || 0);
             return it.kind[0] + (it.text || '').length + (it.partial ? 'p' : '') + (it.cut ? 'x' : '');
         }).join('|');
     },
@@ -744,8 +793,10 @@ const advisor = {
         const q = turn[0] && turn[0].kind === 'user' ? turn[0] : null;
         const node = app.el('div', { class: 'ai-turn', 'data-turn': String(index) });
         if (q) node.appendChild(app.el('p', { class: 'ai-question' }, [app.el('span', { class: 'sr-only', text: tr('ai.you') }), q.text]));
+        // The peer strip goes above the reply whichever streamed first.
+        turn.filter(it => it.kind === 'peers').forEach(it => node.appendChild(this.buildPeers(it.payload)));
         turn.forEach(it => {
-            if (it === q) return;
+            if (it === q || it.kind === 'peers') return;
             if (it.kind === 'assistant') node.appendChild(app.el('p', { class: 'ai-reply', text: it.text }));
             else if (it.kind === 'cards') node.appendChild(this.buildCards(it.payload, 'ai-why-t' + index + '-'));
         });
@@ -937,6 +988,13 @@ const advisor = {
         if (bits.length) card.appendChild(app.el('p', { class: 'ai-card-specs meta-row' }, app.metaParts(bits)));
         if (specs.multiVariant === true) {
             card.appendChild(app.el('p', { class: 'ai-card-hint', text: tr('ai.multi-variant') }));
+        }
+        // Students in the course (or category) who reviewed this laptop; the
+        // chat only, Quick Match is unchanged (peer-summary spec).
+        const peer = o.clickSource === 'card' ? this.peersPayload({ ...(l.peers || {}), category: 'x' }) : null;
+        if (peer && peer.scope !== 'none') {
+            card.appendChild(app.el('p', { class: 'ai-card-peers' }, [app.lineIcon('users', 'ai-peers-icon'),
+                tr(peer.students === 1 ? 'ai.peer-badge-one' : 'ai.peer-badge-many', { n: peer.students, label: this.peerLabel(peer.scope, peer.label) })]));
         }
         const summary = this.scoreSummary(l, specs);
         if (summary) card.appendChild(summary);

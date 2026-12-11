@@ -550,5 +550,10 @@
   "podium.score": ", score {score}",
   "podium.stage-label": "Top three universities",
   "html.footer.makakami": "Listed on MakaKami",
-  "html.meta.og-image-alt": "Two university students handing over a laptop, with the SiswaSpecs logo and the words: Laptop ikut kursus, bukan ikut hype (a laptop for your course, not the hype)"
+  "html.meta.og-image-alt": "Two university students handing over a laptop, with the SiswaSpecs logo and the words: Laptop ikut kursus, bukan ikut hype (a laptop for your course, not the hype)",
+  "ai.peers-one": "{n} {label} student has shared their laptop",
+  "ai.peers-many": "{n} {label} students have shared their laptops",
+  "ai.peer-badge-one": "{n} {label} student uses this",
+  "ai.peer-badge-many": "{n} {label} students use this",
+  "ai.peers-invite": "Share your laptop"
 }
