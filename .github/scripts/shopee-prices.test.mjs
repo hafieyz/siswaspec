@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Readable } from 'node:stream';
 
-import { priceForPick, findPickRows, applyPrices, safetyCheck, summary } from './shopee-prices.mjs';
+import { priceForPick, findPickRows, applyPrices, safetyCheck, summary, photoFrom, photoStatus } from './shopee-prices.mjs';
 
 const pick = (o = {}) => ({ id: 'sp-1-10-100', name: 'Acer Aspire Lite 15', variant: '8GB, 512GB', shopId: '1', itemId: '10',
     modelId: '100', shopName: 'Acer Store', courses: ['CS'], url: 'https://shopee.com.my/product/1/10', deeplink: 'https://invl.me/a', ...o });
@@ -175,4 +175,74 @@ test('run() refuses to write a file that fails the models.json contract', async 
     assert.equal(r.wrote, false);
     assert.match(r.stop, /contract/);
     assert.equal(await fs.readFile(modelsFile, 'utf8'), text);
+});
+
+// Approved photos (docs/specs/shopee-picks.md, Photos). Sellers often lead
+// with promo images, so a pick shows its feed photo only once the owner has
+// approved that exact photo (photoHash in shopee-picks.json).
+const HASH = 'my-11134207-7r98o-abcdefgh';
+const IMG = 'https://down-my.img.susercontent.com/file/';
+
+test('photoFrom takes the photo hash from a Shopee image column only', () => {
+    assert.equal(photoFrom(row({ image_link: IMG + HASH })), HASH);
+    assert.equal(photoFrom(row({ image_link: IMG + HASH + '|' + IMG + 'other-hash-1234' })), HASH, 'the first of a list');
+    assert.equal(photoFrom(row({ image_link: 'https://evil.test/file/' + HASH })), null, 'another host');
+    assert.equal(photoFrom(row({ image_link: 'http://down-my.img.susercontent.com/file/' + HASH })), null, 'not https');
+    assert.equal(photoFrom(row({ title: IMG + HASH })), null, 'not an image column');
+    assert.equal(photoFrom(row()), null);
+    assert.equal(photoFrom(undefined), null);
+});
+
+test('photoStatus: shown only when the feed photo is the approved one', () => {
+    assert.equal(photoStatus(pick({ photoHash: HASH }), HASH), 'shown');
+    assert.equal(photoStatus(pick(), HASH), 'not-approved');
+    assert.equal(photoStatus(pick({ photoHash: '' }), HASH), 'not-approved');
+    assert.equal(photoStatus(pick({ photoHash: 'my-11134207-old-photo1' }), HASH), 'changed');
+    assert.equal(photoStatus(pick({ photoHash: HASH }), null), 'no-photo');
+});
+
+test('applyPrices writes a pick\'s photo only when it is the approved one', () => {
+    const results = [
+        { pick: pick({ photoHash: HASH }), status: 'priced', priceRm: 2299, photo: HASH },
+        { pick: pick({ id: 'sp-2-20-200', shopId: '2', itemId: '20' }), status: 'priced', priceRm: 2599, photo: HASH },
+        { pick: pick({ id: 'sp-3-30-300', shopId: '3', itemId: '30', photoHash: 'my-11134207-old-photo1' }), status: 'priced', priceRm: 2999, photo: HASH },
+    ];
+    const rows = applyPrices(OLD, results, { now: NOW }).models.filter(m => m.pickId);
+    assert.deepEqual(rows.map(m => [m.pickId, m.imageHash ?? null]), [
+        ['sp-1-10-100', HASH],          // approved: shown
+        ['sp-2-20-200', null],          // nothing approved yet: placeholder
+        ['sp-3-30-300', null],          // the seller changed it: placeholder until checked again
+    ]);
+});
+
+test('the summary lists every pick\'s current photo link and whether it shows', () => {
+    const results = [
+        { pick: pick({ photoHash: HASH }), status: 'priced', priceRm: 2299, photo: HASH },
+        { pick: pick({ id: 'sp-2-20-200', name: 'Asus Vivobook', variant: '' }), status: 'link-only', why: 'x', photo: 'my-11134207-new-photo22' },
+        { pick: pick({ id: 'sp-3-30-300', name: 'HP 14', variant: '' }), status: 'missing', why: 'y', photo: null },
+    ];
+    const text = summary({ results, rows: 10, wrote: true });
+    assert.match(text, /### Photos/);
+    assert.ok(text.includes(IMG + HASH), 'the approved photo link');
+    assert.ok(text.includes(IMG + 'my-11134207-new-photo22'), 'an unapproved photo link, to look at');
+    assert.match(text, /Acer Aspire Lite 15.*shown/);
+    assert.match(text, /Asus Vivobook.*not approved yet/);
+    assert.match(text, /HP 14.*no photo in the feed/);
+});
+
+test('run() writes the approved photo from the feed into models.json', async () => {
+    const { run } = await import('./shopee-prices.mjs');
+    const fs = await import('node:fs/promises');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'spp-'));
+    const picksFile = path.join(dir, 'picks.json'), modelsFile = path.join(dir, 'models.json');
+    await fs.writeFile(picksFile, JSON.stringify({ picks: [pick({ photoHash: HASH })] }));
+    await fs.writeFile(modelsFile, JSON.stringify({ ...OLD, models: OLD.models.filter(m => !m.pickId && m.shop === 'lazada') }));
+    const csv = `shopid,itemid,sale_price,model_ids,model_prices,image_link\n1,10,2299,99|100,1999|2299,${IMG}${HASH}\n`;
+    const r = await run({ feedUrl: 'https://feed.test/x', picksFile, modelsFile, fetchImpl: async () => new Response(csv), now: () => NOW });
+    assert.equal(r.wrote, true, r.stop);
+    assert.equal(r.results[0].photo, HASH);
+    const doc = JSON.parse(await fs.readFile(modelsFile, 'utf8'));
+    assert.equal(doc.models.find(m => m.pickId).imageHash, HASH);
 });

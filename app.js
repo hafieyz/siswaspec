@@ -1150,10 +1150,9 @@ const app = {
             const pickRowOk = (m) => (m.pickId
                 ? !!this.safePickUrl(m.url) && this.pickPriceFresh(m.priceCheckedAt)
                 : this.shopOf(m) === 'lazada');
-            // A pick row never shows the feed's photo: sellers lead with promos
-            // (a free bag, an RTX 4060 banner on an RTX 2050 laptop).
-            const named = rows.filter(m => m && typeof m.name === 'string' && m.name.length > 0 && pickRowOk(m))
-                .map(m => (m.pickId ? Object.assign({}, m, { imageHash: undefined, imageUrl: undefined }) : m));
+            // A pick row's photo: the price job writes imageHash only once the
+            // owner has approved that exact feed photo (sellers lead with promos).
+            const named = rows.filter(m => m && typeof m.name === 'string' && m.name.length > 0 && pickRowOk(m));
             this.state.modelShopDate = shopDate; // WhatsApp share says "harga pada …"
             this.state.hiddenShops = ['shopee', 'lazada'].filter(shop =>
                 tooOld(shop) && named.some(m => this.shopOf(m) === shop));
