@@ -1,0 +1,70 @@
+# Make the Involve Asia tracking link (deeplink) for each Shopee pick that has
+# none yet (docs/specs/shopee-picks.md, Delivery 2). Manual only:
+# Actions → Shopee deeplinks → Run workflow.
+#
+# The picks file only changes by pull request, so this never pushes to main.
+# It commits the new links to a bot/shopee-deeplinks-<run id> branch; open a
+# PR from that branch (the job summary links to it). At most 50 links a run,
+# well under Involve Asia's 1,000 new links per 30 days.
+#
+# Needs the repository secrets INVOLVE_API_KEY and INVOLVE_API_SECRET.
+name: Shopee deeplinks
+
+on:
+  workflow_dispatch:
+    inputs:
+      redo:
+        description: 'Make new links for every pick, replacing the existing ones'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: shopee-deeplinks
+  cancel-in-progress: false
+
+jobs:
+  deeplinks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Unit tests
+        run: node --test .github/scripts/shopee-deeplinks.test.mjs .github/scripts/shopee-picks.test.mjs
+
+      - name: Make deeplinks
+        env:
+          INVOLVE_API_KEY: ${{ secrets.INVOLVE_API_KEY }}
+          INVOLVE_API_SECRET: ${{ secrets.INVOLVE_API_SECRET }}
+          REDO: ${{ inputs.redo && '1' || '0' }}
+        run: node .github/scripts/shopee-deeplinks.mjs
+
+      - name: Check the picks file still passes
+        id: check
+        if: always()
+        run: node --test .github/scripts/shopee-picks.test.mjs
+
+      # Partial runs still push the links that were made, if the file is valid.
+      - name: Push to a bot branch
+        if: always() && steps.check.outcome == 'success'
+        run: |
+          if git diff --quiet -- data/shopee-picks.json; then
+            echo "No new links." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          branch="bot/shopee-deeplinks-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add data/shopee-picks.json
+          git commit -m "Add Shopee deeplinks"
+          git push origin "$branch"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "New links pushed to \`$branch\`: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/main...$branch" >> "$GITHUB_STEP_SUMMARY"
