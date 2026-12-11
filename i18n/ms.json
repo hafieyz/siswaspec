@@ -161,6 +161,8 @@
   "picks.intro": "Dipilih ikut kesesuaian kursus. Harga tidak dipaparkan di sini; semak di Shopee.",
   "picks.courses": "Sesuai untuk kursus",
   "picks.shop": "Kedai: {shop}",
+  "picks.checked": "Harga disemak {when}",
+  "picks.buy": "Beli di Shopee",
   "picks.check-price": "Semak harga di Shopee",
   "picks.commission": "Kami mungkin terima komisen. Harga anda sama.",
   "qa.anonymous": "Tanpa nama",
