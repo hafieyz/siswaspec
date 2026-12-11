@@ -1,0 +1,52 @@
+# Check the Involve Asia setup for the Shopee picks pilot and report what the
+# Shopee MY - CPS data feed carries (docs/specs/shopee-picks.md, Delivery 1).
+# Manual only: Actions → Shopee probe → Run workflow.
+#
+# Reports, in the job summary: whether each secret is set (never its value),
+# API login, the Shopee MY - CPS offer and its approval, one test deeplink, and
+# the feed's format, columns, laptop rows, ids, variants and prices. The feed
+# is shown by host only. Writes nothing to the repo.
+#
+# Needs the repository secrets INVOLVE_API_KEY, INVOLVE_API_SECRET
+# (app.involve.asia → Tools → API) and INVOLVE_SHOPEE_FEED_URL
+# (Promotion → Datafeed Manager → Shopee MY - CPS).
+name: Shopee probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_url:
+        description: 'Shopee product URL for the test deeplink (blank = the first laptop found in the feed)'
+        required: false
+        default: ''
+      max_rows:
+        description: 'Feed rows to read at most'
+        required: false
+        default: '100000'
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Unit tests
+        run: node --test .github/scripts/involve.test.mjs
+
+      - name: Probe
+        env:
+          INVOLVE_API_KEY: ${{ secrets.INVOLVE_API_KEY }}
+          INVOLVE_API_SECRET: ${{ secrets.INVOLVE_API_SECRET }}
+          INVOLVE_SHOPEE_FEED_URL: ${{ secrets.INVOLVE_SHOPEE_FEED_URL }}
+          # Inputs go through env, never straight into the script text.
+          TEST_URL: ${{ inputs.test_url }}
+          MAX_ROWS: ${{ inputs.max_rows }}
+        run: node .github/scripts/involve.mjs
