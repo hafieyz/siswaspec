@@ -246,3 +246,41 @@ test('run() writes the approved photo from the feed into models.json', async () 
     const doc = JSON.parse(await fs.readFile(modelsFile, 'utf8'));
     assert.equal(doc.models.find(m => m.pickId).imageHash, HASH);
 });
+
+// Whole feed, step 1 (docs/specs/shopee-picks.md, Whole feed): the same pass
+// over the feed keeps every laptop row, and the summary reports what would
+// show. models.json is written exactly as before: picks only.
+test('findPickRows also keeps every laptop row of the feed', async () => {
+    const csv = 'shopid,itemid,title,global_category1,global_category2,global_category3,sale_price\n'
+        + '1,10,Acer,Computers & Accessories,Laptops,,2299\n'
+        + '2,20,Bag,Men Bags,Laptop Bags,Laptop Backpacks,99\n'
+        + '3,30,Asus,Computers & Accessories,Laptops,,3000\n'
+        + '4,40,Mouse,Computers & Accessories,Peripherals,Mice,50\n';
+    const res = { body: Readable.toWeb(Readable.from([Buffer.from(csv)])) };
+    const { laptops } = await findPickRows(res, [pick()]);
+    assert.deepEqual(laptops.map(r => r.title), ['Acer', 'Asus']);
+});
+
+test('run() adds the whole-feed report to its summary and writes only picks', async () => {
+    const { run } = await import('./shopee-prices.mjs');
+    const fs = await import('node:fs/promises');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'spp-'));
+    const picksFile = path.join(dir, 'picks.json'), modelsFile = path.join(dir, 'models.json');
+    await fs.writeFile(picksFile, JSON.stringify({ picks: [pick()] }));
+    await fs.writeFile(modelsFile, JSON.stringify({ ...OLD, models: OLD.models.filter(m => !m.pickId) }));
+    const csv = 'shopid,itemid,title,shop_name,global_category1,global_category2,sale_price,model_ids,model_prices\n'
+        + '1,10,Acer Aspire Lite 15,Acer Store,Computers & Accessories,Laptops,2299,99|100,1999|2299\n'
+        + '5,50,Lenovo IdeaPad Slim 3,Lenovo,Computers & Accessories,Laptops,2599,,\n'
+        + '6,60,Laptop RM1 promo,Kedai,Computers & Accessories,Laptops,1,,\n';
+    const r = await run({ feedUrl: 'https://feed.test/x', picksFile, modelsFile, fetchImpl: async () => new Response(csv), now: () => NOW });
+    assert.equal(r.wrote, true);
+    assert.equal(r.feed.shown.length, 2);
+    const doc = JSON.parse(await fs.readFile(modelsFile, 'utf8'));
+    assert.deepEqual(doc.models.filter(m => m.shop === 'shopee').map(m => m.pickId), ['sp-1-10-100'], 'still picks only');
+    const text = summary(r);
+    assert.match(text, /## Shopee pick prices/);
+    assert.match(text, /## Whole Shopee feed \(report only\)[\s\S]*Would show: \*\*2\*\* of 3 laptops/);
+    assert.match(text, /Lenovo IdeaPad Slim 3 \| Dari RM 2,599/);
+});

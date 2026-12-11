@@ -129,6 +129,46 @@ scored exactly like any other listing.
   is marked failed so it shows in Actions.
 - Old prices stay until their 48 hours run out, then hide by themselves.
 
+## Whole feed (decided 2026-12-11)
+
+The owner asked for the whole Shopee feed, not just the 10 picks (about 500
+laptops instead of 8). Decided in a grilling session:
+
+- **What shows:** every laptop in the feed's laptop category. Removed only:
+  no usable price; a bait price (under RM 500 or over RM 20,000); the same
+  title listed twice by one shop. Refurbished and unbranded laptops stay.
+- **Sold out:** the feed has no stock, sold-count or rating column, and
+  Shopee pages are never scraped. A laptop shows only while it is in today's
+  feed and is gone the day it drops out; a price still hides 48 hours after
+  its last check. An out-of-stock variant inside a live listing can't be
+  seen; the student finds out on Shopee.
+- **Links:** every card links through its own `invl.me` tracking link, kept
+  once made, with new ones made daily (up to about 600 a run). A laptop with
+  no tracking link is not shown, never with a plain Shopee link. Step 1
+  reports whether the feed's `product_short link` is already a tracking link.
+- **Price:** "Dari RM X": the cheapest variant when the variant lists line
+  up, else `sale_price`, else `price`. "Link only" cards go away.
+- **Photos:** the seller's first feed photo; an owner-approved photo in
+  `shopee-picks.json` wins. That file becomes the approved-photo list; its
+  course and why fields stop being used.
+- **Names, specs, ranking:** Shopee rows go through the same name tidying,
+  spec reading and Tanya ranking as Lazada rows. Never ranked by commission.
+- **One card per listing.** The same laptop from several shops is several
+  cards; grouping can come later.
+- **No tag, no affiliate wording**, as for the picks.
+
+Rollout:
+
+1. **Report only** (this step): the daily price job, in the same pass over
+   the feed, tallies every laptop row (`.github/scripts/shopee-feed.mjs`) and
+   adds "Whole Shopee feed (report only)" to its run summary: how many would
+   show, how many each filter removed, photos, short-link hosts, and 20
+   samples cheapest to dearest. `models.json` is unchanged (picks only).
+2. **Switch on**, after the owner has read that summary: tracking links for
+   every shown laptop, the rows in `models.json`, `check-models` accepting a
+   Shopee row with an `invl.me` link and a checked price (no `pickId`
+   needed), and the advisor ranking them like Lazada rows.
+
 ## What the probe found (2026-12-11)
 
 - API login, the Shopee MY – CPS offer (id 5032) and a test deeplink on
