@@ -11,6 +11,7 @@
 //   ("Dalam Bandingkan", aria-pressed), with the usual limit; adding counts
 //   listing_compare_add.
 const { chromium } = require('playwright');
+const { pickRow } = require('../fixtures/pick-row.cjs');
 const { page, run, say, tool, askAndWait, check, failures } = require('./motion-chat.cjs');
 
 const SHOPEE_AT = '2026-12-05T09:00:00Z';
@@ -19,11 +20,11 @@ const MODELS = {
   generated_at: SHOPEE_AT, shopee_generated_at: SHOPEE_AT, lazada_generated_at: LAZADA_AT,
   models: [
     { id: 'lz-1', shop: 'lazada', name: 'LENOVO IDEAPAD SLIM 3 15IWC11 murah', priceRm: 3009, url: 'https://s.lazada.com.my/s.AAA?aff=1', imageUrl: 'https://my-live-01.slatic.net/p/a.jpg', shopName: 'Lenovo Official' },
-    { id: 'm-2:2', shop: 'shopee', name: 'ACER ASPIRE 5 laptop', priceRm: 2199, url: 'https://shopee.com.my/product/2/2?utm_source=an_123', ratingStar: 4.6, sold: 40 },
-    { id: 'm-3:3', shop: 'shopee', name: 'HP 15 laptop', priceRm: 1899, url: 'https://shopee.com.my/product/3/3?utm_source=an_123' },
-    { id: 'm-4:4', shop: 'shopee', name: 'Dell Inspiron laptop', priceRm: 2599, url: 'https://shopee.com.my/product/4/4?utm_source=an_123' },
-    { id: 'm-5:5', shop: 'shopee', name: 'Asus Vivobook laptop', priceRm: 2299, url: 'https://shopee.com.my/product/5/5?utm_source=an_123' },
-    { id: 'm-6:6', shop: 'shopee', name: 'MSI Modern laptop', priceRm: 2799, url: 'https://shopee.com.my/product/6/6?utm_source=an_123' },
+    pickRow({ id: 'm-2:2', name: 'ACER ASPIRE 5 laptop', priceRm: 2199, ratingStar: 4.6, sold: 40 }),
+    pickRow({ id: 'm-3:3', name: 'HP 15 laptop', priceRm: 1899 }),
+    pickRow({ id: 'm-4:4', name: 'Dell Inspiron laptop', priceRm: 2599 }),
+    pickRow({ id: 'm-5:5', name: 'Asus Vivobook laptop', priceRm: 2299 }),
+    pickRow({ id: 'm-6:6', name: 'MSI Modern laptop', priceRm: 2799 }),
   ],
 };
 const SPECS = { specs: {

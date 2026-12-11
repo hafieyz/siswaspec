@@ -2,6 +2,7 @@
 // labelled by shop, with a Semua / Shopee / Lazada filter. Lazada photos load
 // under the real CSP; a photo on any other host shows the placeholder.
 const { chromium } = require('playwright');
+const { pickRow } = require('../fixtures/pick-row.cjs');
 const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
 const fs = require('fs');
 const path = require('path');
@@ -19,8 +20,8 @@ const fixture = {
   shopee_generated_at: new Date(Date.now() - 20 * 864e5).toISOString(),
   lazada_generated_at: new Date().toISOString(),
   models: [
-    { id: 'm-1:1', name: 'ASUS Vivobook 14 i5 Shopee', priceRm: 2100, url: 'https://shopee.com.my/a', ratingStar: 4.8, sold: 120, shopName: 'ASUS Shopee Store' },
-    { id: 'm-2:2', shop: 'shopee', name: 'Acer Aspire 5 Shopee', priceRm: 2200, url: 'https://shopee.com.my/b', ratingStar: 4.6, sold: 40 },
+    pickRow({ id: 'm-1:1', name: 'ASUS Vivobook 14 i5 Shopee', priceRm: 2100, ratingStar: 4.8, sold: 120, shopName: 'ASUS Shopee Store' }),
+    pickRow({ id: 'm-2:2', name: 'Acer Aspire 5 Shopee', priceRm: 2200, ratingStar: 4.6, sold: 40 }),
     { id: 'lz-3', shop: 'lazada', name: 'Lenovo IdeaPad Slim 3 Lazada', priceRm: 2300, url: 'https://s.lazada.com.my/s.AAA', imageUrl: 'https://my-live-01.slatic.net/p/a.jpg', shopName: 'Lenovo Official' },
     { id: 'lz-4', shop: 'lazada', name: 'HP 15 Laptop Lazada', priceRm: 2400, url: 'https://s.lazada.com.my/s.BBB', imageUrl: 'https://evil.example/b.jpg' },
     { id: 'lz-5', shop: 'lazada', name: 'Dell Inspiron 15 Lazada', priceRm: 2500, url: 'https://s.lazada.com.my/s.CCC', imageUrl: 'https://sg-test-11.slatic.net/p/c.jpg' },

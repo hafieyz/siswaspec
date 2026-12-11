@@ -3,12 +3,14 @@
 // text, in screen-reader labels, in the AI answer cards or in Quick Match.
 // The footer already says SiswaSpecs is not a seller. Invisible markers stay:
 // shop links keep rel="sponsored nofollow" for search engines.
-// One exception (docs/specs/shopee-picks.md): the commission line right under
-// each Shopee pick's button, "Kami mungkin terima komisen. Harga anda sama."
-// It is left out of the scan here; shopee-picks.cjs checks it sits only there.
+// One exception (docs/specs/shopee-picks.md): the commission line under each
+// Shopee pick's buttons (Teroka list cards, Tanya pick cards), "Kami mungkin
+// terima komisen. Harga anda sama." It is left out of the scan here;
+// teroka-picks.cjs and chat-picks.cjs check it sits only there.
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
+const { pickRow } = require('../fixtures/pick-row.cjs');
 const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const failures = [];
@@ -18,7 +20,7 @@ const BAD = /afiliat|affiliat|komisen|commission/i;
 const models = {
   generated_at: new Date().toISOString(), shopee_generated_at: new Date().toISOString(), lazada_generated_at: new Date().toISOString(),
   models: [
-    { id: 'm-1:1', shop: 'shopee', name: 'ASUS Vivobook 14', priceRm: 2100, url: 'https://shopee.com.my/a', ratingStar: 4.8, sold: 120 },
+    pickRow({ id: 'm-1:1', name: 'ASUS Vivobook 14', priceRm: 2100, ratingStar: 4.8, sold: 120 }),
     { id: 'lz-3', shop: 'lazada', name: 'Lenovo IdeaPad Slim 3', priceRm: 2300, url: 'https://s.lazada.com.my/s.AAA' },
   ],
 };
@@ -28,7 +30,7 @@ const card = { id: 'lz-3', shop: 'lazada', name: 'Lenovo IdeaPad Slim 3', priceR
 // Everything a visitor sees or a screen reader says, in the current page.
 const said = (p) => p.evaluate(() => {
   document.querySelectorAll('details').forEach((d) => { d.open = true; });
-  const allowed = [...document.querySelectorAll('.pick-card > a.pick-cta + p.pick-commission')];
+  const allowed = [...document.querySelectorAll('.pick-card > a.pick-cta + p.pick-commission, .model-card > .model-actions + p.model-commission')];
   allowed.forEach((e) => { e.dataset.keep = e.textContent; e.textContent = ''; });
   const restore = () => allowed.forEach((e) => { e.textContent = e.dataset.keep; });
   const attrs = [...document.querySelectorAll('[aria-label], [title], [alt], [placeholder]')]
@@ -78,7 +80,7 @@ const hits = (text) => text.split('\n').filter((l) => /afiliat|affiliat|komisen|
     check(seen.length === 0, `${tag}: no affiliate wording on any page, label or card${seen.length ? ' (' + seen.join('; ') + ')' : ''}`);
 
     // The invisible marker for search engines stays on shop links.
-    const rels = await p.$$eval('a[href]', (as) => as.filter((a) => { try { return /(^|\.)(shopee\.com\.my|lazada\.com\.my)$/.test(new URL(a.href).hostname); } catch { return false; } }).map((a) => a.rel));
+    const rels = await p.$$eval('a[href]', (as) => as.filter((a) => { try { return /(^|\.)(shopee\.com\.my|lazada\.com\.my)$|^invl\.me$/.test(new URL(a.href).hostname); } catch { return false; } }).map((a) => a.rel));
     check(rels.length > 0 && rels.every((r) => /sponsored/.test(r) && /nofollow/.test(r)), `${tag}: shop links keep rel="sponsored nofollow" (${[...new Set(rels)].join(', ')})`);
     await ctx.close();
   }
