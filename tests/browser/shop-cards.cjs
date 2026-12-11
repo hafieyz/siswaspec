@@ -87,6 +87,7 @@ const fixture = {
     `freshness gives each shop its own date: "${fresh}"`);
   const attrib = await p.textContent('#model-attrib');
   check(/Shopee \d{4}-\d{2}-\d{2}/.test(attrib) && /Lazada \d{4}-\d{2}-\d{2}/.test(attrib) && !/Harga di Shopee/.test(attrib), `footnote dates both shops: "${attrib}"`);
+  check(!/Sumber:/.test(attrib) && !/boleh berubah/.test(attrib), `footnote names no source and no "prices change" line: "${attrib}"`);
 
   const count = async (arg) => {
     await p.click(`[data-act="shop-filter"][data-arg="${arg}"]`); await p.waitForTimeout(200);

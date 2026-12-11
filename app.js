@@ -1189,9 +1189,6 @@ const app = {
                 } else if (onlyDate) {
                     parts.push(tr('models.updated-one', { date: String(onlyDate).slice(0, 10) }));
                 }
-                // The source line names the Shopee API; drop it when Shopee is hidden.
-                if (data && data.source && hasShop('shopee')) parts.push(tr('models.source', { source: data.source }));
-                parts.push(tr('models.prices-change'));
                 if (data && data.has_product_links === false) {
                     parts.push(tr('models.no-links'));
                 }
