@@ -2,7 +2,8 @@
 # Streams the Shopee MY - CPS data feed (about 2.2 GB, not saved), prices each
 # pick's exact variant when its variant price and sale_price agree within
 # RM 1, and writes those rows into data/models.json (Lazada rows kept). Then
-# starts spec extraction for any new pick row.
+# starts spec extraction for any new pick row. The same pass also reports
+# what the whole feed would show (step 1, report only; nothing written).
 #
 # Runs daily at 00:17 UTC (08:17 MYT), after the feed's overnight refresh, and
 # can be run by hand: Actions → Shopee prices → Run workflow.

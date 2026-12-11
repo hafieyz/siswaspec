@@ -14,7 +14,10 @@
 import { readFile, writeFile, appendFile } from 'node:fs/promises';
 
 import { checkModels } from './check-models.mjs';
-import { csvRecords, textStream } from './involve.mjs';
+import { csvRecords, textStream, isLaptopCategory } from './involve.mjs';
+import { photoFrom, PHOTO_BASE, tallyFeed, feedMarkdown } from './shopee-feed.mjs';
+
+export { photoFrom, PHOTO_BASE };
 
 const num = v => { const t = String(v ?? '').replace(/,/g, '').trim(); const n = Number(t); return t !== '' && Number.isFinite(n) && n > 0 ? n : null; };
 const split = v => (String(v ?? '').trim() === '' ? [] : String(v).split('|').map(s => s.trim()));
@@ -40,23 +43,6 @@ export function priceForPick(pick, row) {
 // shows its feed photo only once the owner has approved that exact photo:
 // its photoHash in shopee-picks.json. A seller who swaps the photo changes
 // its hash, and the card goes back to the placeholder until checked again.
-const PHOTO_HOSTS = ['down-my.img.susercontent.com', 'cf.shopee.com.my'];
-export const PHOTO_BASE = 'https://down-my.img.susercontent.com/file/';
-
-// The listing photo's hash, only from a Shopee image host (the site builds the
-// URL from its own known host). The first photo of a "|" list.
-export function photoFrom(row) {
-    for (const [col, v] of Object.entries(row || {})) {
-        if (!/image/i.test(col) || typeof v !== 'string') continue;
-        let u;
-        try { u = new URL(v.split('|')[0].trim()); } catch { continue; }
-        if (u.protocol !== 'https:' || !PHOTO_HOSTS.includes(u.hostname)) continue;
-        const m = /^\/file\/([A-Za-z0-9._-]{8,80})$/.exec(u.pathname);
-        if (m) return m[1];
-    }
-    return null;
-}
-
 // shown | not-approved | changed | no-photo
 export function photoStatus(pick, photo) {
     if (!photo) return 'no-photo';
@@ -64,10 +50,11 @@ export function photoStatus(pick, photo) {
     return pick.photoHash === photo ? 'shown' : 'changed';
 }
 
-// Streams the whole feed once and keeps the rows of the picks' listings.
+// Streams the whole feed once and keeps the rows of the picks' listings, and
+// every laptop row for the whole-feed report (shopee-feed.mjs).
 export async function findPickRows(res, picks) {
     const want = new Set(picks.map(p => key(p.shopId, p.itemId)));
-    const found = new Map();
+    const found = new Map(), laptops = [];
     const { stream } = await textStream(res.body);
     let columns = null, idx = {}, rows = 0;
     for await (const rec of csvRecords(stream, ',')) {
@@ -80,9 +67,13 @@ export async function findPickRows(res, picks) {
         rows++;
         if (rec.length !== columns.length) continue;
         const k = key(rec[idx.shopid], rec[idx.itemid]);
-        if (want.has(k)) found.set(k, Object.fromEntries(columns.map((c, i) => [c, rec[i]])));
+        const laptop = isLaptopCategory([rec[idx.global_category1], rec[idx.global_category2], rec[idx.global_category3]]);
+        if (!want.has(k) && !laptop) continue;
+        const row = Object.fromEntries(columns.map((c, i) => [c, rec[i]]));
+        if (want.has(k)) found.set(k, row);
+        if (laptop) laptops.push(row);
     }
-    return { rows, found };
+    return { rows, found, laptops };
 }
 
 const isShopee = m => m && m.shop !== 'lazada';
@@ -132,7 +123,7 @@ export function safetyCheck(oldDoc, results, { rows }) {
     return { stop: null, moves };
 }
 
-export function summary({ results, rows, moves = [], wrote, stop = null, seconds = null }) {
+export function summary({ results, rows, moves = [], wrote, stop = null, seconds = null, feed = null }) {
     const n = s => results.filter(r => r.status === s).length;
     const L = ['## Shopee pick prices', ''];
     L.push(`Feed rows read: ${rows}${seconds !== null ? ` (in ${seconds}s)` : ''}.`);
@@ -155,7 +146,7 @@ export function summary({ results, rows, moves = [], wrote, stop = null, seconds
         const st = photoStatus(r.pick, r.photo);
         L.push(`| ${r.pick.name} ${r.pick.variant || ''} | ${r.photo ? `${PHOTO_BASE}${r.photo}` : '-'} | ${said[st]} |`);
     }
-    return L.join('\n') + '\n';
+    return L.join('\n') + '\n' + (feed ? '\n' + feedMarkdown(feed) : '');
 }
 
 export async function run({ feedUrl, picksFile, modelsFile, fetchImpl = fetch, now = () => new Date().toISOString() }) {
@@ -164,7 +155,7 @@ export async function run({ feedUrl, picksFile, modelsFile, fetchImpl = fetch, n
     const oldDoc = JSON.parse(await readFile(modelsFile, 'utf8'));
     const res = await fetchImpl(feedUrl);
     if (!res.ok || !res.body) throw new Error(`feed: HTTP ${res.status}`);
-    const { rows, found } = await findPickRows(res, picks);
+    const { rows, found, laptops } = await findPickRows(res, picks);
     const results = picks.map(pick => {
         const row = found.get(key(pick.shopId, pick.itemId));
         const r = priceForPick(pick, row);
@@ -178,7 +169,7 @@ export async function run({ feedUrl, picksFile, modelsFile, fetchImpl = fetch, n
         else await writeFile(modelsFile, JSON.stringify(doc, null, 2) + '\n');
     }
     const seconds = Math.round((Date.now() - started) / 1000);
-    return { results, rows, moves, stop, wrote: !stop, seconds };
+    return { results, rows, moves, stop, wrote: !stop, seconds, feed: tallyFeed(laptops) };
 }
 
 async function main() {
