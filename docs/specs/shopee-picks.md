@@ -1,8 +1,8 @@
 # Shopee picks with daily price checks
 
-Status: planning. Agreed with the owner on 2026-12-11 (grill sessions). The
-probe (Delivery step 1) is built and has run; the first picks list is in
-`data/shopee-picks.json`.
+Status: live since 2026-12-11. Agreed with the owner on 2026-12-11 (grill
+sessions). All three Delivery steps are built and merged; the daily price job
+runs at 8:17 am MYT. See "Live state" below for what is shown today.
 
 Terms: **Shopee pick**, **Deeplink** and **Price check** are in `GLOSSARY.md`.
 
@@ -126,6 +126,40 @@ scored exactly like any other listing.
   18 from preferred shops; 119 priced RM 2,000 to 3,500. 20 have variant lists
   that don't line up; 50 have a `sale_price` outside their variant prices.
 
+## Live state (first price run, 2026-12-11)
+
+- Deeplinks: all 10 picks have an `invl.me` link (Shopee deeplinks run: made
+  10, failed 0), tagged `aff_sub=siswaspec`, `aff_sub2=<pick id>`.
+- Prices: 8 priced, 2 link only, 0 missing. Link only: ASUS Vivobook K3605V
+  (variant RM 3,699 vs `sale_price` RM 3,399) and Acer Aspire Lite 14 (variant
+  RM 3,999 vs `sale_price` RM 2,793). They get a price by themselves once the
+  two columns agree.
+- The feed read 1,000,000 rows exactly, which looks like a cap on the feed's
+  side. All picks were inside it. A pick outside it would be reported as
+  missing and hidden, so the failure is safe; replace that pick.
+- Open: Tanya cannot recommend the HP Pavilion Aero 13 yet. Its variant label
+  ("13-be0047AU (Light Gold)") names no RAM or CPU, so spec extraction finds
+  none, and listings without RAM and CPU are never recommended. Fix by putting
+  RAM, CPU and storage in that pick's `variant`. It still shows in Teroka.
+- Open: no pick yet for Multimedia-Film (GPU and 1TB).
+
+## Decisions made while building
+
+- The price job replaces every Shopee row in `models.json` with the priced
+  picks. The 345 Shopee rows from 30 July were dropped; they were already past
+  the 60-day rule, and during the pilot only picks are shown.
+- Pick rows carry `pickId`, `variant`, `priceCheckedAt` and an `invl.me` url,
+  and never a commission field; `check-models` enforces this. `shopee_picks`
+  in `models.json` lists the ids that were priced, link only and missing.
+- A priced pick is an ordinary listing: it appears in Teroka's model list and
+  Tanya ranks it like any other. Tanya's course step then shows only the picks
+  that are not priced and not missing, at most 3, in file order.
+- The site checks the 48 hours when the page loads. Tanya checks them when it
+  refreshes its catalog (hourly), so there a price can outlive 48 hours by up
+  to an hour.
+- The commission line also appears under picks in Tanya's course step, the
+  same card as Teroka.
+
 ## Runner and storage
 
 - GitHub Actions in the site repo, Node script, daily at `17 0 * * *` (8:17 am
@@ -138,6 +172,11 @@ scored exactly like any other listing.
   by hand.
 
 ## Delivery
+
+All done. Site PRs hafieyz/siswaspec#130, #131, #132 (probe and picks),
+#133 (deeplink workflow), #134 (Teroka cards), #135 (chat cards), #138
+(deeplinks), #141 (prices on the site), #140 (price job); advisor PRs
+hafieyz/siswaspec-advisor#29 (course step picks), #30 (48-hour rule).
 
 1. **Probe (draft PR, manual workflow, no site data):** checks the three
    secrets are set, logs in to the API, finds the Shopee MY – CPS offer, makes
