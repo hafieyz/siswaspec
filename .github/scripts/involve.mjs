@@ -118,7 +118,7 @@ function toNodeStream(body) {
 
 // The response body as text, unzipped when it is gzip (checked by its first
 // bytes, since the feed is served as binary/octet-stream).
-async function textStream(body) {
+export async function textStream(body) {
     const iter = toNodeStream(body)[Symbol.asyncIterator]();
     const first = await iter.next();
     const head = first.done ? Buffer.alloc(0) : Buffer.from(first.value);

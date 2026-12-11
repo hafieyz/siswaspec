@@ -2,9 +2,9 @@
 
 | File | Written by | Read by |
 |---|---|---|
-| `models.json` | Shopee rows: **your Shopee refresh job** (any tool, anywhere). Lazada rows (`shop: "lazada"`, ids `lz-<productId>`): `.github/scripts/lazada-fetch.mjs`, which keeps every Shopee row as it is | Site (Teroka), spec extraction, AI advisor |
+| `models.json` | Shopee rows: `.github/scripts/shopee-prices.mjs` (daily, 08:17 MYT), one row per priced Shopee pick (`pickId`, `variant`, `priceCheckedAt`, `url` on `invl.me`; no commission field), plus `shopee_picks` (`checkedAt`, `priced`, `linkOnly`, `missing` pick ids). It replaces every Shopee row each run. Lazada rows (`shop: "lazada"`, ids `lz-<productId>`): `.github/scripts/lazada-fetch.mjs`, which keeps every Shopee row as it is | Site (Teroka), spec extraction, AI advisor |
 | `model-specs.json` | `.github/workflows/extract-specs.yml` only. Don't edit by hand | AI advisor |
-| `shopee-picks.json` | By hand, through pull requests only: the Shopee picks (exact listing + variant, course groups, deeplink). Chosen on fit, never on commission. Checked by `.github/scripts/shopee-picks.test.mjs`. Spec: `docs/specs/shopee-picks.md` | Not read yet (the picks cards and daily price job come next) |
+| `shopee-picks.json` | By hand, through pull requests only: the Shopee picks (exact listing + variant, course groups, deeplink). Chosen on fit, never on commission. Checked by `.github/scripts/shopee-picks.test.mjs`. Spec: `docs/specs/shopee-picks.md` | Site (Teroka picks, Tanya chat), AI advisor (course step), `shopee-prices.mjs` |
 | `shops.json` | `siswaspec-orchestra/shops/fetch_shops.py` (manual) | Site (Teroka map) |
 
 ## Contract for `models.json`
