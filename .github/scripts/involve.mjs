@@ -12,7 +12,7 @@
 import { appendFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { createGunzip } from 'node:zlib';
-import { createInterface } from 'node:readline';
+import { createWriteStream } from 'node:fs';
 
 import { looksLikeLaptop } from './lazada.mjs';
 
@@ -116,57 +116,197 @@ function toNodeStream(body) {
     return Readable.from(body);
 }
 
-// Reads at most maxRows rows (or maxJsonBytes of a JSON/XML feed), then stops
-// the download. truncated says whether more rows were left unread.
-export async function readFeedSample(res, { maxRows = 100000, maxJsonBytes = 60e6 } = {}) {
-    const headers = res.headers;
-    const header = n => (headers && typeof headers.get === 'function' ? headers.get(n) : null) || null;
-    let stream = toNodeStream(res.body);
-    const iter = stream[Symbol.asyncIterator]();
+// The response body as text, unzipped when it is gzip (checked by its first
+// bytes, since the feed is served as binary/octet-stream).
+async function textStream(body) {
+    const iter = toNodeStream(body)[Symbol.asyncIterator]();
     const first = await iter.next();
     const head = first.done ? Buffer.alloc(0) : Buffer.from(first.value);
     const gzip = head[0] === 0x1f && head[1] === 0x8b;
     async function* rest() { if (head.length) yield head; for (let n = await iter.next(); !n.done; n = await iter.next()) yield n.value; }
-    stream = Readable.from(rest());
+    let stream = Readable.from(rest());
     if (gzip) stream = stream.pipe(createGunzip());
+    stream.setEncoding('utf8');
+    return { stream, gzip };
+}
 
-    const sniffType = (header('content-type') || '').toLowerCase();
-    const lines = createInterface({ input: stream, crlfDelay: Infinity });
-    const rows = [];
-    let columns = null, format = null, sep = ',', truncated = false, raw = '';
-    for await (const line of lines) {
-        if (format === null) {
-            const t = line.trimStart();
-            if (sniffType.includes('json') || t.startsWith('[') || t.startsWith('{')) format = 'json';
-            else if (sniffType.includes('xml') || t.startsWith('<')) format = 'xml';
-            else { format = line.includes('\t') ? 'tsv' : 'csv'; sep = format === 'tsv' ? '\t' : ','; }
+// CSV records from a stream, with quoted fields that may hold separators,
+// doubled quotes and line breaks (Shopee descriptions span several lines).
+export async function* csvRecords(stream, sep = ',') {
+    if (typeof stream.setEncoding === 'function' && !stream.readableEncoding) stream.setEncoding('utf8');
+    let rec = [], field = '', q = false, qs = false, any = false;
+    for await (const chunk of stream) {
+        const s = typeof chunk === 'string' ? chunk : chunk.toString('utf8');
+        let i = 0, start = 0;
+        while (i < s.length) {
+            if (qs) {
+                qs = false;
+                if (s[i] === '"') { field += '"'; i++; start = i; q = true; continue; }
+                start = i;
+            }
+            if (q) {
+                const j = s.indexOf('"', i);
+                if (j < 0) { field += s.slice(i); i = s.length; start = i; break; }
+                field += s.slice(i, j); i = j + 1; start = i; q = false; qs = true; continue;
+            }
+            const c = s[i];
+            if (c === '"' && i === start && field === '') { q = true; any = true; i++; start = i; continue; }
+            if (c === sep) { field += s.slice(start, i); rec.push(field); field = ''; any = true; i++; start = i; continue; }
+            if (c === '\n') {
+                field += s.slice(start, i);
+                if (field.endsWith('\r')) field = field.slice(0, -1);
+                rec.push(field); field = ''; i++; start = i;
+                yield rec; rec = []; any = false;
+                continue;
+            }
+            any = true; i++;
         }
-        if (format === 'json' || format === 'xml') {
-            raw += line + '\n';
-            if (raw.length > maxJsonBytes) { truncated = true; break; }
-            continue;
+        if (!q) field += s.slice(start);
+    }
+    if (field.endsWith('\r')) field = field.slice(0, -1);
+    if (any || field !== '' || rec.length) { rec.push(field); yield rec; }
+}
+
+// Reads at most maxRows rows (or maxJsonBytes of a JSON/XML feed), then stops
+// the download. truncated says whether more rows were left unread.
+export async function readFeedSample(res, { maxRows = 100000, maxJsonBytes = 60e6 } = {}) {
+    const header = n => (res.headers && typeof res.headers.get === 'function' ? res.headers.get(n) : null) || null;
+    const { stream, gzip } = await textStream(res.body);
+    const iter = stream[Symbol.asyncIterator]();
+    const first = await iter.next();
+    const head = first.done ? '' : String(first.value);
+    async function* again() { if (head) yield head; for (let n = await iter.next(); !n.done; n = await iter.next()) yield n.value; }
+    const t = head.replace(/^﻿/, '').trimStart();
+    const type = (header('content-type') || '').toLowerCase();
+    const format = !t ? 'empty' : (type.includes('json') || t.startsWith('[') || t.startsWith('{')) ? 'json'
+        : (type.includes('xml') || t.startsWith('<')) ? 'xml' : (t.split('\n')[0].includes('\t') ? 'tsv' : 'csv');
+
+    if (format === 'json' || format === 'xml') {
+        let raw = '', truncated = false;
+        for await (const c of again()) { raw += c; if (raw.length > maxJsonBytes) { truncated = true; break; } }
+        stream.destroy();
+        if (format === 'json') {
+            let data = null;
+            try { data = JSON.parse(raw); } catch { /* cut off or not JSON */ }
+            const arr = Array.isArray(data) ? data : data && Object.values(data).find(Array.isArray);
+            const list = Array.isArray(arr) ? arr.slice(0, maxRows) : [];
+            const columns = list.length && typeof list[0] === 'object' ? Object.keys(list[0]) : [];
+            return { format, gzip, columns, rows: list, truncated: truncated || (Array.isArray(arr) && arr.length > maxRows), preview: list.length ? null : raw.slice(0, 600) };
         }
-        if (!line.trim()) continue;
-        if (!columns) { columns = parseCsvLine(line.replace(/^﻿/, ''), sep).map(c => c.trim()); continue; }
-        if (rows.length >= maxRows) { truncated = true; break; }
-        const cells = parseCsvLine(line, sep);
-        rows.push(Object.fromEntries(columns.map((c, i) => [c, cells[i] ?? ''])));
-    }
-    lines.close();
-    stream.destroy();
-    if (format === 'json') {
-        let data = null;
-        try { data = JSON.parse(raw); } catch { /* cut off or not JSON */ }
-        const arr = Array.isArray(data) ? data : data && Object.values(data).find(Array.isArray);
-        const list = Array.isArray(arr) ? arr.slice(0, maxRows) : [];
-        columns = list.length && typeof list[0] === 'object' ? Object.keys(list[0]) : [];
-        return { format, gzip, columns, rows: list, truncated: truncated || (Array.isArray(arr) && arr.length > maxRows), preview: list.length ? null : raw.slice(0, 600) };
-    }
-    if (format === 'xml') {
         const tags = [...new Set([...raw.slice(0, 20000).matchAll(/<([a-zA-Z_][\w:.-]*)[\s>]/g)].map(m => m[1]))].slice(0, 40);
         return { format, gzip, columns: tags, rows: [], truncated, preview: raw.slice(0, 600).replace(/https?:\/\/\S+/g, '(url)') };
     }
-    return { format: format || 'empty', gzip, columns: columns || [], rows, truncated };
+    if (format === 'empty') return { format, gzip, columns: [], rows: [], truncated: false };
+
+    const rows = [];
+    let columns = null, truncated = false;
+    for await (const rec of csvRecords(Readable.from(again()), format === 'tsv' ? '\t' : ',')) {
+        if (!columns) { columns = rec.map((c, i) => (i === 0 ? c.replace(/^﻿/, '') : c).trim()); continue; }
+        if (rec.length === 1 && rec[0] === '') continue;
+        if (rows.length >= maxRows) { truncated = true; break; }
+        rows.push(Object.fromEntries(columns.map((c, i) => [c, rec[i] ?? ''])));
+    }
+    stream.destroy();
+    return { format, gzip, columns: columns || [], rows, truncated };
+}
+
+// ---- laptops by Shopee's own category ----
+
+const LAPTOP_CAT = /\blaptops?\b|\bnotebooks?\b/i;
+const NOT_LAPTOP_CAT = /accessor|bag|sleeve|part|cool|stand|keyboard|mouse|mice|charg|adapt|batter|screen|skin|case|cover|protect|cable|dock|hub|memory|ram\b|storage|component/i;
+
+// path: [global_category1, 2, 3]. Decided by the most specific one given.
+export function isLaptopCategory(path) {
+    const parts = path.map(c => String(c || '').trim()).filter(Boolean);
+    const last = parts[parts.length - 1] || '';
+    return LAPTOP_CAT.test(last) && !NOT_LAPTOP_CAT.test(last);
+}
+
+const num = v => { const n = Number(String(v ?? '').replace(/,/g, '').trim()); return Number.isFinite(n) && String(v ?? '').trim() !== '' ? n : null; };
+const split = v => String(v ?? '').trim() === '' ? [] : String(v).split('|');
+
+export function variantCheck(r) {
+    const ids = split(r.model_ids), names = split(r.model_names), prices = split(r.model_prices).map(num);
+    const count = Math.max(ids.length, names.length, prices.length);
+    const aligned = ids.length === names.length && names.length === prices.length;
+    const ok = prices.filter(p => p !== null);
+    const min = ok.length ? Math.min(...ok) : null, max = ok.length ? Math.max(...ok) : null;
+    const sale = num(r.sale_price);
+    const saleInRange = min === null || sale === null ? null : (sale >= min - 0.01 && sale <= max + 0.01);
+    return { count, aligned, min, max, saleInRange };
+}
+
+export const LAPTOP_CSV_FIELDS = ['shopid', 'itemid', 'title', 'global_brand', 'shop_name', 'is_official_shop', 'is_preferred_shop',
+    'global_category1', 'global_category2', 'global_category3', 'price', 'sale_price', 'discount_percentage', 'model_ids', 'model_names', 'model_prices'];
+const csvCell = v => { const t = String(v ?? '').replace(/\r?\n/g, ' '); return /[",]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+export function laptopCsvRow(r) { return LAPTOP_CSV_FIELDS.map(f => csvCell(r[f])).join(','); }
+
+const BUCKETS = [[0, 1500, '<1500'], [1500, 2000, '1500-1999'], [2000, 2500, '2000-2499'], [2500, 3000, '2500-2999'], [3000, 3500, '3000-3499'], [3500, 5000, '3500-4999'], [5000, Infinity, '5000+']];
+const yes = v => /^(yes|true|1)$/i.test(String(v ?? '').trim());
+const top = (m, n) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
+
+// Streams the whole feed once. onLaptop gets each laptop row (as an object).
+export async function scanLaptops(res, { onLaptop = () => {}, onProgress = () => {} } = {}) {
+    const { stream } = await textStream(res.body);
+    const r = { rows: 0, laptops: 0, official: 0, preferred: 0, variantMismatch: 0, saleOutOfRange: 0, noPrice: 0, inPilotRange: 0, inPilotRangeOfficial: 0,
+        buckets: Object.fromEntries(BUCKETS.map(b => [b[2], 0])), laptopPaths: [], otherLaptopPaths: [], brands: [], maxVariants: 0, badRows: 0 };
+    const paths = new Map(), others = new Map(), brands = new Map();
+    let columns = null, idx = {};
+    for await (const rec of csvRecords(stream, ',')) {
+        if (!columns) { columns = rec.map((c, i) => (i === 0 ? c.replace(/^﻿/, '') : c).trim()); columns.forEach((c, i) => { idx[c] = i; }); continue; }
+        if (rec.length === 1 && rec[0] === '') continue;
+        r.rows++;
+        if (r.rows % 500000 === 0) onProgress(r.rows);
+        if (rec.length !== columns.length) { r.badRows++; continue; }
+        const path = [rec[idx.global_category1], rec[idx.global_category2], rec[idx.global_category3]];
+        const pathText = path.filter(Boolean).join(' > ');
+        if (!isLaptopCategory(path)) {
+            if (LAPTOP_CAT.test(pathText)) others.set(pathText, (others.get(pathText) || 0) + 1);
+            continue;
+        }
+        const row = Object.fromEntries(columns.map((c, i) => [c, rec[i]]));
+        r.laptops++;
+        paths.set(pathText, (paths.get(pathText) || 0) + 1);
+        const brand = String(row.global_brand || '').trim() || '(none)';
+        brands.set(brand, (brands.get(brand) || 0) + 1);
+        const official = yes(row.is_official_shop);
+        if (official) r.official++;
+        if (yes(row.is_preferred_shop)) r.preferred++;
+        const v = variantCheck(row);
+        if (!v.aligned) r.variantMismatch++;
+        if (v.saleInRange === false) r.saleOutOfRange++;
+        r.maxVariants = Math.max(r.maxVariants, v.count);
+        const sale = num(row.sale_price) ?? num(row.price);
+        if (sale === null) r.noPrice++;
+        else {
+            const b = BUCKETS.find(([lo, hi]) => sale >= lo && sale < hi);
+            r.buckets[b[2]]++;
+            if (sale >= 2000 && sale <= 3500) { r.inPilotRange++; if (official) r.inPilotRangeOfficial++; }
+        }
+        onLaptop(row);
+    }
+    r.laptopPaths = top(paths, 15);
+    r.otherLaptopPaths = top(others, 15);
+    r.brands = top(brands, 15);
+    return r;
+}
+
+const rm = n => 'RM ' + n.toLocaleString('en-MY');
+export function scanMarkdown(r, { seconds = null } = {}) {
+    const L = ['## Laptops in the Shopee MY - CPS feed (whole file)', ''];
+    L.push(`Laptops: **${r.laptops}** of ${r.rows} rows${seconds !== null ? ` (read in ${seconds}s)` : ''}. Rows with the wrong number of columns, skipped: ${r.badRows}.`);
+    L.push(`- official shop: ${r.official}; preferred shop: ${r.preferred}`);
+    L.push(`- ${rm(2000)} to 3,500: **${r.inPilotRange}** (official shop: ${r.inPilotRangeOfficial})`);
+    L.push(`- variant ids, names and prices not lining up: ${r.variantMismatch}; sale_price outside its variants' prices: ${r.saleOutOfRange}; no price: ${r.noPrice}; most variants on one listing: ${r.maxVariants}`);
+    L.push('', '| Price (sale_price) | Laptops |', '|---|---|');
+    for (const [k, v] of Object.entries(r.buckets)) L.push(`| ${k} | ${v} |`);
+    L.push('', '| Category counted as laptops | Rows |', '|---|---|');
+    for (const [p, n] of r.laptopPaths) L.push(`| ${cell(p)} | ${n} |`);
+    L.push('', '| Other categories that mention laptops (not counted) | Rows |', '|---|---|');
+    for (const [p, n] of r.otherLaptopPaths) L.push(`| ${cell(p)} | ${n} |`);
+    L.push('', '| Brand | Laptops |', '|---|---|');
+    for (const [b, n] of r.brands) L.push(`| ${cell(b)} | ${n} |`);
+    return L.join('\n');
 }
 
 const cell = s => String(s ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ').slice(0, 90);
@@ -198,7 +338,10 @@ export async function probeFeedDetailed({ feedUrl, fetchImpl = fetch, maxRows = 
 
     const nameOf = r => cols.name.map(c => r[c]).find(Boolean) || '';
     const urlOf = r => cols.url.map(c => r[c]).find(v => typeof v === 'string' && v.includes('shopee')) || cols.url.map(c => r[c]).find(Boolean) || '';
-    const laptops = s.rows.filter(r => looksLikeLaptop(String(nameOf(r))));
+    const hasCats = s.columns.includes('global_category1');
+    const laptops = s.rows.filter(r => hasCats
+        ? isLaptopCategory([r.global_category1, r.global_category2, r.global_category3])
+        : looksLikeLaptop(String(nameOf(r))));
     const ids = r => (cols.shopId.length && cols.itemId.length && r[cols.shopId[0]] && r[cols.itemId[0]]) ? true : !!shopeeIds(String(urlOf(r)));
     const withVariant = laptops.filter(r => cols.variant.some(c => String(r[c] ?? '').trim() !== ''));
     const currencies = [...new Set(s.rows.slice(0, 5000).flatMap(r => cols.currency.map(c => r[c])).filter(Boolean))].slice(0, 5);
@@ -224,7 +367,7 @@ export async function probeFeedDetailed({ feedUrl, fetchImpl = fetch, maxRows = 
 
 async function main() {
     const out = [];
-    const say = (s = '') => { out.push(s); console.log(s); };
+    const say = (...lines) => { for (const s of lines.length ? lines : ['']) { out.push(s); console.log(s); } };
     const env = process.env;
     say('# Shopee probe (Involve Asia)', );
     say('');
@@ -250,6 +393,29 @@ async function main() {
             if (!offer) failed = true;
         } catch (e) { say(`- Offer lookup: **failed**: ${e.message}`); failed = true; }
     }
+    if (env.MODE === 'laptops') {
+        if (!secrets.INVOLVE_SHOPEE_FEED_URL) { say('', 'Laptops: skipped, the feed URL secret is missing.'); }
+        else {
+            const t0 = Date.now();
+            try {
+                const res = await fetch(env.INVOLVE_SHOPEE_FEED_URL, { headers: { 'Accept-Encoding': 'gzip' } });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const file = createWriteStream(env.OUT || 'shopee-laptops.csv');
+                file.write(LAPTOP_CSV_FIELDS.join(',') + '\n');
+                const r = await scanLaptops(res, {
+                    onLaptop: row => file.write(laptopCsvRow(row) + '\n'),
+                    onProgress: n => console.log(`... ${n} rows read`),
+                });
+                await new Promise(ok => file.end(ok));
+                say('', scanMarkdown(r, { seconds: Math.round((Date.now() - t0) / 1000) }));
+                say('', `The full laptop list is in the run's artifact **shopee-laptops** (CSV, kept 14 days; ids, names, brand, shop, prices and variants, no links).`);
+            } catch (e) { say('', `Laptops: **failed**: ${String(e && e.message || e).replace(env.INVOLVE_SHOPEE_FEED_URL, '(feed URL)')}`); failed = true; }
+        }
+        if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, out.join('\n') + '\n');
+        if (failed) process.exitCode = 1;
+        return;
+    }
+
     let feedMd = null, laptopUrl = null;
     if (secrets.INVOLVE_SHOPEE_FEED_URL) {
         try {

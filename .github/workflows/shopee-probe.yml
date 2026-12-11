@@ -6,6 +6,9 @@
 # API login, the Shopee MY - CPS offer and its approval, one test deeplink, and
 # the feed's format, columns, laptop rows, ids, variants and prices. The feed
 # is shown by host only. Writes nothing to the repo.
+# Mode "laptops" reads the whole feed (about 2.2 GB, streamed, not saved),
+# finds laptops by Shopee's own category, reports counts, prices and variant
+# checks, and keeps the laptop list as a CSV artifact for 14 days.
 #
 # Needs the repository secrets INVOLVE_API_KEY, INVOLVE_API_SECRET
 # (app.involve.asia → Tools → API) and INVOLVE_SHOPEE_FEED_URL
@@ -15,6 +18,11 @@ name: Shopee probe
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: 'probe = setup check + a sample of the feed; laptops = read the whole feed, list every laptop (CSV artifact)'
+        type: choice
+        options: [probe, laptops]
+        default: probe
       test_url:
         description: 'Shopee product URL for the test deeplink (blank = the first laptop found in the feed)'
         required: false
@@ -30,7 +38,7 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 
@@ -49,4 +57,15 @@ jobs:
           # Inputs go through env, never straight into the script text.
           TEST_URL: ${{ inputs.test_url }}
           MAX_ROWS: ${{ inputs.max_rows }}
+          MODE: ${{ inputs.mode }}
+          OUT: shopee-laptops.csv
         run: node .github/scripts/involve.mjs
+
+      - name: Keep the laptop list
+        if: inputs.mode == 'laptops' && always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: shopee-laptops
+          path: shopee-laptops.csv
+          if-no-files-found: ignore
+          retention-days: 14
