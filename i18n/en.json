@@ -381,6 +381,8 @@
   "picks.intro": "Chosen for course fit. Prices are not shown here; check them on Shopee.",
   "picks.courses": "Suits these courses",
   "picks.shop": "Shop: {shop}",
+  "picks.checked": "Price checked {when}",
+  "picks.buy": "Buy on Shopee",
   "picks.check-price": "Check the price on Shopee",
   "picks.commission": "We may earn a commission. Your price is the same.",
   "qa.anonymous": "Anonymous",

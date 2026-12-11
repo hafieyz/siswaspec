@@ -1144,7 +1144,18 @@ const app = {
                 const age = this.priceAge(shopDate[shop]);
                 return !!age && age.days > this.MODEL_MAX_AGE_DAYS;
             };
-            const named = rows.filter(m => m && typeof m.name === 'string' && m.name.length > 0);
+            // Shopee pick rows (written daily by the price job) count only with
+            // an invl.me link and a price checked within 48 hours.
+            const pickRowOk = (m) => !m.pickId || (!!this.safePickUrl(m.url) && this.pickPriceFresh(m.priceCheckedAt));
+            const named = rows.filter(m => m && typeof m.name === 'string' && m.name.length > 0 && pickRowOk(m));
+            this.state.pickPrices = {};
+            named.forEach(m => {
+                if (typeof m.pickId === 'string' && Number.isFinite(m.priceRm) && m.priceRm > 0) {
+                    this.state.pickPrices[m.pickId] = { priceRm: m.priceRm, checkedAt: m.priceCheckedAt };
+                }
+            });
+            const sp = data && data.shopee_picks;
+            this.state.missingPicks = new Set(sp && Array.isArray(sp.missing) ? sp.missing.filter(x => typeof x === 'string') : []);
             this.state.modelShopDate = shopDate; // WhatsApp share says "harga pada …"
             this.state.hiddenShops = ['shopee', 'lazada'].filter(shop =>
                 tooOld(shop) && named.some(m => this.shopOf(m) === shop));
@@ -1198,6 +1209,7 @@ const app = {
                 fresh.textContent += tr('models.hidden-shops', { names, MODEL_MAX_AGE_DAYS: this.MODEL_MAX_AGE_DAYS });
             }
             this.renderModels();
+            this.renderPicks();
         }).catch(() => {
             const grid = document.getElementById('model-grid');
             if (grid) grid.textContent = tr('models.load-error');
@@ -1340,6 +1352,8 @@ const app = {
         if (u.protocol !== 'https:') return null;
         const host = u.hostname.toLowerCase();
         if (shop === 'lazada') return this.LAZADA_LINK_HOSTS.includes(host) ? u.href : null;
+        // Shopee pick rows link through Involve Asia (docs/specs/shopee-picks.md).
+        if (host === this.PICK_LINK_HOST) return u.href;
         if (host !== 'shopee.com.my' && !host.endsWith('.shopee.com.my')) return null;
         return u.href;
     },
@@ -1638,6 +1652,32 @@ const app = {
     // button says "Semak harga di Shopee". A pick shows only once its tracking
     // link exists, and only on invl.me (the Involve Asia link host).
     PICK_LINK_HOST: 'invl.me',
+    // A pick's price is shown only within this many hours of its last check,
+    // counted from the real check time (scheduled runs can start late).
+    PICK_PRICE_MAX_AGE_HOURS: 48,
+
+    pickPriceFresh: function(iso) {
+        const ts = typeof iso === 'string' ? Date.parse(iso) : NaN;
+        if (!Number.isFinite(ts)) return false;
+        const hours = (Date.now() - ts) / 3600000;
+        return hours >= -1 && hours <= this.PICK_PRICE_MAX_AGE_HOURS;
+    },
+
+    // "12 Dis, 8:17 pagi" / "12 Dec, 8:17 am", in Malaysia time (UTC+8, no
+    // daylight saving) whatever the reader's own time zone.
+    formatCheckedAt: function(iso) {
+        const ts = Date.parse(iso);
+        if (!Number.isFinite(ts)) return '';
+        const d = new Date(ts + 8 * 3600000);
+        const en = typeof I18n !== 'undefined' && I18n.lang === 'en';
+        const months = en ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+            : ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'];
+        const h = d.getUTCHours();
+        const mm = String(d.getUTCMinutes()).padStart(2, '0');
+        const part = en ? (h < 12 ? 'am' : 'pm')
+            : h < 12 ? 'pagi' : h < 14 ? 'tengah hari' : h < 19 ? 'petang' : 'malam';
+        return `${d.getUTCDate()} ${months[d.getUTCMonth()]}, ${h % 12 || 12}:${mm} ${part}`;
+    },
 
     safePickUrl: function(raw) {
         if (typeof raw !== 'string' || !raw) return null;
@@ -1659,7 +1699,8 @@ const app = {
         const sec = document.getElementById('shopee-picks');
         if (!sec) return;
         const str = (v) => (typeof v === 'string' ? v : '');
-        const picks = (this.state.picks || []).filter(p => p && str(p.name) && this.safePickUrl(p.deeplink));
+        const missing = this.state.missingPicks || new Set();
+        const picks = (this.state.picks || []).filter(p => p && str(p.name) && this.safePickUrl(p.deeplink) && !missing.has(p.id));
         const show = picks.length > 0 && (this.state.shopFilter || 'all') !== 'lazada';
         sec.classList.toggle('hidden', !show);
         sec.textContent = '';
@@ -1677,7 +1718,8 @@ const app = {
         sec.append(h, el('p', 'picks-intro', tr('picks.intro')));
 
         const list = el('div', 'picks-grid');
-        picks.forEach(p => list.appendChild(this.buildPickCard(p, { courses: true })));
+        const prices = this.state.pickPrices || {};
+        picks.forEach(p => list.appendChild(this.buildPickCard(p, { courses: true, price: prices[p.id] })));
         sec.appendChild(list);
     },
 
@@ -1711,7 +1753,14 @@ const app = {
         const why = en ? str(p.why) : (str(p.whyMs) || str(p.why));
         if (why) card.appendChild(el('p', 'pick-why', why));
         if (str(p.shopName)) card.appendChild(el('p', 'pick-shop', tr('picks.shop', { shop: str(p.shopName) })));
-        const a = el('a', 'btn-secondary pick-cta', tr('picks.check-price'));
+        // A price checked within 48 hours: the price, when it was checked, and
+        // "Beli di Shopee". Otherwise no price and "Semak harga di Shopee".
+        const price = opts && opts.price && Number.isFinite(opts.price.priceRm) && this.pickPriceFresh(opts.price.checkedAt) ? opts.price : null;
+        if (price) {
+            card.appendChild(el('p', 'pick-price', this.formatPrice(price.priceRm)));
+            card.appendChild(el('p', 'pick-checked', tr('picks.checked', { when: this.formatCheckedAt(price.checkedAt) })));
+        }
+        const a = el('a', 'btn-secondary pick-cta', tr(price ? 'picks.buy' : 'picks.check-price'));
         a.href = href;
         a.target = '_blank';
         a.rel = 'noopener noreferrer nofollow sponsored';
