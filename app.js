@@ -58,6 +58,40 @@ const app = {
         ['Business-Humanities', tr('cat.business-humanities')]
     ],
 
+    // Course names as students type them, cleaned so variants match
+    // ("Science in Culinary Arts Management" = "Culinary Arts Management").
+    // The same rules as the advisor's clean_course (advisor/peers.py); the
+    // peer-strip browser test checks both give the same keys.
+    COURSE_PREFIXES: ['ijazah sarjana muda', 'sarjana muda', 'bachelors of', 'bachelor of', 'bachelor',
+        'degree in', 'diploma in', 'diploma', 'science in', 'sains', 'of', 'in'],
+
+    cleanCourse: function(name) {
+        let s = String(name || '').toLowerCase().replace(/\b(dengan kepujian|with honou?rs|hons)\b/g, ' ');
+        s = s.replace(/[^\p{L}\p{N}_\s]/gu, ' ').split(/\s+/).filter(Boolean).join(' ');
+        for (let changed = true; changed;) {
+            changed = false;
+            for (const p of this.COURSE_PREFIXES) {
+                if (s === p) return s;
+                if (s.startsWith(p + ' ')) { s = s.slice(p.length + 1); changed = true; break; }
+            }
+        }
+        return s;
+    },
+
+    // The chat's peer strip: Teroka's reviews for that course (search plus
+    // its category) or that category, with the other filters cleared.
+    openPeerReviews: function(p) {
+        if (!p || !p.category) return;
+        const cat = document.getElementById('filter-category');
+        cat.value = [...cat.options].some(o => o.value === p.category) ? p.category : 'all';
+        document.getElementById('filter-brand').value = 'all';
+        document.getElementById('filter-budget').value = String(this.BUDGET_MAX);
+        document.getElementById('search-input').value = p.scope === 'course' && p.label ? p.label : '';
+        this.switchTab('explore', 'reviews');
+        this.switchSubtab('reviews', { silent: true });
+        this.handleFilter();
+    },
+
     categoryLabel: function(key) {
         const hit = this.COURSE_CATEGORIES.find(c => c[0] === key);
         return hit ? hit[1] : key;
@@ -1949,6 +1983,9 @@ const app = {
         zap:       [['path', { d: 'M13 2L3 14h9l-1 8 10-12h-9l1-8z' }]],
         scale:     [['path', { d: 'M16 16l3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1z' }], ['path', { d: 'M2 16l3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1z' }],
                     ['path', { d: 'M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2' }]],
+        // Peer summary strip and card badge; after Lucide "users" (ISC).
+        users:     [['path', { d: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2' }], ['circle', { cx: 9, cy: 7, r: 4 }],
+                    ['path', { d: 'M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75' }]],
         minus:     [['path', { d: 'M5 12h14' }]],
         plus:      [['path', { d: 'M5 12h14M12 5v14' }]]
     },
@@ -2420,8 +2457,12 @@ const app = {
         const budget = parseInt(document.getElementById('filter-budget').value);
         const sort = document.getElementById('sort-select').value;
 
+        // A course search also matches other spellings of that course (the
+        // chat's peer strip searches by the course's most common name).
+        const course = search ? this.cleanCourse(search) : '';
         let filtered = this.state.allSubmissions.filter(s => {
-            const matchSearch = s.laptopModel.toLowerCase().includes(search) || s.laptopBrand.toLowerCase().includes(search) || s.course.toLowerCase().includes(search);
+            const matchSearch = s.laptopModel.toLowerCase().includes(search) || s.laptopBrand.toLowerCase().includes(search)
+                || s.course.toLowerCase().includes(search) || (course && this.cleanCourse(s.course).includes(course));
             const matchCat = category === 'all' || s.courseCategory === category;
             const matchBrand = brand === 'all' || s.laptopBrand === brand;
             const matchBudget = s.priceRm <= budget;

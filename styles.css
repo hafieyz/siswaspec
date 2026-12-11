@@ -4259,6 +4259,49 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
 }
 .ai-log > .ai-followups { margin-top: calc(-1 * var(--space-md)); }
 .ai-reply { margin: 0; max-width: 65ch; white-space: pre-line; line-height: 1.6; }
+/* Peer summary (docs/specs/peer-summary.md): how many students in the
+   course have shared, above the reply; tapping opens Teroka on them. The
+   invite takes its place when nobody has. */
+.ai-peers {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 100%;
+    min-height: 40px;
+    padding: 0.5rem 0.875rem;
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: left;
+    overflow-wrap: anywhere;
+    color: var(--ink);
+    background: var(--accent-wash);
+    border: 1px solid color-mix(in srgb, var(--accent-deep) 35%, transparent);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: border-color var(--motion-fast) var(--ease-out);
+}
+.ai-peers:hover { border-color: var(--accent-deep); }
+.ai-peers:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ai-peers svg, .ai-card-peers svg { width: 18px; height: 18px; flex: none; }
+.ai-peers-icon { color: var(--accent-deep); }
+.ai-peers-go { transform: rotate(-90deg); color: var(--text-muted); }
+.ai-peers-invite { align-self: flex-start; gap: 0.5rem; }
+.ai-peers-invite svg { width: 16px; height: 16px; flex: none; }
+.ai-card-peers {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin: 0.5rem 0 0;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--ink);
+}
+@media (max-width: 640px) {
+    .ai-peers { min-height: 44px; }
+}
 /* Every card is over the budget: said once, above them (advisor.overBudgetNote). */
 .ai-over-note { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
 .ai-status { padding: var(--space-xs) 0; font-size: var(--text-sm); }
