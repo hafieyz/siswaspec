@@ -20,7 +20,8 @@ const fixture = {
   shopee_generated_at: new Date(Date.now() - 20 * 864e5).toISOString(),
   lazada_generated_at: new Date().toISOString(),
   models: [
-    pickRow({ id: 'm-1:1', name: 'ASUS Vivobook 14 i5 Shopee', priceRm: 2100, ratingStar: 4.8, sold: 120, shopName: 'ASUS Shopee Store' }),
+    // Sellers decorate titles and shop names with emoji; the site shows none.
+    pickRow({ id: 'm-1:1', name: '🔥ASUS Vivobook 14 i5 Shopee🔥', priceRm: 2100, ratingStar: 4.8, sold: 120, shopName: '👨‍💻💻ASUS Shopee Store 💻👩‍💻' }),
     pickRow({ id: 'm-2:2', name: 'Acer Aspire 5 Shopee', priceRm: 2200, ratingStar: 4.6, sold: 40 }),
     { id: 'lz-3', shop: 'lazada', name: 'Lenovo IdeaPad Slim 3 Lazada', priceRm: 2300, url: 'https://s.lazada.com.my/s.AAA', imageUrl: 'https://my-live-01.slatic.net/p/a.jpg', shopName: 'Lenovo Official' },
     { id: 'lz-4', shop: 'lazada', name: 'HP 15 Laptop Lazada', priceRm: 2400, url: 'https://s.lazada.com.my/s.BBB', imageUrl: 'https://evil.example/b.jpg' },
@@ -75,6 +76,7 @@ const fixture = {
   check(lz && /buka di Lazada/.test(lz.label), 'its accessible name says it opens Lazada');
   const sp = by['m-1:1'];
   check(sp && sp.cta === 'Lihat di Shopee' && sp.cue === 'Shopee' && sp.meta.includes('★ 4.8') && /buka di Shopee/.test(sp.label), 'a Shopee row without shop is shown as Shopee, as before');
+  check(sp && !/\p{Emoji_Presentation}|\uFE0F|\u200D/u.test(sp.text) && sp.text.includes('ASUS Shopee Store') && /asus vivobook 14/i.test(sp.text), `seller emoji are dropped from the name and shop name: "${sp && sp.text}"`);
   check(by['m-2:2'] && by['m-2:2'].cta === 'Lihat di Shopee', 'a shop: shopee row is shown as Shopee');
   check(lz && lz.img === 'https://my-live-01.slatic.net/p/a.jpg', 'the Lazada photo is shown');
   check(by['lz-4'] && by['lz-4'].img === null && by['lz-4'].placeholder, 'a photo on another host shows the placeholder');
@@ -87,6 +89,7 @@ const fixture = {
     `freshness gives each shop its own date: "${fresh}"`);
   const attrib = await p.textContent('#model-attrib');
   check(/Shopee \d{4}-\d{2}-\d{2}/.test(attrib) && /Lazada \d{4}-\d{2}-\d{2}/.test(attrib) && !/Harga di Shopee/.test(attrib), `footnote dates both shops: "${attrib}"`);
+  check(!/Sumber:/.test(attrib) && !/boleh berubah/.test(attrib), `footnote names no source and no "prices change" line: "${attrib}"`);
 
   const count = async (arg) => {
     await p.click(`[data-act="shop-filter"][data-arg="${arg}"]`); await p.waitForTimeout(200);

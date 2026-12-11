@@ -1189,9 +1189,6 @@ const app = {
                 } else if (onlyDate) {
                     parts.push(tr('models.updated-one', { date: String(onlyDate).slice(0, 10) }));
                 }
-                // The source line names the Shopee API; drop it when Shopee is hidden.
-                if (data && data.source && hasShop('shopee')) parts.push(tr('models.source', { source: data.source }));
-                parts.push(tr('models.prices-change'));
                 if (data && data.has_product_links === false) {
                     parts.push(tr('models.no-links'));
                 }
@@ -1352,9 +1349,17 @@ const app = {
         return u.href;
     },
 
+    // Sellers decorate titles and shop names with emoji (🔥, 💻, 👩‍💻). The
+    // site shows none (tests/browser/hallmark-fixes.cjs), so drop them, with the
+    // joiners and variation selectors that glue them together.
+    noEmoji: function(raw) {
+        if (typeof raw !== 'string') return '';
+        return raw.replace(/[\p{Emoji_Presentation}\u200D\uFE0F]/gu, ' ').replace(/\s+/g, ' ').trim();
+    },
+
     tidyModelName: function(raw) {
         if (typeof raw !== 'string') return '';
-        let s = raw
+        let s = this.noEmoji(raw)
             .replace(/#/g, ' ')          // seller's separator, not punctuation
             .replace(/\s*,\s*/g, ', ')
             .replace(/\s+/g, ' ')
@@ -1558,7 +1563,7 @@ const app = {
             if (m.shopName) {
                 const shop = document.createElement('p');
                 shop.className = 'model-shop';
-                shop.textContent = m.shopName;
+                shop.textContent = this.noEmoji(m.shopName);
                 main.appendChild(shop);
             }
 
