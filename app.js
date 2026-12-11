@@ -1517,13 +1517,6 @@ const app = {
             // it, so tidying can never hide a spec the buyer was looking for.
             if (tidy && tidy !== m.name) h.title = m.name;
             main.appendChild(h);
-            // A hand-chosen Shopee pick (docs/specs/shopee-picks.md).
-            if (m.pickId) {
-                const tag = document.createElement('p');
-                tag.className = 'model-pick-tag';
-                tag.textContent = tr('picks.tag');
-                main.appendChild(tag);
-            }
 
             const price = document.createElement('p');
             price.className = 'model-price';
@@ -1673,42 +1666,6 @@ const app = {
         let u;
         try { u = new URL(raw); } catch (e) { return null; }
         return u.protocol === 'https:' && u.hostname.toLowerCase() === this.PICK_LINK_HOST ? u.href : null;
-    },
-
-    // One pick card, for Tanya's course step (advisor.js): picks with no price
-    // yet. p: { id, name, variant, why, whyMs, shopName } plus the link, as
-    // deeplink (the picks file) or url (the advisor). The commission line goes
-    // right under the button.
-    buildPickCard: function(p) {
-        const str = (v) => (typeof v === 'string' ? v : '');
-        const href = this.safePickUrl(p && (p.deeplink || p.url));
-        if (!href || !str(p.name)) return null;
-        const el = (tag, cls, text) => {
-            const e = document.createElement(tag);
-            if (cls) e.className = cls;
-            if (text) e.textContent = text;
-            return e;
-        };
-        const card = el('article', 'pick-card');
-        card.setAttribute('data-id', str(p.id));
-        card.appendChild(el('h3', 'pick-name', str(p.name)));
-        if (str(p.variant)) card.appendChild(el('p', 'pick-variant', str(p.variant)));
-        const en = typeof I18n !== 'undefined' && I18n.lang === 'en';
-        const why = en ? str(p.why) : (str(p.whyMs) || str(p.why));
-        if (why) card.appendChild(el('p', 'pick-why', why));
-        if (str(p.shopName)) card.appendChild(el('p', 'pick-shop', tr('picks.shop', { shop: str(p.shopName) })));
-        const a = el('a', 'btn-secondary pick-cta', tr('picks.check-price'));
-        a.href = href;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer nofollow sponsored';
-        const counted = () => {
-            if (typeof advisor !== 'undefined' && advisor.track) advisor.track('listing_shopee_click');
-        };
-        a.addEventListener('click', counted);
-        a.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
-        card.appendChild(a);
-        card.appendChild(el('p', 'pick-commission', tr('picks.commission')));
-        return card;
     },
 
     showMoreModels: function() {

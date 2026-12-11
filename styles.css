@@ -3069,44 +3069,9 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
 
 .muted-note { color: var(--text-muted); font-size: var(--text-sm); }
 
-/* Shopee picks (docs/specs/shopee-picks.md). In Teroka a pick is a model
-   card with a tag and the commission line under its buttons; Tanya's course
-   step shows pick cards for picks with no price yet. */
-.pick-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: var(--space-sm);
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-    min-width: 0;
-}
-.pick-name { font-size: var(--text-base); margin: 0; overflow-wrap: anywhere; }
-.pick-variant { font-size: var(--text-sm); color: var(--text-secondary); margin: 0; }
-.pick-why { font-size: var(--text-sm); margin: 0; overflow-wrap: anywhere; }
-.pick-shop { font-size: var(--text-xs); color: var(--text-muted); margin: 0; overflow-wrap: anywhere; }
-.model-pick-tag {
-    align-self: flex-start;
-    font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--ink);
-    background: var(--accent-wash);
-    border-radius: 999px;
-    padding: 0.125rem 0.5rem;
-    margin: 0;
-}
-.pick-cta { margin: auto 0 0; text-decoration: none; white-space: normal; text-align: center; }
-.pick-commission,
+/* A Shopee pick's model card in Teroka has the commission line under its
+   buttons (docs/specs/shopee-picks.md). */
 .model-commission { font-size: var(--text-xs); color: var(--text-muted); margin: 0; text-align: center; }
-/* The same cards in Tanya's course step, under the reply. */
-.ai-picks { margin-top: var(--space-sm); }
-.ai-picks-title { font-size: var(--text-base); margin: 0 0 var(--space-xs); }
-.ai-picks-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
-    gap: var(--space-xs);
-}
 
 /* ---------- Model grid paging ---------- */
 

@@ -4,9 +4,9 @@
 // The footer already says SiswaSpecs is not a seller. Invisible markers stay:
 // shop links keep rel="sponsored nofollow" for search engines.
 // One exception (docs/specs/shopee-picks.md): the commission line under each
-// Shopee pick's buttons (Teroka list cards, Tanya pick cards), "Kami mungkin
-// terima komisen. Harga anda sama." It is left out of the scan here;
-// teroka-picks.cjs and chat-picks.cjs check it sits only there.
+// Shopee pick's buttons on Teroka list cards, "Kami mungkin terima komisen.
+// Harga anda sama." It is left out of the scan here; teroka-picks.cjs checks
+// it sits only there.
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
@@ -30,7 +30,7 @@ const card = { id: 'lz-3', shop: 'lazada', name: 'Lenovo IdeaPad Slim 3', priceR
 // Everything a visitor sees or a screen reader says, in the current page.
 const said = (p) => p.evaluate(() => {
   document.querySelectorAll('details').forEach((d) => { d.open = true; });
-  const allowed = [...document.querySelectorAll('.pick-card > a.pick-cta + p.pick-commission, .model-card > .model-actions + p.model-commission')];
+  const allowed = [...document.querySelectorAll('.model-card > .model-actions + p.model-commission')];
   allowed.forEach((e) => { e.dataset.keep = e.textContent; e.textContent = ''; });
   const restore = () => allowed.forEach((e) => { e.textContent = e.dataset.keep; });
   const attrs = [...document.querySelectorAll('[aria-label], [title], [alt], [placeholder]')]

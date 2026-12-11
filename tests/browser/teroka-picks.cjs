@@ -4,8 +4,9 @@
 // - Shopee in the list means Involve Asia picks only: a pick row with an
 //   invl.me link and a price checked within 48 hours. A Shopee row without a
 //   pickId (the July import's kind) never shows, whatever its link.
-// - A pick's list card says "Pilihan pelajar" and, under its buttons, "Kami
-//   mungkin terima komisen. Harga anda sama." Lazada cards have neither.
+// - No "Pilihan pelajar" tag on any card (removed 11 Dec). A pick's list card
+//   has, under its buttons, "Kami mungkin terima komisen. Harga anda sama."
+//   Lazada cards do not.
 // - Photos: the price job writes a pick's imageHash only once the owner has
 //   approved that exact photo, so a pick row with one shows it; without one,
 //   the placeholder.
@@ -87,10 +88,11 @@ const grid = (p) => p.$$eval('#model-grid .model-card', (els) => els.map((e) => 
     const a = g.find((x) => x.id === 'm-1:a') || {};
     const lz = g.find((x) => x.id === 'lz-3') || {};
     check(a.href === 'https://invl.me/a', `the pick row links through invl.me (${a.href})`);
-    check(a.tag === 'Pilihan pelajar' && !lz.tag, `the pick is tagged "Pilihan pelajar", Lazada is not (${a.tag} / ${lz.tag})`);
+    const tags = await p.$$eval('.model-pick-tag', (els) => els.length);
+    check(!a.tag && !lz.tag && tags === 0, `no "Pilihan pelajar" tag on any card (${a.tag} / ${tags})`);
     check(a.line === 'Kami mungkin terima komisen. Harga anda sama.' && a.lineAfterActions, `the pick card's commission line sits right under its buttons (${a.line}, ${a.lineAfterActions})`);
     check(!lz.line, `no commission line on the Lazada card (${lz.line})`);
-    const lines = await p.$$eval('.model-commission, .pick-commission', (els) => els.length);
+    const lines = await p.$$eval('.model-commission', (els) => els.length);
     check(lines === 2, `one commission line on each pick card, none elsewhere (${lines})`);
 
     const thumb = (id) => p.$eval(`#model-grid .model-card[data-id="${id}"] .model-thumb`, (f) => ({
@@ -113,7 +115,7 @@ const grid = (p) => p.$$eval('#model-grid .model-card', (els) => els.map((e) => 
   {
     const { ctx, p } = await open(browser, { lang: 'en' });
     const a = (await grid(p)).find((x) => x.id === 'm-1:a') || {};
-    check(a.tag === 'Student pick' && a.line === 'We may earn a commission. Your price is the same.', `English tag and commission line (${a.tag} / ${a.line})`);
+    check(!a.tag && a.line === 'We may earn a commission. Your price is the same.', `English: no tag, the commission line (${a.tag} / ${a.line})`);
     await ctx.close();
   }
   {
