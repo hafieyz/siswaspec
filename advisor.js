@@ -510,12 +510,32 @@ const advisor = {
         if (!p || typeof p !== 'object') return null;
         const category = typeof p.category === 'string' ? p.category.slice(0, 40) : '';
         if (!category) return null;
-        if (p.scope === 'none') return { scope: 'none', category };
+        // Shopee picks for this course (docs/specs/shopee-picks.md): at most
+        // 3, only with an https invl.me link, no price.
+        const s = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+        const picks = (Array.isArray(p.picks) ? p.picks : [])
+            .filter(x => x && typeof x === 'object' && s(x.name, 60) && app.safePickUrl(x.url))
+            .slice(0, 3)
+            .map(x => ({ id: s(x.id, 80), name: s(x.name, 60), variant: s(x.variant, 80), shopName: s(x.shopName, 80),
+                why: s(x.why, 160), whyMs: s(x.whyMs, 160), url: app.safePickUrl(x.url) }));
+        const withPicks = (o) => (picks.length ? { ...o, picks } : o);
+        if (p.scope === 'none') return withPicks({ scope: 'none', category });
         if (p.scope !== 'course' && p.scope !== 'category') return null;
         const students = Math.floor(Number(p.students));
         const label = typeof p.label === 'string' ? p.label.replace(/\s+/g, ' ').trim().slice(0, 100) : '';
         if (!(students >= 1) || !label) return null;
-        return { scope: p.scope, category, label, students: Math.min(students, 99999) };
+        return withPicks({ scope: p.scope, category, label, students: Math.min(students, 99999) });
+    },
+
+    // Shopee picks under the course step's reply: the same cards as Teroka,
+    // each with the commission line under its button.
+    buildPicks: function(picks) {
+        const sec = app.el('section', { class: 'ai-picks', 'aria-label': tr('picks.title') },
+            [app.el('h3', { class: 'ai-picks-title', text: tr('picks.title') })]);
+        const list = app.el('div', { class: 'ai-picks-list' });
+        picks.forEach(p => { const c = app.buildPickCard(p); if (c) list.appendChild(c); });
+        sec.appendChild(list);
+        return sec;
     },
 
     // A category group is named the way the site names categories.
@@ -782,7 +802,7 @@ const advisor = {
     turnKey: function(turn) {
         return turn.map(it => {
             if (it.kind === 'cards') return 'c' + it.payload.listings.map(l => (l && l.id) || '').join(',');
-            if (it.kind === 'peers') return 'g' + it.payload.scope + (it.payload.students || 0);
+            if (it.kind === 'peers') return 'g' + it.payload.scope + (it.payload.students || 0) + 'p' + ((it.payload.picks || []).length);
             return it.kind[0] + (it.text || '').length + (it.partial ? 'p' : '') + (it.cut ? 'x' : '');
         }).join('|');
     },
@@ -800,6 +820,8 @@ const advisor = {
             if (it.kind === 'assistant') node.appendChild(app.el('p', { class: 'ai-reply', text: it.text }));
             else if (it.kind === 'cards') node.appendChild(this.buildCards(it.payload, 'ai-why-t' + index + '-'));
         });
+        // Shopee picks from the course step close the turn, after the reply.
+        turn.filter(it => it.kind === 'peers' && it.payload.picks).forEach(it => node.appendChild(this.buildPicks(it.payload.picks)));
         return node;
     },
 

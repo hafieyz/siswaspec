@@ -3104,6 +3104,14 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
 .pick-shop { font-size: var(--text-xs); color: var(--text-muted); margin: 0; overflow-wrap: anywhere; }
 .pick-cta { margin: auto 0 0; text-decoration: none; white-space: normal; text-align: center; }
 .pick-commission { font-size: var(--text-xs); color: var(--text-muted); margin: 0; text-align: center; }
+/* The same cards in Tanya's course step, under the reply. */
+.ai-picks { margin-top: var(--space-sm); }
+.ai-picks-title { font-size: var(--text-base); margin: 0 0 var(--space-xs); }
+.ai-picks-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    gap: var(--space-xs);
+}
 
 /* ---------- Model grid paging ---------- */
 

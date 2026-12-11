@@ -1676,40 +1676,53 @@ const app = {
         sec.setAttribute('aria-labelledby', h.id);
         sec.append(h, el('p', 'picks-intro', tr('picks.intro')));
 
-        const labels = new Map(this.COURSE_CATEGORIES);
-        const en = typeof I18n !== 'undefined' && I18n.lang === 'en';
         const list = el('div', 'picks-grid');
-        picks.forEach(p => {
-            const card = el('article', 'pick-card');
-            card.setAttribute('data-id', str(p.id));
-            card.appendChild(el('h3', 'pick-name', str(p.name)));
-            if (str(p.variant)) card.appendChild(el('p', 'pick-variant', str(p.variant)));
-            const courses = (Array.isArray(p.courses) ? p.courses : []).filter(c => labels.has(c));
-            if (courses.length) {
-                const ul = el('ul', 'pick-courses');
-                ul.setAttribute('aria-label', tr('picks.courses'));
-                courses.forEach(c => ul.appendChild(el('li', null, labels.get(c))));
-                card.appendChild(ul);
-            }
-            const why = en ? str(p.why) : (str(p.whyMs) || str(p.why));
-            if (why) card.appendChild(el('p', 'pick-why', why));
-            if (str(p.shopName)) card.appendChild(el('p', 'pick-shop', tr('picks.shop', { shop: str(p.shopName) })));
-            const a = el('a', 'btn-secondary pick-cta', tr('picks.check-price'));
-            a.href = this.safePickUrl(p.deeplink);
-            a.target = '_blank';
-            a.rel = 'noopener noreferrer nofollow sponsored';
-            const counted = () => {
-                if (typeof advisor !== 'undefined' && advisor.track) advisor.track('listing_shopee_click');
-            };
-            a.addEventListener('click', counted);
-            a.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
-            card.appendChild(a);
-            // The one place the site names commission (spec: right under the
-            // Shopee button, nowhere else).
-            card.appendChild(el('p', 'pick-commission', tr('picks.commission')));
-            list.appendChild(card);
-        });
+        picks.forEach(p => list.appendChild(this.buildPickCard(p, { courses: true })));
         sec.appendChild(list);
+    },
+
+    // One pick card, for Teroka and for Tanya's course step (advisor.js).
+    // p: { id, name, variant, courses?, why, whyMs, shopName } plus the link,
+    // as deeplink (the picks file) or url (the advisor). The commission line
+    // goes right under the button: the one place the site names commission.
+    buildPickCard: function(p, opts) {
+        const str = (v) => (typeof v === 'string' ? v : '');
+        const href = this.safePickUrl(p && (p.deeplink || p.url));
+        if (!href || !str(p.name)) return null;
+        const el = (tag, cls, text) => {
+            const e = document.createElement(tag);
+            if (cls) e.className = cls;
+            if (text) e.textContent = text;
+            return e;
+        };
+        const card = el('article', 'pick-card');
+        card.setAttribute('data-id', str(p.id));
+        card.appendChild(el('h3', 'pick-name', str(p.name)));
+        if (str(p.variant)) card.appendChild(el('p', 'pick-variant', str(p.variant)));
+        const labels = new Map(this.COURSE_CATEGORIES);
+        const courses = opts && opts.courses && Array.isArray(p.courses) ? p.courses.filter(c => labels.has(c)) : [];
+        if (courses.length) {
+            const ul = el('ul', 'pick-courses');
+            ul.setAttribute('aria-label', tr('picks.courses'));
+            courses.forEach(c => ul.appendChild(el('li', null, labels.get(c))));
+            card.appendChild(ul);
+        }
+        const en = typeof I18n !== 'undefined' && I18n.lang === 'en';
+        const why = en ? str(p.why) : (str(p.whyMs) || str(p.why));
+        if (why) card.appendChild(el('p', 'pick-why', why));
+        if (str(p.shopName)) card.appendChild(el('p', 'pick-shop', tr('picks.shop', { shop: str(p.shopName) })));
+        const a = el('a', 'btn-secondary pick-cta', tr('picks.check-price'));
+        a.href = href;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer nofollow sponsored';
+        const counted = () => {
+            if (typeof advisor !== 'undefined' && advisor.track) advisor.track('listing_shopee_click');
+        };
+        a.addEventListener('click', counted);
+        a.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
+        card.appendChild(a);
+        card.appendChild(el('p', 'pick-commission', tr('picks.commission')));
+        return card;
     },
 
     showMoreModels: function() {
