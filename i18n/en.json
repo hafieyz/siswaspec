@@ -359,6 +359,8 @@
   "models.may-have-changed": ", may have changed",
   "models.no-links": "Direct product links are not available yet, search the model name on Shopee.",
   "models.no-price": "Price not available",
+  "models.from": "From {price}",
+  "models.used": "Used",
   "models.none-match": "No models match your search.",
   "models.none-yet": "The model list is not available yet.",
   "models.open-on-aria": "{name}, open on {shopLabel}",

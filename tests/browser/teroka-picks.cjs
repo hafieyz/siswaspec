@@ -1,9 +1,11 @@
-// Shopee picks in Teroka (docs/specs/shopee-picks.md, What visitors see).
+// Shopee in Teroka (docs/specs/shopee-picks.md, What visitors see; Whole feed).
 // Cari Model is the browse list; course guidance lives in Tanya.
 // - No picks section above the list, on any shop filter.
-// - Shopee in the list means Involve Asia picks only: a pick row with an
-//   invl.me link and a price checked within 48 hours. A Shopee row without a
-//   pickId (the July import's kind) never shows, whatever its link.
+// - Shopee in the list is the whole Involve Asia feed: any Shopee row, pick
+//   or not, with an invl.me link and a price checked within 48 hours. A row
+//   with a plain shopee.com.my link (the July import's kind) never shows.
+// - "Dari RM X" when the row's price is a from-price (priceFrom); a used
+//   laptop says "Terpakai" by its price.
 // - No "Pilihan pelajar" tag and no commission line on any card (removed
 //   11 Dec): a pick card reads like any other card.
 // - Photos: the price job writes a pick's imageHash only once the owner has
@@ -32,6 +34,10 @@ const models = {
     row('b', 2499, CHECKED),
     row('f', 2999, STALE),
     row('z', 1999, CHECKED, 'https://evil.test/z'),
+    // Whole-feed rows: no pickId.
+    { id: 'm-5:n', shop: 'shopee', name: 'USED Avita Pura 14', priceRm: 1250, priceFrom: true, used: true, priceCheckedAt: CHECKED,
+      url: 'https://invl.me/n', shopName: 'UncleJeff' },
+    { id: 'm-5:s', shop: 'shopee', name: 'Stale feed laptop', priceRm: 2100, priceCheckedAt: STALE, url: 'https://invl.me/s' },
     // A July-style row: Shopee, no pickId, a plain shopee.com.my link.
     { id: 'm-9:9', shop: 'shopee', name: 'Old July laptop', priceRm: 1500, url: 'https://shopee.com.my/product/9/9' },
     { id: 'lz-3', shop: 'lazada', name: 'Lenovo IdeaPad Slim 3', priceRm: 2300, url: 'https://s.lazada.com.my/s.AAA' },
@@ -66,6 +72,7 @@ const grid = (p) => p.$$eval('#model-grid .model-card', (els) => els.map((e) => 
     id: e.getAttribute('data-id'),
     href: (e.querySelector('a.model-cta') || {}).href || '',
     tag: (e.querySelector('.model-pick-tag') || {}).textContent || '',
+    price: ((e.querySelector('.model-price') || {}).textContent || '').replace(/\s+/g, ' ').trim(),
     text: e.innerText,
   };
 }));
@@ -79,7 +86,10 @@ const grid = (p) => p.$$eval('#model-grid .model-card', (els) => els.map((e) => 
 
     const g = await grid(p);
     const ids = g.map((x) => x.id).sort().join(',');
-    check(ids === 'lz-3,m-1:a,m-1:b', `the list: the fresh pick rows and Lazada; not the stale, off-host or July-style Shopee row (${ids})`);
+    check(ids === 'lz-3,m-1:a,m-1:b,m-5:n', `the list: the fresh Shopee rows, pick or not, and Lazada; not the stale, off-host or July-style rows (${ids})`);
+    const n = g.find((x) => x.id === 'm-5:n') || {};
+    check(n.price === 'Dari RM 1,250 Terpakai', `a feed row: "Dari" price and "Terpakai" (${n.price})`);
+    check(((g.find((x) => x.id === 'm-1:a') || {}).price) === 'RM 2,299', `one price: no "Dari", not used (${(g.find((x) => x.id === 'm-1:a') || {}).price})`);
     const a = g.find((x) => x.id === 'm-1:a') || {};
     const lz = g.find((x) => x.id === 'lz-3') || {};
     check(a.href === 'https://invl.me/a', `the pick row links through invl.me (${a.href})`);
@@ -96,7 +106,7 @@ const grid = (p) => p.$$eval('#model-grid .model-card', (els) => els.map((e) => 
     check(p.asked.every((u) => /approveda/.test(u)), `no other Shopee photo is requested (${p.asked.join(', ')})`);
 
     // The Shopee filter shows just the picks; Lazada hides them; no section either way.
-    for (const [shop, want] of [['shopee', 'm-1:a,m-1:b'], ['lazada', 'lz-3']]) {
+    for (const [shop, want] of [['shopee', 'm-1:a,m-1:b,m-5:n'], ['lazada', 'lz-3']]) {
       await p.evaluate((s) => app.setShopFilter(s), shop);
       await p.waitForTimeout(200);
       const got = (await grid(p)).map((x) => x.id).sort().join(',');
@@ -109,6 +119,8 @@ const grid = (p) => p.$$eval('#model-grid .model-card', (els) => els.map((e) => 
     const { ctx, p } = await open(browser, { lang: 'en' });
     const a = (await grid(p)).find((x) => x.id === 'm-1:a') || {};
     check(a.id && !a.tag && !/commission|affiliat/i.test(a.text), `English: no tag, no commission line (${a.tag} / ${a.text})`);
+    const n = (await grid(p)).find((x) => x.id === 'm-5:n') || {};
+    check(n.price === 'From RM 1,250 Used', `English: "From" and "Used" (${n.price})`);
     await ctx.close();
   }
   {

@@ -1,16 +1,18 @@
 // The whole Shopee feed (docs/specs/shopee-picks.md, Whole feed).
-// Step 1, report only: the daily price job hands every laptop row of the
-// Involve Asia feed to tallyFeed, and its summary says what the site would
-// show. Nothing here writes to the site's data yet.
+// The daily price job hands every laptop row of the Involve Asia feed to
+// tallyFeed; the listings it keeps become Shopee rows in data/models.json.
 //
-// A laptop is shown unless it has no usable price, a bait price (under
-// RM 500 or over RM 20,000) or repeats a title its shop already listed. The
-// price is "Dari RM X": the cheapest variant when the variant lists line up,
-// else sale_price, else price. The feed has no stock column; a listing that
+// A laptop is listed unless it has no usable price, a bait price (nothing
+// from RM 500 to RM 20,000), repeats a title its shop already listed, or is
+// an instalment listing (prices padded for monthly plans). The price is the
+// lower of sale_price and the cheapest variant at RM 500 or more (variant
+// prices can be from before a discount; variants under RM 500 are add-ons
+// such as a bag). "Dari RM X" when the listing has several prices. Used
+// laptops are kept and flagged. The feed has no stock column; a listing that
 // drops out of the feed is gone the same day.
 //
 // Seller text is untrusted: the report strips links, markup, pipes and new
-// lines, and never prints a URL (only a link's host).
+// lines, and never prints a URL.
 
 const num = v => { const t = String(v ?? '').replace(/,/g, '').trim(); const n = Number(t); return t !== '' && Number.isFinite(n) && n > 0 ? n : null; };
 const split = v => (String(v ?? '').trim() === '' ? [] : String(v).split('|').map(s => s.trim()));
@@ -37,26 +39,41 @@ export function photoFrom(row) {
     return null;
 }
 
-// "Dari RM X": the cheapest variant, else sale_price, else price; null if none.
-export function fromPrice(row) {
+function variantPrices(row) {
     const ids = split(row.model_ids), prices = split(row.model_prices).map(num);
-    if (prices.length && ids.length === prices.length && prices.every(p => p !== null)) return Math.min(...prices);
-    return num(row.sale_price) ?? num(row.price);
+    return prices.length && ids.length === prices.length && prices.every(p => p !== null) ? prices : [];
 }
 
-function hostOf(raw) {
-    try { const u = new URL(String(raw || '').trim()); return u.protocol === 'https:' ? u.hostname.toLowerCase() : null; } catch { return null; }
+// The lower of sale_price and the cheapest variant at RM 500 or more, else
+// price; null if none. Below RM 500 everywhere: the lowest price, so the
+// listing reads as a bait price.
+export function fromPrice(row) {
+    const cands = [...variantPrices(row), num(row.sale_price)].filter(p => p !== null);
+    const inRange = cands.filter(p => p >= MIN_RM);
+    if (inRange.length) return Math.min(...inRange);
+    const p = num(row.price);
+    if (p !== null && p >= MIN_RM) return p;
+    return cands.length ? Math.min(...cands) : p;
 }
+
+const INSTALMENT = /ansuran|instal{1,2}ments?|aeon\s*credit/i;
+const USED = /\b(used|terpakai|second[\s-]?hand|2nd[\s-]?hand|refurb(?:ished)?|recond(?:ition(?:ed)?)?|pre[\s-]?owned|original use)\b/i;
+// "for daily use", "user friendly" are not used laptops: "used" must stand alone
+// and not follow "daily"/"for"/"easy to".
+const NOT_USED = /\b(?:daily|for|easy to|ready to|easy|everyday)\s+use\b/i;
 
 export function feedListing(row) {
+    const title = String(row.title || '').trim(), shopName = String(row.shop_name || '').trim();
+    if (INSTALMENT.test(title) || INSTALMENT.test(shopName)) return { ok: false, why: 'instalment' };
     const fromRm = fromPrice(row);
     if (fromRm === null) return { ok: false, why: 'no-price' };
     if (fromRm < MIN_RM || fromRm > MAX_RM) return { ok: false, why: 'bait-price' };
+    const shopId = String(row.shopid).trim(), itemId = String(row.itemid).trim();
+    const prices = new Set([...variantPrices(row), num(row.sale_price)].filter(p => p !== null && p >= MIN_RM));
     return { ok: true, listing: {
-        key: `${String(row.shopid).trim()}:${String(row.itemid).trim()}`,
-        title: String(row.title || '').trim(), shopName: String(row.shop_name || '').trim(),
-        official: yes(row.is_official_shop), fromRm: Math.round(fromRm * 100) / 100,
-        photo: photoFrom(row), linkHost: hostOf(row['product_short link']),
+        key: `${shopId}:${itemId}`, shopId, itemId, title, shopName,
+        official: yes(row.is_official_shop), fromRm: Math.round(fromRm * 100) / 100, priceFrom: prices.size > 1,
+        used: USED.test(title.replace(NOT_USED, '')), photo: photoFrom(row),
     } };
 }
 
@@ -64,9 +81,9 @@ const sameTitle = (row) => `${String(row.shopid).trim()}|${String(row.title || '
 
 // rows: the feed's laptop rows. shown: what the site would list.
 export function tallyFeed(rows) {
-    const removed = { 'no-price': 0, 'bait-price': 0, duplicate: 0 };
-    const seen = new Set(), shown = [], linkHosts = {};
-    let withPhoto = 0;
+    const removed = { 'no-price': 0, 'bait-price': 0, duplicate: 0, instalment: 0 };
+    const seen = new Set(), shown = [];
+    let withPhoto = 0, used = 0;
     for (const row of rows) {
         const r = feedListing(row);
         if (!r.ok) { removed[r.why]++; continue; }
@@ -74,11 +91,10 @@ export function tallyFeed(rows) {
         if (seen.has(k)) { removed.duplicate++; continue; }
         seen.add(k);
         shown.push(r.listing);
-        const h = r.listing.linkHost || 'none';
-        linkHosts[h] = (linkHosts[h] || 0) + 1;
         if (r.listing.photo) withPhoto++;
+        if (r.listing.used) used++;
     }
-    return { laptops: rows.length, shown, removed, linkHosts, withPhoto };
+    return { laptops: rows.length, shown, removed, withPhoto, used };
 }
 
 const plain = (s, n) => String(s || '').replace(/https?:\/\/\S+/gi, '').replace(/<[^>]*>/g, '').replace(/[[\]()|`*_\r\n\t]+/g, ' ')
@@ -86,21 +102,20 @@ const plain = (s, n) => String(s || '').replace(/https?:\/\/\S+/gi, '').replace(
 const rm = n => 'RM ' + Math.round(n).toLocaleString('en-MY');
 
 export function feedMarkdown(t) {
-    const L = ['## Whole Shopee feed (report only)', ''];
-    L.push(`Would show: **${t.shown.length}** of ${t.laptops} laptops in the feed.`, '');
+    const L = ['## Whole Shopee feed', ''];
+    L.push(`Listed: **${t.shown.length}** of ${t.laptops} laptops in the feed.`, '');
     L.push(`- Removed, no usable price: ${t.removed['no-price']}`);
-    L.push(`- Removed, price under ${rm(MIN_RM)} or over ${rm(MAX_RM)}: ${t.removed['bait-price']}`);
+    L.push(`- Removed, no price from ${rm(MIN_RM)} to ${rm(MAX_RM)}: ${t.removed['bait-price']}`);
     L.push(`- Removed, same title twice from one shop: ${t.removed.duplicate}`);
+    L.push(`- Removed, instalment listing: ${t.removed.instalment}`);
+    L.push(`- Used (shown with "Terpakai"): ${t.used}`);
     L.push(`- With a Shopee photo: ${t.withPhoto}`);
-    const hosts = Object.entries(t.linkHosts).sort((a, b) => b[1] - a[1]).map(([h, n]) => `${h}: ${n}`).join(', ');
-    L.push(`- Short link host (\`product_short link\`): ${hosts || '-'}`);
     const sorted = [...t.shown].sort((a, b) => a.fromRm - b.fromRm);
     const n = Math.min(SAMPLES, sorted.length);
     const picks = n <= 1 ? sorted.slice(0, n) : Array.from({ length: n }, (_, i) => sorted[Math.round(i * (sorted.length - 1) / (n - 1))]);
     if (picks.length) {
-        L.push('', `### ${picks.length} samples, cheapest to dearest`, '', '| Laptop | Price | Shop | Official |', '|---|---|---|---|');
-        for (const l of picks) L.push(`| ${plain(l.title, 80)} | Dari ${rm(l.fromRm)} | ${plain(l.shopName, 40)} | ${l.official ? 'yes' : 'no'} |`);
+        L.push('', `### ${picks.length} samples, cheapest to dearest`, '', '| Laptop | Price | Shop | Used |', '|---|---|---|---|');
+        for (const l of picks) L.push(`| ${plain(l.title, 80)} | ${l.priceFrom ? 'Dari ' : ''}${rm(l.fromRm)} | ${plain(l.shopName, 40)} | ${l.used ? 'yes' : 'no'} |`);
     }
-    L.push('', 'Nothing changes on the site yet. Once these numbers look right, a second change switches the whole feed on.');
     return L.join('\n') + '\n';
 }

@@ -973,7 +973,7 @@ const advisor = {
             // The header is the link; this line says so where people look for it.
             app.el('p', { class: 'ai-card-shop' }, href ? [tr('ai.view-on', { shopLabel }), app.lineIcon('external', 'ai-card-shop-icon')] : shopLabel),
             app.el('p', { class: 'ai-card-price' }, [
-                Number.isFinite(Number(l.priceRm)) ? app.formatPrice(Number(l.priceRm)) : tr('models.no-price'),
+                Number.isFinite(Number(l.priceRm)) ? app.priceText(Number(l.priceRm), l.priceFrom === true) : tr('models.no-price'),
                 l.overBudget === true ? app.el('span', { class: 'ai-badge-over', text: tr('ai.over-budget') }) : null
             ])
         ]));
