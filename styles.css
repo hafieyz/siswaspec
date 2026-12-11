@@ -3069,6 +3069,42 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
 
 .muted-note { color: var(--text-muted); font-size: var(--text-sm); }
 
+/* Shopee picks (docs/specs/shopee-picks.md): hand-chosen listings above the
+   model list. No price in phase 1; the button sends the reader to Shopee and
+   the commission line sits right under it, the one place the site says so. */
+.picks { margin: 0 0 var(--space-md); }
+.picks-title { font-size: var(--text-lg); margin: 0; }
+.picks-intro { font-size: var(--text-sm); color: var(--text-muted); margin: 0.25rem 0 var(--space-sm); max-width: 65ch; }
+.picks-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+    gap: var(--space-sm);
+}
+.pick-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: var(--space-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-width: 0;
+}
+.pick-name { font-size: var(--text-base); margin: 0; overflow-wrap: anywhere; }
+.pick-variant { font-size: var(--text-sm); color: var(--text-secondary); margin: 0; }
+.pick-courses { display: flex; flex-wrap: wrap; gap: 0.25rem; list-style: none; margin: 0; padding: 0; }
+.pick-courses li {
+    font-size: var(--text-xs);
+    color: var(--text-secondary);
+    background: var(--bg-subtle);
+    border-radius: 999px;
+    padding: 0.125rem 0.5rem;
+}
+.pick-why { font-size: var(--text-sm); margin: 0; overflow-wrap: anywhere; }
+.pick-shop { font-size: var(--text-xs); color: var(--text-muted); margin: 0; overflow-wrap: anywhere; }
+.pick-cta { margin: auto 0 0; text-decoration: none; white-space: normal; text-align: center; }
+.pick-commission { font-size: var(--text-xs); color: var(--text-muted); margin: 0; text-align: center; }
+
 /* ---------- Model grid paging ---------- */
 
 /* Sits directly under the grid: the count and the way past the cap read as one
