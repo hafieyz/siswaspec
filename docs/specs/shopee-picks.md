@@ -91,6 +91,21 @@ scored exactly like any other listing.
   one line on pick cards; the test keeps the rule everywhere else. Lazada
   cards carry none (settled earlier).
 
+### Photos
+
+- A pick shows its feed photo only once the owner has approved that exact
+  photo: its hash goes in the pick's `photoHash` in `data/shopee-picks.json`
+  (none at first). Sellers often lead with promo images (a free bag; an "RTX
+  4060" banner on an RTX 2050 laptop), so nothing unchecked reaches students.
+- The price job reads each pick's first photo from the feed and prints its
+  link and status in the run summary (shown, not approved yet, changed since
+  it was approved, no photo in the feed). It writes `imageHash` into
+  `models.json` only when the feed photo matches `photoHash`. A seller who
+  swaps the photo changes its hash, and the card goes back to the placeholder
+  until the owner checks it again.
+- The site and Tanya need no rule of their own: they show whatever photo
+  `models.json` has, on the Shopee image host only.
+
 ### Tanya
 
 - Unpriced picks appear in the course step only ("Pilihan pelajar … di
@@ -165,8 +180,8 @@ scored exactly like any other listing.
   to an hour.
 - The commission line also appears under picks in Tanya's course step, the
   same card as Teroka.
-- Picks never show the feed's photo: sellers lead with promo images (a free
-  bag; an "RTX 4060" banner on an RTX 2050 laptop). Cards use the placeholder.
+- Picks showed no feed photo at all from #143 (sellers lead with promo
+  images). Approved photos replaced that rule; see Photos.
 - Teroka had a "Pilihan pelajar di Shopee" section above the model list
   (#134, then 3 cards and a "Lihat semua" button in #143). It was removed on
   2026-12-11: once Shopee in the list was just the priced picks, the section

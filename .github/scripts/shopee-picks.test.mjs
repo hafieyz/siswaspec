@@ -64,3 +64,12 @@ test('every pick says why in English and Malay, with no price in it', () => {
         }
     }
 });
+
+test('an approved photo is a Shopee photo hash, or none yet', () => {
+    // photoHash: the exact feed photo the owner checked (shopee-prices.mjs
+    // shows a pick's photo only while the feed still has that one).
+    for (const p of picks) {
+        if (p.photoHash === undefined || p.photoHash === '') continue;
+        assert.match(String(p.photoHash), /^[A-Za-z0-9._-]{8,80}$/, `${p.id} photoHash`);
+    }
+});
