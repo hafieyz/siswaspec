@@ -65,3 +65,13 @@ test('imageUrl must be on a Lazada image host when present', () => {
     assert.deepEqual(checkModels({ ...ok, models: [{ ...lz, imageUrl: null }] }), []);
     assert.ok(checkModels({ ...ok, models: [{ ...lz, imageUrl: 'https://evil.example/a.jpg' }] }).some(p => p.includes('imageUrl')));
 });
+
+test('a Shopee pick row links to invl.me and says when its price was checked', () => {
+    const sp = { id: 'm-1:10', shop: 'shopee', pickId: 'sp-1-10-100', name: 'Acer Aspire Lite 15 8GB', priceRm: 2299,
+        priceCheckedAt: '2026-12-12T00:17:00.000Z', url: 'https://invl.me/abc' };
+    assert.deepEqual(checkModels({ ...ok, models: [sp] }), []);
+    assert.ok(checkModels({ ...ok, models: [{ ...sp, url: 'https://shopee.com.my/product/1/10' }] }).some(p => p.includes('invl.me')));
+    assert.ok(checkModels({ ...ok, models: [{ ...sp, priceCheckedAt: undefined }] }).some(p => p.includes('priceCheckedAt')));
+    assert.ok(checkModels({ ...ok, models: [{ ...sp, priceCheckedAt: 'yesterday' }] }).some(p => p.includes('priceCheckedAt')));
+    assert.ok(checkModels({ ...ok, models: [{ ...sp, commRate: 10 }] }).some(p => p.includes('commission')));
+});

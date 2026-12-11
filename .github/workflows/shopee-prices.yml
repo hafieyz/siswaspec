@@ -1,0 +1,76 @@
+# Daily price check for the Shopee picks (docs/specs/shopee-picks.md, Prices).
+# Streams the Shopee MY - CPS data feed (about 2.2 GB, not saved), prices each
+# pick's exact variant when its variant price and sale_price agree within
+# RM 1, and writes those rows into data/models.json (Lazada rows kept). Then
+# starts spec extraction for any new pick row.
+#
+# Runs daily at 00:17 UTC (08:17 MYT), after the feed's overnight refresh, and
+# can be run by hand: Actions → Shopee prices → Run workflow.
+#
+# Stops without committing (job fails, summary says why) when the feed is
+# empty or unreadable, when it prices under half the picks priced last time,
+# or when the result fails the models.json contract. Old prices then hide by
+# themselves 48 hours after their last check.
+# Needs INVOLVE_SHOPEE_FEED_URL (never printed).
+name: Shopee prices
+
+on:
+  schedule:
+    - cron: '17 0 * * *' # 08:17 MYT daily
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: models-json-shopee
+  cancel-in-progress: false
+
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Unit tests
+        run: node --test .github/scripts/*.test.mjs
+
+      - name: Check pick prices
+        env:
+          INVOLVE_SHOPEE_FEED_URL: ${{ secrets.INVOLVE_SHOPEE_FEED_URL }}
+        run: node .github/scripts/shopee-prices.mjs
+
+      - name: Commit if changed
+        id: commit
+        run: |
+          if git diff --quiet -- data/models.json; then
+            echo "No price changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/models.json
+          git commit -m "Update Shopee pick prices"
+          for attempt in 1 2 3; do
+            if git pull --rebase origin main && git push origin HEAD:main; then
+              echo "pushed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep $((attempt * 5))
+          done
+          exit 1
+
+      # A push made with GITHUB_TOKEN doesn't fire extract-specs' push trigger.
+      - name: Start spec extraction
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run extract-specs.yml --ref main

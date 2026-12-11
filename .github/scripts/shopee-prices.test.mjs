@@ -1,0 +1,174 @@
+// node --test .github/scripts/shopee-prices.test.mjs
+// The daily Shopee price check for the picks (docs/specs/shopee-picks.md,
+// Prices). A pick gets a price only when its exact variant's price and the
+// listing's sale_price agree within RM 1. Never a blank price, never a
+// "dari RM…" price, never a write when the feed looks broken.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Readable } from 'node:stream';
+
+import { priceForPick, imageHashFrom, findPickRows, applyPrices, safetyCheck, summary } from './shopee-prices.mjs';
+
+const pick = (o = {}) => ({ id: 'sp-1-10-100', name: 'Acer Aspire Lite 15', variant: '8GB, 512GB', shopId: '1', itemId: '10',
+    modelId: '100', shopName: 'Acer Store', courses: ['CS'], url: 'https://shopee.com.my/product/1/10', deeplink: 'https://invl.me/a', ...o });
+const row = (o = {}) => ({ shopid: '1', itemid: '10', sale_price: '2299.00', price: '2599.00',
+    model_ids: '99|100', model_names: '4GB|8GB', model_prices: '1999.00|2299.00', ...o });
+
+test('a variant whose price agrees with sale_price within RM 1 is priced', () => {
+    assert.deepEqual(priceForPick(pick(), row()), { status: 'priced', priceRm: 2299 });
+    assert.equal(priceForPick(pick(), row({ sale_price: '2299.90' })).status, 'priced');
+});
+
+test('a disagreement over RM 1 is link only, whichever column is right', () => {
+    const r = priceForPick(pick(), row({ sale_price: '1999.00' }));
+    assert.equal(r.status, 'link-only');
+    assert.match(r.why, /2,299.*1,999/);
+});
+
+test('missing listing or variant hides the pick', () => {
+    assert.equal(priceForPick(pick(), undefined).status, 'missing');
+    assert.equal(priceForPick(pick({ modelId: '555' }), row()).status, 'missing');
+});
+
+test('variant lists that do not line up, or no price, are link only', () => {
+    assert.equal(priceForPick(pick(), row({ model_prices: '2299.00' })).status, 'link-only');
+    assert.equal(priceForPick(pick(), row({ model_prices: '1999|' })).status, 'link-only');
+    assert.equal(priceForPick(pick(), row({ sale_price: '' })).status, 'link-only');
+    assert.equal(priceForPick(pick(), row({ model_prices: '1999|0' })).status, 'link-only');
+});
+
+test('a pick without a deeplink is skipped, not priced', () => {
+    assert.equal(priceForPick(pick({ deeplink: null }), row()).status, 'no-link');
+});
+
+test('the image hash comes only from a Shopee image host', () => {
+    assert.equal(imageHashFrom({ image_link: 'https://down-my.img.susercontent.com/file/my-11134207-abc123def' }), 'my-11134207-abc123def');
+    assert.equal(imageHashFrom({ image_link: 'https://cf.shopee.com.my/file/abcdef123456' }), 'abcdef123456');
+    assert.equal(imageHashFrom({ image_link: 'https://evil.test/file/abcdef123456' }), null);
+    assert.equal(imageHashFrom({}), null);
+});
+
+test('findPickRows streams the feed and keeps only the picks\' rows', async () => {
+    const csv = 'shopid,itemid,title,description,sale_price,model_ids,model_prices\n'
+        + '1,10,Acer,"line one\nline two",2299,100,2299\n'
+        + '2,20,Other,x,999,1,999\n'
+        + '3,30,Asus,y,3000,7,3000\n';
+    const res = { body: Readable.toWeb(Readable.from([Buffer.from(csv)])) };
+    const { rows, found } = await findPickRows(res, [pick(), pick({ id: 'sp-3-30-7', shopId: '3', itemId: '30', modelId: '7' })]);
+    assert.equal(rows, 3);
+    assert.deepEqual([...found.keys()].sort(), ['1:10', '3:30']);
+    assert.equal(found.get('1:10').title, 'Acer');
+});
+
+const NOW = '2026-12-12T00:17:00.000Z';
+const OLD = {
+    generated_at: '2026-07-30T22:31:23+00:00', shopee_generated_at: '2026-07-30T22:31:23+00:00',
+    lazada_generated_at: '2026-12-09T07:10:39.193Z', source: 'old', note: 'n', image_base: 'https://down-my.img.susercontent.com/file/',
+    counts: { total: 3, lazada: 1 },
+    models: [
+        { id: 'm-9:9', name: 'Old July row', priceRm: 800, commRate: 10, url: 'https://shopee.com.my/product/9/9' },
+        { id: 'lz-1', shop: 'lazada', name: 'Lazada row', priceRm: 3000, url: 'https://s.lazada.com.my/x' },
+        { id: 'm-1:10', shop: 'shopee', pickId: 'sp-1-10-100', name: 'Acer Aspire Lite 15 8GB, 512GB', priceRm: 2299, priceCheckedAt: '2026-12-11T00:17:00.000Z', url: 'https://invl.me/a' },
+    ],
+};
+
+test('applyPrices replaces the Shopee rows with priced picks and keeps Lazada', () => {
+    const results = [
+        { pick: pick(), status: 'priced', priceRm: 2399, imageHash: 'abc123def456' },
+        { pick: pick({ id: 'sp-2-20-200', shopId: '2', itemId: '20' }), status: 'link-only', why: 'x' },
+        { pick: pick({ id: 'sp-3-30-300', shopId: '3', itemId: '30' }), status: 'missing', why: 'y' },
+    ];
+    const doc = applyPrices(OLD, results, { now: NOW });
+    assert.deepEqual(doc.models.map(m => m.id), ['lz-1', 'm-1:10']);
+    const m = doc.models[1];
+    assert.deepEqual(m, { id: 'm-1:10', shop: 'shopee', pickId: 'sp-1-10-100', name: 'Acer Aspire Lite 15 8GB, 512GB', variant: '8GB, 512GB',
+        priceRm: 2399, priceCheckedAt: NOW, url: 'https://invl.me/a', shopName: 'Acer Store', imageHash: 'abc123def456' });
+    assert.ok(!('commRate' in m));
+    assert.equal(doc.shopee_generated_at, NOW);
+    assert.equal(doc.lazada_generated_at, OLD.lazada_generated_at);
+    assert.deepEqual(doc.shopee_picks, { checkedAt: NOW, priced: ['sp-1-10-100'], linkOnly: ['sp-2-20-200'], missing: ['sp-3-30-300'] });
+    assert.equal(doc.counts.total, 2);
+    assert.equal(OLD.models.length, 3, 'the old document is not changed');
+});
+
+test('safety: nothing is written when the feed is empty or prices collapse', () => {
+    const priced = (n) => Array.from({ length: n }, (_, i) => ({ pick: pick({ id: 'p' + i }), status: 'priced', priceRm: 2000 }));
+    assert.match(safetyCheck(OLD, [], { rows: 0 }).stop, /empty/);
+    const many = { ...OLD, models: Array.from({ length: 6 }, (_, i) => ({ id: 'x' + i, shop: 'shopee', pickId: 'p' + i, priceRm: 2000 })) };
+    assert.match(safetyCheck(many, priced(2), { rows: 1000 }).stop, /half/);
+    assert.equal(safetyCheck(many, priced(3), { rows: 1000 }).stop, null);
+    const first = { ...OLD, models: OLD.models.filter(m => !m.pickId) };
+    assert.equal(safetyCheck(first, [], { rows: 1000 }).stop, null, 'first run with nothing priced before is fine');
+});
+
+test('safety: a move over 15% in a day is flagged for a hand check', () => {
+    const r = safetyCheck(OLD, [{ pick: pick(), status: 'priced', priceRm: 2700 }], { rows: 1000 });
+    assert.deepEqual(r.moves, [{ id: 'sp-1-10-100', name: 'Acer Aspire Lite 15', from: 2299, to: 2700 }]);
+    assert.deepEqual(safetyCheck(OLD, [{ pick: pick(), status: 'priced', priceRm: 2400 }], { rows: 1000 }).moves, []);
+});
+
+test('the summary lists each pick\'s outcome and flags, never the feed URL', () => {
+    const md = summary({
+        results: [{ pick: pick(), status: 'priced', priceRm: 2299 }, { pick: pick({ id: 'sp-x', name: 'Gone' }), status: 'missing', why: 'listing not in the feed' }],
+        rows: 12345, moves: [{ id: 'sp-1-10-100', name: 'Acer Aspire Lite 15', from: 2000, to: 2400 }], wrote: true, seconds: 61,
+    });
+    assert.match(md, /Priced: 1/);
+    assert.match(md, /Missing.*1/);
+    assert.match(md, /Gone/);
+    assert.match(md, /RM 2,299/);
+    assert.match(md, /check by hand/i);
+    assert.doesNotMatch(md, /https?:\/\/(?!invl)/);
+});
+
+test('run() reads the feed, writes priced picks, and leaves the file alone when it must stop', async () => {
+    const { run } = await import('./shopee-prices.mjs');
+    const fs = await import('node:fs/promises');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'spp-'));
+    const picksFile = path.join(dir, 'picks.json'), modelsFile = path.join(dir, 'models.json');
+    await fs.writeFile(picksFile, JSON.stringify({ picks: [pick(), pick({ id: 'sp-2-20-200', shopId: '2', itemId: '20', modelId: '200' })] }));
+    const first = { ...OLD, models: OLD.models.filter(m => !m.pickId) };
+    await fs.writeFile(modelsFile, JSON.stringify(first));
+    const csv = 'shopid,itemid,sale_price,model_ids,model_prices,image_link\n1,10,2299,99|100,1999|2299,https://down-my.img.susercontent.com/file/abcdef123456\n';
+    const feed = (body) => async () => new Response(body);
+    const r = await run({ feedUrl: 'https://feed.test/x', picksFile, modelsFile, fetchImpl: feed(csv), now: () => NOW });
+    assert.equal(r.wrote, true);
+    const doc = JSON.parse(await fs.readFile(modelsFile, 'utf8'));
+    assert.deepEqual(doc.models.filter(m => m.shop === 'shopee').map(m => [m.pickId, m.priceRm, m.imageHash]), [['sp-1-10-100', 2299, 'abcdef123456']]);
+    assert.deepEqual(doc.shopee_picks.missing, ['sp-2-20-200']);
+
+    const before = await fs.readFile(modelsFile, 'utf8');
+    const empty = await run({ feedUrl: 'https://feed.test/x', picksFile, modelsFile, fetchImpl: feed('shopid,itemid\n'), now: () => NOW });
+    assert.equal(empty.wrote, false);
+    assert.match(empty.stop, /empty/);
+    assert.equal(await fs.readFile(modelsFile, 'utf8'), before);
+
+    await assert.rejects(run({ feedUrl: 'https://feed.test/x', picksFile, modelsFile, fetchImpl: async () => new Response('no', { status: 403 }) }), /HTTP 403/);
+    assert.equal(await fs.readFile(modelsFile, 'utf8'), before);
+});
+
+test('generated_at stays the older of the two shops\' dates', () => {
+    const results = [{ pick: pick(), status: 'priced', priceRm: 2299 }];
+    assert.equal(applyPrices(OLD, results, { now: NOW }).generated_at, OLD.lazada_generated_at);
+    const noLazada = { ...OLD, models: OLD.models.filter(m => m.shop !== 'lazada') };
+    assert.equal(applyPrices(noLazada, results, { now: NOW }).generated_at, NOW);
+});
+
+test('run() refuses to write a file that fails the models.json contract', async () => {
+    const { run } = await import('./shopee-prices.mjs');
+    const fs = await import('node:fs/promises');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'spp-'));
+    const picksFile = path.join(dir, 'picks.json'), modelsFile = path.join(dir, 'models.json');
+    // A deeplink off invl.me would make a row the contract rejects.
+    await fs.writeFile(picksFile, JSON.stringify({ picks: [pick({ deeplink: 'https://evil.test/a' })] }));
+    const text = JSON.stringify({ ...OLD, models: OLD.models.filter(m => !m.pickId) });
+    await fs.writeFile(modelsFile, text);
+    const csv = 'shopid,itemid,sale_price,model_ids,model_prices\n1,10,2299,99|100,1999|2299\n';
+    const r = await run({ feedUrl: 'https://feed.test/x', picksFile, modelsFile, fetchImpl: async () => new Response(csv), now: () => NOW });
+    assert.equal(r.wrote, false);
+    assert.match(r.stop, /contract/);
+    assert.equal(await fs.readFile(modelsFile, 'utf8'), text);
+});

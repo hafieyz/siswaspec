@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { LAZADA_IMAGE_HOSTS, LAZADA_LINK_HOSTS, onHost } from './lazada-listings.mjs';
 
 const MAX_REPORTED = 20;
+export const PICK_LINK_HOSTS = ['invl.me'];
 
 // Returns a list of problem strings; empty means valid.
 export function checkModels(doc) {
@@ -44,6 +45,15 @@ export function checkModels(doc) {
         }
         if (m.shop === 'lazada' && !onHost(m.url, LAZADA_LINK_HOSTS)) {
             problems.push(`${where}.url must be a Lazada tracking link (${LAZADA_LINK_HOSTS.join(', ')})`);
+        }
+        // Shopee pick rows (docs/specs/shopee-picks.md): written by the daily
+        // price job, linked through Involve Asia, hidden 48h after the check.
+        if (m.pickId != null) {
+            if (!onHost(m.url, PICK_LINK_HOSTS)) problems.push(`${where}.url must be a pick tracking link (${PICK_LINK_HOSTS.join(', ')})`);
+            if (typeof m.priceCheckedAt !== 'string' || Number.isNaN(Date.parse(m.priceCheckedAt))) {
+                problems.push(`${where}.priceCheckedAt must be an ISO 8601 timestamp string`);
+            }
+            if ('commRate' in m) problems.push(`${where} must not carry a commission field (commRate)`);
         }
         if (m.imageUrl != null && !onHost(m.imageUrl, LAZADA_IMAGE_HOSTS)) {
             problems.push(`${where}.imageUrl must be on ${LAZADA_IMAGE_HOSTS.join(' or ')} when present`);
