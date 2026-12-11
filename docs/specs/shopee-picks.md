@@ -159,6 +159,11 @@ scored exactly like any other listing.
   to an hour.
 - The commission line also appears under picks in Tanya's course step, the
   same card as Teroka.
+- Picks never show the feed's photo: sellers lead with promo images (a free
+  bag; an "RTX 4060" banner on an RTX 2050 laptop). Cards use the placeholder.
+- Teroka shows the first 3 picks and a "Lihat semua N pilihan" button. A priced
+  pick's copy in the model list carries a "Pilihan pelajar" tag, so the repeat
+  reads as deliberate; it stays there for sorting, comparing and WhatsApp.
 
 ## Runner and storage
 

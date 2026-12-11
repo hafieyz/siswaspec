@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Readable } from 'node:stream';
 
-import { priceForPick, imageHashFrom, findPickRows, applyPrices, safetyCheck, summary } from './shopee-prices.mjs';
+import { priceForPick, findPickRows, applyPrices, safetyCheck, summary } from './shopee-prices.mjs';
 
 const pick = (o = {}) => ({ id: 'sp-1-10-100', name: 'Acer Aspire Lite 15', variant: '8GB, 512GB', shopId: '1', itemId: '10',
     modelId: '100', shopName: 'Acer Store', courses: ['CS'], url: 'https://shopee.com.my/product/1/10', deeplink: 'https://invl.me/a', ...o });
@@ -41,13 +41,6 @@ test('a pick without a deeplink is skipped, not priced', () => {
     assert.equal(priceForPick(pick({ deeplink: null }), row()).status, 'no-link');
 });
 
-test('the image hash comes only from a Shopee image host', () => {
-    assert.equal(imageHashFrom({ image_link: 'https://down-my.img.susercontent.com/file/my-11134207-abc123def' }), 'my-11134207-abc123def');
-    assert.equal(imageHashFrom({ image_link: 'https://cf.shopee.com.my/file/abcdef123456' }), 'abcdef123456');
-    assert.equal(imageHashFrom({ image_link: 'https://evil.test/file/abcdef123456' }), null);
-    assert.equal(imageHashFrom({}), null);
-});
-
 test('findPickRows streams the feed and keeps only the picks\' rows', async () => {
     const csv = 'shopid,itemid,title,description,sale_price,model_ids,model_prices\n'
         + '1,10,Acer,"line one\nline two",2299,100,2299\n'
@@ -74,7 +67,7 @@ const OLD = {
 
 test('applyPrices replaces the Shopee rows with priced picks and keeps Lazada', () => {
     const results = [
-        { pick: pick(), status: 'priced', priceRm: 2399, imageHash: 'abc123def456' },
+        { pick: pick(), status: 'priced', priceRm: 2399 },
         { pick: pick({ id: 'sp-2-20-200', shopId: '2', itemId: '20' }), status: 'link-only', why: 'x' },
         { pick: pick({ id: 'sp-3-30-300', shopId: '3', itemId: '30' }), status: 'missing', why: 'y' },
     ];
@@ -82,7 +75,7 @@ test('applyPrices replaces the Shopee rows with priced picks and keeps Lazada', 
     assert.deepEqual(doc.models.map(m => m.id), ['lz-1', 'm-1:10']);
     const m = doc.models[1];
     assert.deepEqual(m, { id: 'm-1:10', shop: 'shopee', pickId: 'sp-1-10-100', name: 'Acer Aspire Lite 15 8GB, 512GB', variant: '8GB, 512GB',
-        priceRm: 2399, priceCheckedAt: NOW, url: 'https://invl.me/a', shopName: 'Acer Store', imageHash: 'abc123def456' });
+        priceRm: 2399, priceCheckedAt: NOW, url: 'https://invl.me/a', shopName: 'Acer Store' });
     assert.ok(!('commRate' in m));
     assert.equal(doc.shopee_generated_at, NOW);
     assert.equal(doc.lazada_generated_at, OLD.lazada_generated_at);
@@ -135,7 +128,8 @@ test('run() reads the feed, writes priced picks, and leaves the file alone when 
     const r = await run({ feedUrl: 'https://feed.test/x', picksFile, modelsFile, fetchImpl: feed(csv), now: () => NOW });
     assert.equal(r.wrote, true);
     const doc = JSON.parse(await fs.readFile(modelsFile, 'utf8'));
-    assert.deepEqual(doc.models.filter(m => m.shop === 'shopee').map(m => [m.pickId, m.priceRm, m.imageHash]), [['sp-1-10-100', 2299, 'abcdef123456']]);
+    // No feed photo: sellers lead with promo images.
+    assert.deepEqual(doc.models.filter(m => m.shop === 'shopee').map(m => [m.pickId, m.priceRm, 'imageHash' in m]), [['sp-1-10-100', 2299, false]]);
     assert.deepEqual(doc.shopee_picks.missing, ['sp-2-20-200']);
 
     const before = await fs.readFile(modelsFile, 'utf8');
