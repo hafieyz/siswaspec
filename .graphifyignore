@@ -1,0 +1,4 @@
+vendor/
+data/*.json
+package-lock.json
+*.min.js

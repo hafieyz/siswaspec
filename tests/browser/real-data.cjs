@@ -63,7 +63,9 @@ const go = async (p, hash) => { await p.evaluate((h) => { location.hash = h; }, 
       return (!v || (v.classList.contains('hidden') && !v.children.length)) && (!i || (i.dataset.podiumState === 'empty' && !i.querySelector('.uni-link'))); }), 'no made-up podium (empty until there is a real top 3)');
     const lb = await text(t.p, '#leaderboard-insufficient');
     check(/Belum ada ulasan graduan/.test(lb) && await t.p.$('#leaderboard-insufficient [data-arg="share"]') !== null, `Leaderboard invites a first review (${lb.slice(0, 80)})`);
-    await go(t.p, '#/explore');
+    // With no reviews, a bare #/explore opens Cari Model (site audit, D1:
+    // tests/browser/audit-ux.cjs); the Ulasan pane keeps its empty state.
+    await go(t.p, '#/explore/reviews');
     const g = await text(t.p, '#explore-grid');
     check(/Belum ada ulasan graduan\. Jadilah yang pertama/.test(g), `Teroka → Ulasan shows the empty state (${g.slice(0, 80)})`);
     check(await t.p.$('#explore-grid [data-act="tab"][data-arg="share"]') !== null, 'Teroka empty state has a Kongsi button');

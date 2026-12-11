@@ -22,12 +22,13 @@ import { spring } from 'motion';
 import { on, readPodium, type PodiumData } from '@/lib/bridge';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { shortName } from './shortName';
+import { t } from '@/lib/i18n';
 
 // The blocks rise 3rd, 2nd, then 1st, so the winner lands last.
 const PLACES = [
-  { place: 1, label: 'Tempat pertama', delay: 0.3 },
-  { place: 2, label: 'Tempat kedua', delay: 0.15 },
-  { place: 3, label: 'Tempat ketiga', delay: 0 },
+  { place: 1, label: t('podium.first'), delay: 0.3 },
+  { place: 2, label: t('podium.second'), delay: 0.15 },
+  { place: 3, label: t('podium.third'), delay: 0 },
 ] as const;
 const HEAD_AFTER = 0.35; // the badge and name follow their block
 const COUNT_MS = 1000;
@@ -113,10 +114,10 @@ function Place({ spec, data, play, still }: { spec: (typeof PLACES)[number]; dat
           <a className="uni-link podium-name" role="button" tabIndex={0} data-uni={entry.name} title={entry.name}><span className="podium-name-text">{entry.name}</span></a>
         ) : (
           // Empty: the "?" badge says it on screen; the words are for screen readers.
-          <span className="sr-only">Belum ada</span>
+          <span className="sr-only">{t('podium.empty')}</span>
         )}
         {entry && <span className="podium-score" aria-hidden="true">{score}</span>}
-        {entry && <span className="sr-only">, skor {entry.score}</span>}
+        {entry && <span className="sr-only">{t('podium.score', { score: entry.score })}</span>}
       </div>
       <div ref={block} className="podium-block" aria-hidden="true" style={still ? undefined : BLOCK_FROM}>
         <span className="podium-rank">{spec.place}</span>
@@ -130,7 +131,7 @@ function Stage({ data, still }: { data: PodiumData; still: boolean }) {
   const inView = useInViewOnce(ref);
   const play = still || inView;
   return (
-    <ol ref={ref} className="podium-stage" aria-label="Tiga universiti teratas">
+    <ol ref={ref} className="podium-stage" aria-label={t('podium.stage-label')}>
       {PLACES.map((spec) => <Place key={spec.place} spec={spec} data={data} play={play} still={still} />)}
     </ol>
   );

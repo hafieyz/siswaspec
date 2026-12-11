@@ -21,7 +21,7 @@ const say = (t) => [
   { type: 'TEXT_MESSAGE_END', messageId: 'm' + t.length }];
 const run = (...parts) => sse({ type: 'RUN_STARTED' }, ...parts.flat(), { type: 'RUN_FINISHED' });
 
-async function page(browser, { width = 1366, bodies = [], reduced = false, storage = null, before = null, submissions } = {}) {
+async function page(browser, { width = 1366, bodies = [], reduced = false, storage = null, before = null, submissions, path = '/index.html' } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height: 800 }, reducedMotion: reduced ? 'reduce' : 'no-preference' });
   const sent = { events: [], agent: [] };
   const queue = [...bodies];
@@ -47,7 +47,7 @@ async function page(browser, { width = 1366, bodies = [], reduced = false, stora
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
   if (before) await before(p); // e.g. p.clock.install() before any script runs
-  await p.goto(SITE + '/index.html');
+  await p.goto(SITE + path);
   await p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 15000 }).catch(() => {});
   return { ctx, p, sent, errors };
 }

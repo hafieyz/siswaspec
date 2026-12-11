@@ -2,17 +2,19 @@
 
 Portal spesifikasi laptop untuk pelajar dan graduan universiti Malaysia.
 
-Static site, vanilla HTML/CSS/JS, tiada build step. Frontend bercakap dengan
-API Railway (`API_BASE` dalam `app.js`) untuk submission dan Q&A, dengan
-`localStorage` sebagai cache dan `seedData.js` sebagai fallback bila API tak
-dapat dihubungi. Data Teroka (kedai dan model) datang dari JSON dalam repo
-di bawah `data/`.
+Laman statik: HTML, CSS dan JS biasa, ditambah beberapa pulau React kecil
+yang dibina oleh Vite (`npm run build`, lihat Deploy). Ulasan graduan dan Q&A
+datang dari API Railway sahaja (`API_BASE` dalam `app.js`); tiada data contoh
+([docs/specs/real-data-only.md](docs/specs/real-data-only.md)). `seedData.js`
+hanya menyimpan tips dan keperluan kursus. Data Teroka (kedai dan model
+Shopee/Lazada) datang dari JSON dalam repo di bawah `data/`.
 
 ## Live
 
 - Netlify (frontend): https://siswaspecs.com (primary domain; https://siswaspec.netlify.app redirects there)
-- Railway (API): https://api-production-60dc.up.railway.app — nilai `API_BASE`,
-  mesti kekal selari dengan `connect-src` dalam `_headers` atau CSP akan blok fetch
+- Railway (API): https://api-production-60dc.up.railway.app (repo `siswaspec-api`), nilai `API_BASE`
+- Railway (AI advisor): https://advisor-production-097c33e1.up.railway.app (repo `siswaspec-advisor`), nilai `ADVISOR_BASE`
+- Kedua-dua origin Railway mesti kekal selari dengan `connect-src` dalam `_headers`, atau CSP akan blok fetch
 
 ## Struktur
 
@@ -20,45 +22,58 @@ di bawah `data/`.
 |------|------|
 | `index.html` | Semua 7 view dalam satu halaman |
 | `theme.js` | Resolusi tema (light/dark) sebelum paint pertama. Mesti dimuat sinkron dalam `<head>` |
-| `app.js` | Objek `app` global: state, render, handler |
-| `advisor.js` | Panel sembang "Tanya SiswaSpecs" (AI). Dimuat selepas `app.js` |
-| `seedData.js` | 15 submission, 5 Q&A, 6 tips, 4 `courseRequirements` |
+| `app.js` | Objek `app` global: state, routing, render, handler |
+| `advisor.js` | AI advisor: kotak Tanya, jawapan dan kad laptop. Dimuat selepas `app.js` |
+| `hero.js` | Hero Utama: kotak Tanya, chip contoh, hero padat, menu Komuniti |
+| `review-strip.js` | Jalur ulasan bergerak di bawah hero, bila cukup ulasan sebenar |
+| `motion.js` | Pembantu animasi kongsi (`Motion`): ikut `prefers-reduced-motion`, berhenti bila di luar skrin |
+| `seedData.js` | 6 tips pelajar baharu dan 8 `courseRequirements` (fallback bila API tak dapat dihubungi) |
 | `styles.css` | Minimalis flat: kertas putih hangat, garis 1px, aksen marigold |
+| `src/islands/` | Pulau React: `podium` (Leaderboard), `toaster` (notifikasi), `dock` (aktiviti langsung di telefon), `hero-floaters`, `probe` (ujian pemasangan) |
 | `data/shops.json` | 84 kedai (5 kurasi + 79 OSM), dijana oleh `siswaspec-orchestra/shops/fetch_shops.py` — dijalankan manual, tiada cron |
-| `data/models.json` | Model Teroka, direfresh cron `siswaspec-models-refresh` (22:30 UTC harian) |
+| `data/models.json` | Listing Teroka dari Shopee dan Lazada. Baris Lazada (`shop: "lazada"`) direfresh workflow `.github/workflows/lazada-fetch.yml` (22:43 UTC harian); baris Shopee oleh job refresh Shopee luaran. Kontrak format: `data/README.md` |
 | `data/model-specs.json` | Spesifikasi (RAM, storan, CPU, GPU, OS) yang diekstrak AI daripada tajuk `models.json`, untuk AI advisor. Dijana workflow `.github/workflows/extract-specs.yml`; jangan sunting dengan tangan |
 | `assets/brand/` | Logo rasmi: fail asal pemilik (`siswaspecs-logo-original.jpg`) dan lukisan semula SVG (`logo-mark.svg`) |
-| `assets/og-image.png` | Kad kongsi 1200x630 (og:image), dijana `node scripts/make-brand-images.mjs` |
+| `assets/og-card.jpg` | Kad kongsi 1200x630 (og:image), karya pemilik (2026-12-10) |
 | `assets/favicon.svg` | Favicon SVG: logo atas bulatan arang |
 | `assets/apple-touch-icon.png` | Ikon 180x180 opaque (iOS abai SVG dan isi hitam pada transparency), dijana `node scripts/make-brand-images.mjs` |
 
-## Tab
+## View
 
-1. **Dashboard** — statistik, Leaderboard universiti, survival tips. Leaderboard: skor `(count x 3) + (helpful x 2) + (avgRating x 10)`, formula didedah pada UI, ambang sampel minimum 3 sumbangan; kedudukan 1–10 dipapar, selebihnya di bawah "Lihat semua universiti". Pautan lama `#/leaderboard` dibawa ke bahagian ini
-2. **Teroka** — grid card, carian, tapis kategori/jenama/bajet, 5 mod sort
-3. **Kongsi** — borang submit spesifikasi, star rating
-4. **Quick Match** — wizard 3 langkah, keluar top 3 dengan skor kesesuaian. Bajet ialah **tapisan keras**, bukan pemberat: apa-apa di atas bajet dikeluarkan sebelum pemarkahan
-5. **Bandingkan** — sehingga 3 laptop side-by-side
-6. **Q&A** — soal jawab komuniti per kategori
+Routing guna hash (`#/explore/models`, `#/qa/<id>`); URL ialah sumber kebenaran
+untuk view yang dipapar (`applyRoute`).
+
+1. **Utama** (`#/dashboard`): hero dengan kotak Tanya (AI advisor), chip contoh dan jalur ulasan. Bila advisor tak tersedia, butang "Cuba Quick Match" ganti kotak itu
+2. **Teroka** (`#/explore`): tiga pane.
+   - **Ulasan Graduan**: grid kad, carian, tapis kategori/jenama/bajet, 5 mod sort. Di telefon, penapis dalam bottom sheet "Tapis"; di desktop (1100px ke atas) dua baris tiga lajur
+   - **Kedai Berdekatan**: peta Leaflet (tile OSM) dan senarai 84 kedai
+   - **Cari Model**: listing Shopee dan Lazada, tapis ikut kedai, harga dan umur harga dipapar
+   - `#/explore` tanpa pane dibuka pada Ulasan, kecuali bila API menjawab dengan 0 ulasan: Cari Model dibuka supaya paparan pertama ada laptop. Pane yang dipilih pelawat (klik atau pautan seperti `#/explore/reviews`) sentiasa menang
+3. **Quick Match** (`#/quickmatch`): wizard 3 langkah, keluar top 3 dengan skor kesesuaian. Bajet ialah **tapisan keras**, bukan pemberat: apa-apa di atas bajet dikeluarkan sebelum pemarkahan
+4. **Bandingkan** (`#/compare`): sehingga 3 laptop side-by-side, boleh dikongsi melalui pautan
+5. **Leaderboard** (`#/leaderboard`): podium top 3, statistik, Leaderboard universiti dan tips. Skor `(count x 3) + (helpful x 2) + (avgRating x 10)`, formula didedah pada UI, ambang sampel minimum 3 sumbangan (`LEADERBOARD_MIN_SAMPLE`); kedudukan 1–10 dipapar, selebihnya di bawah "Lihat semua universiti". Bila belum ada ulasan, baris statistik (0, 0, –) disembunyikan dan kad "Belum ada ulasan graduan" yang ajak berkongsi
+6. **Kongsi** (`#/share`, menu Komuniti): borang 3 langkah untuk ulasan laptop, star rating
+7. **Q&A** (`#/qa`, menu Komuniti): soal jawab komuniti per kategori
 
 ## Tanya SiswaSpecs (AI)
 
-Panel sembang yang mencadangkan 3 laptop di Shopee ikut kursus dan bajet.
+AI advisor yang mencadangkan laptop di Shopee dan Lazada ikut kursus dan bajet.
 Spesifikasi: `docs/specs/ai-advisor.md`. Servis: repo `siswaspec-advisor`.
 
-- **Terbuka kepada semua.** `AI_PUBLIC` di atas `advisor.js`: tukar kepada `false` untuk kembali ke soft launch, di mana panel hanya muncul bila laman dibuka dengan `?ai=1`. Had per IP (30 mesej sehari) dan had belanja harian (`DAILY_CAP_USD`) dikawal oleh servis advisor.
-- **Sambungan:** `ADVISOR_BASE` di atas `advisor.js`. Kosong = panel tunjuk "AI sedang berehat". Bila servis Railway wujud, isi URLnya di situ **dan** tambah origin yang sama pada `connect-src` dalam `_headers`, kalau tidak CSP sekat fetch.
-- **Protokol:** AG-UI. `POST /agent` dengan perbualan (teks pengguna dan AI sahaja), balasan SSE. `GET /health` hanya bila panel dibuka, bukan semasa laman dimuat.
+- **Terbuka kepada semua.** `AI_PUBLIC` di atas `advisor.js`: tukar kepada `false` untuk kembali ke soft launch, di mana AI hanya muncul bila laman dibuka dengan `?ai=1`. Had per IP (30 mesej sehari), had belanja harian (`DAILY_CAP_USD`) dan had saiz permintaan (1 MiB) dikawal oleh servis advisor.
+- **Sambungan:** `ADVISOR_BASE` di atas `advisor.js`. Kosong = "AI sedang berehat". Kalau URL servis berubah, tukar di situ **dan** pada `connect-src` dalam `_headers`, kalau tidak CSP sekat fetch.
+- **Protokol:** AG-UI. `POST /agent` dengan perbualan (teks pengguna dan AI sahaja, paling banyak 80 item), balasan SSE.
 - **Keselamatan:** semua teks AI dipapar dengan `textContent`. Kad dibina daripada data listing melalui `safeShopeeUrl` dan `modelImageUrl` yang sama dengan Teroka. Perbualan disimpan dalam `sessionStorage` sahaja.
-- **Bandingkan:** "+ Bandingkan" pada kad menambah listing Shopee ke tab Bandingkan (id `shopee:<itemid>`). Pautan kongsi shortlist hanya bawa submission komuniti.
+- **Bandingkan:** "+ Bandingkan" pada kad menambah listing ke tab Bandingkan (id `shopee:<itemid>`). Pautan kongsi shortlist hanya bawa submission komuniti.
 
 ## Deploy
 
 Push ke `main` mencetuskan deploy automatik di Netlify. Netlify menjalankan
-`npm run build` dan menerbitkan `dist/` (`netlify.toml`): Vite membina pulau
-React ke `dist/islands/`, dan `scripts/copy-static.mjs` menyalin laman lama
-(`index.html`, fail `.js`/`.css`, `data/`, `assets/`, `vendor/`, `_headers`,
-`_redirects`) tanpa diubah.
+`npm run build` dan menerbitkan `dist/` (`netlify.toml`):
+
+- Vite membina pulau React ke `dist/islands/`: `loader.js` (tanpa hash) dan bahagian berhash di bawah `dist/islands/c/`.
+- `scripts/copy-static.mjs` menyalin laman lama (`index.html`, fail `.js`/`.css`, `data/`, `assets/`, `vendor/`, `_headers`, `_redirects`) dan memampatkan fail `.js`/`.css` di root dengan Rolldown dan Lightning CSS (`scripts/minify-static.mjs`). Fail sumber dalam repo kekal dengan komen.
+- `_headers`: fail di bawah `/islands/c/` dicache setahun (`immutable`, nama berhash); fon di `/vendor/fonts/` 30 hari; selebihnya disemak semula setiap lawatan.
 
 Deploy manual (fallback):
 
@@ -83,12 +98,29 @@ npm run test:unit      # Vitest (src/lib)
 npm run test:scripts   # node --test (.github/scripts, scripts)
 npm run test:browser   # semua tests/browser/*.cjs terhadap dist/
 npm run check:budget   # JS pulau ≤ 120 KB gzip
+npm run check:csp      # tiada skrip inline atau on* yang memecahkan CSP
 npm run lighthouse     # median 3 larian mudah alih vs garis dasar
+```
+
+Untuk jalankan apa yang CI jalankan, secara tempatan (hentikan dahulu apa-apa
+pelayan pada port 8765):
+
+```bash
+npm run check:csp && npm run build && npm run test:unit && npm run test:scripts && npm run check:budget && npm run test:browser
 ```
 
 Kod baharu: `src/islands/<nama>/` (pulau), `src/components/ui/` (komponen
 21st.dev/shadcn), `src/lib/` (bridge, hook, `cn()`). Lesen: `THIRD_PARTY.md`.
 CI (`.github/workflows/ci.yml`) menjalankan semuanya sekali bagi setiap PR yang sedia untuk semakan (bukan draf; ADR 0018).
+
+## Listing Lazada
+
+Workflow `Lazada fetch` (`.github/workflows/lazada-fetch.yml`) berjalan setiap
+hari 22:43 UTC atau secara manual. Ia menggantikan baris Lazada dalam
+`data/models.json` melalui Lazada Affiliate API, mengekalkan baris Shopee, lalu
+mencetuskan ekstrak spesifikasi. Ia berhenti tanpa commit bila feed gagal atau
+memulangkan kurang separuh daripada listing Lazada sebelumnya. Perlukan secret
+`LAZADA_APP_KEY`, `LAZADA_APP_SECRET` dan `LAZADA_USER_TOKEN`.
 
 ## Ekstrak spesifikasi (AI advisor)
 
@@ -112,11 +144,12 @@ Ujian unit tempatan: `npm run test:scripts`
 
 ## Keselamatan
 
-Submission dan Q&A ditulis ke API Railway; `localStorage` hanyalah cache sisi
-klien. OWASP jelas menyatakan storan sisi klien tiada jaminan kerahsiaan dan
-satu XSS boleh membaca atau menulis segala isinya, jadi apa-apa yang dibaca
-balik dari `localStorage` dianggap input tidak dipercayai dan disemak skema
-(`coerceSubmissions`, `coerceQa`) sebelum sampai ke state. Dua garis pertahanan
+Ulasan dan Q&A ditulis ke dan dibaca dari API Railway sahaja. `localStorage`
+hanya menyimpan pilihan pelawat sendiri (Bandingkan, undi helpful, tema); salinan
+lama ulasan dalam `localStorage` dibuang dan tidak pernah dipapar. OWASP jelas
+menyatakan storan sisi klien tiada jaminan kerahsiaan dan satu XSS boleh membaca
+atau menulis segala isinya, jadi apa-apa yang dibaca balik dari `localStorage`
+dianggap input tidak dipercayai dan disemak skema sebelum sampai ke state. Dua garis pertahanan
 dipakai.
 
 **1. Tiada `on*` inline sama sekali.** Semua interaksi melalui atribut
@@ -135,24 +168,29 @@ laman menunjukkan mesej dengan butang Cuba lagi.
 kuota penuh atau dalam mod peribadi Safari.
 
 Header dihidangkan dari `_headers` (Netlify): CSP `default-src 'none'` dengan
-`script-src 'self'`, ditambah `X-Content-Type-Options`, `Referrer-Policy`,
-`Permissions-Policy`, `X-Frame-Options`, dan dua header Cross-Origin.
-`style-src-attr 'unsafe-inline'` dikekalkan kerana lebar bar carta ditetapkan
-melalui atribut `style` semasa runtime.
+`script-src 'self'` (ditambah Cloudflare Web Analytics, ADR 0015), HSTS
+`max-age=31536000; includeSubDomains`, ditambah `X-Content-Type-Options`,
+`Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options`, dan dua header
+Cross-Origin. `style-src-attr 'unsafe-inline'` dikekalkan kerana animasi, peta
+Leaflet dan pulau React menetapkan atribut `style` semasa runtime (ADR 0008).
+Fon dihoskan sendiri di `vendor/fonts/` (ADR 0016).
+
+Had penulisan, undi dan bacaan dikuatkuasakan oleh API (`siswaspec-api`
+README): had per pelawat, had global yang tidak membaca header, dan satu undi
+helpful yang dikira per pelawat per ulasan sehari.
 
 ## Nota teknikal
 
 - Pilihan **Bandingkan** disimpan dalam `siswaSpecs_compare`. Id yang sudah tiada dalam set submission ditapis semasa muat.
 - Nama universiti dihantar melalui atribut `data-uni` dengan `escapeAttr()`, bukan `onclick` inline. Klik dikendalikan oleh satu listener terwakil (`initDelegatedEvents`).
-- `renderAnalytics()` menjana 4 carta melalui `renderBarChart()`: RAM, julat harga, jenama, penggunaan GPU diskrit.
 - Quick Match mengambil kira `minStorageGb` (+10 jika cukup, -10 jika tidak). Skor dihadkan pada 100, jadi beberapa laptop yang layak boleh sama-sama mencapai 100.
 - Bajet Quick Match ditapis sebelum pemarkahan (`QM_RESULT_LIMIT` mengawal berapa kad keluar). Nota bajet dan bilangan kad kongsi pemalar yang sama supaya teks tak boleh bercanggah dengan grid.
 - Pill skor bertingkat: ≥70 hijau, ≥45 amber, bawah itu kelabu. Tajuk keputusan ikut skor tertinggi, jadi "Cadangan Terbaik" tak muncul untuk padanan lemah.
 - Pilihan keutamaan "ringan & bateri" **dibuang**, bukan dibaiki: data submission tiada medan berat atau bateri, jadi tapisan itu tak boleh disokong.
-- Undi helpful adalah toggle, untuk submission dan jawapan Q&A. Klik kedua menarik balik undi dan kiraan tidak boleh jatuh bawah 0. Ledger disimpan per-pelayar dalam `siswaSpecs_helpful` (kunci jawapan berawalan `answer:`) — ini penghadang klik berganda, bukan pengesahan identiti.
+- Undi helpful adalah toggle, untuk submission dan jawapan Q&A. Klik kedua menarik balik undi secara tempatan sahaja (API tiada endpoint tarik balik) dan kiraan tidak boleh jatuh bawah 0. Ledger disimpan per-pelayar dalam `siswaSpecs_helpful` (kunci jawapan berawalan `answer:`). API pula mengira satu undi per pelawat per ulasan sehari, jadi klik berulang tidak menaikkan kiraan komuniti.
 - Undi jawapan **local-only**: tiada endpoint API untuknya, jadi kiraan itu per-pelayar dan bukan jumlah komuniti.
 - Kad Quick Match dan senarai Q&A dibina dengan `createElement`/`textContent`, bukan `innerHTML`. Q&A menerima teks orang awam, jadi ia guna corak paling selamat yang ada dalam fail ini.
-- Tag kursus disimpan sebagai kunci mesin (`CS`, `Art-Design`) dan diterjemah pada masa render melalui `COURSE_TAG_LABELS`. Kunci tak dikenali jatuh balik kepada dirinya sendiri, bukan kosong.
+- Tag kursus disimpan sebagai kunci mesin (`CS`, `Art-Design`) dan diterjemah pada masa render melalui `courseTagLabel()`, yang guna label BM dari `COURSE_CATEGORIES`. Kunci tak dikenali dipapar seperti asal, bukan kosong.
 - Jawapan melebihi `ANSWER_CLAMP_CHARS` (180) dikuncup dalam `<details>`.
 - Kad kategori/keutamaan Quick Match ialah `<button>` sebenar, bukan `<div data-act>`. Selepas setiap peralihan langkah, fokus dialihkan ke heading langkah baru (`focusQmStep`) kerana butang yang ditekan menjadi tersembunyi dan fokus akan jatuh ke `<body>`. `handleAnswerVote` buat perkara sama selepas `renderQAView` membina semula senarai.
 - `og:url` dan `canonical` menuding ke origin kosong, bukan route hash: semua view duduk di `index.html` di belakang `#/`, dan crawler buang fragment.

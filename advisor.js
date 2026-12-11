@@ -37,7 +37,7 @@ const advisor = {
         open: false,
         status: 'ready', // ready | streaming | error | unavailable | limited | capped
         threadId: null,
-        items: [],       // {kind:'user'|'assistant'|'cards'|'notice', ...}
+        items: [],       // {kind:'user'|'assistant'|'cards'|'peers'|'notice', ...}
         followups: null, // chips under the latest reply; memory only, never saved
         healthChecked: false
     },
@@ -70,8 +70,8 @@ const advisor = {
     },
 
     // The hero box's own placeholder, put back by "Mula semula".
-    PLACEHOLDER_START: 'Kursus apa, bajet berapa?',
-    PLACEHOLDER_FOLLOWUP: 'Tanya susulan…',
+    PLACEHOLDER_START: tr('ai.placeholder'),
+    PLACEHOLDER_FOLLOWUP: tr('ai.placeholder-followup'),
 
     load: function() {
         let raw = null;
@@ -82,7 +82,9 @@ const advisor = {
         this.state.items = ok ? raw.items.filter(it => it && (
             ((it.kind === 'user' || it.kind === 'assistant') && typeof it.text === 'string')
             || (it.kind === 'cards' && it.payload && Array.isArray(it.payload.listings))
-        )).slice(-this.MAX_ITEMS).map(it => (it.text ? { ...it, text: it.text.slice(0, 4000) } : it)) : [];
+            || (it.kind === 'peers' && this.peersPayload(it.payload))
+        )).slice(-this.MAX_ITEMS).map(it => (it.kind === 'peers' ? { kind: 'peers', payload: this.peersPayload(it.payload) }
+            : it.text ? { ...it, text: it.text.slice(0, 4000) } : it)) : [];
     },
 
     save: function() {
@@ -112,6 +114,8 @@ const advisor = {
                 case 'ai-compare': this.compare(el.getAttribute('data-id')); break;
                 case 'ai-quickmatch': app.switchTab('quickmatch'); break;
                 case 'ai-followup': this.useFollowup(parseInt(el.getAttribute('data-i'), 10)); break;
+                case 'ai-peers': app.openPeerReviews({ scope: el.getAttribute('data-scope'),
+                    category: el.getAttribute('data-category'), label: el.getAttribute('data-label') }); break;
                 default: break;
             }
         });
@@ -166,8 +170,8 @@ const advisor = {
 
     // Owner, 2026-12-08: says what the student can do now and where the
     // button takes them (was "Perbualan dipadam" / "Buat asal").
-    UNDO_TEXT: 'Sedia untuk soalan baharu',
-    UNDO_LABEL: 'Kembali ke perbualan',
+    UNDO_TEXT: tr('ai.undo-text'),
+    UNDO_LABEL: tr('ai.undo-label'),
 
     // Puts the cleared thread back as it was, at once (no hero motion: only
     // a "Mula semula" click arms that). Retired as soon as a new question is
@@ -248,7 +252,7 @@ const advisor = {
         if (['unavailable', 'limited', 'capped'].includes(this.state.status)) return;
         text = text.trim();
         if (text.length > this.MAX_CHARS) {
-            this.notice(`Mesej terlalu panjang. Hadkan kepada ${this.MAX_CHARS} aksara.`);
+            this.notice(tr('ai.too-long-n', { MAX_CHARS: this.MAX_CHARS }));
             return;
         }
         // Counting: a question from the box or a hero chip counts once, as
@@ -367,7 +371,7 @@ const advisor = {
         const timer = setTimeout(() => controller.abort(), this.RUN_TIMEOUT_MS);
         const body = {
             threadId: this.state.threadId, runId: this.uuid(), state: {},
-            messages: this.messages(), tools: [], context: [], forwardedProps: { phone: this.isPhone() }
+            messages: this.messages(), tools: [], context: [], forwardedProps: { phone: this.isPhone(), lang: I18n.lang }
         };
         // need/cards: what this run asked for (ask_for) or showed (show_laptops),
         // used to pick the follow-up chips once it finishes.
@@ -487,9 +491,53 @@ const advisor = {
             this.state.items.push({ kind: 'cards', payload: payload });
             this.save();
             this.renderLog();
+        } else if (name === 'show_peers') {
+            // Peer summary (docs/specs/peer-summary.md): once per chat, from
+            // the advisor's counts, never from the AI's text.
+            const p = this.peersPayload(payload);
+            if (!p || this.state.items.some(it => it.kind === 'peers')) return;
+            this.state.items.push({ kind: 'peers', payload: p });
+            this.save();
+            this.renderLog();
         } else if (name === 'add_to_compare' && payload && payload.listing) {
             app.addListingToCompare(payload.listing); // app.js shows the toast
         }
+    },
+
+    // The show_peers payload, checked like anything from the network.
+    // scope 'none': nobody in the category has shared yet (the invite).
+    peersPayload: function(p) {
+        if (!p || typeof p !== 'object') return null;
+        const category = typeof p.category === 'string' ? p.category.slice(0, 40) : '';
+        if (!category) return null;
+        if (p.scope === 'none') return { scope: 'none', category };
+        if (p.scope !== 'course' && p.scope !== 'category') return null;
+        const students = Math.floor(Number(p.students));
+        const label = typeof p.label === 'string' ? p.label.replace(/\s+/g, ' ').trim().slice(0, 100) : '';
+        if (!(students >= 1) || !label) return null;
+        return { scope: p.scope, category, label, students: Math.min(students, 99999) };
+    },
+
+    // A category group is named the way the site names categories.
+    peerLabel: function(scope, label) {
+        return scope === 'category' ? app.categoryLabel(label) : label;
+    },
+
+    peersText: function(p) {
+        return tr(p.students === 1 ? 'ai.peers-one' : 'ai.peers-many', { n: p.students, label: this.peerLabel(p.scope, p.label) });
+    },
+
+    // Above the reply: the strip (opens Teroka on those reviews), or the
+    // invite to share when nobody has.
+    buildPeers: function(p) {
+        if (p.scope === 'none') {
+            return app.el('button', { type: 'button', class: 'btn-secondary ai-peers-invite', 'data-act': 'tab', 'data-arg': 'share' },
+                [app.lineIcon('pen'), tr('ai.peers-invite')]);
+        }
+        return app.el('button', {
+            type: 'button', class: 'ai-peers', 'data-act': 'ai-peers',
+            'data-scope': p.scope, 'data-category': p.category, 'data-label': p.label
+        }, [app.lineIcon('users', 'ai-peers-icon'), app.el('span', { text: this.peersText(p) }), app.lineIcon('chevron', 'ai-peers-go')]);
     },
 
     compare: function(id) {
@@ -514,18 +562,18 @@ const advisor = {
     FOLLOWUPS: {
         cards: [
             { action: 'compare-all' },
-            { label: 'Ada lebih murah?', prompt: 'Ada pilihan yang lebih murah?', hideWhenOverBudget: true },
-            { label: 'Yang lebih ringan?', prompt: 'Ada yang lebih ringan dan mudah dibawa?' }
+            { label: tr('ai.chip-cheaper'), prompt: tr('ai.chip-cheaper-prompt'), hideWhenOverBudget: true },
+            { label: tr('ai.chip-lighter'), prompt: tr('ai.chip-lighter-prompt') }
         ],
         course: [
-            { label: 'Kejuruteraan', prompt: 'Saya pelajar Kejuruteraan.' },
-            { label: 'Sains Komputer', prompt: 'Saya pelajar Sains Komputer.' },
-            { label: 'Senibina', prompt: 'Saya pelajar Senibina.' }
+            { label: tr('cat.engineering'), prompt: tr('ai.chip-engineering-prompt') },
+            { label: tr('cat.cs'), prompt: tr('ai.chip-cs-prompt') },
+            { label: tr('cat.architecture'), prompt: tr('ai.chip-architecture-prompt') }
         ],
         budget: [
-            { label: 'Bawah RM2500', prompt: 'Bajet saya bawah RM2500.' },
-            { label: 'RM3500', prompt: 'Bajet saya RM3500.' },
-            { label: 'RM5000', prompt: 'Bajet saya RM5000.' }
+            { label: tr('ai.chip-under-2500'), prompt: tr('ai.chip-under-2500-prompt') },
+            { label: 'RM3500', prompt: tr('ai.chip-3500-prompt') },
+            { label: 'RM5000', prompt: tr('ai.chip-5000-prompt') }
         ]
     },
 
@@ -537,7 +585,7 @@ const advisor = {
                 if (c.action === 'compare-all') return cards.length >= 2;
                 return !(c.hideWhenOverBudget && over);
             }).map(c => c.action === 'compare-all'
-                ? { action: c.action, label: `Bandingkan ${cards.length} ini` }
+                ? { action: c.action, label: tr('ai.compare-these', { n: cards.length }) }
                 : { label: c.label, prompt: c.prompt }).slice(0, 3);
         }
         const need = ctx && ctx.need;
@@ -573,7 +621,7 @@ const advisor = {
     },
 
     buildFollowups: function(chips) {
-        return app.el('div', { class: 'ai-followups', role: 'group', 'aria-label': 'Cadangan seterusnya' },
+        return app.el('div', { class: 'ai-followups', role: 'group', 'aria-label': tr('ai.next-suggestions') },
             chips.map((c, i) => app.el('button', {
                 type: 'button', class: 'ai-chip motion-anim', 'data-act': 'ai-followup', 'data-i': String(i),
                 style: `--i:${i}`, text: c.label
@@ -582,13 +630,13 @@ const advisor = {
 
     // ------------------------------------------------------------ status --
     ERRORS: {
-        limited: { text: 'Anda telah guna semua mesej untuk hari ini. Cuba lagi esok, atau guna Quick Match.', quickmatch: true },
-        capped: { text: 'Had harian AI telah dicapai. Cuba lagi esok, atau guna Quick Match.', quickmatch: true },
-        unavailable: { text: 'AI sedang berehat. Cuba Quick Match dahulu.', quickmatch: true, retry: true },
-        too_long: { text: 'Mesej terlalu panjang. Hadkan kepada 500 aksara.' },
-        interrupted: { text: 'Jawapan terputus.', retry: true },
-        bad_request: { text: 'Mesej tidak dapat dihantar.', retry: true },
-        error: { text: 'Ada masalah teknikal.', retry: true }
+        limited: { text: tr('ai.err-limited'), quickmatch: true },
+        capped: { text: tr('ai.err-capped'), quickmatch: true },
+        unavailable: { text: tr('ai.err-unavailable'), quickmatch: true, retry: true },
+        too_long: { text: tr('ai.err-too-long') },
+        interrupted: { text: tr('ai.err-interrupted'), retry: true },
+        bad_request: { text: tr('ai.err-bad-request'), retry: true },
+        error: { text: tr('ai.err-error'), retry: true }
     },
 
     // One screen-reader announcement per answer, once it is complete (the
@@ -597,7 +645,7 @@ const advisor = {
         const live = document.getElementById('ai-live');
         if (!live) return;
         let text = ctx.reply && ctx.reply.text ? ctx.reply.text.slice(0, 300) : '';
-        if (ctx.cards && ctx.cards.length) text += (text ? ' ' : '') + ctx.cards.length + ' laptop dicadangkan.';
+        if (ctx.cards && ctx.cards.length) text += (text ? ' ' : '') + ctx.cards.length + tr('ai.cards-announce');
         live.textContent = text;
     },
 
@@ -655,11 +703,11 @@ const advisor = {
 
     // The thinking orb's label follows the advisor's real step (motion round
     // spec, A2). An advisor without step signals leaves the generic label.
-    STEP_DEFAULT: 'Sedang berfikir…',
+    STEP_DEFAULT: tr('ai.step-thinking'),
     STEP_LABELS: {
-        course_requirements: 'Menyemak keperluan kursus…',
-        search_laptops: 'Mencari laptop dalam bajet…',
-        compose: 'Menyusun cadangan…'
+        course_requirements: tr('ai.step-course'),
+        search_laptops: tr('ai.step-search'),
+        compose: tr('ai.step-compose')
     },
 
     // Changes only the label's text, in place: #ai-status is a polite live
@@ -696,8 +744,8 @@ const advisor = {
         const info = this.ERRORS[code] || this.ERRORS.error;
         box.appendChild(app.el('p', { text: info.text }));
         const actions = [];
-        if (info.retry && ADVISOR_BASE) actions.push(app.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'ai-retry', text: 'Cuba lagi' }));
-        if (info.quickmatch) actions.push(app.el('button', { type: 'button', class: 'btn-primary', 'data-act': 'ai-quickmatch', text: 'Buka Quick Match' }));
+        if (info.retry && ADVISOR_BASE) actions.push(app.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'ai-retry', text: tr('common.retry') }));
+        if (info.quickmatch) actions.push(app.el('button', { type: 'button', class: 'btn-primary', 'data-act': 'ai-quickmatch', text: tr('ai.open-quickmatch') }));
         if (actions.length) box.appendChild(app.el('div', { class: 'ai-status-actions' }, actions));
     },
 
@@ -734,6 +782,7 @@ const advisor = {
     turnKey: function(turn) {
         return turn.map(it => {
             if (it.kind === 'cards') return 'c' + it.payload.listings.map(l => (l && l.id) || '').join(',');
+            if (it.kind === 'peers') return 'g' + it.payload.scope + (it.payload.students || 0);
             return it.kind[0] + (it.text || '').length + (it.partial ? 'p' : '') + (it.cut ? 'x' : '');
         }).join('|');
     },
@@ -743,9 +792,11 @@ const advisor = {
     buildTurn: function(turn, index) {
         const q = turn[0] && turn[0].kind === 'user' ? turn[0] : null;
         const node = app.el('div', { class: 'ai-turn', 'data-turn': String(index) });
-        if (q) node.appendChild(app.el('p', { class: 'ai-question' }, [app.el('span', { class: 'sr-only', text: 'Anda: ' }), q.text]));
+        if (q) node.appendChild(app.el('p', { class: 'ai-question' }, [app.el('span', { class: 'sr-only', text: tr('ai.you') }), q.text]));
+        // The peer strip goes above the reply whichever streamed first.
+        turn.filter(it => it.kind === 'peers').forEach(it => node.appendChild(this.buildPeers(it.payload)));
         turn.forEach(it => {
-            if (it === q) return;
+            if (it === q || it.kind === 'peers') return;
             if (it.kind === 'assistant') node.appendChild(app.el('p', { class: 'ai-reply', text: it.text }));
             else if (it.kind === 'cards') node.appendChild(this.buildCards(it.payload, 'ai-why-t' + index + '-'));
         });
@@ -803,16 +854,16 @@ const advisor = {
     OS_LABELS: { windows: 'Windows', macos: 'macOS', chromeos: 'ChromeOS', linux: 'Linux' },
 
     SCORE_LABELS: {
-        headroom: 'Lebihan spesifikasi berbanding minimum kursus',
-        value: 'Nilai (spesifikasi setiap ringgit)',
-        shopee: 'Rating dan jualan Shopee',
-        reviews: 'Ulasan pelajar untuk model ini'
+        headroom: tr('ai.score-headroom'),
+        value: tr('ai.score-value'),
+        shopee: tr('ai.score-shopee'),
+        reviews: tr('ai.score-reviews')
     },
 
     SCORE_MAX: { headroom: 40, value: 30, shopee: 15, reviews: 15 },
     // Lazada has no rating or sales count; the advisor gives its listings the
     // average popularity of the Shopee candidates, and says so.
-    LAZADA_POPULARITY_LABEL: 'Populariti (purata, Lazada tiada rating)',
+    LAZADA_POPULARITY_LABEL: tr('ai.score-lazada'),
 
     // One note under a set of cards: whose prices, from when, and where to
     // verify. Shops in the order they appear.
@@ -831,17 +882,17 @@ const advisor = {
         const dates = byShop && typeof byShop === 'object' ? shops.map(s => day(byShop[s])) : [];
         // No affiliate wording on the site (owner, 2026-12-08): the note
         // says whose prices and from when, nothing about the links.
-        const names = (shops.length ? shops : ['shopee']).map(label).join(' dan ');
-        let lead = asOf ? `Harga ${names} pada ${asOf}.` : `Harga dari ${names}.`;
+        const names = (shops.length ? shops : ['shopee']).map(label).join(tr('common.and'));
+        let lead = asOf ? tr('ai.prices-on', { names, asOf }) : tr('ai.prices-from', { names });
         if (shops.length && dates.length === shops.length && dates.every(Boolean)) {
-            lead = new Set(dates).size === 1 ? `Harga ${names} pada ${dates[0]}.`
-                : `Harga pada: ${shops.map((s, i) => `${label(s)} ${dates[i]}`).join(', ')}.`;
+            lead = new Set(dates).size === 1 ? tr('ai.prices-on-date', { names, date: dates[0] })
+                : tr('ai.prices-by-shop', { list: shops.map((s, i) => `${label(s)} ${dates[i]}`).join(', ') });
         }
-        return lead + ' Sahkan spesifikasi dan harga di kedai sebelum beli.';
+        return lead + tr('ai.verify');
     },
 
-    DISCLAIMER: 'AI boleh silap. Sahkan spesifikasi dan harga di kedai sebelum beli.',
-    DISCLAIMER_SHORT: 'AI boleh silap.',
+    DISCLAIMER: tr('ai.disclaimer'),
+    DISCLAIMER_SHORT: tr('ai.disclaimer-short'),
 
     // When every card is over the student's budget the site says so above
     // them, from the payload itself (budgetRm, overBudget), not the AI's words.
@@ -849,7 +900,7 @@ const advisor = {
         const budget = Number(payload.budgetRm);
         const ls = (payload.listings || []).filter(l => l && typeof l === 'object');
         if (!(budget > 0) || !ls.length || !ls.every(l => l.overBudget === true)) return null;
-        return `Tiada dalam bajet ${app.formatPrice(budget)}. Ini yang paling hampir:`;
+        return tr('ai.none-in-budget', { budget: app.formatPrice(budget) });
     },
 
     // idPrefix: each turn gets its own, so the same laptop in two turns never
@@ -914,14 +965,14 @@ const advisor = {
             head.appendChild(this.thumbPlaceholder());
         }
         const title = this.cardTitle(l.displayName, name);
-        if (href) head.setAttribute('aria-label', `${title}, buka di ${shopLabel}`);
+        if (href) head.setAttribute('aria-label', tr('models.open-on-aria', { name: title, shopLabel }));
         head.appendChild(app.el('div', { class: 'ai-card-title' }, [
             app.el('h2', { text: title, title: title !== name ? name : null }),
             // The header is the link; this line says so where people look for it.
-            app.el('p', { class: 'ai-card-shop' }, href ? [`Lihat di ${shopLabel}`, app.lineIcon('external', 'ai-card-shop-icon')] : shopLabel),
+            app.el('p', { class: 'ai-card-shop' }, href ? [tr('ai.view-on', { shopLabel }), app.lineIcon('external', 'ai-card-shop-icon')] : shopLabel),
             app.el('p', { class: 'ai-card-price' }, [
-                Number.isFinite(Number(l.priceRm)) ? app.formatPrice(Number(l.priceRm)) : 'Harga tidak tersedia',
-                l.overBudget === true ? app.el('span', { class: 'ai-badge-over', text: 'Melebihi bajet' }) : null
+                Number.isFinite(Number(l.priceRm)) ? app.formatPrice(Number(l.priceRm)) : tr('models.no-price'),
+                l.overBudget === true ? app.el('span', { class: 'ai-badge-over', text: tr('ai.over-budget') }) : null
             ])
         ]));
         card.appendChild(head);
@@ -936,7 +987,14 @@ const advisor = {
         if (this.OS_LABELS[specs.os]) bits.push(this.OS_LABELS[specs.os]);
         if (bits.length) card.appendChild(app.el('p', { class: 'ai-card-specs meta-row' }, app.metaParts(bits)));
         if (specs.multiVariant === true) {
-            card.appendChild(app.el('p', { class: 'ai-card-hint', text: 'Harga untuk varian termurah; spesifikasi di atas ialah varian itu.' }));
+            card.appendChild(app.el('p', { class: 'ai-card-hint', text: tr('ai.multi-variant') }));
+        }
+        // Students in the course (or category) who reviewed this laptop; the
+        // chat only, Quick Match is unchanged (peer-summary spec).
+        const peer = o.clickSource === 'card' ? this.peersPayload({ ...(l.peers || {}), category: 'x' }) : null;
+        if (peer && peer.scope !== 'none') {
+            card.appendChild(app.el('p', { class: 'ai-card-peers' }, [app.lineIcon('users', 'ai-peers-icon'),
+                tr(peer.students === 1 ? 'ai.peer-badge-one' : 'ai.peer-badge-many', { n: peer.students, label: this.peerLabel(peer.scope, peer.label) })]));
         }
         const summary = this.scoreSummary(l, specs);
         if (summary) card.appendChild(summary);
@@ -946,7 +1004,7 @@ const advisor = {
         const reviews = Array.isArray(l.reviews) ? l.reviews.slice(0, 1) : [];
         reviews.forEach(r => {
             if (!r || typeof r.text !== 'string') return;
-            const who = typeof r.university === 'string' && r.university ? r.university.slice(0, 80) : 'Pelajar';
+            const who = typeof r.university === 'string' && r.university ? r.university.slice(0, 80) : tr('ai.student');
             const stars = Number.isFinite(Number(r.rating)) ? `${'★'.repeat(Math.max(0, Math.min(5, Number(r.rating))))} ` : '';
             card.appendChild(app.el('blockquote', { class: 'ai-card-review', text: `${stars}${who}: “${r.text.slice(0, 200)}”` }));
         });
@@ -961,9 +1019,9 @@ const advisor = {
                 const label = k === 'shopee' && shop === 'lazada' ? this.LAZADA_POPULARITY_LABEL : this.SCORE_LABELS[k];
                 ul.appendChild(app.el('li', { text: `${label}: ${Number(parts[k]).toFixed(1)} / ${this.SCORE_MAX[k]}` }));
             });
-            why.appendChild(app.el('p', { text: 'Disaring dahulu: dalam bajet, cukup spesifikasi minimum kursus, dan sistem operasi yang boleh jalankan perisian kursus. Kemudian diberi markah:' }));
+            why.appendChild(app.el('p', { text: tr('ai.why-intro') }));
             why.appendChild(ul);
-            if (Number.isFinite(Number(l.score))) why.appendChild(app.el('p', { text: `Jumlah: ${Number(l.score).toFixed(1)} / 100.` }));
+            if (Number.isFinite(Number(l.score))) why.appendChild(app.el('p', { text: tr('ai.why-total', { total: Number(l.score).toFixed(1) }) }));
         }
         // Three equal outlined buttons (Chat thread spec, "Answer card").
         // Phones drop " ini" (.cta-long): "Kenapa?".
@@ -971,9 +1029,9 @@ const advisor = {
             parts ? app.el('button', {
                 type: 'button', class: 'btn-secondary ai-why-btn', 'data-act': o.whyAct,
                 'aria-expanded': 'false', 'aria-controls': why.id
-            }, [app.el('span', {}, ['Kenapa', app.el('span', { class: 'cta-long', text: ' ini' }), '?']), app.lineIcon('chevron', 'ai-why-chevron')]) : null,
+            }, [app.el('span', {}, [tr('ai.why'), app.el('span', { class: 'cta-long', text: tr('ai.why-this') }), '?']), app.lineIcon('chevron', 'ai-why-chevron')]) : null,
             id ? app.el('button', { type: 'button', class: 'btn-secondary ai-compare-btn', 'data-act': o.compareAct, 'data-id': id },
-                [app.lineIcon('compare'), 'Bandingkan']) : null,
+                [app.lineIcon('compare'), tr('nav.compare')]) : null,
             // WhatsApp share (docs/specs/whatsapp-share.md): Answer cards only,
             // not Quick Match's copy of the card.
             href && o.clickSource === 'card' ? app.whatsappButton({ name: title, priceRm: l.priceRm, shop: shop, url: href, date: o.priceDate },
@@ -1036,17 +1094,17 @@ const advisor = {
             const fill = app.el('span', { class: 'ai-score-fill' });
             fill.style.width = pct + '%';
             box.appendChild(app.el('div', { class: 'ai-score-row' }, [
-                app.el('span', { class: 'ai-score-label', text: 'Skor padanan' }),
+                app.el('span', { class: 'ai-score-label', text: tr('ai.match-score') }),
                 app.el('span', { class: 'ai-score-bar', 'aria-hidden': 'true' }, [fill]),
                 app.el('span', { class: 'ai-score-num', text: `${Math.round(pct)}/100` })
             ]));
         }
         if (chips.length) {
-            box.appendChild(app.el('ul', { class: 'ai-checks', 'aria-label': 'Semakan keperluan kursus' },
+            box.appendChild(app.el('ul', { class: 'ai-checks', 'aria-label': tr('ai.checks-aria') },
                 chips.map(c => app.el('li', { class: 'ai-check ' + (c.ok ? 'is-ok' : 'is-miss') }, [
                     c.text + ' ',
                     app.el('span', { 'aria-hidden': 'true', text: c.ok ? '✓' : '✗' }),
-                    app.el('span', { class: 'sr-only', text: c.ok ? ' (cukup)' : ' (tidak cukup)' })
+                    app.el('span', { class: 'sr-only', text: c.ok ? tr('ai.check-ok') : tr('ai.check-miss') })
                 ]))));
         }
         return box;
@@ -1060,15 +1118,15 @@ const advisor = {
             all.push({ ok: checks.ramOk, text: `RAM ${ram}GB` });
         }
         if (checks.needsDiscreteGpu === true && typeof checks.gpuOk === 'boolean') {
-            all.push({ ok: checks.gpuOk, text: checks.gpuOk ? 'GPU diskrit' : 'Tiada GPU diskrit' });
+            all.push({ ok: checks.gpuOk, text: checks.gpuOk ? tr('ai.check-gpu') : tr('ai.check-no-gpu') });
         } else if (typeof checks.storageOk === 'boolean' && Number.isFinite(Number(specs.storageGb))) {
-            all.push({ ok: checks.storageOk, text: `Storan ${this.formatGb(Number(specs.storageGb))}` });
+            all.push({ ok: checks.storageOk, text: tr('ai.check-storage', { size: this.formatGb(Number(specs.storageGb)) }) });
         }
         if (checks.osOk === false) {
-            all.push({ ok: false, text: this.OS_LABELS[specs.os] || 'Sistem operasi' });
+            all.push({ ok: false, text: this.OS_LABELS[specs.os] || tr('ai.check-os') });
         }
         // Over budget is already a badge beside the price; don't say it twice.
-        if (checks.withinBudget === true && !overBudget) all.push({ ok: true, text: 'Dalam bajet' });
+        if (checks.withinBudget === true && !overBudget) all.push({ ok: true, text: tr('ai.check-budget') });
         return all.filter(c => !c.ok).concat(all.filter(c => c.ok)).slice(0, 3);
     },
 

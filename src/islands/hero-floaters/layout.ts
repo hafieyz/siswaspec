@@ -12,7 +12,7 @@ export type Kind =
   | 'label' | 'shopping-bags'                                     // prices, shops
   | 'graduation-cap' | 'gear' | 'triangular-ruler' | 'microscope'; // courses
 
-export const src = (kind: Kind) => `assets/floaters/${kind}.webp`;
+export const src = (kind: Kind) => `/assets/floaters/${kind}.webp`;
 
 export interface Floater {
   id: string;

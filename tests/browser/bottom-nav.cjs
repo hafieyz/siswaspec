@@ -48,7 +48,8 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
   check(await shown(p, '#bottom-nav'), 'bar is visible on a phone');
   const items = await p.$$eval(ITEMS, (els) => els.filter((e) => e.offsetParent !== null).map((e) => (e.matches('[data-tile]') ? e.getAttribute('aria-label') : e.textContent.trim())));
   check(items.join('|') === 'Utama|Teroka|Leaderboard|Quick Match|Lagi', 'five items in order: ' + items.join(' · '));
-  for (const sel of ['.menu-toggle', '#theme-toggle', '#nav-tabs']) check(!(await shown(p, sel)), `${sel} hidden on a phone`);
+  for (const sel of ['.menu-toggle', '#nav-tabs']) check(!(await shown(p, sel)), `${sel} hidden on a phone`);
+  check(await shown(p, '#theme-toggle') && await shown(p, '.lang-switch-nav'), 'phone: the header keeps the theme button and BM | EN');
   const bar = await p.$eval('#bottom-nav', (e) => { const r = e.getBoundingClientRect(); return { bottom: r.bottom, h: r.height }; });
   check(Math.abs(bar.bottom - 780) < 1 && bar.h >= 44, `bar sits at the bottom edge, ${bar.h}px tall`);
 
@@ -72,7 +73,8 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
   check(await p.$eval('#bottom-nav-more', (e) => e.getAttribute('aria-expanded')) === 'true', 'Lagi has aria-expanded=true');
   check(!(await shown(p, '#bottom-nav')), 'bar hides while the sheet is open');
   const rows = await p.$$eval('#more-sheet .more-item', (els) => els.map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
-  check(['Bandingkan', 'Kongsi', 'Q&A', 'Mod gelap'].every((t) => rows.some((r) => r.startsWith(t))), 'sheet lists ' + rows.join(' · '));
+  check(['Bandingkan', 'Kongsi', 'Q&A'].every((t) => rows.some((r) => r.startsWith(t))), 'sheet lists ' + rows.join(', '));
+  check(!rows.some((r) => /Mod gelap|Bahasa/.test(r)), 'the sheet no longer repeats dark mode or language (they are in the header)');
   await p.keyboard.press('Escape');
   await p.waitForTimeout(200);
   check(await focused(p) === 'bottom-nav-more', 'Escape closes it and focus returns to Lagi');
@@ -82,15 +84,13 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
   check(await shown(p, '#view-qa') && !(await shown(p, '#more-sheet')), 'choosing Q&A closes the sheet and shows Q&A');
   check(await p.$eval('#bottom-nav-more', (e) => e.classList.contains('active') || e.dataset.current === 'true'), 'Lagi is marked while a Lagi page is showing');
 
-  await p.click('#bottom-nav-more'); await p.waitForTimeout(250);
   const before = await p.evaluate(() => document.documentElement.getAttribute('data-theme'));
-  await p.click('#more-theme'); await p.waitForTimeout(200);
+  await p.click('#theme-toggle'); await p.waitForTimeout(200);
   const after = await p.evaluate(() => document.documentElement.getAttribute('data-theme'));
-  const pressed = await p.$eval('#more-theme', (e) => e.getAttribute('aria-pressed'));
-  check(before !== after && pressed === String(after === 'dark'), `theme switch in Lagi toggles (${before} -> ${after}, aria-pressed ${pressed})`);
+  const pressed = await p.$eval('#theme-toggle', (e) => e.getAttribute('aria-pressed'));
+  check(before !== after && pressed === String(after === 'dark'), `phone: the header theme button toggles (${before} -> ${after}, aria-pressed ${pressed})`);
 
   // Compare count reaches the sheet.
-  await p.keyboard.press('Escape');
   await p.evaluate(() => { app.toggleCompare(app.state.allSubmissions[0].id, true); app.toggleCompare(app.state.allSubmissions[1].id, true); });
   check((await p.$eval('#more-compare-count', (e) => e.textContent.trim())) === '2', 'Bandingkan row shows the count (2)');
 

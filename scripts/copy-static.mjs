@@ -29,7 +29,8 @@ for (const f of rootFiles.filter((f) => /\.(js|css)$/.test(f))) {
 console.log(`minified the site's scripts and styles: ${Math.round(before / 1024)} KB to ${Math.round(after / 1024)} KB`);
 
 const html = (await import('node:fs')).readFileSync(join(DIST, 'index.html'), 'utf8');
-const refs = [...html.matchAll(/(?:src|href)="([^"#?]+)/g)].map((m) => m[1]).filter((u) => !/^(https?:|data:|mailto:|\/\/|#)/.test(u) && u !== '/');
+const refs = [...html.matchAll(/(?:src|href)="([^"#?]+)/g)].map((m) => m[1]).filter((u) => !/^(https?:|data:|mailto:|\/\/|#)/.test(u) && u !== '/')
+  .filter((u) => !u.startsWith('/i18n/')); // written next by build-i18n.mjs, which checks it
 const missing = refs.filter((u) => !existsSync(join(DIST, u.replace(/^\//, ''))));
 if (missing.length) throw new Error(`index.html references files missing from dist/: ${missing.join(', ')}`);
 console.log(`copied the static site into dist/ (${refs.length} local references checked)`);

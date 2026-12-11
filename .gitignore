@@ -1,3 +1,6 @@
 node_modules/
 dist/
 .lighthouse/
+
+# Graphify knowledge graph (local snapshot, rebuild with: graphify update .)
+graphify-out/

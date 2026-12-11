@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SiswaSpecs: Portal Spesifikasi Laptop Graduan</title>
+    <title data-i18n="html.head.siswaspecs-portal-spesifikasi">SiswaSpecs: Portal Spesifikasi Laptop Graduan</title>
 
     <!-- Discovery + share metadata. This site's whole distribution model is a
          pasted link (WhatsApp, Threads, uni group chats), so an absent og:image
@@ -12,26 +12,26 @@
          route: every view lives at index.html behind a `#/` fragment, and
          crawlers drop fragments anyway, so pointing them at a route would claim
          a URL that is not separately indexable. -->
-    <meta name="description" content="Bandingkan spesifikasi laptop berdasarkan ulasan sebenar graduan universiti Malaysia. Cari laptop yang sesuai dengan kursus dan bajet anda.">
+    <meta name="description" content="Bandingkan spesifikasi laptop berdasarkan ulasan sebenar graduan universiti Malaysia. Cari laptop yang sesuai dengan kursus dan bajet anda." data-i18n-attr="content:html.meta.bandingkan-spesifikasi-laptop">
     <link rel="canonical" href="https://siswaspecs.com/">
 
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="SiswaSpecs">
+    <meta property="og:site_name" content="SiswaSpecs" data-i18n-attr="content:html.meta.siswaspecs">
     <meta property="og:locale" content="ms_MY">
     <meta property="og:url" content="https://siswaspecs.com/">
-    <meta property="og:title" content="SiswaSpecs: Portal Spesifikasi Laptop Graduan">
-    <meta property="og:description" content="Bandingkan spesifikasi laptop berdasarkan ulasan sebenar graduan universiti Malaysia. Cari laptop yang sesuai dengan kursus dan bajet anda.">
-    <meta property="og:image" content="https://siswaspecs.com/assets/og-image.png">
-    <meta property="og:image:type" content="image/png">
+    <meta property="og:title" content="SiswaSpecs: Portal Spesifikasi Laptop Graduan" data-i18n-attr="content:html.meta.siswaspecs-portal-spesifikasi">
+    <meta property="og:description" content="Bandingkan spesifikasi laptop berdasarkan ulasan sebenar graduan universiti Malaysia. Cari laptop yang sesuai dengan kursus dan bajet anda." data-i18n-attr="content:html.meta.bandingkan-spesifikasi-laptop">
+    <meta property="og:image" content="https://siswaspecs.com/assets/og-card.jpg">
+    <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="SiswaSpecs, portal spesifikasi laptop graduan universiti Malaysia">
+    <meta property="og:image:alt" content="Dua pelajar universiti menyerahkan laptop, dengan logo SiswaSpecs dan tulisan: Laptop ikut kursus, bukan ikut hype" data-i18n-attr="content:html.meta.og-image-alt">
 
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="SiswaSpecs: Portal Spesifikasi Laptop Graduan">
-    <meta name="twitter:description" content="Bandingkan spesifikasi laptop berdasarkan ulasan sebenar graduan universiti Malaysia. Cari laptop yang sesuai dengan kursus dan bajet anda.">
-    <meta name="twitter:image" content="https://siswaspecs.com/assets/og-image.png">
-    <meta name="twitter:image:alt" content="SiswaSpecs, portal spesifikasi laptop graduan universiti Malaysia">
+    <meta name="twitter:title" content="SiswaSpecs: Portal Spesifikasi Laptop Graduan" data-i18n-attr="content:html.meta.siswaspecs-portal-spesifikasi">
+    <meta name="twitter:description" content="Bandingkan spesifikasi laptop berdasarkan ulasan sebenar graduan universiti Malaysia. Cari laptop yang sesuai dengan kursus dan bajet anda." data-i18n-attr="content:html.meta.bandingkan-spesifikasi-laptop">
+    <meta name="twitter:image" content="https://siswaspecs.com/assets/og-card.jpg">
+    <meta name="twitter:image:alt" content="Dua pelajar universiti menyerahkan laptop, dengan logo SiswaSpecs dan tulisan: Laptop ikut kursus, bukan ikut hype" data-i18n-attr="content:html.meta.og-image-alt">
 
     <!-- Schema.org data for search engines: what the site is and who runs it.
          A data block, never executed, so script-src does not apply to it. -->
@@ -85,32 +85,38 @@
          `script-src 'self'` with no 'unsafe-inline', so inline would be blocked
          and the flash would be permanent. -->
     <script src="theme.js"></script>
+    <!-- Page language (i18n.js, docs/specs/english-support.md). Synchronous,
+         before first paint, for the same reasons as theme.js: it may send a
+         remembered English choice to /en/. The dictionary itself is deferred
+         (below, before app.js). i18n-live is set by scripts/build-i18n.mjs. -->
+    <meta name="i18n-live" content="0">
+    <script src="i18n.js"></script>
 </head>
 <body>
-    <a href="#main-content" class="skip-link" data-act="skip">Langkau ke kandungan utama</a>
+    <a href="#main-content" class="skip-link" data-act="skip" data-i18n="html.page.langkau-ke-kandungan">Langkau ke kandungan utama</a>
     <!-- Navbar -->
-    <nav class="navbar" aria-label="Navigasi utama">
+    <nav class="navbar" aria-label="Navigasi utama" data-i18n-attr="aria-label:html.page.navigasi-utama">
         <div class="nav-container">
             <a class="logo" href="#/dashboard"><svg class="logo-mark" aria-hidden="true" focusable="false" viewBox="280 222 470 390"><g class="logo-mark-laptop" fill="none" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M349 346V522q0 8 8 8H669q8 0 8-8V446"/><path d="M296 556H452q6 0 9 6l4 7q3 6 9 6H551q6 0 9-6l4-7q3-6 9-6H729q4 0 3 5q-8 33-40 33H333q-32 0-40-33q-1-5 3-5Z"/></g><g class="logo-mark-cap"><path d="M304 293 506 233q5-2 10 0L719 294q6 6 0 12L516 371q-5 2-10 0L304 306q-7-6 0-13Z"/><path d="M401 352 511 389 623 352V397q0 16-15 22L520 455q-9 4-18 0L416 419q-15-6-15-22Z"/><path d="M686 304H698V378q14 20 14 34a20 20 0 0 1-40 0q0-14 14-34Z"/></g></svg><span class="logo-name">Siswa<span>Specs</span></span></a>
             <div class="nav-tabs" id="nav-tabs">
-                <button class="nav-tab active" id="tab-dashboard" data-act="tab" data-arg="dashboard">Utama</button>
-                <button class="nav-tab" id="tab-explore" data-act="tab" data-arg="explore">Teroka</button>
+                <button class="nav-tab active" id="tab-dashboard" data-act="tab" data-arg="dashboard" data-i18n="html.nav.utama">Utama</button>
+                <button class="nav-tab" id="tab-explore" data-act="tab" data-arg="explore" data-i18n="html.nav.teroka">Teroka</button>
                 <button class="nav-tab" id="tab-quickmatch" data-act="tab" data-arg="quickmatch">Quick Match</button>
                 <!-- The selection count lives in the nav because it is the only
                      place visible from every view. Before this, ticking Compare
                      produced a toast and then no lasting sign a shortlist
                      existed. -->
-                <button class="nav-tab" id="tab-compare" data-act="tab" data-arg="compare">Bandingkan<span class="nav-count hidden" id="compare-count" aria-hidden="true"></span></button>
-                <button class="nav-tab" id="tab-leaderboard" data-act="tab" data-arg="leaderboard">Leaderboard</button>
+                <button class="nav-tab" id="tab-compare" data-act="tab" data-arg="compare"><span data-i18n="html.nav.bandingkan">Bandingkan</span><span class="nav-count hidden" id="compare-count" aria-hidden="true"></span></button>
+                <button class="nav-tab" id="tab-leaderboard" data-act="tab" data-arg="leaderboard" data-i18n="html.nav.leaderboard">Leaderboard</button>
                 <!-- Komuniti groups the contributor pages. The group shows as
                      active (CSS :has) when one of its pages is current. On
                      phones the items show inline under a label. -->
                 <div class="nav-group" id="nav-komuniti">
                     <button class="nav-tab nav-group-toggle" type="button" id="nav-komuniti-toggle"
-                            data-act="nav-group" aria-expanded="false" aria-controls="nav-komuniti-menu">Komuniti<svg class="nav-caret" aria-hidden="true" focusable="false" viewBox="0 0 12 12" width="12" height="12"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-                    <div class="nav-group-menu" id="nav-komuniti-menu" role="group" aria-label="Komuniti">
-                        <button class="nav-tab" id="tab-share" data-act="tab" data-arg="share">Kongsi</button>
-                        <button class="nav-tab" id="tab-qa" data-act="tab" data-arg="qa">Q&amp;A</button>
+                            data-act="nav-group" aria-expanded="false" aria-controls="nav-komuniti-menu"><span data-i18n="html.nav.komuniti">Komuniti</span><svg class="nav-caret" aria-hidden="true" focusable="false" viewBox="0 0 12 12" width="12" height="12"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                    <div class="nav-group-menu" id="nav-komuniti-menu" role="group" aria-label="Komuniti" data-i18n-attr="aria-label:html.nav.komuniti">
+                        <button class="nav-tab" id="tab-share" data-act="tab" data-arg="share" data-i18n="html.nav.kongsi">Kongsi</button>
+                        <button class="nav-tab" id="tab-qa" data-act="tab" data-arg="qa" data-i18n="html.nav.q-a">Q&amp;A</button>
                     </div>
                 </div>
             </div>
@@ -120,13 +126,15 @@
                  The glyph is aria-hidden: "sun" or "moon" announced next to a
                  real label is noise. Sits outside #nav-tabs so it stays visible
                  when the mobile menu is collapsed. -->
+            <!-- BM | EN (i18n.js unhides it once English is live). -->
+            <div class="lang-switch lang-switch-nav hidden" role="group" aria-label="Bahasa" data-i18n-attr="aria-label:html.lang.label"><button type="button" class="lang-opt" data-act="lang" data-lang="ms" lang="ms" aria-pressed="true">BM</button><button type="button" class="lang-opt" data-act="lang" data-lang="en" lang="en" aria-pressed="false">EN</button></div>
             <button class="theme-toggle" id="theme-toggle" data-act="theme"
-                    aria-pressed="false" aria-label="Mod gelap">
+                    aria-pressed="false" aria-label="Mod gelap" data-i18n-attr="aria-label:html.nav.mod-gelap">
                 <span class="theme-toggle-icon" id="theme-toggle-icon" aria-hidden="true"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span>
             </button>
             <!-- aria-controls + aria-expanded: the button toggled a class only, so
                  assistive tech could not tell open from closed. -->
-            <button class="menu-toggle" data-act="menu" aria-controls="nav-tabs" aria-expanded="false" aria-label="Buka menu"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+            <button class="menu-toggle" data-act="menu" aria-controls="nav-tabs" aria-expanded="false" aria-label="Buka menu" data-i18n-attr="aria-label:html.nav.buka-menu"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         </div>
     </nav>
 
@@ -143,11 +151,11 @@
                  it at the bottom; the Headline, chips and Floaters go. -->
             <div class="hero" id="hero">
                 <div class="hero-floaters" data-island="hero-floaters" aria-hidden="true"></div>
-                <a href="#/share" id="hero-invite" class="hero-invite"><span class="hero-invite-text">Senior? Kongsi spec laptop anda</span> <svg class="hero-invite-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+                <a href="#/share" id="hero-invite" class="hero-invite"><span class="hero-invite-text" data-i18n="html.hero-invite.senior-kongsi-spec">Senior? Kongsi spec laptop anda</span> <svg class="hero-invite-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
                 <!-- "Meh tanya." waves in once, letter by letter (CSS, styles.css "Headline wave").
                      The letters are hidden from screen readers; the aria-label gives them the
                      whole Headline instead of single letters. -->
-                <h1 class="hero-headline" aria-label="Laptop yang ngam dengan course anda. Meh tanya.">Laptop yang ngam dengan course anda. <span class="hero-accent"><span aria-hidden="true"><span class="wave-letter" style="--i:0">M</span><span class="wave-letter" style="--i:1">e</span><span class="wave-letter" style="--i:2">h</span> <span class="wave-letter" style="--i:3">t</span><span class="wave-letter" style="--i:4">a</span><span class="wave-letter" style="--i:5">n</span><span class="wave-letter" style="--i:6">y</span><span class="wave-letter" style="--i:7">a</span><span class="wave-letter" style="--i:8">.</span></span></span></h1>
+                <h1 class="hero-headline" aria-label="Laptop yang ngam dengan course anda. Meh tanya." data-i18n-attr="aria-label:html.hero.laptop-yang-ngam-2"><span data-i18n="html.hero.laptop-yang-ngam">Laptop yang ngam dengan course anda.</span> <span class="hero-accent"><span aria-hidden="true" data-i18n-wave="html.hero.accent"><span class="wave-letter" style="--i:0">M</span><span class="wave-letter" style="--i:1">e</span><span class="wave-letter" style="--i:2">h</span> <span class="wave-letter" style="--i:3">t</span><span class="wave-letter" style="--i:4">a</span><span class="wave-letter" style="--i:5">n</span><span class="wave-letter" style="--i:6">y</span><span class="wave-letter" style="--i:7">a</span><span class="wave-letter" style="--i:8">.</span></span></span></h1>
                 <!-- Dashboard AI spec, PR B: the Dashboard is where Tanya SiswaSpecs
                      answers. The whole conversation shows as a Chat thread (hero
                      redesign spec, "Chat thread"), oldest turn first, each turn
@@ -155,13 +163,13 @@
                      in the Compact hero the Ask box is at the bottom, like an AI
                      chat (Answer screen, hero-redesign spec). The status line is
                      last, so it sits right above the Ask box. -->
-                <section id="ai-answer" class="ai-answer hidden" aria-label="Jawapan SiswaSpecs AI">
+                <section id="ai-answer" class="ai-answer hidden" aria-label="Jawapan SiswaSpecs AI" data-i18n-attr="aria-label:html.hero.jawapan-siswaspecs-ai">
                     <div class="ai-answer-head">
-                        <button type="button" class="btn-secondary ai-new" data-act="ai-new"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Mula semula</button>
+                        <button type="button" class="btn-secondary ai-new" data-act="ai-new"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span data-i18n="html.ai-answer.mula-semula">Mula semula</span></button>
                     </div>
                     <div id="ai-log" class="ai-log"></div>
                     <div id="ai-live" class="sr-only" aria-live="polite"></div>
-                    <p class="ai-disclaimer">AI boleh silap. Sahkan spesifikasi dan harga di kedai sebelum beli.</p>
+                    <p class="ai-disclaimer" data-i18n="html.ai-answer.ai-boleh-silap">AI boleh silap. Sahkan spesifikasi dan harga di kedai sebelum beli.</p>
                     <div id="ai-status" class="ai-status hidden" aria-live="polite"></div>
                 </section>
                 <div class="hero-copy">
@@ -171,35 +179,35 @@
                          advisor.js hides them when the advisor is off or down. If
                          AI_PUBLIC is ever switched off, add "hidden" back here. -->
                     <form class="hero-ask ai-only" id="hero-ask" data-act="hero-ask">
-                        <label for="hero-input" class="sr-only">Tanya tentang laptop untuk kursus anda</label>
+                        <label for="hero-input" class="sr-only" data-i18n="html.hero-ask.tanya-tentang-laptop">Tanya tentang laptop untuk kursus anda</label>
                         <div class="hero-input-wrap">
                             <textarea id="hero-input" rows="1" maxlength="500" autocomplete="off" enterkeyhint="send"
-                                      placeholder="Kursus apa, bajet berapa?"></textarea>
+                                      placeholder="Kursus apa, bajet berapa?" data-i18n-attr="placeholder:html.hero-ask.kursus-apa-bajet"></textarea>
                             <!-- Changing hint (hero.js): a visual layer over the empty box;
                                  screen readers keep the placeholder above. -->
-                            <span class="hero-hint-roll" aria-hidden="true"><span class="hero-hint">Kursus apa, bajet berapa?</span></span>
+                            <span class="hero-hint-roll" aria-hidden="true"><span class="hero-hint" data-i18n="html.hero-ask.kursus-apa-bajet">Kursus apa, bajet berapa?</span></span>
                         </div>
-                        <button type="submit" class="btn-primary hero-ask-send">Tanya</button>
+                        <button type="submit" class="btn-primary hero-ask-send" data-i18n="html.hero-ask.tanya">Tanya</button>
                     </form>
-                    <p id="hero-ask-hint" class="hero-ask-hint ai-only" aria-live="polite" hidden>Tulis kursus dan bajet anda, atau pilih contoh di bawah.</p>
-                    <div class="hero-chips ai-only" role="group" aria-label="Contoh soalan">
-                        <button type="button" class="hero-chip" data-act="hero-chip" data-prompt="Saya pelajar Kejuruteraan, bajet RM3000.">Kejuruteraan, RM3000</button>
-                        <button type="button" class="hero-chip" data-act="hero-chip" data-prompt="Saya pelajar Sains Komputer, bajet bawah RM2500.">Sains Komputer bawah RM2500</button>
-                        <button type="button" class="hero-chip" data-act="hero-chip" data-prompt="Sesuai ke MacBook untuk pelajar Senibina?">MacBook untuk Senibina?</button>
+                    <p id="hero-ask-hint" class="hero-ask-hint ai-only" aria-live="polite" hidden data-i18n="html.hero-ask.tulis-kursus-dan">Tulis kursus dan bajet anda, atau pilih contoh di bawah.</p>
+                    <div class="hero-chips ai-only" role="group" aria-label="Contoh soalan" data-i18n-attr="aria-label:html.hero.contoh-soalan">
+                        <button type="button" class="hero-chip" data-act="hero-chip" data-prompt="Saya pelajar Kejuruteraan, bajet RM3000." data-i18n="html.hero.kejuruteraan-rm3000">Kejuruteraan, RM3000</button>
+                        <button type="button" class="hero-chip" data-act="hero-chip" data-prompt="Saya pelajar Sains Komputer, bajet bawah RM2500." data-i18n="html.hero.sains-komputer-bawah">Sains Komputer bawah RM2500</button>
+                        <button type="button" class="hero-chip" data-act="hero-chip" data-prompt="Sesuai ke MacBook untuk pelajar Senibina?" data-i18n="html.hero.macbook-untuk-senibina">MacBook untuk Senibina?</button>
                     </div>
 
                     <!-- Advisor down (or switched off): Quick Match takes the Ask box's place. -->
                     <div class="hero-fallback hidden">
-                        <button type="button" class="btn-primary hero-fallback-btn" data-act="tab" data-arg="quickmatch">Cuba Quick Match</button>
+                        <button type="button" class="btn-primary hero-fallback-btn" data-act="tab" data-arg="quickmatch" data-i18n="html.hero.cuba-quick-match">Cuba Quick Match</button>
                     </div>
                 </div>
                 <!-- Review strip (review-strip.js): short Review cards, shown once
                      there are enough real Reviews. Full Hero only. -->
-                <section id="review-strip" class="review-strip" aria-label="Ulasan senior" hidden>
+                <section id="review-strip" class="review-strip" aria-label="Ulasan senior" hidden data-i18n-attr="aria-label:html.hero.ulasan-senior">
                     <div class="review-strip-viewport">
                         <div class="review-strip-track"></div>
                     </div>
-                    <button type="button" class="review-strip-pause" aria-pressed="false" aria-label="Henti gerak ulasan" hidden><svg class="icon-pause" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><rect x="4" y="3" width="3" height="10" rx="1"/><rect x="9" y="3" width="3" height="10" rx="1"/></svg><svg class="icon-play" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M5 3.5v9a.5.5 0 0 0 .77.42l7-4.5a.5.5 0 0 0 0-.84l-7-4.5A.5.5 0 0 0 5 3.5z"/></svg></button>
+                    <button type="button" class="review-strip-pause" aria-pressed="false" aria-label="Henti gerak ulasan" hidden data-i18n-attr="aria-label:html.review-strip.henti-gerak-ulasan"><svg class="icon-pause" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><rect x="4" y="3" width="3" height="10" rx="1"/><rect x="9" y="3" width="3" height="10" rx="1"/></svg><svg class="icon-play" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M5 3.5v9a.5.5 0 0 0 .77.42l7-4.5a.5.5 0 0 0 0-.84l-7-4.5A.5.5 0 0 0 5 3.5z"/></svg></button>
                 </section>
             </div>
 
@@ -211,7 +219,7 @@
              page was retired once (Dashboard AI spec, PR A) and is back on
              purpose. Rendered by app.renderDashboard. -->
         <section id="view-leaderboard" class="view-section hidden" aria-labelledby="leaderboard-page-title">
-            <h1 id="leaderboard-page-title" class="view-title">Leaderboard</h1>
+            <h1 id="leaderboard-page-title" class="view-title" data-i18n="html.leaderboard.leaderboard">Leaderboard</h1>
             <!-- The podium island (src/islands/podium); #podium inside is the
                  fallback. The top of the page, under the title and above the
                  stats (owner, 2026-12-08). -->
@@ -220,47 +228,47 @@
                 <div class="stat-card">
                     <div class="stat-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg></div>
                     <div class="stat-value" id="stat-reviews">–</div>
-                    <div class="stat-label">Jumlah Ulasan</div>
+                    <div class="stat-label" data-i18n="html.leaderboard.jumlah-ulasan">Jumlah Ulasan</div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg></div>
                     <div class="stat-value" id="stat-universities">–</div>
-                    <div class="stat-label">Universiti Aktif</div>
+                    <div class="stat-label" data-i18n="html.leaderboard.universiti-aktif">Universiti Aktif</div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/></svg></div>
                     <div class="stat-value" id="stat-rating">–</div>
-                    <div class="stat-label">Purata Penilaian</div>
+                    <div class="stat-label" data-i18n="html.leaderboard.purata-penilaian">Purata Penilaian</div>
                 </div>
             </div>
 
             <!-- Design critique: where the numbers come from, and the way to add one. -->
-            <p class="stats-note"><span id="stats-note-lead"><span class="stats-note-long">Berdasarkan </span><span id="stats-note-count">–</span> ulasan graduan</span>.
-                <button type="button" class="btn-link" data-act="tab" data-arg="share">Kongsi ulasan anda</button></p>
+            <p class="stats-note"><span id="stats-note-lead"><span class="stats-note-long" data-i18n="html.leaderboard.berdasarkan">Berdasarkan </span><span id="stats-note-count">–</span> <span data-i18n="html.leaderboard.ulasan-graduan">ulasan graduan</span></span>.
+                <button type="button" class="btn-link" data-act="tab" data-arg="share" data-i18n="html.leaderboard.kongsi-ulasan-anda">Kongsi ulasan anda</button></p>
             <!-- Dashboard AI spec, PR A: the Leaderboard lives here, in the
                  place of the old graduate charts. Ranks 1-10 show; the rest and
                  the unranked list fold under "Lihat semua universiti". -->
             <section id="dash-leaderboard" class="dash-leaderboard" aria-labelledby="leaderboard-title">
-                <h2 id="leaderboard-title">Leaderboard Universiti</h2>
-                <p>Kedudukan aktiviti penyumbang di laman ini, dikira dari bilangan sumbangan, undi &quot;helpful&quot; dan purata penilaian. Ini bukan penilaian kualiti universiti.</p>
+                <h2 id="leaderboard-title" data-i18n="html.dash-leaderboard.leaderboard-universiti">Leaderboard Universiti</h2>
+                <p data-i18n="html.dash-leaderboard.kedudukan-aktiviti-penyumbang">Kedudukan aktiviti penyumbang di laman ini, dikira dari bilangan sumbangan, undi &quot;helpful&quot; dan purata penilaian. Ini bukan penilaian kualiti universiti.</p>
                 <details class="qm-formula">
-                    <summary>Bagaimana skor ini dikira</summary>
+                    <summary data-i18n="html.dash-leaderboard.bagaimana-skor-ini">Bagaimana skor ini dikira</summary>
                     <div id="leaderboard-formula-body"></div>
                 </details>
                 <div class="leaderboard-container">
                     <div class="leaderboard-insufficient glass-panel hidden" id="leaderboard-insufficient"></div>
                     <div class="ranking-table-container glass-panel" id="ranking-table-wrap">
-                        <h3>Ranking Keseluruhan Universiti</h3>
+                        <h3 data-i18n="html.dash-leaderboard.ranking-keseluruhan-universiti">Ranking Keseluruhan Universiti</h3>
                         <div class="table-responsive">
                             <table class="ranking-table">
                                 <thead>
                                     <tr>
-                                        <th scope="col">Kedudukan</th>
-                                        <th scope="col">Universiti</th>
-                                        <th scope="col">Sumbangan</th>
-                                        <th scope="col">Undi helpful</th>
-                                        <th scope="col">Purata penilaian</th>
-                                        <th scope="col">Skor</th>
+                                        <th scope="col" data-i18n="html.dash-leaderboard.kedudukan">Kedudukan</th>
+                                        <th scope="col" data-i18n="html.dash-leaderboard.universiti">Universiti</th>
+                                        <th scope="col" data-i18n="html.dash-leaderboard.sumbangan">Sumbangan</th>
+                                        <th scope="col" data-i18n="html.dash-leaderboard.undi-helpful">Undi helpful</th>
+                                        <th scope="col" data-i18n="html.dash-leaderboard.purata-penilaian">Purata penilaian</th>
+                                        <th scope="col" data-i18n="html.dash-leaderboard.skor">Skor</th>
                                     </tr>
                                 </thead>
                                 <tbody id="ranking-tbody"></tbody>
@@ -268,19 +276,19 @@
                         </div>
                     </div>
                     <details class="leaderboard-more hidden" id="leaderboard-more">
-                        <summary>Lihat semua universiti</summary>
+                        <summary data-i18n="html.dash-leaderboard.lihat-semua-universiti">Lihat semua universiti</summary>
                         <div class="ranking-table-container glass-panel" id="ranking-more-wrap">
                             <div class="table-responsive">
                                 <table class="ranking-table">
-                                    <caption class="sr-only">Kedudukan 11 dan seterusnya</caption>
+                                    <caption class="sr-only" data-i18n="html.dash-leaderboard.kedudukan-11-dan">Kedudukan 11 dan seterusnya</caption>
                                     <thead>
                                         <tr>
-                                            <th scope="col">Kedudukan</th>
-                                            <th scope="col">Universiti</th>
-                                            <th scope="col">Sumbangan</th>
-                                            <th scope="col">Undi helpful</th>
-                                            <th scope="col">Purata penilaian</th>
-                                            <th scope="col">Skor</th>
+                                            <th scope="col" data-i18n="html.dash-leaderboard.kedudukan">Kedudukan</th>
+                                            <th scope="col" data-i18n="html.dash-leaderboard.universiti">Universiti</th>
+                                            <th scope="col" data-i18n="html.dash-leaderboard.sumbangan">Sumbangan</th>
+                                            <th scope="col" data-i18n="html.dash-leaderboard.undi-helpful">Undi helpful</th>
+                                            <th scope="col" data-i18n="html.dash-leaderboard.purata-penilaian">Purata penilaian</th>
+                                            <th scope="col" data-i18n="html.dash-leaderboard.skor">Skor</th>
                                         </tr>
                                     </thead>
                                     <tbody id="ranking-more-tbody"></tbody>
@@ -288,14 +296,14 @@
                             </div>
                         </div>
                         <div class="unranked-container glass-panel" id="unranked-wrap">
-                            <h3>Belum disenaraikan</h3>
-                            <p class="unranked-intro">Universiti di bawah belum cukup sumbangan untuk diberi kedudukan.</p>
+                            <h3 data-i18n="html.dash-leaderboard.belum-disenaraikan">Belum disenaraikan</h3>
+                            <p class="unranked-intro" data-i18n="html.dash-leaderboard.universiti-di-bawah">Universiti di bawah belum cukup sumbangan untuk diberi kedudukan.</p>
                             <ul class="unranked-list" id="unranked-list"></ul>
                         </div>
                     </details>
                 </div>
             </section>
-            <h2 class="section-title">Tip Pelajar Baharu</h2>
+            <h2 class="section-title" data-i18n="html.leaderboard.tip-pelajar-baharu">Tip Pelajar Baharu</h2>
             <div class="tips-container" id="tips-container">
                 <!-- Tips injected by JS -->
             </div>
@@ -306,17 +314,17 @@
                  review grid untouched instead of cramming a map and a product
                  list into the same scroll. role="tablist" so the panes are
                  navigable, not just clickable. -->
-            <h1 class="sr-only">Teroka laptop dan ulasan graduan</h1>
-            <div class="subtab-strip" role="tablist" aria-label="Mod teroka">
+            <h1 class="sr-only" data-i18n="html.explore.teroka-laptop-dan">Teroka laptop dan ulasan graduan</h1>
+            <div class="subtab-strip" role="tablist" aria-label="Mod teroka" data-i18n-attr="aria-label:html.explore.mod-teroka">
                 <button class="subtab active" role="tab" aria-selected="true"
                         aria-controls="pane-reviews" id="subtab-reviews"
-                        data-act="subtab" data-arg="reviews"><span class="subtab-full">Ulasan Graduan</span><span class="subtab-short">Ulasan</span></button>
+                        data-act="subtab" data-arg="reviews"><span class="subtab-full" data-i18n="html.explore.ulasan-graduan">Ulasan Graduan</span><span class="subtab-short" data-i18n="html.explore.ulasan">Ulasan</span></button>
                 <button class="subtab" role="tab" aria-selected="false"
                         aria-controls="pane-shops" id="subtab-shops"
-                        data-act="subtab" data-arg="shops"><span class="subtab-full">Kedai Berdekatan</span><span class="subtab-short">Kedai</span></button>
+                        data-act="subtab" data-arg="shops"><span class="subtab-full" data-i18n="html.explore.kedai-berdekatan">Kedai Berdekatan</span><span class="subtab-short" data-i18n="html.explore.kedai">Kedai</span></button>
                 <button class="subtab" role="tab" aria-selected="false"
                         aria-controls="pane-models" id="subtab-models"
-                        data-act="subtab" data-arg="models"><span class="subtab-full">Cari Model</span><span class="subtab-short">Model</span></button>
+                        data-act="subtab" data-arg="models"><span class="subtab-full" data-i18n="html.explore.cari-model">Cari Model</span><span class="subtab-short" data-i18n="html.explore.model">Model</span></button>
             </div>
 
             <div id="pane-reviews" role="tabpanel" aria-labelledby="subtab-reviews">
@@ -325,24 +333,24 @@
                  into a bottom sheet opened by the "Tapis" button, so laptops are
                  on the first screen. One set of controls, two layouts. -->
             <div class="filter-bar glass-panel">
-                <input type="text" id="search-input" placeholder="Cari model, jenama, atau kursus..." data-act="search" autocomplete="off" spellcheck="false" aria-label="Cari ulasan">
+                <input type="text" id="search-input" placeholder="Cari model, jenama, atau kursus..." data-act="search" autocomplete="off" spellcheck="false" aria-label="Cari ulasan" data-i18n-attr="aria-label:html.explore.cari-ulasan;placeholder:html.explore.cari-model-jenama">
                 <button type="button" id="filter-open" class="btn-secondary filter-open" data-act="filter-open"
-                        aria-haspopup="dialog" aria-controls="filter-sheet" aria-expanded="false">Tapis</button>
+                        aria-haspopup="dialog" aria-controls="filter-sheet" aria-expanded="false" data-i18n="html.explore.tapis">Tapis</button>
 
                 <div id="filter-sheet" class="filter-sheet" aria-labelledby="filter-sheet-title">
                     <div class="filter-sheet-head">
                         <span class="filter-sheet-handle" aria-hidden="true"></span>
-                        <h2 id="filter-sheet-title">Tapis</h2>
-                        <button type="button" class="filter-sheet-close" data-act="filter-close" aria-label="Tutup penapis">&times;</button>
+                        <h2 id="filter-sheet-title" data-i18n="html.filter-sheet.tapis">Tapis</h2>
+                        <button type="button" class="filter-sheet-close" data-act="filter-close" aria-label="Tutup penapis" data-i18n-attr="aria-label:html.filter-sheet.tutup-penapis">&times;</button>
                     </div>
                     <div class="filter-sheet-body">
-                        <select id="filter-category" data-act="filter" aria-label="Tapis mengikut kategori kursus">
-                            <option value="all">Semua Kategori</option>
+                        <select id="filter-category" data-act="filter" aria-label="Tapis mengikut kategori kursus" data-i18n-attr="aria-label:html.filter-sheet.tapis-mengikut-kategori">
+                            <option value="all" data-i18n="html.filter-sheet.semua-kategori">Semua Kategori</option>
                             <!-- Categories are filled from app.COURSE_CATEGORIES. -->
                         </select>
 
-                        <select id="filter-brand" data-act="filter" aria-label="Tapis mengikut jenama laptop">
-                            <option value="all">Semua Jenama</option>
+                        <select id="filter-brand" data-act="filter" aria-label="Tapis mengikut jenama laptop" data-i18n-attr="aria-label:html.filter-sheet.tapis-mengikut-jenama">
+                            <option value="all" data-i18n="html.filter-sheet.semua-jenama">Semua Jenama</option>
                             <option value="ASUS">ASUS</option>
                             <option value="Apple">Apple</option>
                             <option value="Lenovo">Lenovo</option>
@@ -357,26 +365,26 @@
                                  10000, so the page loaded showing a budget cap RM2,000
                                  below the one actually being applied. The initial label
                                  must match the input's own value. -->
-                            <label for="filter-budget">Bajet Maks: <span id="budget-display">RM 10,000</span></label>
+                            <label for="filter-budget"><span data-i18n="html.filter-sheet.bajet-maks">Bajet Maks:</span> <span id="budget-display">RM 10,000</span></label>
                             <input type="range" id="filter-budget" min="1000" max="10000" step="500" value="10000" data-act="filter">
                         </div>
 
-                        <select id="sort-select" data-act="sort" aria-label="Susun keputusan">
-                            <option value="helpful">Paling Membantu (Helpful)</option>
-                            <option value="newest">Terbaru</option>
-                            <option value="rating">Rating Tertinggi</option>
-                            <option value="price-asc">Harga (Rendah - Tinggi)</option>
-                            <option value="price-desc">Harga (Tinggi - Rendah)</option>
+                        <select id="sort-select" data-act="sort" aria-label="Susun keputusan" data-i18n-attr="aria-label:html.filter-sheet.susun-keputusan">
+                            <option value="helpful" data-i18n="html.filter-sheet.paling-membantu-helpful">Paling Membantu (Helpful)</option>
+                            <option value="newest" data-i18n="html.filter-sheet.terbaru">Terbaru</option>
+                            <option value="rating" data-i18n="html.filter-sheet.rating-tertinggi">Rating Tertinggi</option>
+                            <option value="price-asc" data-i18n="html.filter-sheet.harga-rendah-tinggi">Harga (Rendah - Tinggi)</option>
+                            <option value="price-desc" data-i18n="html.filter-sheet.harga-tinggi-rendah">Harga (Tinggi - Rendah)</option>
                         </select>
                     </div>
                     <div class="filter-sheet-foot">
-                        <button type="button" class="btn-secondary" data-act="filter-reset">Tetapkan semula</button>
-                        <button type="button" class="btn-primary" id="filter-show" data-act="filter-close">Tunjuk hasil</button>
+                        <button type="button" class="btn-secondary" data-act="filter-reset" data-i18n="html.filter-sheet.tetapkan-semula">Tetapkan semula</button>
+                        <button type="button" class="btn-primary" id="filter-show" data-act="filter-close" data-i18n="html.filter-sheet.tunjuk-hasil">Tunjuk hasil</button>
                     </div>
                 </div>
             </div>
             <div id="filter-backdrop" class="filter-backdrop hidden" data-act="filter-close"></div>
-            <div id="filter-chips" class="filter-chips" role="group" aria-label="Penapis aktif"></div>
+            <div id="filter-chips" class="filter-chips" role="group" aria-label="Penapis aktif" data-i18n-attr="aria-label:html.explore.penapis-aktif"></div>
 
             <div class="explore-grid" id="explore-grid">
                 <!-- Cards injected by JS -->
@@ -388,11 +396,11 @@
                 <div class="filter-bar glass-panel">
                     <input type="text" id="shop-search" placeholder="Cari nama kedai atau bandar..."
                            data-act="shop-search" autocomplete="off" spellcheck="false"
-                           aria-label="Cari kedai komputer">
-                    <select id="shop-state" data-act="shop-search" aria-label="Tapis mengikut negeri">
-                        <option value="all">Semua Negeri</option>
+                           aria-label="Cari kedai komputer" data-i18n-attr="aria-label:html.explore.cari-kedai-komputer;placeholder:html.explore.cari-nama-kedai">
+                    <select id="shop-state" data-act="shop-search" aria-label="Tapis mengikut negeri" data-i18n-attr="aria-label:html.explore.tapis-mengikut-negeri">
+                        <option value="all" data-i18n="html.explore.semua-negeri">Semua Negeri</option>
                     </select>
-                    <button class="btn-secondary" data-act="shop-locate" id="btn-locate">
+                    <button class="btn-secondary" data-act="shop-locate" id="btn-locate" data-i18n="html.explore.guna-lokasi-saya">
                         Guna Lokasi Saya
                     </button>
                 </div>
@@ -409,10 +417,10 @@
                          region, not role="img": Leaflet puts focusable zoom
                          buttons and links inside it (audit, 2026-12-08). -->
                     <div id="shop-map" role="region"
-                         aria-label="Peta kedai komputer. Senarai penuh tersedia di sebelah."></div>
+                         aria-label="Peta kedai komputer. Senarai penuh tersedia di sebelah." data-i18n-attr="aria-label:html.explore.peta-kedai-komputer"></div>
                     <div id="shop-list" class="shop-list" tabindex="0"
-                         aria-label="Senarai kedai komputer, boleh skrol">
-                        <p class="muted-note">Memuatkan senarai kedai...</p>
+                         aria-label="Senarai kedai komputer, boleh skrol" data-i18n-attr="aria-label:html.explore.senarai-kedai-komputer">
+                        <p class="muted-note" data-i18n="html.explore.memuatkan-senarai-kedai">Memuatkan senarai kedai...</p>
                     </div>
                 </div>
                 <p class="attrib-note" id="shop-attrib"></p>
@@ -428,20 +436,20 @@
                 <div class="filter-bar glass-panel">
                     <input type="text" id="model-search" placeholder="Cari model laptop..."
                            data-act="model-search" autocomplete="off" spellcheck="false"
-                           aria-label="Cari model laptop">
-                    <select id="model-sort" data-act="model-search" aria-label="Susun model">
-                        <option value="price-asc">Harga (Rendah - Tinggi)</option>
-                        <option value="price-desc">Harga (Tinggi - Rendah)</option>
-                        <option value="name">Nama Model</option>
+                           aria-label="Cari model laptop" data-i18n-attr="aria-label:html.explore.cari-model-laptop;placeholder:html.explore.cari-model-laptop-2">
+                    <select id="model-sort" data-act="model-search" aria-label="Susun model" data-i18n-attr="aria-label:html.explore.susun-model">
+                        <option value="price-asc" data-i18n="html.explore.harga-rendah-tinggi">Harga (Rendah - Tinggi)</option>
+                        <option value="price-desc" data-i18n="html.explore.harga-tinggi-rendah">Harga (Tinggi - Rendah)</option>
+                        <option value="name" data-i18n="html.explore.nama-model">Nama Model</option>
                     </select>
-                    <div class="shop-filter" role="group" aria-label="Kedai">
-                        <button type="button" class="shop-chip" data-act="shop-filter" data-arg="all" aria-pressed="true">Semua</button>
+                    <div class="shop-filter" role="group" aria-label="Kedai" data-i18n-attr="aria-label:html.explore.kedai">
+                        <button type="button" class="shop-chip" data-act="shop-filter" data-arg="all" aria-pressed="true" data-i18n="html.explore.semua">Semua</button>
                         <button type="button" class="shop-chip" data-act="shop-filter" data-arg="shopee" aria-pressed="false">Shopee</button>
                         <button type="button" class="shop-chip" data-act="shop-filter" data-arg="lazada" aria-pressed="false">Lazada</button>
                     </div>
                 </div>
                 <div id="model-grid" class="explore-grid">
-                    <p class="muted-note">Memuatkan senarai model...</p>
+                    <p class="muted-note" data-i18n="html.explore.memuatkan-senarai-model">Memuatkan senarai model...</p>
                 </div>
                 <!-- The grid renders a capped page. Before this the cap was
                      silent: 345 matching models existed in memory and 60 were
@@ -457,41 +465,41 @@
         <!-- Share View -->
         <section id="view-share" class="view-section hidden">
             <div class="share-container glass-panel">
-                <h1 class="view-title">Kongsi Spesifikasi Anda</h1>
-                <p>Bantu pelajar baru dengan berkongsi pengalaman menggunakan laptop anda semasa belajar.</p>
+                <h1 class="view-title" data-i18n="html.share.kongsi-spesifikasi-anda">Kongsi Spesifikasi Anda</h1>
+                <p data-i18n="html.share.bantu-pelajar-baru">Bantu pelajar baru dengan berkongsi pengalaman menggunakan laptop anda semasa belajar.</p>
 
                 <!-- Phase 3d: three steps, each checked before "Seterusnya". Fields
                      are kept across steps (and in a sessionStorage draft) and the
                      final submit uses the same path as before. -->
                 <form id="share-form" data-act="share-submit" novalidate>
                     <div class="hp-field" aria-hidden="true">
-                        <label for="share-website">Website</label>
+                        <label for="share-website" data-i18n="html.share-form.website">Website</label>
                         <input type="text" id="share-website" name="website" tabindex="-1" autocomplete="off">
                     </div>
                     <div class="share-progress" aria-hidden="true">
                         <ol class="share-progress-steps">
-                            <li class="is-current" data-step="1"><span>1</span> Tentang anda</li>
-                            <li data-step="2"><span>2</span> Laptop</li>
-                            <li data-step="3"><span>3</span> Pengalaman</li>
+                            <li class="is-current" data-step="1"><span>1</span> <span class="share-step-name" data-i18n="html.share-form.tentang-anda">Tentang anda</span></li>
+                            <li data-step="2"><span>2</span> <span class="share-step-name" data-i18n="html.share-form.laptop">Laptop</span></li>
+                            <li data-step="3"><span>3</span> <span class="share-step-name" data-i18n="html.share-form.pengalaman">Pengalaman</span></li>
                         </ol>
                         <div class="share-progress-track"><span class="share-progress-fill" id="share-progress-fill"></span></div>
                     </div>
-                    <p class="sr-only" id="share-step-status" aria-live="polite">Langkah 1 daripada 3: Tentang anda</p>
+                    <p class="sr-only" id="share-step-status" aria-live="polite" data-i18n="html.share-form.langkah-1-daripada">Langkah 1 daripada 3: Tentang anda</p>
                     <p class="share-error-summary" id="share-error-summary" role="alert" hidden></p>
 
                     <fieldset class="share-step" id="share-step-1" data-step="1">
-                        <legend class="sr-only">Langkah 1: Tentang anda</legend>
-                        <h2 class="share-step-title" tabindex="-1">Tentang anda</h2>
+                        <legend class="sr-only" data-i18n="html.share-form.langkah-1-tentang">Langkah 1: Tentang anda</legend>
+                        <h2 class="share-step-title" tabindex="-1" data-i18n="html.share-form.tentang-anda">Tentang anda</h2>
                         <div class="form-grid">
                             <div class="form-group">
-                                <label for="share-name">Nama Anda</label>
-                                <input type="text" id="share-name" required maxlength="50" placeholder="Cth: Ali bin Abu" autocomplete="off" spellcheck="false">
+                                <label for="share-name" data-i18n="html.share-form.nama-anda">Nama Anda</label>
+                                <input type="text" id="share-name" required maxlength="50" placeholder="Cth: Ali bin Abu" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:html.share-form.cth-ali-bin">
                                 <p class="field-error" id="err-share-name" hidden></p>
                             </div>
                             <div class="form-group">
-                                <label for="share-university">Universiti</label>
+                                <label for="share-university" data-i18n="html.share-form.universiti">Universiti</label>
                                 <select id="share-university" required data-act="uni-change">
-                                    <option value="">Pilih Universiti...</option>
+                                    <option value="" data-i18n="html.share-form.pilih-universiti">Pilih Universiti...</option>
                                     <option value="Universiti Malaya">Universiti Malaya</option>
                                     <option value="Universiti Sains Malaysia">Universiti Sains Malaysia</option>
                                     <option value="Universiti Kebangsaan Malaysia">Universiti Kebangsaan Malaysia</option>
@@ -505,20 +513,20 @@
                                     <option value="Universiti Islam Antarabangsa Malaysia">Universiti Islam Antarabangsa Malaysia</option>
                                     <option value="Universiti Malaysia Perlis">Universiti Malaysia Perlis</option>
                                     <option value="Universiti Teknikal Malaysia Melaka">Universiti Teknikal Malaysia Melaka</option>
-                                    <option value="Lain-lain">Lain-lain (Sila Nyatakan)</option>
+                                    <option value="Lain-lain" data-i18n="html.share-form.lain-lain-sila">Lain-lain (Sila Nyatakan)</option>
                                 </select>
-                                <input type="text" id="share-university-custom" class="hidden mt-3" aria-label="Nama penuh universiti anda" placeholder="Nama penuh universiti anda..." maxlength="100" autocomplete="off" spellcheck="false">
+                                <input type="text" id="share-university-custom" class="hidden mt-3" aria-label="Nama penuh universiti anda" placeholder="Nama penuh universiti anda..." maxlength="100" autocomplete="off" spellcheck="false" data-i18n-attr="aria-label:html.share-form.nama-penuh-universiti;placeholder:html.share-form.nama-penuh-universiti-2">
                                 <p class="field-error" id="err-share-university" hidden></p>
                             </div>
                             <div class="form-group">
-                                <label for="share-course">Nama Kursus Penuh</label>
-                                <input type="text" id="share-course" required maxlength="100" placeholder="Cth: Sarjana Muda Sains Komputer" autocomplete="off" spellcheck="false">
+                                <label for="share-course" data-i18n="html.share-form.nama-kursus-penuh">Nama Kursus Penuh</label>
+                                <input type="text" id="share-course" required maxlength="100" placeholder="Cth: Sarjana Muda Sains Komputer" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:html.share-form.cth-sarjana-muda">
                                 <p class="field-error" id="err-share-course" hidden></p>
                             </div>
                             <div class="form-group">
-                                <label for="share-category">Kategori Kursus</label>
+                                <label for="share-category" data-i18n="html.share-form.kategori-kursus">Kategori Kursus</label>
                                 <select id="share-category" required>
-                                    <option value="">Pilih Kategori...</option>
+                                    <option value="" data-i18n="html.share-form.pilih-kategori">Pilih Kategori...</option>
                         <!-- Categories are filled from app.COURSE_CATEGORIES. -->
                                 </select>
                                 <p class="field-error" id="err-share-category" hidden></p>
@@ -526,13 +534,13 @@
                         </div>
                     </fieldset>
                     <fieldset class="share-step hidden" id="share-step-2" data-step="2">
-                        <legend class="sr-only">Langkah 2: Laptop</legend>
-                        <h2 class="share-step-title" tabindex="-1">Laptop</h2>
+                        <legend class="sr-only" data-i18n="html.share-form.langkah-2-laptop">Langkah 2: Laptop</legend>
+                        <h2 class="share-step-title" tabindex="-1" data-i18n="html.share-form.laptop">Laptop</h2>
                         <div class="form-grid">
                             <div class="form-group">
-                                <label for="share-brand">Jenama</label>
+                                <label for="share-brand" data-i18n="html.share-form.jenama">Jenama</label>
                                 <select id="share-brand" required>
-                                    <option value="">Pilih Jenama...</option>
+                                    <option value="" data-i18n="html.share-form.pilih-jenama">Pilih Jenama...</option>
                                     <option value="ASUS">ASUS</option>
                                     <option value="Apple">Apple</option>
                                     <option value="Lenovo">Lenovo</option>
@@ -540,27 +548,27 @@
                                     <option value="Dell">Dell</option>
                                     <option value="Acer">Acer</option>
                                     <option value="MSI">MSI</option>
-                                    <option value="Lain-lain">Lain-lain</option>
+                                    <option value="Lain-lain" data-i18n="html.share-form.lain-lain">Lain-lain</option>
                                 </select>
                                 <p class="field-error" id="err-share-brand" hidden></p>
                             </div>
                             <div class="form-group">
-                                <label for="share-model">Model</label>
-                                <input type="text" id="share-model" required maxlength="100" placeholder="Cth: ROG Zephyrus G14" autocomplete="off" spellcheck="false">
+                                <label for="share-model" data-i18n="html.share-form.model">Model</label>
+                                <input type="text" id="share-model" required maxlength="100" placeholder="Cth: ROG Zephyrus G14" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:html.share-form.cth-rog-zephyrus">
                                 <p class="field-error" id="err-share-model" hidden></p>
                             </div>
                             <div class="form-group">
-                                <label for="share-cpu">Pemproses (CPU)</label>
-                                <input type="text" id="share-cpu" required maxlength="100" placeholder="Cth: AMD Ryzen 7 5800H" autocomplete="off" spellcheck="false">
+                                <label for="share-cpu" data-i18n="html.share-form.pemproses-cpu">Pemproses (CPU)</label>
+                                <input type="text" id="share-cpu" required maxlength="100" placeholder="Cth: AMD Ryzen 7 5800H" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:html.share-form.cth-amd-ryzen">
                                 <p class="field-error" id="err-share-cpu" hidden></p>
                             </div>
                             <div class="form-group">
-                                <label for="share-gpu">Kad Grafik (GPU) - Pilihan</label>
-                                <input type="text" id="share-gpu" maxlength="100" placeholder="Cth: NVIDIA RTX 3060 (Kosongkan jika tiada)" autocomplete="off" spellcheck="false">
+                                <label for="share-gpu" data-i18n="html.share-form.kad-grafik-gpu">Kad Grafik (GPU) - Pilihan</label>
+                                <input type="text" id="share-gpu" maxlength="100" placeholder="Cth: NVIDIA RTX 3060 (Kosongkan jika tiada)" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:html.share-form.cth-nvidia-rtx">
                                 <p class="field-error" id="err-share-gpu" hidden></p>
                             </div>
                             <div class="form-group">
-                                <label for="share-ram">RAM (GB)</label>
+                                <label for="share-ram" data-i18n="html.share-form.ram-gb">RAM (GB)</label>
                                 <select id="share-ram" required>
                                     <option value="4">4 GB</option>
                                     <option value="8">8 GB</option>
@@ -572,7 +580,7 @@
                                 <p class="field-error" id="err-share-ram" hidden></p>
                             </div>
                             <div class="form-group">
-                                <label for="share-storage">Storan (GB)</label>
+                                <label for="share-storage" data-i18n="html.share-form.storan-gb">Storan (GB)</label>
                                 <select id="share-storage" required>
                                     <option value="128">128 GB</option>
                                     <option value="256">256 GB</option>
@@ -583,41 +591,41 @@
                                 <p class="field-error" id="err-share-storage" hidden></p>
                             </div>
                             <div class="form-group">
-                                <label for="share-price">Harga Anggaran (RM)</label>
-                                <input type="number" id="share-price" required min="500" max="20000" placeholder="Cth: 3500" autocomplete="off">
+                                <label for="share-price" data-i18n="html.share-form.harga-anggaran-rm">Harga Anggaran (RM)</label>
+                                <input type="number" id="share-price" required min="500" max="20000" placeholder="Cth: 3500" autocomplete="off" data-i18n-attr="placeholder:html.share-form.cth-3500">
                                 <p class="field-error" id="err-share-price" hidden></p>
                             </div>
                         </div>
                     </fieldset>
                     <fieldset class="share-step hidden" id="share-step-3" data-step="3">
-                        <legend class="sr-only">Langkah 3: Pengalaman</legend>
-                        <h2 class="share-step-title" tabindex="-1">Pengalaman</h2>
+                        <legend class="sr-only" data-i18n="html.share-form.langkah-3-pengalaman">Langkah 3: Pengalaman</legend>
+                        <h2 class="share-step-title" tabindex="-1" data-i18n="html.share-form.pengalaman">Pengalaman</h2>
                         <div class="form-grid">
                             <div class="form-group">
-                                <label>Rating Kesesuaian (1-5)</label>
-                                <div class="star-rating-input" id="share-rating-input" role="radiogroup" aria-label="Rating Kesesuaian (1-5)">
-                                    <button type="button" class="star" data-val="1" aria-label="1 bintang">☆</button>
-                                    <button type="button" class="star" data-val="2" aria-label="2 bintang">☆</button>
-                                    <button type="button" class="star" data-val="3" aria-label="3 bintang">☆</button>
-                                    <button type="button" class="star" data-val="4" aria-label="4 bintang">☆</button>
-                                    <button type="button" class="star" data-val="5" aria-label="5 bintang">☆</button>
+                                <label data-i18n="html.share-form.rating-kesesuaian-1">Rating Kesesuaian (1-5)</label>
+                                <div class="star-rating-input" id="share-rating-input" role="radiogroup" aria-label="Rating Kesesuaian (1-5)" data-i18n-attr="aria-label:html.share-form.rating-kesesuaian-1">
+                                    <button type="button" class="star" data-val="1" aria-label="1 bintang" data-i18n-attr="aria-label:html.share-form.1-bintang">☆</button>
+                                    <button type="button" class="star" data-val="2" aria-label="2 bintang" data-i18n-attr="aria-label:html.share-form.2-bintang">☆</button>
+                                    <button type="button" class="star" data-val="3" aria-label="3 bintang" data-i18n-attr="aria-label:html.share-form.3-bintang">☆</button>
+                                    <button type="button" class="star" data-val="4" aria-label="4 bintang" data-i18n-attr="aria-label:html.share-form.4-bintang">☆</button>
+                                    <button type="button" class="star" data-val="5" aria-label="5 bintang" data-i18n-attr="aria-label:html.share-form.5-bintang">☆</button>
                                 </div>
                                 <input type="hidden" id="share-rating" value="0" required>
                                 <p class="field-error" id="err-share-rating" hidden></p>
                             </div>
                             <div class="form-group full-width">
-                                <label for="share-review">Ulasan / Tips Jujur</label>
-                                <textarea id="share-review" required maxlength="500" placeholder="Kongsi pengalaman anda menggunakan laptop ini untuk kursus anda..." data-act="charcount" spellcheck="false"></textarea>
-                                <small id="char-count">0/500 aksara</small>
+                                <label for="share-review" data-i18n="html.share-form.ulasan-tips-jujur">Ulasan / Tips Jujur</label>
+                                <textarea id="share-review" required maxlength="500" placeholder="Kongsi pengalaman anda menggunakan laptop ini untuk kursus anda..." data-act="charcount" spellcheck="false" data-i18n-attr="placeholder:html.share-form.kongsi-pengalaman-anda"></textarea>
+                                <small id="char-count" data-i18n="html.share-form.0-500-aksara">0/500 aksara</small>
                                 <p class="field-error" id="err-share-review" hidden></p>
                             </div>
                         </div>
                     </fieldset>
 
                     <div class="share-nav">
-                        <button type="button" class="btn-secondary hidden" id="share-back" data-act="share-back">Kembali</button>
-                        <button type="button" class="btn-primary" id="share-next" data-act="share-next">Seterusnya</button>
-                        <button type="submit" class="btn-primary btn-submit hidden" id="share-submit">Kongsi Sekarang</button>
+                        <button type="button" class="btn-secondary hidden" id="share-back" data-act="share-back" data-i18n="html.share-form.kembali">Kembali</button>
+                        <button type="button" class="btn-primary" id="share-next" data-act="share-next" data-i18n="html.share-form.seterusnya">Seterusnya</button>
+                        <button type="submit" class="btn-primary btn-submit hidden" id="share-submit" data-i18n="html.share-form.kongsi-sekarang">Kongsi Sekarang</button>
                     </div>
                 </form>
             </div>
@@ -626,59 +634,88 @@
         <!-- Quick Match View -->
         <section id="view-quickmatch" class="view-section hidden">
              <div class="wizard-container glass-panel">
-                <h1 class="view-title">Wizard Padanan Pantas</h1>
-                <div class="wizard-steps">
-                    <div class="step active" id="step-1-ind">1. Kursus</div>
-                    <div class="step" id="step-2-ind">2. Bajet</div>
-                    <div class="step" id="step-3-ind">3. Keutamaan</div>
-                </div>
+                <h1 class="view-title">Quick Match</h1>
+                <p class="qm-lede" data-i18n="html.quickmatch.tiga-soalan-ringkas">Tiga soalan ringkas. Kami padankan laptop ikut kursus, bajet dan cara anda guna.</p>
+                <!-- Step indicator (docs/specs/quickmatch-premium.md): a thin track per
+                     step that fills with marigold, a dot that becomes a tick once the
+                     step is done. app.updateQmIndicator keeps the classes and
+                     aria-current in step. -->
+                <ol class="wizard-steps" aria-label="Langkah Quick Match" data-i18n-attr="aria-label:html.quickmatch.langkah-quick-match">
+                    <li class="step active" id="step-1-ind" aria-current="step"><span class="qm-track"><span class="qm-track-fill"></span></span><span class="qm-step-label"><span class="qm-dot">1</span><span data-i18n="html.quickmatch.kursus">Kursus</span></span></li>
+                    <li class="step" id="step-2-ind"><span class="qm-track"><span class="qm-track-fill"></span></span><span class="qm-step-label"><span class="qm-dot">2</span><span data-i18n="html.quickmatch.bajet">Bajet</span></span></li>
+                    <li class="step" id="step-3-ind"><span class="qm-track"><span class="qm-track-fill"></span></span><span class="qm-step-label"><span class="qm-dot">3</span><span data-i18n="html.quickmatch.keutamaan">Keutamaan</span></span></li>
+                </ol>
 
+                <div class="qm-stage" id="qm-stage">
                 <div id="qm-step-1" class="qm-step active">
-                    <h2>Pilih Kategori Kursus Anda</h2>
+                    <h2 data-i18n="html.quickmatch.apa-kursus-anda">Apa kursus anda?</h2>
+                    <p class="qm-sub" data-i18n="html.quickmatch.pilih-yang-paling">Pilih yang paling hampir. Kami guna perisian biasa kursus itu.</p>
                     <!-- Real buttons (focus, Enter/Space and a role for free), one per
-                         category, rendered from app.COURSE_CATEGORIES. -->
+                         category, rendered from app.COURSE_CATEGORIES, then the
+                         SiswaSpecs AI card that opens the chat. -->
                     <div class="qm-cards qm-cat-cards" id="qm-cat-cards"></div>
-                    <p class="qm-ai-link ai-only">
-                        <button type="button" class="btn-link" data-act="ai-open" data-source="quickmatch">Tak pasti? Tanya AI</button>
-                    </p>
                 </div>
 
                 <div id="qm-step-2" class="qm-step hidden">
-                    <h2>Tetapkan Bajet Maksimum Anda</h2>
-                    <div class="qm-budget-wrapper">
-                        <p class="qm-budget-display" id="qm-budget-val">RM 4,000</p>
-                        <input type="range" id="qm-budget-slider" min="1000" max="10000" step="100" value="4000" data-act="qm-budget" aria-label="Bajet maksimum dalam Ringgit Malaysia" aria-describedby="qm-budget-val">
+                    <h2 data-i18n="html.quickmatch.berapa-bajet-anda">Berapa bajet anda?</h2>
+                    <p class="qm-sub" data-i18n="html.quickmatch.harga-laptop-sahaja">Harga laptop sahaja. Anda boleh ubah kemudian.</p>
+                    <div class="qm-amount">
+                        <!-- The rolling digits are decoration; #qm-budget-val holds the
+                             real text for screen readers and the slider's description. -->
+                        <div class="qm-odo" id="qm-odo" aria-hidden="true"></div>
+                        <p class="sr-only" id="qm-budget-val">RM 4,000</p>
+                        <p class="qm-amount-note" aria-hidden="true" data-i18n="html.quickmatch.had-atas">had atas</p>
                     </div>
-                    <button class="btn-primary mt-4" data-act="qm-next">Seterusnya</button>
-                    <button class="btn-secondary mt-4" data-act="qm-prev">Kembali</button>
+                    <div class="qm-slide">
+                        <button type="button" class="qm-pm" data-act="qm-budget-step" data-arg="-100" aria-label="Kurang RM100" data-i18n-attr="aria-label:html.quickmatch.kurang-rm100"></button>
+                        <input type="range" id="qm-budget-slider" min="1000" max="10000" step="100" value="4000" data-act="qm-budget" aria-label="Bajet maksimum dalam Ringgit Malaysia" aria-describedby="qm-budget-val" aria-valuetext="RM 4,000" data-i18n-attr="aria-label:html.quickmatch.bajet-maksimum-dalam">
+                        <button type="button" class="qm-pm" data-act="qm-budget-step" data-arg="100" aria-label="Tambah RM100" data-i18n-attr="aria-label:html.quickmatch.tambah-rm100"></button>
+                    </div>
+                    <div class="qm-ends" aria-hidden="true"><span>RM1,000</span><span>RM10,000</span></div>
+                    <div class="qm-chips" role="group" aria-label="Bajet cepat" data-i18n-attr="aria-label:html.quickmatch.bajet-cepat">
+                        <button type="button" class="qm-chip" data-act="qm-budget-preset" data-arg="2000" aria-pressed="false">RM2k</button>
+                        <button type="button" class="qm-chip" data-act="qm-budget-preset" data-arg="3000" aria-pressed="false">RM3k</button>
+                        <button type="button" class="qm-chip" data-act="qm-budget-preset" data-arg="4000" aria-pressed="true">RM4k</button>
+                        <button type="button" class="qm-chip" data-act="qm-budget-preset" data-arg="5000" aria-pressed="false">RM5k</button>
+                        <button type="button" class="qm-chip" data-act="qm-budget-preset" data-arg="7000" aria-pressed="false">RM7k+</button>
+                    </div>
+                    <div class="qm-nav">
+                        <button class="btn-secondary" data-act="qm-prev" data-i18n="html.quickmatch.kembali">Kembali</button>
+                        <button class="btn-primary" data-act="qm-next" data-i18n="html.quickmatch.seterusnya">Seterusnya</button>
+                    </div>
                 </div>
 
                 <div id="qm-step-3" class="qm-step hidden">
-                    <h2>Pilih Keutamaan Utama Anda</h2>
+                    <h2 data-i18n="html.quickmatch.apa-paling-penting">Apa paling penting?</h2>
+                    <p class="qm-sub" data-i18n="html.quickmatch.ketik-satu-kami">Ketik satu. Kami terus cari padanan.</p>
                     <!-- "Ringan & Bateri Tahan Lama" was removed, not fixed. The
                          submission data has no weight or battery field, so the
                          option promised a filter the data cannot support; its
                          implementation scored on "no GPU OR cheaper than budget",
-                         neither of which is weight or battery life. -->
-                    <div class="qm-cards">
-                        <button type="button" class="qm-card" data-act="qm-prio" data-arg="performance">Prestasi Maksimum (perlu GPU diskrit)</button>
-                        <button type="button" class="qm-card" data-act="qm-prio" data-arg="balanced">Seimbang</button>
+                         neither of which is weight or battery life. The cards are
+                         rendered by app.renderQmPriorityCards. -->
+                    <div class="qm-cards qm-prio-cards" id="qm-prio-cards"></div>
+                    <p class="qm-caveat" data-i18n="html.quickmatch.prestasi-maksimum-hanya">Prestasi Maksimum hanya tunjuk laptop dengan GPU diskrit. Kami tidak menapis berat atau jangka hayat bateri kerana data itu tidak dikumpul daripada penyumbang.</p>
+                    <div class="qm-nav">
+                        <button class="btn-secondary" data-act="qm-prev" data-i18n="html.quickmatch.kembali">Kembali</button>
                     </div>
-                    <p class="qm-caveat">Kami tidak menapis berat atau jangka hayat bateri kerana data itu tidak dikumpul daripada penyumbang.</p>
-                    <button class="btn-secondary mt-4" data-act="qm-prev">Kembali</button>
                 </div>
 
                 <div id="qm-results" class="qm-results hidden">
-                    <h2 id="qm-results-heading">Cadangan Terbaik Untuk Anda</h2>
+                    <div class="qm-results-head">
+                        <h2 id="qm-results-heading" data-i18n="html.quickmatch.cadangan-terbaik-untuk">Cadangan Terbaik Untuk Anda</h2>
+                        <button class="btn-secondary" data-act="qm-reset" data-i18n="html.quickmatch.mula-semula">Mula Semula</button>
+                    </div>
+                    <ul class="qm-summary" id="qm-summary" aria-label="Pilihan anda" data-i18n-attr="aria-label:html.quickmatch.pilihan-anda"></ul>
                     <p id="qm-budget-note" class="qm-note" role="status"></p>
-                    <button class="btn-secondary mb-3" data-act="qm-reset">Mula Semula</button>
                     <div id="qm-results-grid" class="explore-grid">
                         <!-- Results injected here -->
                     </div>
                     <details class="qm-formula">
-                        <summary>Bagaimana skor ini dikira</summary>
+                        <summary data-i18n="html.quickmatch.bagaimana-skor-ini">Bagaimana skor ini dikira</summary>
                         <div id="qm-formula-body"></div>
                     </details>
+                </div>
                 </div>
             </div>
         </section>
@@ -686,8 +723,8 @@
         <!-- Compare View -->
         <section id="view-compare" class="view-section hidden">
             <div class="compare-container glass-panel">
-                <h1 class="view-title">Bandingkan Laptop</h1>
-                <p>Pilih sehingga 3 laptop dari ruangan Teroka untuk membuat perbandingan sebelah menyebelah.</p>
+                <h1 class="view-title" data-i18n="html.compare.bandingkan-laptop">Bandingkan Laptop</h1>
+                <p data-i18n="html.compare.pilih-sehingga-3">Pilih sehingga 3 laptop dari ruangan Teroka untuk membuat perbandingan sebelah menyebelah.</p>
 
                 <div id="compare-slots" class="compare-slots">
                     <!-- Selected laptops for comparison injected here -->
@@ -697,7 +734,7 @@
                     <table id="compare-table" class="compare-table hidden">
                         <thead>
                             <tr id="compare-thead">
-                                <th>Spesifikasi</th>
+                                <th data-i18n="html.compare.spesifikasi">Spesifikasi</th>
                             </tr>
                         </thead>
                         <tbody id="compare-tbody">
@@ -712,20 +749,20 @@
         <section id="view-qa" class="view-section hidden">
             <div class="qa-container">
                 <div class="qa-form-panel glass-panel">
-                    <h1 class="view-title">Tanya Komuniti</h1>
+                    <h1 class="view-title" data-i18n="html.qa.tanya-komuniti">Tanya Komuniti</h1>
                     <form id="ask-form" data-act="ask-submit">
                         <div class="hp-field" aria-hidden="true">
-                            <label for="qa-website">Website</label>
+                            <label for="qa-website" data-i18n="html.ask-form.website">Website</label>
                             <input type="text" id="qa-website" name="website" tabindex="-1" autocomplete="off">
                         </div>
-                        <input type="text" id="qa-name" placeholder="Nama Anda" required maxlength="50" autocomplete="off" spellcheck="false">
-                        <select id="qa-tag" required aria-label="Kategori kursus untuk soalan">
-                            <option value="">Pilih Kategori...</option>
+                        <input type="text" id="qa-name" placeholder="Nama Anda" required maxlength="50" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:html.ask-form.nama-anda">
+                        <select id="qa-tag" required aria-label="Kategori kursus untuk soalan" data-i18n-attr="aria-label:html.ask-form.kategori-kursus-untuk">
+                            <option value="" data-i18n="html.ask-form.pilih-kategori">Pilih Kategori...</option>
                     <!-- Categories are filled from app.COURSE_CATEGORIES. -->
                         </select>
-                        <input type="text" id="qa-title" placeholder="Ringkasan Soalan" required maxlength="100" autocomplete="off" spellcheck="false">
-                        <textarea id="qa-body" placeholder="Huraikan soalan anda secara terperinci..." required maxlength="500" spellcheck="false"></textarea>
-                        <button type="submit" class="btn-primary">Tanya Soalan</button>
+                        <input type="text" id="qa-title" placeholder="Ringkasan Soalan" required maxlength="100" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:html.ask-form.ringkasan-soalan">
+                        <textarea id="qa-body" placeholder="Huraikan soalan anda secara terperinci..." required maxlength="500" spellcheck="false" data-i18n-attr="placeholder:html.ask-form.huraikan-soalan-anda"></textarea>
+                        <button type="submit" class="btn-primary" data-i18n="html.ask-form.tanya-soalan">Tanya Soalan</button>
                     </form>
                 </div>
 
@@ -748,13 +785,13 @@
     <!-- The dock island (phones, owner 2026-12-08) replaces this bar once it
          loads; the bar below is its fallback (ADR 0007). -->
     <div class="dock-host" data-island="dock">
-    <nav id="bottom-nav" class="bottom-nav" aria-label="Navigasi bawah">
-        <button type="button" class="bottom-nav-item" data-act="tab" data-arg="dashboard"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span>Utama</span></button>
-        <button type="button" class="bottom-nav-item" data-act="tab" data-arg="explore"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Teroka</span></button>
-        <button type="button" class="bottom-nav-item" data-act="tab" data-arg="leaderboard"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/></svg><span>Leaderboard</span></button>
+    <nav id="bottom-nav" class="bottom-nav" aria-label="Navigasi bawah" data-i18n-attr="aria-label:html.page.navigasi-bawah">
+        <button type="button" class="bottom-nav-item" data-act="tab" data-arg="dashboard"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span data-i18n="html.bottom-nav.utama">Utama</span></button>
+        <button type="button" class="bottom-nav-item" data-act="tab" data-arg="explore"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span data-i18n="html.bottom-nav.teroka">Teroka</span></button>
+        <button type="button" class="bottom-nav-item" data-act="tab" data-arg="leaderboard"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/></svg><span data-i18n="html.bottom-nav.leaderboard">Leaderboard</span></button>
         <button type="button" class="bottom-nav-item" data-act="tab" data-arg="quickmatch"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.5"/></svg><span>Quick Match</span></button>
         <button type="button" class="bottom-nav-item" id="bottom-nav-more" data-act="more-open"
-                aria-haspopup="dialog" aria-controls="more-sheet" aria-expanded="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.25"/><circle cx="12" cy="12" r="1.25"/><circle cx="19" cy="12" r="1.25"/></svg><span>Lagi</span></button>
+                aria-haspopup="dialog" aria-controls="more-sheet" aria-expanded="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.25"/><circle cx="12" cy="12" r="1.25"/><circle cx="19" cy="12" r="1.25"/></svg><span data-i18n="html.bottom-nav.lagi">Lagi</span></button>
     </nav>
     </div>
 
@@ -763,14 +800,13 @@
     <div id="more-sheet" class="filter-sheet more-sheet" aria-labelledby="more-sheet-title">
         <div class="filter-sheet-head">
             <span class="filter-sheet-handle" aria-hidden="true"></span>
-            <h2 id="more-sheet-title">Lagi</h2>
-            <button type="button" class="filter-sheet-close" data-act="sheet-close" aria-label="Tutup">&times;</button>
+            <h2 id="more-sheet-title" data-i18n="html.more-sheet.lagi">Lagi</h2>
+            <button type="button" class="filter-sheet-close" data-act="sheet-close" aria-label="Tutup" data-i18n-attr="aria-label:html.more-sheet.tutup">&times;</button>
         </div>
         <div class="filter-sheet-body more-sheet-body">
-            <button type="button" class="more-item" data-act="tab" data-arg="compare" id="more-compare">Bandingkan<span class="more-count hidden" id="more-compare-count"></span></button>
-            <button type="button" class="more-item" data-act="tab" data-arg="share">Kongsi pengalaman</button>
-            <button type="button" class="more-item" data-act="tab" data-arg="qa">Q&amp;A komuniti</button>
-            <button type="button" class="more-item more-theme" id="more-theme" data-act="theme" aria-pressed="false">Mod gelap<span class="more-switch" aria-hidden="true"></span></button>
+            <button type="button" class="more-item" data-act="tab" data-arg="compare" id="more-compare"><span data-i18n="html.more-sheet.bandingkan">Bandingkan</span><span class="more-count hidden" id="more-compare-count"></span></button>
+            <button type="button" class="more-item" data-act="tab" data-arg="share" data-i18n="html.more-sheet.kongsi-pengalaman">Kongsi pengalaman</button>
+            <button type="button" class="more-item" data-act="tab" data-arg="qa" data-i18n="html.more-sheet.q-a-komuniti">Q&amp;A komuniti</button>
         </div>
     </div>
     <div id="more-backdrop" class="filter-backdrop hidden" data-act="sheet-close"></div>
@@ -780,15 +816,15 @@
          the student needs a one-tap way to send the comparison to whoever is
          paying. Hidden entirely at zero selections so it costs no screen height
          until there is something to act on. -->
-    <div id="shortlist-bar" class="shortlist-bar hidden" role="region" aria-label="Senarai pilihan">
+    <div id="shortlist-bar" class="shortlist-bar hidden" role="region" aria-label="Senarai pilihan" data-i18n-attr="aria-label:html.page.senarai-pilihan">
         <span id="shortlist-bar-label" class="shortlist-bar-label"></span>
         <div class="shortlist-bar-actions">
             <!-- On phones the bar is one row: share and clear become icons
                  (their aria-label matches the desktop words). Bandingkan hides
                  on the Bandingkan page itself (styles.css; owner, 2026-12-07). -->
-            <button type="button" class="btn-secondary sb-compare" data-act="tab" data-arg="compare">Bandingkan</button>
-            <button type="button" class="btn-secondary sb-share" data-act="compare-share" aria-label="Kongsi perbandingan melalui WhatsApp"><svg class="sb-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5l1.3-4A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 8.6c0 3 2.4 5.9 5.6 6.4l1.2-1.3-1.8-1-.9.8a4.6 4.6 0 0 1-2.4-2.4l.8-.9-1-1.8z"/></svg><span class="sb-text">Kongsi di WhatsApp</span></button>
-            <button type="button" class="btn-secondary sb-clear" data-act="compare-clear" aria-label="Kosongkan"><svg class="sb-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg><span class="sb-text">Kosongkan</span></button>
+            <button type="button" class="btn-secondary sb-compare" data-act="tab" data-arg="compare" data-i18n="html.page.bandingkan">Bandingkan</button>
+            <button type="button" class="btn-secondary sb-share" data-act="compare-share" aria-label="Kongsi perbandingan melalui WhatsApp" data-i18n-attr="aria-label:html.page.kongsi-perbandingan-melalui"><svg class="sb-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5l1.3-4A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 8.6c0 3 2.4 5.9 5.6 6.4l1.2-1.3-1.8-1-.9.8a4.6 4.6 0 0 1-2.4-2.4l.8-.9-1-1.8z"/></svg><span class="sb-text" data-i18n="html.page.kongsi-di-whatsapp">Kongsi di WhatsApp</span></button>
+            <button type="button" class="btn-secondary sb-clear" data-act="compare-clear" aria-label="Kosongkan" data-i18n-attr="aria-label:html.page.kosongkan"><svg class="sb-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg><span class="sb-text" data-i18n="html.page.kosongkan">Kosongkan</span></button>
         </div>
     </div>
 
@@ -801,60 +837,74 @@
             <div class="footer-top">
                 <div class="footer-brand">
                     <a class="logo" href="#/dashboard"><svg class="logo-mark" aria-hidden="true" focusable="false" viewBox="280 222 470 390"><g class="logo-mark-laptop" fill="none" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M349 346V522q0 8 8 8H669q8 0 8-8V446"/><path d="M296 556H452q6 0 9 6l4 7q3 6 9 6H551q6 0 9-6l4-7q3-6 9-6H729q4 0 3 5q-8 33-40 33H333q-32 0-40-33q-1-5 3-5Z"/></g><g class="logo-mark-cap"><path d="M304 293 506 233q5-2 10 0L719 294q6 6 0 12L516 371q-5 2-10 0L304 306q-7-6 0-13Z"/><path d="M401 352 511 389 623 352V397q0 16-15 22L520 455q-9 4-18 0L416 419q-15-6-15-22Z"/><path d="M686 304H698V378q14 20 14 34a20 20 0 0 1-40 0q0-14 14-34Z"/></g></svg><span class="logo-name">Siswa<span>Specs</span></span></a>
-                    <p class="footer-tagline">Cari laptop ikut course, dari pengalaman graduan sebenar.</p>
-                    <p class="footer-contact">Jumpa harga salah, spesifikasi salah atau ulasan mengelirukan? Soalan atau kerjasama? E-mel kami:
+                    <p class="footer-tagline" data-i18n="html.footer.cari-laptop-ikut">Cari laptop ikut course, dari pengalaman graduan sebenar.</p>
+                    <p class="footer-contact"><span data-i18n="html.footer.jumpa-harga-salah">Jumpa harga salah, spesifikasi salah atau ulasan mengelirukan? Soalan atau kerjasama? E-mel kami:</span>
                         <a href="mailto:hello@siswaspecs.com">hello@siswaspecs.com</a></p>
+                    <!-- MakaKami listing badge, desktop place (under the contact line).
+                         Phones show the copy after the trust rows instead; CSS
+                         shows one, and lazy images that are not shown are never
+                         fetched. Light or dark to match the theme.
+                         docs/adr/0019-makakami-badge.md -->
+                    <a class="footer-badge footer-badge-wide" href="https://makakami.com.my/app/siswaspecs">
+                        <img class="footer-badge-light" src="https://makakami.com.my/badge/siswaspecs.svg" alt="Tersenarai di MakaKami" data-i18n-attr="alt:html.footer.makakami" width="150" height="40" loading="lazy" decoding="async">
+                        <img class="footer-badge-dark" src="https://makakami.com.my/badge/siswaspecs.svg?theme=dark" alt="Tersenarai di MakaKami" data-i18n-attr="alt:html.footer.makakami" width="150" height="40" loading="lazy" decoding="async">
+                    </a>
                 </div>
-                <nav class="footer-links" aria-label="Pautan kaki laman">
+                <nav class="footer-links" aria-label="Pautan kaki laman" data-i18n-attr="aria-label:html.footer.pautan-kaki-laman">
                     <div>
-                        <h2>Cari laptop</h2>
+                        <h2 data-i18n="html.nav.cari-laptop">Cari laptop</h2>
                         <ul>
-                            <li><a href="#/explore">Teroka</a></li>
+                            <li><a href="#/explore" data-i18n="html.nav.teroka">Teroka</a></li>
                             <li><a href="#/quickmatch">Quick Match</a></li>
-                            <li><a href="#/compare">Bandingkan</a></li>
-                            <li><a href="#/explore/models">Cari model</a></li>
+                            <li><a href="#/compare" data-i18n="html.nav.bandingkan">Bandingkan</a></li>
+                            <li><a href="#/explore/models" data-i18n="html.nav.cari-model">Cari model</a></li>
                         </ul>
                     </div>
                     <div>
-                        <h2>Komuniti</h2>
+                        <h2 data-i18n="html.nav.komuniti">Komuniti</h2>
                         <ul>
-                            <li><a href="#/share">Kongsi ulasan</a></li>
-                            <li><a href="#/qa">Soal jawab</a></li>
-                            <li><a href="#/leaderboard">Leaderboard</a></li>
-                            <li><a href="#/explore/shops">Kedai berdekatan</a></li>
+                            <li><a href="#/share" data-i18n="html.nav.kongsi-ulasan">Kongsi ulasan</a></li>
+                            <li><a href="#/qa" data-i18n="html.nav.soal-jawab">Soal jawab</a></li>
+                            <li><a href="#/leaderboard" data-i18n="html.nav.leaderboard">Leaderboard</a></li>
+                            <li><a href="#/explore/shops" data-i18n="html.nav.kedai-berdekatan">Kedai berdekatan</a></li>
                         </ul>
                     </div>
                 </nav>
             </div>
             <div class="footer-trust">
                 <details>
-                    <summary><span class="trust-title">Skor dari spesifikasi graduan sebenar</span><span class="trust-tag">Metodologi</span></summary>
+                    <summary><span class="trust-title" data-i18n="html.footer.skor-dari-spesifikasi">Skor dari spesifikasi graduan sebenar</span><span class="trust-tag" data-i18n="html.footer.metodologi">Metodologi</span></summary>
                     <div class="trust-body">
-                        <p>Skor kesesuaian dikira daripada spesifikasi yang dikongsi pengguna: RAM, storan, GPU diskrit dan harga berbanding keperluan kursus. Ia <strong>tidak</strong> mengukur berat, jangka hayat bateri, kualiti skrin atau khidmat selepas jual, kerana data itu belum dikumpul.</p>
-                        <p>Skor bukan hasil ujian makmal. Ia ringkasan pengalaman graduan yang menghantar ulasan.</p>
+                        <p><span data-i18n="html.footer.skor-kesesuaian-dikira">Skor kesesuaian dikira daripada spesifikasi yang dikongsi pengguna: RAM, storan, GPU diskrit dan harga berbanding keperluan kursus. Ia</span> <strong data-i18n="html.footer.tidak">tidak</strong> <span data-i18n="html.footer.mengukur-berat-jangka">mengukur berat, jangka hayat bateri, kualiti skrin atau khidmat selepas jual, kerana data itu belum dikumpul.</span></p>
+                        <p data-i18n="html.footer.skor-bukan-hasil">Skor bukan hasil ujian makmal. Ia ringkasan pengalaman graduan yang menghantar ulasan.</p>
                     </div>
                 </details>
                 <details>
-                    <summary><span class="trust-title">Data dari graduan, Shopee, Lazada dan OpenStreetMap</span><span class="trust-tag">Sumber data</span></summary>
+                    <summary><span class="trust-title" data-i18n="html.footer.data-dari-graduan">Data dari graduan, Shopee, Lazada dan OpenStreetMap</span><span class="trust-tag" data-i18n="html.footer.sumber-data">Sumber data</span></summary>
                     <div class="trust-body">
                         <ul>
-                            <li>Ulasan graduan: dihantar terus oleh pengguna laman ini.</li>
-                            <li>Harga dan model: Shopee dan Lazada Malaysia. Tarikh harga diambil tertera di Teroka, bahagian Cari Model.</li>
-                            <li>Lokasi kedai: OpenStreetMap dan senarai kurasi.</li>
+                            <li data-i18n="html.footer.ulasan-graduan-dihantar">Ulasan graduan: dihantar terus oleh pengguna laman ini.</li>
+                            <li data-i18n="html.footer.harga-dan-model">Harga dan model: Shopee dan Lazada Malaysia. Tarikh harga diambil tertera di Teroka, bahagian Cari Model.</li>
+                            <li data-i18n="html.footer.lokasi-kedai-openstreetmap">Lokasi kedai: OpenStreetMap dan senarai kurasi.</li>
                         </ul>
-                        <p>Saiz sampel dan tarikh kemas kini dipaparkan di setiap bahagian yang menggunakan data tersebut.</p>
+                        <p data-i18n="html.footer.saiz-sampel-dan">Saiz sampel dan tarikh kemas kini dipaparkan di setiap bahagian yang menggunakan data tersebut.</p>
                     </div>
                 </details>
                 <details>
-                    <summary><span class="trust-title">Nama anda dipaparkan secara awam</span><span class="trust-tag">Privasi</span></summary>
+                    <summary><span class="trust-title" data-i18n="html.footer.nama-anda-dipaparkan">Nama anda dipaparkan secara awam</span><span class="trust-tag" data-i18n="html.footer.privasi">Privasi</span></summary>
                     <div class="trust-body">
-                        <p>Nama yang anda masukkan dipaparkan secara awam. Jangan hantar nombor telefon, alamat e-mel atau nombor kad pengenalan dalam ruang ulasan.</p>
+                        <p data-i18n="html.footer.nama-yang-anda">Nama yang anda masukkan dipaparkan secara awam. Jangan hantar nombor telefon, alamat e-mel atau nombor kad pengenalan dalam ruang ulasan.</p>
                     </div>
                 </details>
             </div>
+            <!-- MakaKami badge, phone place (see the desktop copy above). -->
+            <a class="footer-badge footer-badge-narrow" href="https://makakami.com.my/app/siswaspecs">
+                <img class="footer-badge-light" src="https://makakami.com.my/badge/siswaspecs.svg" alt="Tersenarai di MakaKami" data-i18n-attr="alt:html.footer.makakami" width="150" height="40" loading="lazy" decoding="async">
+                <img class="footer-badge-dark" src="https://makakami.com.my/badge/siswaspecs.svg?theme=dark" alt="Tersenarai di MakaKami" data-i18n-attr="alt:html.footer.makakami" width="150" height="40" loading="lazy" decoding="async">
+            </a>
             <div class="footer-bottom">
                 <p class="footer-copy">© <span id="footer-year">2026</span> SiswaSpecs</p>
-                <p class="footer-note">SiswaSpecs bukan penjual dan tidak memberi nasihat pembelian profesional. Sahkan harga, waranti dan spesifikasi dengan penjual sebelum membeli.</p>
+                <p class="footer-note" data-i18n="html.footer.siswaspecs-bukan-penjual">SiswaSpecs bukan penjual dan tidak memberi nasihat pembelian profesional. Sahkan harga, waranti dan spesifikasi dengan penjual sebelum membeli.</p>
             </div>
         </div>
     </footer>
@@ -862,8 +912,8 @@
     <!-- University Profile Modal -->
     <div id="uni-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-uni-name">
         <div class="modal-content glass-panel">
-            <button type="button" class="close-modal" data-act="close-modal" aria-label="Tutup">×</button>
-            <h2 id="modal-uni-name">Nama Universiti</h2>
+            <button type="button" class="close-modal" data-act="close-modal" aria-label="Tutup" data-i18n-attr="aria-label:html.uni-modal.tutup">×</button>
+            <h2 id="modal-uni-name" data-i18n="html.modal-uni.nama-universiti">Nama Universiti</h2>
             <div class="modal-body" id="modal-body">
                 <!-- Content injected by JS -->
             </div>
@@ -883,6 +933,8 @@
 
     <!-- Tanya SiswaSpecs (advisor.js). Starts hidden; advisor.js reveals it
          (for everyone while AI_PUBLIC is true, otherwise only with ?ai=1). -->
+    <!-- Strings for the scripts below (I18n.t), written by scripts/build-i18n.mjs. -->
+    <script defer src="/i18n/ms.js"></script>
     <script defer src="seedData.js"></script>
     <script defer src="motion.js"></script>
     <script defer src="app.js"></script>
