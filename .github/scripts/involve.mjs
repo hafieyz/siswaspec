@@ -213,13 +213,15 @@ export async function readFeedSample(res, { maxRows = 100000, maxJsonBytes = 60e
 // ---- laptops by Shopee's own category ----
 
 const LAPTOP_CAT = /\blaptops?\b|\bnotebooks?\b/i;
-const NOT_LAPTOP_CAT = /accessor|bag|sleeve|part|cool|stand|keyboard|mouse|mice|charg|adapt|batter|screen|skin|case|cover|protect|cable|dock|hub|memory|ram\b|storage|component/i;
+const NOT_LAPTOP_CAT = /accessor|bag|pack|sleeve|paper|notepad|part|cool|stand|keyboard|mouse|mice|charg|adapt|batter|screen|skin|case|cover|protect|cable|dock|hub|memory|ram\b|storage|component/i;
 
 // path: [global_category1, 2, 3]. Decided by the most specific one given.
+// Only under a computers top category: "Stationery > Notebooks & Notepads"
+// and "Men Bags > Laptop Bags > Laptop Backpacks" are not laptops.
 export function isLaptopCategory(path) {
     const parts = path.map(c => String(c || '').trim()).filter(Boolean);
     const last = parts[parts.length - 1] || '';
-    return LAPTOP_CAT.test(last) && !NOT_LAPTOP_CAT.test(last);
+    return /computer/i.test(parts[0] || '') && LAPTOP_CAT.test(last) && !NOT_LAPTOP_CAT.test(last);
 }
 
 const num = v => { const n = Number(String(v ?? '').replace(/,/g, '').trim()); return Number.isFinite(n) && String(v ?? '').trim() !== '' ? n : null; };
@@ -242,7 +244,8 @@ const csvCell = v => { const t = String(v ?? '').replace(/\r?\n/g, ' '); return 
 export function laptopCsvRow(r) { return LAPTOP_CSV_FIELDS.map(f => csvCell(r[f])).join(','); }
 
 const BUCKETS = [[0, 1500, '<1500'], [1500, 2000, '1500-1999'], [2000, 2500, '2000-2499'], [2500, 3000, '2500-2999'], [3000, 3500, '3000-3499'], [3500, 5000, '3500-4999'], [5000, Infinity, '5000+']];
-const yes = v => /^(yes|true|1)$/i.test(String(v ?? '').trim());
+// The feed says "Official shop" / "Non-Official shop" (and the same for Preferred).
+const yes = v => /^(yes|true|1|official shop|preferred shop)$/i.test(String(v ?? '').trim());
 const top = (m, n) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
 
 // Streams the whole feed once. onLaptop gets each laptop row (as an object).

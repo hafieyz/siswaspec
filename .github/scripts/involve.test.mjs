@@ -241,3 +241,22 @@ test('the command line prints every section of the laptops report', async () => 
     assert.ok(!summary.includes('TOK3N-XYZ') && !summary.includes('127.0.0.1'));
     assert.equal(readFileSync(env.OUT, 'utf8').trim().split('\n').length, 2);
 });
+
+// From the first laptops run (2026-12-11): stationery notebooks and laptop
+// backpacks were counted, and official shops read as "Official shop".
+test('isLaptopCategory leaves out stationery notebooks and laptop backpacks', () => {
+    assert.equal(isLaptopCategory(['Stationery', 'Notebooks & Papers', 'Notebooks & Notepads']), false);
+    assert.equal(isLaptopCategory(['Men Bags', 'Laptop Bags', 'Laptop Backpacks']), false);
+    assert.equal(isLaptopCategory(['Computers & Accessories', 'Laptops', '']), true);
+});
+
+test('scanLaptops reads "Official shop" and "Preferred shop", not their "Non-" forms', async () => {
+    const csv = [FEED_HEAD,
+        feedRow({ item: '1', official: 'Official shop', preferred: 'Non-Preferred shop' }),
+        feedRow({ item: '2', official: 'Non-Official shop', preferred: 'Preferred shop' }),
+        feedRow({ item: '3', official: 'Non-Official shop', preferred: 'Non-Preferred shop' }),
+    ].join('\n') + '\n';
+    const r = await scanLaptops({ ok: true, status: 200, headers: new Map(), body: Buffer.from(csv) });
+    assert.equal(r.official, 1);
+    assert.equal(r.preferred, 1);
+});

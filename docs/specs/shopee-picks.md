@@ -1,7 +1,8 @@
 # Shopee picks with daily price checks
 
-Status: planning. Agreed with the owner on 2026-12-11 (grill session, rounds
-1 to 3). Nothing here is built yet except the probe in Delivery step 1.
+Status: planning. Agreed with the owner on 2026-12-11 (grill sessions). The
+probe (Delivery step 1) is built and has run; the first picks list is in
+`data/shopee-picks.json`.
 
 Terms: **Shopee pick**, **Deeplink** and **Price check** are in `GLOSSARY.md`.
 
@@ -41,10 +42,15 @@ scored exactly like any other listing.
   model name, course categories, Shopee `shopId`, `itemId`, the exact variant
   (`modelId` or SKU, plus its label, e.g. "16GB / 512GB"), and the deeplink.
 - The file says, at the top, that picks are chosen on fit, never on commission.
-- First batch: 10 picks from Shopee Mall or official shops, about 2 per course
-  group, aimed at RM 2,000 to 3,500 (the gap Lazada leaves). Candidates come
-  from feed rows, not from browsing Shopee. The owner approves the list in its
-  pull request.
+- Shops: official or preferred shops only (the feed's `is_official_shop` /
+  `is_preferred_shop`). A shop's name alone ("Brand Store") does not count.
+- Price band: about RM 2,000 to 3,500. Course groups whose requirements need a
+  discrete GPU may have picks up to RM 4,500; Tanya still marks them over
+  budget when they are.
+- A pick must meet its course groups' minimum RAM and storage (the course
+  requirements). The variant is chosen for fit first.
+- First list: 10 picks, chosen from the feed's laptop rows and approved by the
+  owner in its pull request. No pick yet meets Multimedia-Film (GPU and 1TB).
 
 ### Deeplinks
 
@@ -56,9 +62,12 @@ scored exactly like any other listing.
 
 ### Prices (Phase 2)
 
-- A pick gets a price only from a feed row for its exact variant, or from the
-  product's row when the product has a single variant. A "dari RM…" price
-  (lowest of several variants) is never shown for a variant.
+- A pick gets a price only when its variant's price (`model_prices`, matched
+  by `model_ids`) and the listing's `sale_price` agree within RM 1. When they
+  disagree (10% of laptop rows in the first scan), the pick is link only. This
+  holds whichever of the two columns turns out to be today's price.
+- A "dari RM…" price (lowest of several variants) is never shown for a
+  variant.
 - The daily job writes `priceRm` and `priceCheckedAt` into that pick's row in
   `data/models.json` (`shop: "shopee"`, id `m-<shopId>:<itemId>`, plus the
   variant). Links stay in the picks file; prices stay in `models.json`.
@@ -85,12 +94,37 @@ scored exactly like any other listing.
 - Priced picks (checked within 48 hours) join the budget-ranked cards and are
   scored the same way as Lazada listings.
 
+### When a pick leaves the feed
+
+- If a pick's listing or variant is missing from the feed, the whole pick is
+  hidden (its link may be dead) and the run summary lists it for replacing.
+
+### Checking by hand
+
+- The owner checks every pick in the Shopee app once before launch, then only
+  when the job flags a price that moved more than 15% in a day.
+- During the pilot, only picks are shown; the other feed laptops are not.
+
 ### When the feed fails
 
 - The job writes nothing when the feed is empty, can't be read, or yields
   under half the picks priced last time. It never writes a blank price. The run
   is marked failed so it shows in Actions.
 - Old prices stay until their 48 hours run out, then hide by themselves.
+
+## What the probe found (2026-12-11)
+
+- API login, the Shopee MY – CPS offer (id 5032) and a test deeplink on
+  `invl.me` all work.
+- The feed is one CSV of about 2.2 GB, refreshed daily (copy dated 11 Dec,
+  6:23 am MYT), from `affiliate.shopee.com.my`. Columns include `shopid`,
+  `itemid`, `title`, `price`, `sale_price`, `model_ids`, `model_names`,
+  `model_prices` (variants, `|`-separated), `is_official_shop`,
+  `is_preferred_shop`, `global_brand` and `global_category1–3`. There is no
+  stock, currency or update-time column.
+- 504 laptops ("Computers & Accessories > Laptops"): 25 from official shops,
+  18 from preferred shops; 119 priced RM 2,000 to 3,500. 20 have variant lists
+  that don't line up; 50 have a `sale_price` outside their variant prices.
 
 ## Runner and storage
 
