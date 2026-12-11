@@ -4,8 +4,14 @@
 const fs = require('fs');
 const path = require('path');
 
-async function serveFreshModels(ctx) {
+// extraModels: listings added to the real ones, for checks the live data may
+// no longer cover (each copies a real row of its shop, then overrides fields).
+async function serveFreshModels(ctx, { extraModels = [] } = {}) {
   const doc = JSON.parse(fs.readFileSync(path.join(__dirname, '../../data/models.json'), 'utf8'));
+  for (const extra of extraModels) {
+    const base = doc.models.find((m) => m.shop === extra.shop && !m.pickId);
+    doc.models.push({ ...base, ...extra });
+  }
   const now = new Date().toISOString();
   doc.generated_at = now;
   doc.shopee_generated_at = now;

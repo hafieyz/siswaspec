@@ -1147,7 +1147,10 @@ const app = {
             // Shopee pick rows (written daily by the price job) count only with
             // an invl.me link and a price checked within 48 hours.
             const pickRowOk = (m) => !m.pickId || (!!this.safePickUrl(m.url) && this.pickPriceFresh(m.priceCheckedAt));
-            const named = rows.filter(m => m && typeof m.name === 'string' && m.name.length > 0 && pickRowOk(m));
+            // A pick row never shows the feed's photo: sellers lead with promos
+            // (a free bag, an RTX 4060 banner on an RTX 2050 laptop).
+            const named = rows.filter(m => m && typeof m.name === 'string' && m.name.length > 0 && pickRowOk(m))
+                .map(m => (m.pickId ? Object.assign({}, m, { imageHash: undefined, imageUrl: undefined }) : m));
             this.state.pickPrices = {};
             named.forEach(m => {
                 if (typeof m.pickId === 'string' && Number.isFinite(m.priceRm) && m.priceRm > 0) {
@@ -1521,6 +1524,13 @@ const app = {
             // it, so tidying can never hide a spec the buyer was looking for.
             if (tidy && tidy !== m.name) h.title = m.name;
             main.appendChild(h);
+            // The same laptop is in "Pilihan pelajar di Shopee" above; say so.
+            if (m.pickId) {
+                const tag = document.createElement('p');
+                tag.className = 'model-pick-tag';
+                tag.textContent = tr('picks.tag');
+                main.appendChild(tag);
+            }
 
             const price = document.createElement('p');
             price.className = 'model-price';
@@ -1655,6 +1665,7 @@ const app = {
     // A pick's price is shown only within this many hours of its last check,
     // counted from the real check time (scheduled runs can start late).
     PICK_PRICE_MAX_AGE_HOURS: 48,
+    PICKS_FIRST: 3,
 
     pickPriceFresh: function(iso) {
         const ts = typeof iso === 'string' ? Date.parse(iso) : NaN;
@@ -1719,8 +1730,25 @@ const app = {
 
         const list = el('div', 'picks-grid');
         const prices = this.state.pickPrices || {};
-        picks.forEach(p => list.appendChild(this.buildPickCard(p, { courses: true, price: prices[p.id] })));
+        // Three at first, so the model list is not a screen away; the rest on
+        // request.
+        const shown = this.state.picksExpanded ? picks : picks.slice(0, this.PICKS_FIRST);
+        shown.forEach(p => list.appendChild(this.buildPickCard(p, { courses: true, price: prices[p.id] })));
         sec.appendChild(list);
+        if (shown.length < picks.length) {
+            const more = el('button', 'btn-secondary picks-more', tr('picks.show-all', { n: picks.length }));
+            more.type = 'button';
+            more.setAttribute('aria-expanded', 'false');
+            more.addEventListener('click', () => {
+                this.state.picksExpanded = true;
+                this.renderPicks();
+                // Keyboard and screen-reader users land on the first new pick.
+                const next = sec.querySelectorAll('.pick-card')[this.PICKS_FIRST];
+                const link = next && next.querySelector('a.pick-cta');
+                if (link) link.focus();
+            });
+            sec.appendChild(more);
+        }
     },
 
     // One pick card, for Teroka and for Tanya's course step (advisor.js).

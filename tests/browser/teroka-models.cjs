@@ -44,7 +44,7 @@ async function load(browser, width) {
     spec: !!e.querySelector('.model-spec'), thumb: !!e.querySelector('.model-thumb'), placeholder: !!e.querySelector('.model-thumb.is-placeholder'),
     thumbW: e.querySelector('.model-thumb') ? Math.round(e.querySelector('.model-thumb').getBoundingClientRect().width) : 0,
     // The shop button on phones: the shop's name and an icon ("Lihat di" hidden).
-    cue: !!e.querySelector('.model-cta') && getComputedStyle(e.querySelector('.model-cta')).display !== 'none' && getComputedStyle(e.querySelector('.model-cta .cta-long')).display === 'none' && e.querySelector('.model-cta').innerText.trim() === 'Shopee',
+    cue: !!e.querySelector('.model-cta') && getComputedStyle(e.querySelector('.model-cta')).display !== 'none' && getComputedStyle(e.querySelector('.model-cta .cta-long')).display === 'none' ? e.querySelector('.model-cta').innerText.trim() : '',
     nameLines: Math.round(e.querySelector('h2').getBoundingClientRect().height / parseFloat(getComputedStyle(e.querySelector('h2')).lineHeight)),
   })));
   // Map each shown row back to its listing (sorted by price, cheapest first).
@@ -56,7 +56,8 @@ async function load(browser, width) {
   check(rows.every((r) => r.thumb && r.thumbW >= 64 && r.thumbW <= 80), 'every row has a ~72px photo slot');
   check(rows[0].placeholder && named[0].m.id === cheapest.id, 'a broken photo leaves a placeholder in its slot');
   check(rows.every((r) => r.nameLines <= 2), 'names are at most 2 lines');
-  check(rows.every((r) => r.cue), 'each row shows the "Shopee" cue');
+  // Each row's button names its own shop: "Shopee" or "Lazada".
+  check(named.every((x) => x.row.cue === (x.m.shop === 'lazada' ? 'Lazada' : 'Shopee')), `each row shows its shop's name as the cue (${rows.map((r) => r.cue).join(', ')})`);
   const perScreen = 780 / (rows.reduce((a, r) => a + r.h, 0) / rows.length);
   check(perScreen >= 3.5, `about 4 rows per screen (${perScreen.toFixed(1)})`);
 

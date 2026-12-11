@@ -24,7 +24,9 @@ async function load(browser, width, height) {
     : r.abort());
   await ctx.route(/shopee|susercontent|openstreetmap|slatic/, (r) => r.abort());
   await serveFixtureApi(ctx);
-  await serveFreshModels(ctx); // the real Shopee rows, dated today so they are not hidden
+  // The real rows, dated today so they are not hidden, plus one listing with a
+  // raw spec note: today's listings carry none, and check 6 tidies them.
+  await serveFreshModels(ctx, { extraModels: [{ shop: 'lazada', id: 'z-spec-note', name: 'Acer Aspire 5 Laptop', specNote: 'I7-1255U, 16GB, 512GB SSD', priceRm: 999 }] });
   const p = await ctx.newPage();
   const errors = [];
   p.on('pageerror', (e) => errors.push(String(e)));

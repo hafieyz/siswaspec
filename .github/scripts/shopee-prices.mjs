@@ -35,22 +35,6 @@ export function priceForPick(pick, row) {
     return { status: 'priced', priceRm: Math.round(variant * 100) / 100 };
 }
 
-const IMAGE_HOSTS = ['down-my.img.susercontent.com', 'cf.shopee.com.my'];
-
-// The listing photo's hash, only from a Shopee image host (the site builds the
-// URL from its own known host).
-export function imageHashFrom(row) {
-    for (const [col, v] of Object.entries(row || {})) {
-        if (!/image/i.test(col) || typeof v !== 'string') continue;
-        let u;
-        try { u = new URL(v.split('|')[0].trim()); } catch { continue; }
-        if (u.protocol !== 'https:' || !IMAGE_HOSTS.includes(u.hostname)) continue;
-        const m = /^\/file\/([A-Za-z0-9._-]{8,80})$/.exec(u.pathname);
-        if (m) return m[1];
-    }
-    return null;
-}
-
 // Streams the whole feed once and keeps the rows of the picks' listings.
 export async function findPickRows(res, picks) {
     const want = new Set(picks.map(p => key(p.shopId, p.itemId)));
@@ -79,13 +63,12 @@ const isShopee = m => m && m.shop !== 'lazada';
 // July rows are long past the 60-day rule). Does not change oldDoc.
 export function applyPrices(oldDoc, results, { now }) {
     const lazada = (oldDoc.models || []).filter(m => !isShopee(m));
-    const priced = results.filter(r => r.status === 'priced').map(({ pick, priceRm, imageHash }) => {
+    const priced = results.filter(r => r.status === 'priced').map(({ pick, priceRm }) => {
         const row = {
             id: `m-${pick.shopId}:${pick.itemId}`, shop: 'shopee', pickId: pick.id,
             name: `${pick.name} ${pick.variant}`.trim(), variant: pick.variant,
             priceRm, priceCheckedAt: now, url: pick.deeplink, shopName: pick.shopName || null,
         };
-        if (imageHash) row.imageHash = imageHash;
         return row;
     });
     const ids = (s) => results.filter(r => r.status === s).map(r => r.pick.id);
@@ -146,7 +129,7 @@ export async function run({ feedUrl, picksFile, modelsFile, fetchImpl = fetch, n
     const results = picks.map(pick => {
         const row = found.get(key(pick.shopId, pick.itemId));
         const r = priceForPick(pick, row);
-        return { pick, ...r, ...(r.status === 'priced' ? { imageHash: imageHashFrom(row) } : {}) };
+        return { pick, ...r };
     });
     let { stop, moves } = safetyCheck(oldDoc, results, { rows });
     if (!stop) {
