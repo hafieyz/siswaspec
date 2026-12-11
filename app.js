@@ -1349,9 +1349,17 @@ const app = {
         return u.href;
     },
 
+    // Sellers decorate titles and shop names with emoji (🔥, 💻, 👩‍💻). The
+    // site shows none (tests/browser/hallmark-fixes.cjs), so drop them, with the
+    // joiners and variation selectors that glue them together.
+    noEmoji: function(raw) {
+        if (typeof raw !== 'string') return '';
+        return raw.replace(/[\p{Emoji_Presentation}\u200D\uFE0F]/gu, ' ').replace(/\s+/g, ' ').trim();
+    },
+
     tidyModelName: function(raw) {
         if (typeof raw !== 'string') return '';
-        let s = raw
+        let s = this.noEmoji(raw)
             .replace(/#/g, ' ')          // seller's separator, not punctuation
             .replace(/\s*,\s*/g, ', ')
             .replace(/\s+/g, ' ')
@@ -1555,7 +1563,7 @@ const app = {
             if (m.shopName) {
                 const shop = document.createElement('p');
                 shop.className = 'model-shop';
-                shop.textContent = m.shopName;
+                shop.textContent = this.noEmoji(m.shopName);
                 main.appendChild(shop);
             }
 
