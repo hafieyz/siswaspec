@@ -167,6 +167,9 @@ const advisor = {
         this.setStatus('ready');
         this.save();
         this.renderLog();
+        // "Mula semula" itself goes with the Compact hero: the cursor goes to
+        // the Ask box (desktop), not lost on the page.
+        this.refocusAsk();
         this._undo = snap;
         if (snap && typeof app !== 'undefined') {
             app.showToast(this.UNDO_TEXT, { label: this.UNDO_LABEL, onClick: () => this.undoNewChat(snap) });
@@ -353,7 +356,11 @@ const advisor = {
         const input = document.getElementById('hero-input');
         if (!input || input.disabled || input.offsetParent === null) return;
         const active = document.activeElement;
-        if (active && active !== document.body && active !== input && !(active.closest && active.closest('#ai-answer'))) return;
+        // The chip or "Cari laptop" that sent the question goes when the hero
+        // turns Compact: focus on it (or on anything hidden) is not a place
+        // the student chose, and would leave a keyboard user nowhere.
+        const sender = active && active.closest && (active.closest('.hero-chips, .hero-finder') || active.offsetParent === null);
+        if (active && active !== document.body && active !== input && !sender && !(active.closest && active.closest('#ai-answer'))) return;
         input.focus({ preventScroll: true });
     },
 
