@@ -104,8 +104,8 @@ async function load(browser, width) {
   // Desktop: grid of cards with the big button, clean names too.
   const d = await load(browser, 1366);
   await d.p.click('#subtab-models'); await d.p.waitForSelector('#model-grid .model-card'); await d.p.waitForTimeout(800);
-  const dk = await d.p.$eval('#model-grid .model-card-link', (e) => ({ cta: e.querySelector('.model-cta').innerText.trim() === 'Lihat di Shopee', cue: getComputedStyle(e.querySelector('.model-cta .cta-icon')).display === 'none' }));
-  check(dk.cta && dk.cue, 'desktop: cards keep "Lihat di Shopee", no small cue');
+  const dk = await d.p.$eval('#model-grid .model-card-link', (e) => ({ cta: e.querySelector('.model-cta').innerText.trim() === 'Lihat di Shopee', cue: !e.querySelector('.model-cta svg') && !!e.querySelector('.model-cta img.shop-icon[src$="/assets/icons/shopee.png"]') }));
+  check(dk.cta && dk.cue, 'desktop: cards keep "Lihat di Shopee", with the Shopee logo and no line icon');
   await d.ctx.close();
   await browser.close();
   if (failures.length) { console.log(`\n${failures.length} failed`); process.exit(1); }

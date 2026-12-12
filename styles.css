@@ -3122,9 +3122,8 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
 .model-cta, .model-whatsapp, .ai-card-whatsapp { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; }
 .compare-shop, .ai-card-shop { display: inline-flex; align-items: center; gap: 0.375rem; }
 .shop-chip { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; }
-.footer-credit { font-weight: 400; color: var(--muted); }
+.footer-credit { font-size: var(--text-xs); font-weight: 400; color: var(--muted); }
 .footer-credit a { color: inherit; }
-.model-cta .cta-icon { display: none; }
 .cta-icon { flex: none; width: 1em; height: 1em; }
 .model-compare[aria-pressed="true"] { border-color: var(--accent-deep); background: var(--accent-wash); color: var(--ink); }
 .ai-card-whatsapp { display: inline-flex; align-items: center; gap: 0.375rem; text-decoration: none; }
@@ -4001,9 +4000,11 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
     .model-actions > * { min-height: 44px; padding-inline: 0.25rem; font-size: var(--text-sm); }
     .model-cta { grid-column: auto; }
     .model-cta .cta-long { display: none; }
-    .model-cta .cta-icon { display: inline; }
     .model-actions > .model-cta { padding-inline: 0.625rem; }
     .model-compare .cta-long { display: none; }
+    /* Shop icons spec, decision 6: logos in this three-button row are 16px so
+       "Dalam Bandingkan" still fits a 360px phone. */
+    .model-actions .shop-icon { width: 16px; height: 16px; }
 }
 
 /* ===================================================================   Motion round (docs/specs/motion-round.md): "calm with life".

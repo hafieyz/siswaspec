@@ -14,9 +14,9 @@ WhatsApp logo.
    about 12 KB in total) live in `assets/icons/` (`shopee.png`, `lazada.png`,
    `whatsapp.png`) and load from our own site; the CSP does not change. The free
    Icons8 licence needs a visible link, so the credit is not hidden.
-2. **Credit.** One line in the footer's small print, after the ©:
-   "© 2026 SiswaSpecs · Ikon oleh Icons8" (English: "Icons by Icons8"), muted and
-   small, "Icons8" linking to https://icons8.com. Recorded in `THIRD_PARTY.md`.
+2. **Credit.** Its own short line in the footer's small print, next to the ©
+   line: "Ikon oleh Icons8" (English: "Icons by Icons8"), muted and small, with
+   no " · " join (the site's style rule bans those), "Icons8" linking to https://icons8.com. Recorded in `THIRD_PARTY.md`.
 3. **Where the shop logos go.** Every shop link: the Teroka model card's
    "Lihat di …" button (approved picks are ordinary rows there), the Bandingkan
    "Lihat di …" link, the shop line on Tanya answer cards, and the Teroka
@@ -30,7 +30,9 @@ WhatsApp logo.
    at least 44px tall. Exception found while building: in a Tanya card's
    button row (Kenapa? / Bandingkan / WhatsApp) the WhatsApp logo matches the
    row's other icons, 16px (14px on the smallest phones), so the three still fit
-   a 360px phone.
+   a 360px phone. The same goes for the Teroka card's button row on phones
+   (Shopee or Lazada / WhatsApp / Bandingkan): its logos are 16px there so
+   "Dalam Bandingkan" still fits.
 7. **Screen readers.** `alt=""`: the shop name or "WhatsApp" is right there.
 8. **Colours.** Real brand colours in light and dark mode; never recoloured,
    stretched, cropped or used as decoration.

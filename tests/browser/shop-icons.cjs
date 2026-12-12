@@ -58,14 +58,15 @@ const logo = (p, sel) => p.$eval(sel, (el) => {
     for (const [shop, idx] of [['shopee', 0], ['lazada', 1]]) {
       const l = await logo(p, `#model-grid .model-card:nth-child(${idx + 1}) .model-cta`);
       check(l && l.src === `/assets/icons/${shop}.png`, `${theme}: Teroka ${shop} button has the ${shop} logo (${l && l.src})`);
-      check(l && l.w === 20 && l.h === 20 && l.loaded, `${theme}: it is 20px and loads (${l && l.w}x${l && l.h})`);
+      const want = width <= 480 ? 16 : 20; // phones: 16px in the three-button row (spec decision 6)
+      check(l && l.w === want && l.h === want && l.loaded, `${theme}: it is ${want}px and loads (${l && l.w}x${l && l.h})`);
       check(l && l.alt === '' && l.first, `${theme}: empty alt, before the text`);
       check(l && !l.svg, `${theme}: no ↗ arrow on the ${shop} button`);
       check(l && /(Shopee|Lazada)$/.test(l.text), `${theme}: the shop name stays as text (${l && l.text})`);
       check(l && (l.filter === 'none' || l.filter === null), `${theme}: real colours, no filter (${l && l.filter})`);
     }
     const wa = await logo(p, '#model-grid .model-card:first-child .model-whatsapp');
-    check(wa && wa.src === '/assets/icons/whatsapp.png' && wa.w === 20 && wa.first, `${theme}: WhatsApp button has the green logo, 20px, first (${JSON.stringify(wa)})`);
+    check(wa && wa.src === '/assets/icons/whatsapp.png' && wa.w === (width <= 480 ? 16 : 20) && wa.first, `${theme}: WhatsApp button has the green logo, ${width <= 480 ? 16 : 20}px, first (${JSON.stringify(wa)})`);
     check(wa && !wa.svg && wa.text === 'WhatsApp', `${theme}: no line icon; the word WhatsApp stays`);
 
     // Filter chips
@@ -94,7 +95,7 @@ const logo = (p, sel) => p.$eval(sel, (el) => {
     check(cs && cs.src === '/assets/icons/lazada.png' && cs.w === 20 && cs.first, `${theme}: Bandingkan link has the Lazada logo (${JSON.stringify(cs)})`);
 
     // Footer credit
-    const credit = await p.$eval('.footer-copy', (e) => ({ text: e.textContent.replace(/\s+/g, ' ').trim(), href: e.querySelector('a') && e.querySelector('a').getAttribute('href'), link: e.querySelector('a') && e.querySelector('a').textContent.trim() }));
+    const credit = await p.$eval('.footer-credit', (e) => ({ text: e.textContent.replace(/\s+/g, ' ').trim(), href: e.querySelector('a') && e.querySelector('a').getAttribute('href'), link: e.querySelector('a') && e.querySelector('a').textContent.trim() }));
     check(/Ikon oleh Icons8/.test(credit.text) && credit.href === 'https://icons8.com' && credit.link === 'Icons8', `${theme}: footer credits Icons8 (${JSON.stringify(credit)})`);
     check(errors.length === 0, `${theme}: no page errors (${errors.join(' | ')})`);
     await ctx.close();
@@ -103,7 +104,7 @@ const logo = (p, sel) => p.$eval(sel, (el) => {
   // English footer
   {
     const { ctx, p } = await open(browser, '/en/index.html');
-    const t = await p.$eval('.footer-copy', (e) => e.textContent.replace(/\s+/g, ' ').trim());
+    const t = await p.$eval('.footer-credit', (e) => e.textContent.replace(/\s+/g, ' ').trim());
     check(/Icons by Icons8/.test(t), `English footer says "Icons by Icons8" (${t})`);
     await ctx.close();
   }
