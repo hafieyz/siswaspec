@@ -3368,8 +3368,8 @@ body > .main-content { flex: 1 0 auto; width: 100%; }
     box-sizing: border-box;
     color: var(--text-muted);
 }
-a.ai-card-head:hover .ai-card-title > :first-child { text-decoration: underline; }
-.ai-card-title > :first-child {
+a.ai-card-head:hover .ai-card-title > h2 { text-decoration: underline; }
+.ai-card-title > h2 {
     margin: 0 0 0.25rem;
     font-size: var(--text-base);
     display: -webkit-box;
@@ -3383,11 +3383,16 @@ a.ai-card-head:hover .ai-card-title > :first-child { text-decoration: underline;
 .ai-card-shop-icon { width: 0.875em; height: 0.875em; margin-left: 0.25em; vertical-align: -0.0625em; }
 a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: underline; text-underline-offset: 2px; }
 .ai-card-price { margin: 0; font-weight: 600; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+/* Over budget: what the pick is, above its name (tanya-decision-flow). */
+.ai-card-kicker { margin: 0 0 0.125rem; font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-deep); }
+.ai-why-mins p { margin: 0 0 0.25rem; }
+.ai-why-mins .ai-checks { margin-bottom: 0.5rem; }
 .ai-badge-over {
     font-size: var(--text-xs);
+    line-height: 1.35;
     font-weight: 600;
     padding: 0.125rem 0.5rem;
-    border-radius: var(--radius-pill);
+    border-radius: 0.75rem; /* stays tidy if it wraps on a phone */
     border: 1px solid var(--accent-deep);
     color: var(--accent-deep);
 }
@@ -4346,7 +4351,12 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
 .ai-peers svg, .ai-card-peers svg { width: 18px; height: 18px; flex: none; }
 .ai-peers-icon { color: var(--accent-deep); }
 .ai-peers-go { transform: rotate(-90deg); color: var(--text-muted); }
-.ai-peers-invite { align-self: flex-start; gap: 0.5rem; }
+/* The Review prompt (docs/specs/tanya-decision-flow.md): below the cards,
+   body text, always visible, with "Tulis pengalaman anda". */
+.ai-review-prompt { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; margin: var(--space-sm) 0 0; }
+.ai-review-prompt-title { margin: 0; font-size: var(--text-base); font-weight: 700; color: var(--ink); }
+.ai-review-prompt-text { margin: 0; max-width: 65ch; color: var(--ink-2); }
+.ai-peers-invite { align-self: flex-start; gap: 0.5rem; min-height: 44px; }
 .ai-peers-invite svg { width: 16px; height: 16px; flex: none; }
 .ai-card-peers {
     display: flex;
@@ -4360,8 +4370,6 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
 @media (max-width: 640px) {
     .ai-peers { min-height: 44px; }
 }
-/* Every card is over the budget: said once, above them (advisor.overBudgetNote). */
-.ai-over-note { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
 .ai-status { padding: var(--space-xs) 0; font-size: var(--text-sm); }
 .ai-status p { margin: 0; }
 .ai-status-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
@@ -4372,7 +4380,12 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
        left; a third wraps below. (auto-fit squeezed one card to a third,
        because the full-width notes kept the empty tracks open.) */
     .ai-answer .ai-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
-    .ai-answer .ai-cards-note, .ai-answer .ai-over-note { grid-column: 1 / -1; }
+    .ai-answer .ai-cards-note { grid-column: 1 / -1; }
+    /* Tanya decision flow: one card spans the column, a bigger photo beside
+       the details (two or three keep the grid). */
+    .ai-answer .ai-cards.is-single .ai-card { grid-column: 1 / -1; }
+    .ai-answer .ai-cards.is-single .ai-card-head > img,
+    .ai-answer .ai-cards.is-single .ai-card-ph { width: 112px; height: 112px; }
 }
 @media (max-width: 640px) {
     .ai-answer { padding: var(--space-md); margin: var(--space-md) 0 var(--space-lg); }

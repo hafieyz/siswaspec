@@ -34,7 +34,7 @@ const COPY = '#hero .hero-copy';
   // ---- Desktop: layout, order, copy
   {
     const t = await page(browser, { bodies: [
-      run(say(LONG), cards([L('1', { overBudget: true }), L('2', { overBudget: true })])),
+      run(say(LONG), cards([L('1', { overBudget: true, priceRm: 3199 }), L('2', { overBudget: true, priceRm: 3499 })])),
       run(say('Ringkas.')),
       run(say(LONG), cards([L('3'), L('4', { overBudget: true })])),
     ] });
@@ -66,9 +66,12 @@ const COPY = '#hero .hero-copy';
     check(row.above && row.right, '"Mula semula" sits at the top right, above the thread');
     check(row.h >= 44, `"Mula semula" is a 44px target (${row.h})`);
 
-    // Over-budget line and the shop link
-    const over = await t.p.$$eval('#ai-log .ai-cards', (els) => els.map((w) => ({ first: w.firstElementChild.className, text: (w.querySelector('.ai-over-note') || {}).textContent })));
-    check(over.length === 1 && over[0].first.includes('ai-over-note') && over[0].text === 'Tiada dalam bajet RM 3,000. Ini yang paling hampir:', `all over budget: the line above the cards (${JSON.stringify(over)})`);
+    // Over budget (tanya-decision-flow spec): no line above the cards; each
+    // card says what it is and by how much, from the payload.
+    const over = await t.p.$$eval('#ai-log .ai-cards .ai-card', (els) => els.map((c) => ({ kicker: (c.querySelector('.ai-card-kicker') || {}).textContent,
+      badge: (c.querySelector('.ai-badge-over') || {}).textContent, note: !!c.closest('.ai-cards').querySelector('.ai-over-note') })));
+    check(over.length === 2 && over.every((c) => !c.note && c.kicker === 'Termurah yang memenuhi minimum Kejuruteraan'), `all over budget: each card is "Termurah yang memenuhi minimum Kejuruteraan", no line above (${JSON.stringify(over)})`);
+    check(over[0] && over[0].badge === 'Lebih RM 199 daripada bajet' && over[1].badge === 'Lebih RM 499 daripada bajet', `the badge says the gap from the payload (${over.map((c) => c.badge)})`);
     const shop = await t.p.$eval('.ai-card-shop', (e) => { const s = getComputedStyle(e); return { text: e.textContent, icon: !!e.querySelector('img.shop-icon[src$="/assets/icons/shopee.png"]') && !e.querySelector('svg'), deco: s.textDecorationLine, color: s.color, accent: getComputedStyle(document.documentElement).getPropertyValue('--accent-deep').trim(), inLink: !!e.closest('a.ai-card-head') }; });
     check(shop.text === 'Lihat di Shopee' && shop.icon && shop.deco.includes('underline') && shop.inLink, `the shop line is a visible link (${JSON.stringify(shop)})`);
     const accent = await t.p.evaluate(() => { const d = document.createElement('i'); d.style.color = 'var(--accent-deep)'; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; });
@@ -95,7 +98,7 @@ const COPY = '#hero .hero-copy';
 
     // Some over budget: no line
     await askAndWait(t, 'lagi');
-    check(await t.p.$$eval('#ai-log .ai-turn', (ts) => !ts[ts.length - 1].querySelector('.ai-over-note')), 'only some cards over budget: no over-budget line in that turn');
+    check(await t.p.$$eval('#ai-log .ai-turn', (ts) => !ts[ts.length - 1].querySelector('.ai-card-kicker')), 'only some cards over budget: no "Termurah…" label in that turn');
 
     // Status line directly above the Ask box
     await t.p.evaluate(() => advisor.setStatus('limited')); await t.p.waitForTimeout(150);
@@ -180,7 +183,7 @@ const COPY = '#hero .hero-copy';
 
     const grid = () => t.p.$$eval('#ai-log .ai-turn', (ts) => [...ts[ts.length - 1].querySelectorAll('.ai-card')].map((c) => { const r = c.getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width) }; }));
     const one = await grid();
-    check(one.length === 1 && Math.abs(one[0].w - (g.lw - 10) / 2) <= 12 && Math.abs(one[0].l - g.ll) <= 1, `one card: half the column, on the left (${JSON.stringify(one)})`);
+    check(one.length === 1 && Math.abs(one[0].w - g.lw) <= 2 && Math.abs(one[0].l - g.ll) <= 1, `one card: the full column (tanya-decision-flow spec) (${JSON.stringify(one)})`);
     await askAndWait(t, 'dua');
     const two = await grid();
     check(two.length === 2 && two[0].t === two[1].t && two[1].l > two[0].l, `two cards side by side (${JSON.stringify(two)})`);
