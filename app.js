@@ -155,6 +155,8 @@ const app = {
     init: function() {
         const year = document.getElementById('footer-year');
         if (year) year.textContent = String(new Date().getFullYear());
+        // Logos written in index.html (the Teroka shop chips): drop any that fail.
+        document.querySelectorAll('img.shop-icon').forEach(img => this.dropIfBroken(img));
         // Paint first from seed/localStorage, THEN reconcile with the API.
         //
         // Deviation from the plan's literal "API-first": fetching before the
@@ -1595,7 +1597,7 @@ const app = {
             if (href) {
                 const cta = shopLink('btn-secondary model-cta');
                 // Phones have room for the shop's name only; the label says the rest.
-                cta.append(this.el('span', null, [this.el('span', { class: 'cta-long', text: tr('models.view-on') }), shopLabel]), this.lineIcon('external', 'cta-icon'));
+                cta.append(this.shopIcon(shop, 20), this.el('span', null, [this.el('span', { class: 'cta-long', text: tr('models.view-on') }), shopLabel]));
                 cta.setAttribute('aria-label', tr('models.open-on-aria', { name, shopLabel }));
                 actions.appendChild(cta);
                 actions.appendChild(this.whatsappButton({
@@ -2092,6 +2094,26 @@ const app = {
         return svg;
     },
 
+    // ---- Shop and WhatsApp logos (docs/specs/shop-icons.md) ---------------
+    // Icons8 PNGs from our own site, credited in the footer. Always next to the
+    // shop name or "WhatsApp" in text, so alt is empty; a logo that fails to
+    // load is removed and only the text shows.
+    SHOP_ICONS: ['shopee', 'lazada', 'whatsapp'],
+    shopIcon: function(name, size) {
+        if (!this.SHOP_ICONS.includes(name)) return null;
+        const px = size === 16 ? 16 : 20;
+        const img = this.el('img', {
+            class: 'shop-icon' + (px === 16 ? ' shop-icon-sm' : ''), src: '/assets/icons/' + name + '.png',
+            alt: '', width: px, height: px, decoding: 'async'
+        });
+        this.dropIfBroken(img);
+        return img;
+    },
+    dropIfBroken: function(img) {
+        if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) { img.remove(); return; }
+        img.addEventListener('error', () => img.remove(), { once: true });
+    },
+
     // ---- WhatsApp share (docs/specs/whatsapp-share.md) ---------------------
     // One message from every card: the laptop, its price and shop with the
     // fetch date, the affiliate link, and the site. No "(pautan affiliate)"
@@ -2121,7 +2143,7 @@ const app = {
             target: '_blank', rel: 'noopener noreferrer',
             'aria-label': tr('wa.send-aria', { name: String(o.name || '').replace(/\s+/g, ' ').trim() })
         });
-        a.append(this.lineIcon('whatsapp', 'cta-icon'), 'WhatsApp');
+        a.append(this.shopIcon('whatsapp', 20), 'WhatsApp');
         const counted = () => { if (typeof advisor !== 'undefined' && advisor.track) advisor.track(event); };
         a.addEventListener('click', counted);
         a.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
@@ -3045,9 +3067,11 @@ const app = {
                     this.el('span', { class: 'card-price', text: this.formatPrice(laptop.priceRm) }),
                     laptop.url ? this.el('a', {
                         class: 'compare-shop', href: laptop.url, target: '_blank',
-                        rel: 'noopener noreferrer nofollow sponsored',
-                        text: tr('compare.view-on', { shop: laptop.shop === 'lazada' ? 'Lazada' : 'Shopee' })
-                    }) : null
+                        rel: 'noopener noreferrer nofollow sponsored'
+                    }, [
+                        this.shopIcon(laptop.shop === 'lazada' ? 'lazada' : 'shopee', 20),
+                        tr('compare.view-on', { shop: laptop.shop === 'lazada' ? 'Lazada' : 'Shopee' })
+                    ]) : null
                 ])
             ]));
             thead.appendChild(this.el('th', { text: laptop.laptopModel }));

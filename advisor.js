@@ -971,7 +971,7 @@ const advisor = {
         head.appendChild(app.el('div', { class: 'ai-card-title' }, [
             app.el('h2', { text: title, title: title !== name ? name : null }),
             // The header is the link; this line says so where people look for it.
-            app.el('p', { class: 'ai-card-shop' }, href ? [tr('ai.view-on', { shopLabel }), app.lineIcon('external', 'ai-card-shop-icon')] : shopLabel),
+            app.el('p', { class: 'ai-card-shop' }, href ? [app.shopIcon(shop, 20), tr('ai.view-on', { shopLabel })] : shopLabel),
             app.el('p', { class: 'ai-card-price' }, [
                 Number.isFinite(Number(l.priceRm)) ? app.priceText(Number(l.priceRm), l.priceFrom === true) : tr('models.no-price'),
                 l.overBudget === true ? app.el('span', { class: 'ai-badge-over', text: tr('ai.over-budget') }) : null

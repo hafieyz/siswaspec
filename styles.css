@@ -3115,6 +3115,15 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
     margin: 0; /* .btn-secondary's left margin would push the row off the photo's edge */
 }
 .model-cta { grid-column: 1 / -1; text-align: center; }
+/* Shop and WhatsApp logos (docs/specs/shop-icons.md): real brand colours,
+   never filtered or stretched, always before the name in text. */
+.shop-icon { flex: none; width: 20px; height: 20px; object-fit: contain; filter: none; vertical-align: middle; }
+.shop-icon-sm { width: 16px; height: 16px; }
+.model-cta, .model-whatsapp, .ai-card-whatsapp { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; }
+.compare-shop, .ai-card-shop { display: inline-flex; align-items: center; gap: 0.375rem; }
+.shop-chip { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; }
+.footer-credit { font-weight: 400; color: var(--muted); }
+.footer-credit a { color: inherit; }
 .model-cta .cta-icon { display: none; }
 .cta-icon { flex: none; width: 1em; height: 1em; }
 .model-compare[aria-pressed="true"] { border-color: var(--accent-deep); background: var(--accent-wash); color: var(--ink); }
@@ -3352,7 +3361,7 @@ body > .main-content { flex: 1 0 auto; width: 100%; }
     background: var(--bg-primary);
 }
 .ai-card-head { display: flex; gap: 0.75rem; color: inherit; text-decoration: none; }
-.ai-card-head img, .ai-card-ph { flex: none; width: 72px; height: 72px; object-fit: cover; border-radius: var(--radius); }
+.ai-card-head > img, .ai-card-ph { flex: none; width: 72px; height: 72px; object-fit: cover; border-radius: var(--radius); }
 .ai-card-ph {
     display: flex; align-items: center; justify-content: center;
     background: var(--bg-secondary);
