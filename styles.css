@@ -976,8 +976,12 @@ strong { font-weight: 600; }
     left: 0;
     right: 0;
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-sm);
 }
+/* Out of messages: why, in one line, in the chips' unseen space. */
+.hero-fallback-note { margin: 0; font-size: var(--text-sm); color: var(--ink-2); text-align: center; }
 .hero-fallback-btn {
     min-height: 56px;
     padding: 0.875rem 2rem;

@@ -213,7 +213,7 @@ const advisor = {
         fetch(ADVISOR_BASE + '/health', { cache: 'no-store' })
             .then(r => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
             .then(h => {
-                if (h && h.capped) this.setStatus('capped');
+                if (h && h.capped) this.cappedOnLoad();
                 else if (!h || !h.ok) this.unavailableOnLoad();
             })
             .catch(() => this.unavailableOnLoad());
@@ -227,6 +227,17 @@ const advisor = {
         this.state.status = 'unavailable';
         document.querySelectorAll('.ai-only').forEach(el => el.classList.add('hidden'));
         if (typeof hero !== 'undefined') hero.setDown(true);
+    },
+
+    // Out of messages before the student has asked anything (owner,
+    // 2026-12-12): like down, the AI entry points go and Quick Match takes
+    // the Ask box's place, with one line saying why. With a conversation on
+    // screen, say so in the answer area instead.
+    cappedOnLoad: function() {
+        if (this.state.items.some(it => it.kind === 'user')) { this.setStatus('capped'); return; }
+        this.state.status = 'capped';
+        document.querySelectorAll('.ai-only').forEach(el => el.classList.add('hidden'));
+        if (typeof hero !== 'undefined') hero.setDown(true, tr('hero.capped-note'));
     },
 
     // -------------------------------------------------------------- send --

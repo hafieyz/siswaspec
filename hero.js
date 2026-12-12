@@ -226,13 +226,16 @@ const hero = {
     },
 
     // The advisor is off or down before any question: show Quick Match.
-    setDown: function(on) {
+    // note: one line under "Cuba Quick Match" saying why (out of messages).
+    setDown: function(on, note) {
         const el = document.getElementById('hero');
         if (el) el.classList.toggle('is-ai-down', on);
         // Down: the form (it works without the advisor).
         if (on) this.setEntry('finder');
         const fb = document.querySelector('.hero-fallback');
         if (fb) fb.classList.toggle('hidden', !on);
+        const line = document.querySelector('.hero-fallback-note');
+        if (line) { line.textContent = on && note ? note : ''; line.hidden = !(on && note); }
     },
 
     // The Review invite (docs/specs/hero-redesign.md): hidden on a device

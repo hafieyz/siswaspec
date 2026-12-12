@@ -66,6 +66,27 @@ const bubble = (p) => p.$eval('.hero-bubble', (e) => e.textContent.trim());
     await t.ctx.close();
   }
 
+  // ---- Phones, out of messages before the first question (owner,
+  // 2026-12-12): like the advisor down, "Cuba Quick Match" where the Ask box
+  // was, with one line saying why, all on the first screen.
+  {
+    const t = await page(browser, {
+      width: 390,
+      before: (pg) => pg.route(/railway\.app\/health/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"ok":true,"capped":true}' })),
+    });
+    const { p } = t;
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.waitForFunction(() => advisor.state.status === 'capped', null, { timeout: 5000 }).catch(() => {});
+    await p.waitForTimeout(400);
+    check(!(await shows(p, '#hero-ask')) && !(await shows(p, '.hero-chips')), 'phone, capped: no closed Ask box or chips');
+    check(await shows(p, '.hero-fallback-btn'), 'phone, capped: "Cuba Quick Match" shows');
+    const note = await p.$eval('.hero-fallback-note', (e) => ({ text: e.textContent.trim(), bottom: e.getBoundingClientRect().bottom, shown: !e.hidden && e.getClientRects().length > 0 })).catch(() => ({}));
+    check(note.shown && note.text === 'Had harian AI telah dicapai. Cuba lagi esok.', `phone, capped: one line says why (${note.text})`);
+    check(note.bottom < 844 - 80, `phone, capped: the line is on the first screen (${Math.round(note.bottom)})`);
+    check(!(await shows(p, '#ai-answer')), 'phone, capped: no empty answer card');
+    await t.ctx.close();
+  }
+
   // ---- Desktop form: layout, checks, the bubble, sending, switching
   {
     const t = await page(browser, { entry: 'finder', bodies: [run(say('Ini cadangan saya.'))] });

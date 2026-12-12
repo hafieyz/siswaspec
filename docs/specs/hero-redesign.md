@@ -460,3 +460,7 @@ Owner's Choice 2 mockup, agreed in a grilling session the same day. Phones
   shows instead and the Tanya AI switches go; "Mula semula" then comes back to
   the form. With the advisor down after the first paint, the headline moves
   only by the Ask box/form swap (page-speed.cjs checks the exact place).
+- **Out of messages on phones (owner, 2026-12-12):** before the first
+  question, phones show "Cuba Quick Match" where the Ask box was, with one
+  line under it: "Had harian AI telah dicapai. Cuba lagi esok." (as when the
+  advisor is down). Mid-conversation the answer area says it, as before.

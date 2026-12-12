@@ -599,5 +599,6 @@
   "html.hero-finder.lain-lain": "Other",
   "html.hero-finder.bajet-maksimum": "Maximum budget",
   "html.hero-finder.cari-laptop": "Find laptops",
-  "html.hero-finder.tanya-ai": "Ask AI"
+  "html.hero-finder.tanya-ai": "Ask AI",
+  "hero.capped-note": "The AI's daily limit is reached. Try again tomorrow."
 }
