@@ -580,10 +580,94 @@ strong { font-weight: 600; }
     text-align: center;
 }
 
+/* ---- Mascot scene (owner's hero mockup, 2026-12-12): faint orbit lines,
+   a warm glow and the mascot with its speech bubble, above the Headline.
+   Decoration only (aria-hidden). A fixed height, so nothing moves when the
+   still picture gives way to the animation. The dotted texture behind the
+   whole full hero fades out toward the bottom. ---- */
+.hero:not(.is-compact)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: radial-gradient(color-mix(in srgb, var(--accent-deep) 30%, transparent) 0.9px, transparent 1px);
+    background-size: 22px 22px;
+    mask-image: linear-gradient(#000a, transparent 72%);
+    pointer-events: none;
+}
+.hero-scene {
+    position: relative;
+    z-index: 1;
+    width: min(60rem, 100%);
+    height: clamp(150px, 24svh, 280px);
+    display: grid;
+    place-items: center;
+    margin-bottom: var(--space-sm);
+}
+.hero-orbit {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    color: color-mix(in srgb, var(--accent) 34%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
+    pointer-events: none;
+}
+.hero-pool {
+    position: absolute;
+    bottom: 8%;
+    width: min(100%, 24rem);
+    height: 12%;
+    background: radial-gradient(ellipse, color-mix(in srgb, var(--accent) 30%, transparent), transparent 66%);
+    filter: blur(5px);
+}
+.hero-mascot { position: absolute; bottom: 5%; height: 92%; aspect-ratio: 1; }
+/* With the Review strip under the chips, the scene is shorter and the
+   spacing tighter, so Utama still fits the first screen. */
+.hero.has-strip .hero-scene { height: clamp(80px, 11svh, 170px); margin-bottom: 0; }
+.hero.has-strip .hero-invite { margin-top: 0; }
+.hero-mascot-stage { position: relative; width: 100%; height: 100%; cursor: pointer; }
+.hero-mascot-img, .hero-mascot-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 6px 8px oklch(24.5% 0.020 68 / 0.18));
+    -webkit-user-drag: none;
+    user-select: none;
+}
+.hero-mascot-canvas[hidden] { display: none; }
+.hero-bubble {
+    position: absolute;
+    top: 6%;
+    left: 88%;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    max-width: none;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+    border-radius: 19px 19px 19px 3px;
+    background: var(--card);
+    box-shadow: 0 8px 24px oklch(0% 0 0 / 0.10);
+    color: var(--ink);
+    font-size: var(--text-sm);
+    font-weight: 550;
+    white-space: nowrap;
+    rotate: -3deg;
+    animation: bubble-in 260ms var(--ease-out);
+}
+.hero-bubble::before { content: '\2726'; color: var(--accent-deep); font-size: 1rem; }
+:root[data-theme="dark"] .hero-bubble::before { color: var(--accent); }
+@keyframes bubble-in { from { opacity: 0; scale: 0.92; } }
+@media (prefers-reduced-motion: reduce) { .hero-bubble { animation: none; } }
+
 .hero-headline {
     position: relative;
     z-index: 1;
-    width: min(40rem, 58%);
+    width: min(46rem, 66%);
     text-align: center;
     max-width: none;
     margin-bottom: var(--space-lg);
@@ -723,30 +807,33 @@ strong { font-weight: 600; }
 }
 .hero-chip:hover { border-color: var(--accent-deep); color: var(--ink); background: var(--accent-wash); }
 
-/* Review invite (docs/specs/hero-redesign.md): a small pill above the
-   Headline asking Seniors for a Review. Full Hero only. */
+/* Review invite (docs/specs/hero-redesign.md): a quiet link under the chips
+   asking Seniors for a Review (hero mockup, 2026-12-12; it was a pill above
+   the Headline). Full Hero only. 44px tall, a full touch target. */
 .hero-invite {
     position: relative;
     z-index: 1;
     display: inline-flex;
     align-items: center;
-    gap: 0.375rem;
-    min-height: 36px;
-    padding: 0.375rem 0.875rem;
-    margin-bottom: var(--space-md);
-    border: 1px solid var(--control-border);
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0 0.75rem;
+    margin-top: var(--space-md);
     border-radius: var(--radius-pill);
-    background: var(--card);
     color: var(--ink-2);
     font-size: var(--text-sm);
     white-space: nowrap;
     text-decoration: none;
-    transition: border-color var(--dur-fast) var(--ease-out),
-                color var(--dur-fast) var(--ease-out),
+    transition: color var(--dur-fast) var(--ease-out),
                 background var(--dur-fast) var(--ease-out),
                 opacity 200ms var(--ease-out);
 }
-.hero-invite:hover { border-color: var(--accent-deep); color: var(--ink); background: var(--accent-wash); }
+.hero-invite b { font-weight: 600; color: var(--accent-deep); }
+.hero-invite-icon { flex: none; color: var(--accent-deep); }
+:root[data-theme="dark"] .hero-invite b,
+:root[data-theme="dark"] .hero-invite-icon { color: var(--accent); }
+.hero-invite:hover { color: var(--ink); background: var(--accent-wash); }
+.hero-invite:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .hero-invite[hidden] { display: none; }
 
 /* Review strip (review-strip.js; docs/specs/hero-redesign.md): short Review
@@ -968,6 +1055,7 @@ html:has(#view-dashboard:not(.hidden) .hero.is-compact) { overflow-anchor: none;
     white-space: nowrap;
 }
 .hero.is-compact .hero-floaters,
+.hero.is-compact .hero-scene,
 .hero.is-compact .hero-invite,
 .hero.is-compact .review-strip,
 .hero.is-compact .hero-chips { display: none; }
@@ -977,7 +1065,7 @@ html:has(#view-dashboard:not(.hidden) .hero.is-compact) { overflow-anchor: none;
 /* The switch (hero.js): the Headline, chips and Floaters fade out before the
    Ask box moves up, and fade back in after it moves down. The Answer waits
    for the new layout. is-moving clips the box while its height animates. */
-.hero-headline, .hero-chips, .hero-floaters { transition: opacity 200ms var(--ease-out); }
+.hero-headline, .hero-chips, .hero-floaters, .hero-scene { transition: opacity 200ms var(--ease-out); }
 .hero.is-leaving .hero-invite,
 .hero.is-entering .hero-invite,
 .hero.is-leaving .review-strip,
@@ -986,9 +1074,11 @@ html:has(#view-dashboard:not(.hidden) .hero.is-compact) { overflow-anchor: none;
 .hero.is-leaving .hero-headline,
 .hero.is-leaving .hero-chips,
 .hero.is-leaving .hero-floaters,
+.hero.is-leaving .hero-scene,
 .hero.is-entering .hero-headline,
 .hero.is-entering .hero-chips,
-.hero.is-entering .hero-floaters { opacity: 0; }
+.hero.is-entering .hero-floaters,
+.hero.is-entering .hero-scene { opacity: 0; }
 .hero.is-leaving .ai-answer { display: none; }
 .hero.is-moving { overflow: hidden; }
 
@@ -996,18 +1086,19 @@ html:has(#view-dashboard:not(.hidden) .hero.is-compact) { overflow-anchor: none;
 body:has(#view-dashboard:not(.hidden)) .site-footer { display: none; }
 body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--space-lg); }
 
-/* Below desktop width the Floaters sit in a band above the Headline. */
+/* Below desktop width the Floaters sit beside the mascot. */
 @media (max-width: 899px) {
-    /* The top padding clears the Floater band above the Headline (phone
-       layout: centres 52 to 58px down, up to 40px tall, plus the drift; about
-       84px). Content taller than the box sits right under it, so less let
-       the Review invite slide under the band on a CI runner whose fonts ran
-       taller (2026-12-06). */
-    .hero { padding: 5.5rem var(--space-md) var(--space-lg); }
+    /* The mascot scene takes the old top Floater band's place; four Floaters
+       sit beside it (layout.ts). */
+    .hero { padding: var(--space-md) var(--space-md) var(--space-lg); }
     .hero-copy, .hero-headline { width: min(40rem, 100%); }
-    /* The strip takes the bottom Floater band's place (spec, Q16). */
+    .hero-scene { height: 200px; }
+    .hero.has-strip .hero-scene { height: 120px; }
+    /* The shorter scene has room for the top two Floaters only. */
+    .hero.has-strip [data-floater="bags"], .hero.has-strip [data-floater="mouse"] { display: none; }
+    .hero-mascot { height: 80%; bottom: 3%; }
+    .hero-bubble { top: -2%; left: 50%; translate: -50% 0; rotate: none; padding: 0.4375rem 0.75rem; font-size: 0.8125rem; border-radius: 16px 16px 16px 3px; }
     .review-strip { width: calc(100% + 2 * var(--space-md)); margin-inline: calc(-1 * var(--space-md)); }
-    .hero.has-strip [data-band="bottom"] { display: none; }
     /* No room beside it: the button sits over the strip's faded right edge. */
     .review-strip-pause { right: var(--space-xs); }
 }
@@ -1022,7 +1113,7 @@ body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--spa
     .hero {
         --hero-above: calc(59px + var(--space-lg));
         min-height: max(24rem, calc(100svh - var(--hero-above) - var(--space-md) - var(--bottom-nav-h) - env(safe-area-inset-bottom, 0px)));
-        padding: 5.5rem var(--space-sm) var(--space-md); /* the Floater band, see above */
+        padding: var(--space-sm) var(--space-sm) var(--space-md);
         border-radius: var(--radius-lg);
     }
     body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--space-md); }

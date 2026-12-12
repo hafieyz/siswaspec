@@ -356,5 +356,12 @@
   "ai.min-ram": "RAM {ram}GB (minimum {min}GB)",
   "ai.min-storage": "Storan {size} (minimum {min})",
   "ai.min-cpu": "Pemproses cukup laju",
-  "ai.min-os": "{os} boleh jalankan perisian kursus"
+  "ai.min-os": "{os} boleh jalankan perisian kursus",
+  "mascot.hello": "Hai, saya SiswaSpecs!",
+  "mascot.budget": "Bajet anda berapa?",
+  "mascot.listening": "Saya dengar…",
+  "mascot.checking": "Sekejap, saya semak…",
+  "mascot.course": "Anda ambil kursus apa?",
+  "html.hero-invite.senior": "Senior?",
+  "html.hero-invite.kongsi": "Kongsi spec laptop anda"
 }

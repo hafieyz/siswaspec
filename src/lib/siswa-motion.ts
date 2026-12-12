@@ -3,8 +3,9 @@
 // with the eyes drawn on top, so they can follow the pointer.
 //
 // Adapted from the owner's siswa-motion.mjs:
-// - the sheet is the site's own smaller copy (assets/brand/siswa-avatar.webp,
-//   128px frames for a 44px avatar), and the frame size is read from it;
+// - the sheet is the site's own smaller copy (assets/brand/siswa-mascot.webp,
+//   192px frames, shared by the hero and the chat header), and the frame
+//   size is read from it;
 // - the canvas draws at its shown size times the screen's pixel ratio;
 // - it only animates while it is on screen and the tab is visible;
 // - reduced motion: one still pose per mood, no loop, eyes straight ahead,

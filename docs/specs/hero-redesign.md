@@ -374,3 +374,39 @@ islands load, so the Headline would show, vanish and wave in late.
 - Screen readers: the letters are `aria-hidden`; the Headline's `aria-label`
   carries the whole sentence.
 - Tests: `tests/browser/hero-wave.cjs`.
+
+## Hero mascot (2026-12-12)
+
+Owner's hero mockup (SiswaSpecs-Offline), agreed in a grilling round on
+2026-12-12. It replaces parts of "What the visitor sees" and "Review invite".
+
+- **Mascot scene** above the Headline: the SiswaSpecs mascot with faint
+  orbit lines, a warm glow and a speech bubble; a dotted texture behind the
+  full hero fades out toward the bottom. All decoration (aria-hidden), in
+  both themes, in the site's fonts.
+- **Loading:** first paint is a 10 KB still picture
+  (`assets/brand/siswa-mascot-still.webp`). The hero-mascot island loads
+  after the page and swaps in the animation from the sheet the chat header
+  mascot uses (`assets/brand/siswa-mascot.webp`), so it loads once.
+- **Bubble** reacts only to the student, never on a timer:
+  "Hai, saya SiswaSpecs!"; on focus of the empty Ask box "Bajet anda
+  berapa?" (then back to the greeting); while typing "Saya dengar…";
+  cleared, the greeting; on send "Sekejap, saya semak…" (thinking). Hidden
+  from screen readers: the Ask box and the status line say all of it.
+- **Clicking the mascot:** desktop puts the cursor in the Ask box; phones
+  (no hover) only change the bubble to "Anda ambil kursus apa?", so the
+  keyboard never pops up unasked.
+- **Floaters** stay decoration. Desktop keeps its 10 in the side margins;
+  phones have 4 beside the mascot (no band below the chips; the
+  graduation cap is left out, the mascot wears one). With the Review strip,
+  phones keep the top 2.
+- **Review invite** moves under the chips as a quiet link: a cap icon,
+  "Senior?" and "Kongsi spec laptop anda" in the accent colour, 44px tall.
+  With the strip it reads "15 senior dah kongsi. **Anda?**".
+- **Compact hero:** the scene fades out with the Headline; the chat header
+  mascot takes over. "Mula semula" brings it back, greeting.
+- **Fit:** the scene is 24svh (150 to 280px) on desktop and 200px below
+  900px; with the Review strip it shrinks (80 to 170px; 120px on phones) so
+  Utama still fits a 1280x720 screen and a 360x740 phone.
+- Reduced motion: one still pose.
+- Tests: `tests/browser/hero-mascot.cjs`, `src/islands/hero-mascot/mascotLine.test.ts`.

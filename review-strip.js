@@ -60,9 +60,18 @@ const reviewStrip = {
         return b;
     },
 
+    // The invite's second sentence is the link's accent part (hero mockup,
+    // 2026-12-12): "Senior? **Kongsi spec laptop anda**", "15 senior dah
+    // kongsi. **Anda?**". Built from text nodes, never HTML.
     setInvite: function(count) {
         const t = document.querySelector('#hero-invite .hero-invite-text');
-        if (t) t.textContent = count ? tr('strip.invite-count', { count }) : this.INVITE_FIRST;
+        if (!t) return;
+        const text = count ? tr('strip.invite-count', { count }) : this.INVITE_FIRST;
+        const m = /^(.*?[.?!])\s+(.+)$/.exec(text);
+        const lead = document.createElement('span'), ask = document.createElement('b');
+        lead.textContent = m ? m[1] : '';
+        ask.textContent = m ? m[2] : text;
+        t.replaceChildren(lead, document.createTextNode(m ? ' ' : ''), ask);
     },
 
     render: function(state) {

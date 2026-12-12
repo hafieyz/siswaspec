@@ -2,12 +2,13 @@
 // invite", owner approved 2026-12-06):
 // - The Headline reads "Laptop yang ngam dengan course anda. Meh tanya.",
 //   with "Meh tanya." in the accent colour.
-// - Above it, a small pill "Senior? Kongsi spec laptop anda →" opens Kongsi and
-//   counts hero_review_click. The arrow is a line icon, not a "→" glyph
-//   (hallmark-fixes: no symbol glyphs as icons).
+// - Under the chips, a quiet link "Senior? Kongsi spec laptop anda" (cap
+//   icon, the second part in the accent colour; owner's hero mockup,
+//   2026-12-12) opens Kongsi and counts hero_review_click. No arrow after it
+//   (audit 2026-12-12, Hallmark 63).
 // - Full Hero only: hidden in the Compact hero; still shown when the advisor
 //   is down. Hidden on a device once a Review was sent from it.
-// - Phones: no Floater covers the pill (360px and 390px).
+// - Phones: no Floater covers the link (360px and 390px).
 const { chromium } = require('playwright');
 const { page, run, say, askAndWait, check, failures } = require('./motion-chat.cjs');
 const { FIXTURE } = require('../fixtures/fixture-api.cjs');
@@ -30,15 +31,18 @@ const mounted = (t) => t.p.waitForFunction(() => document.querySelector('[data-i
 
     check(await visible(t, '#hero-invite'), 'the Review invite shows on the full Hero');
     const inv = await t.p.evaluate(() => {
-      const a = document.getElementById('hero-invite'), h = document.querySelector('#hero h1');
+      const a = document.getElementById('hero-invite'), h = document.querySelector('#hero h1'), chips = document.querySelector('.hero-chips').getBoundingClientRect();
       const r = a.getBoundingClientRect(), hr = h.getBoundingClientRect();
-      return { tag: a.tagName, href: a.getAttribute('href'), text: a.textContent.replace(/\s+/g, ' ').trim(), arrow: !!a.querySelector('svg.hero-invite-arrow[aria-hidden="true"]'), anySvg: !!a.querySelector('svg'), above: r.bottom <= hr.top, centred: Math.abs((r.left + r.right) / 2 - (hr.left + hr.right) / 2) <= 2, h: r.height, before: a.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING };
+      const icons = [...a.querySelectorAll('svg')];
+      return { tag: a.tagName, href: a.getAttribute('href'), text: a.textContent.replace(/\s+/g, ' ').trim(), arrow: !!a.querySelector('svg.hero-invite-arrow'), icon: icons.length === 1 && icons[0].classList.contains('hero-invite-icon') && icons[0].getAttribute('aria-hidden') === 'true', below: r.top >= chips.bottom, centred: Math.abs((r.left + r.right) / 2 - (hr.left + hr.right) / 2) <= 2, h: r.height, after: !!(h.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING), accent: getComputedStyle(a.querySelector('b')).color !== getComputedStyle(a).color };
     });
     check(inv.tag === 'A' && inv.href === '#/share', `it is a link to Kongsi (${inv.tag} ${inv.href})`);
     // Audit 2026-12-12 (Hallmark 63): no arrow glued to the link text.
-    check(inv.text === 'Senior? Kongsi spec laptop anda' && !inv.arrow && !inv.anySvg, `it reads "${inv.text}" with no arrow icon`);
-    check(inv.above && inv.centred && inv.before, 'it sits centred above the Headline, and before it in reading order');
-    check(inv.h >= 32 && inv.h <= 44, `it is a small pill (${inv.h}px tall)`);
+    check(inv.text === 'Senior? Kongsi spec laptop anda' && !inv.arrow && inv.icon, `it reads "${inv.text}", a cap icon before it, no arrow after it`);
+    // Hero mockup (owner, 2026-12-12): a quiet link under the chips.
+    check(inv.below && inv.centred && inv.after, 'it sits centred under the chips, after the Headline in reading order');
+    check(inv.accent, '"Kongsi spec laptop anda" is in the accent colour');
+    check(inv.h === 44, `it is a 44px touch target (${inv.h}px tall)`);
 
     await t.p.click('#hero-invite');
     await t.p.waitForTimeout(500);

@@ -208,7 +208,6 @@
   "html.hero-ask.tanya": "Ask",
   "html.hero-ask.tanya-tentang-laptop": "Ask about a laptop for your course",
   "html.hero-ask.tulis-kursus-dan": "Type your course and budget, or pick an example below.",
-  "html.hero-invite.senior-kongsi-spec": "Senior? Share your laptop specs",
   "html.hero.accent": "Just ask.",
   "html.hero.contoh-soalan": "Example questions",
   "html.hero.cuba-quick-match": "Try Quick Match",
@@ -581,5 +580,12 @@
   "ai.min-ram": "RAM {ram}GB (minimum {min}GB)",
   "ai.min-storage": "Storage {size} (minimum {min})",
   "ai.min-cpu": "Fast enough processor",
-  "ai.min-os": "{os} runs the course software"
+  "ai.min-os": "{os} runs the course software",
+  "mascot.hello": "Hi, I'm SiswaSpecs!",
+  "mascot.budget": "What's your budget?",
+  "mascot.listening": "I'm listening…",
+  "mascot.checking": "Let me check…",
+  "mascot.course": "What's your course?",
+  "html.hero-invite.senior": "Senior?",
+  "html.hero-invite.kongsi": "Share your laptop specs"
 }

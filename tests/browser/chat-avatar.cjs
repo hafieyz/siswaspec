@@ -79,7 +79,7 @@ const ready = (t) => t.p.waitForSelector('.ai-avatar canvas[data-avatar-ready]:n
 
   // ---- The sheet fails to load: the sparkle stays
   {
-    const t = await page(browser, { before: (p) => p.route(/siswa-avatar\.webp/, (r) => r.fulfill({ status: 404 })), bodies: [run(say('Okay.'))] });
+    const t = await page(browser, { before: (p) => p.route(/siswa-mascot\.webp/, (r) => r.fulfill({ status: 404 })), bodies: [run(say('Okay.'))] });
     await askAndWait(t, 'Kejuruteraan RM3000');
     await t.p.waitForTimeout(800);
     const s = await t.p.evaluate(() => ({ sparkle: !!document.querySelector('.ai-avatar svg'), canvas: getComputedStyle(document.querySelector('.ai-avatar canvas') || document.body).display }));

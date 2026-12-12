@@ -182,7 +182,7 @@ const withText = (n, extra = []) => SUBS.slice(0, n).concat(extra);
         why: (() => { const a = document.getElementById('hero-invite').getBoundingClientRect(); const R = (x) => [x.left, x.top, x.right, x.bottom].map(Math.round).join(','); return `pill ${R(a)} h1 ${R(document.querySelector('#hero h1').getBoundingClientRect())} y ${Math.round(scrollY)} ` + shown.filter((f) => hit(f.r, a)).map((f) => `${f.id} ${R(f.r)}`).join(' '); })() };
     });
     check(r.inside && r.onScreen, `${width}px: the strip shows inside the hero, on the first screen above the bottom bar`);
-    check(r.shown === 5 && r.aboveHeadline, `${width}px: only the top 5 Floaters stay (${r.shown})`);
+    check(r.shown === 2 && r.aboveHeadline, `${width}px: the shorter scene keeps its top 2 Floaters, above the Headline (${r.shown})`);
     check(r.over.length === 0, `${width}px: no Floater covers the strip`);
     check(r.invite.length === 0, `${width}px: no Floater covers the Review invite (${r.invite.join(', ')}; ${r.why})`);
     check(r.sideways <= 0, `${width}px: no sideways scroll (${r.sideways}px over)`);
