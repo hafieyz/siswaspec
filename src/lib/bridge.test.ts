@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { currentTheme, emit, on, readAdvisor, readPodium, readTab } from './bridge';
+import { currentTheme, emit, on, readAdvisor, readAvatarMood, readPodium, readTab } from './bridge';
 
 describe('bridge events', () => {
   it('delivers a typed detail to a listener', () => {
@@ -70,5 +70,17 @@ describe('readTab and readAdvisor', () => {
     expect(readAdvisor(doc({}))).toEqual({ state: 'idle', message: '', retry: false });
     expect(readAdvisor(doc({ advisor: '{"state":"boom"}' }))).toEqual({ state: 'idle', message: '', retry: false });
     expect(readAdvisor(doc({ advisor: 'nope' }))).toEqual({ state: 'idle', message: '', retry: false });
+  });
+});
+
+describe('readAvatarMood', () => {
+  const doc = (dataset: Record<string, string>) => ({ body: { dataset } }) as unknown as Document;
+
+  it('reads the mascot\'s mood, idle when unknown', () => {
+    expect(readAvatarMood(doc({ avatarMood: 'thinking' }))).toBe('thinking');
+    expect(readAvatarMood(doc({ avatarMood: 'replying' }))).toBe('replying');
+    expect(readAvatarMood(doc({ avatarMood: 'auto' }))).toBe('idle');
+    expect(readAvatarMood(doc({ avatarMood: 'boom' }))).toBe('idle');
+    expect(readAvatarMood(doc({}))).toBe('idle');
   });
 });

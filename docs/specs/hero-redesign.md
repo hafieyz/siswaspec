@@ -238,6 +238,12 @@ replaces "the Ask box at the top, does not stick".
      on the right, no border or fill until hover or focus, 44px tall. It
      sticks under the site bar while the thread scrolls, and a new question
      scrolls to just below it.)
+     (2026-12-12, owner's mascot package: the ✦ is replaced by the SiswaSpecs
+     mascot, a 44px square inside the band. It looks down and types while an
+     answer is worked out, talks while the words stream in, and otherwise
+     blinks and follows the pointer; with reduced motion it holds one still
+     pose. The ✦ shows until the mascot has loaded, and stays if it fails.
+     Test: tests/browser/chat-avatar.cjs.)
   2. "Sebelum ini (n)". (Items 1 and 2 were replaced on 2026-12-06: see
      "Chat thread".)
   3. The Answer in the order the advisor streamed it: reply text and cards.
