@@ -57,7 +57,7 @@ export function fromPrice(row) {
 }
 
 const INSTALMENT = /ansuran|instal{1,2}ments?|aeon\s*credit/i;
-const USED = /\b(used|terpakai|second[\s-]?hand|2nd[\s-]?hand|refurb(?:ished)?|recond(?:ition(?:ed)?)?|pre[\s-]?owned|original use)\b/i;
+const USED = /\b(used|terpakai|second[\s-]?hand|2nd[\s-]?hand|refurb(?:ished)?|recond(?:ition(?:ed)?)?|pre[\s-]?owned|original use|like[\s-]+new)\b/i;
 // "for daily use", "user friendly" are not used laptops: "used" must stand alone
 // and not follow "daily"/"for"/"easy to".
 const NOT_USED = /\b(?:daily|for|easy to|ready to|easy|everyday)\s+use\b/i;
