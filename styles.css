@@ -3452,14 +3452,6 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
 .ai-card-actions svg { flex: none; width: 16px; height: 16px; }
 /* The WhatsApp logo matches the row's other icons so three buttons fit a phone (shop-icons spec). */
 .ai-card-actions .shop-icon { width: 16px; height: 16px; }
-/* Three equal buttons leave no room for "Kongsi dengan Rakan": Tanya cards say "Kongsi". */
-.ai-card-whatsapp .cta-long { display: none; }
-/* Teroka cards: "Kongsi dengan Rakan" needs a button about 180px wide. Rows
-   under 400px trim the padding; under 365px (the four-column desktop grid)
-   the button says "Kongsi", the WhatsApp logo beside it. */
-.model-actions { container-type: inline-size; }
-@container (max-width: 399.98px) { .model-actions > .model-whatsapp, .model-actions > .model-compare { padding-inline: 0.5rem; } }
-@container (max-width: 364.98px) { .model-whatsapp .cta-long { display: none; } }
 .ai-why-chevron { transition: transform var(--motion-fast, 150ms) var(--ease-out, ease-out); }
 .ai-why-btn.is-open { border-color: var(--accent-deep); background: var(--accent-wash); }
 .ai-why-btn.is-open .ai-why-chevron { transform: rotate(180deg); }
@@ -4010,7 +4002,6 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
     .model-cta .cta-long { display: none; }
     .model-actions > .model-cta { padding-inline: 0.625rem; }
     .model-compare .cta-long { display: none; }
-    .model-whatsapp .cta-long { display: none; }
     /* Shop icons spec, decision 6: logos in this three-button row are 16px so
        "Dalam Bandingkan" still fits a 360px phone. */
     .model-actions .shop-icon { width: 16px; height: 16px; }

@@ -514,7 +514,6 @@
   "wa.price-at": "{price} at {shopLabel}",
   "wa.price-on": " (price on {date})",
   "wa.share": "Share",
-  "wa.share-long": " with a friend",
   "wa.send-aria": "Send {name} on WhatsApp",
   "wa.which-one": "Can you take a look, which one is good?",
   "write.failed": "Couldn't send. Please try again.",

@@ -67,7 +67,7 @@ const logo = (p, sel) => p.$eval(sel, (el) => {
     }
     const wa = await logo(p, '#model-grid .model-card:first-child .model-whatsapp');
     check(wa && wa.src === '/assets/icons/whatsapp.png' && wa.w === (width <= 480 ? 16 : 20) && wa.first, `${theme}: WhatsApp button has the green logo, ${width <= 480 ? 16 : 20}px, first (${JSON.stringify(wa)})`);
-    check(wa && !wa.svg && wa.text === 'Kongsi dengan Rakan', `${theme}: no line icon; it reads "Kongsi dengan Rakan" (${wa && wa.text})`);
+    check(wa && !wa.svg && wa.text === 'Kongsi', `${theme}: no line icon; it reads "Kongsi" (${wa && wa.text})`);
 
     // Filter chips
     for (const shop of ['shopee', 'lazada']) {
