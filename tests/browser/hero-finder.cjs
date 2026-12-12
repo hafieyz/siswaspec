@@ -1,14 +1,17 @@
 // Desktop course + budget form (owner's Choice 2 mockup, approved 2026-12-12;
 // docs/specs/hero-redesign.md "Desktop: two columns"):
-// - From 900px wide the full hero is two columns: Headline, intro and the
-//   form on the left, the mascot on the right. Phones keep the Ask box.
+// - From 900px wide the full hero is two columns: Headline and Tanya AI
+//   (the Ask box and chips) on the left, the mascot on the right. Tanya AI is
+//   the main hero (owner, 2026-12-12); "Pilih kursus" swaps in the form
+//   (intro line, course, budget). Phones keep the Ask box only.
 // - "Cari laptop" with a field empty: no question; the cursor goes to the
 //   first empty field, one message says what is missing (screen readers hear
 //   it) and the mascot asks for it.
 // - The budget takes digits only, with commas (3,000), RM1,000 to RM10,000.
 // - A full form sends "Kejuruteraan, bajet RM3,000" as the student's question.
-// - "Tanya AI" swaps in the Ask box and chips ("Pilih kursus" goes back);
-//   "Lain-lain" does the same; back to the full hero starts on the form.
+// - "Tanya AI" goes back to the Ask box and chips; so does "Lain-lain";
+//   back to the full hero starts on Tanya AI. If the advisor was down and
+//   comes back, Tanya AI returns.
 // - The mascot: "Bajet anda berapa?" after a course, "RM3,000, ngam!" after
 //   the budget, "Jom cari laptop!" when both are there; clicking it puts the
 //   cursor in the first empty field, then on "Cari laptop".
@@ -28,7 +31,28 @@ const bubble = (p) => p.$eval('.hero-bubble', (e) => e.textContent.trim());
 (async () => {
   const browser = await chromium.launch();
 
-  // ---- Desktop: layout, checks, the bubble, sending, switching
+  // ---- Desktop opens on Tanya AI; "Pilih kursus" opens the form
+  {
+    const t = await page(browser, {});
+    const { p } = t;
+    await p.waitForTimeout(600);
+    check(await p.$eval('#hero', (e) => e.getAttribute('data-entry')) === 'ask', 'desktop: the hero opens on Tanya AI');
+    check(await shows(p, '#hero-ask') && await shows(p, '.hero-chips') && !(await shows(p, '#hero-finder')), 'desktop: the Ask box and chips show; the form waits');
+    check(await shows(p, '.hero-switch-back'), 'desktop: a "Pilih kursus" link opens the form');
+    await p.click('.hero-switch-back');
+    check(await shows(p, '#hero-finder') && await focused(p) === 'hero-course', '"Pilih kursus": the form shows, the cursor in the course');
+    // An outage shows the form; when the advisor is back, Tanya AI returns.
+    await p.evaluate(() => { hero.setEntry('ask'); hero.setDown(true); });
+    check(await shows(p, '#hero-finder'), 'advisor down: the form');
+    await p.evaluate(() => hero.setDown(false));
+    check(await shows(p, '#hero-ask') && !(await shows(p, '#hero-finder')), 'advisor back: Tanya AI again');
+    // A student on the form is not pulled away by a health check that says up.
+    await p.evaluate(() => { hero.setEntry('finder'); hero.setDown(false); });
+    check(await shows(p, '#hero-finder'), 'advisor up while on the form: the form stays');
+    await t.ctx.close();
+  }
+
+  // ---- Desktop form: layout, checks, the bubble, sending, switching
   {
     const t = await page(browser, { entry: 'finder', bodies: [run(say('Ini cadangan saya.'))] });
     const { p } = t;
@@ -102,9 +126,10 @@ const bubble = (p) => p.$eval('.hero-bubble', (e) => e.textContent.trim());
 
     await p.click('#ai-answer [data-act="ai-new"]');
     await p.waitForTimeout(900);
-    check(await p.$eval('#hero', (e) => e.getAttribute('data-entry')) === 'finder' && await shows(p, '#hero-finder'), '"Mula semula" comes back to the form');
+    check(await p.$eval('#hero', (e) => e.getAttribute('data-entry')) === 'ask' && await shows(p, '#hero-ask'), '"Mula semula" comes back to Tanya AI, the main hero');
 
-    // Tanya AI and back.
+    // The form, then Tanya AI and back.
+    await p.click('.hero-switch-back');
     await p.click('#hero-finder .hero-switch');
     check(await shows(p, '#hero-ask') && await shows(p, '.hero-chips') && !(await shows(p, '#hero-finder')), '"Tanya AI" shows the Ask box and chips instead of the form');
     check(await focused(p) === 'hero-input', '"Tanya AI" puts the cursor in the Ask box');

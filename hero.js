@@ -18,11 +18,13 @@
  *   runs with reduced motion or in the Compact hero.
  * - Advisor down: the Headline stays and "Cuba Quick Match" replaces the box.
  * - Desktop course + budget form (owner's Choice 2 mockup, 2026-12-12): from
- *   900px wide the full hero is two columns and #hero-finder comes first.
- *   "Cari laptop" sends "Kejuruteraan, bajet RM3,000" to the advisor, like a
- *   chip; with the advisor down it opens Quick Match with both filled in.
- *   "Tanya AI" (and the "Lain-lain" course) swaps in the Ask box
- *   (#hero[data-entry]); back to the full hero always starts on the form.
+ *   900px wide the full hero is two columns. Tanya AI (the Ask box and
+ *   chips) comes first, as on phones (owner, 2026-12-12); "Pilih kursus"
+ *   swaps in #hero-finder (#hero[data-entry]). "Cari laptop" sends
+ *   "Kejuruteraan, bajet RM3,000" to the advisor, like a chip; "Tanya AI" and
+ *   the "Lain-lain" course go back to the Ask box. Back to the full hero
+ *   always starts on the Ask box. With the advisor down the form shows
+ *   instead and "Cari laptop" opens Quick Match with both filled in.
  *   The mascot hears about it through siswaspec:hero-finder (bridge.ts).
  * - The Komuniti menu is a disclosure: click/Enter/Space toggles it, Escape
  *   and an outside click close it.
@@ -156,7 +158,7 @@ const hero = {
         const el = document.getElementById('hero');
         if (!el || el.classList.contains('is-compact') === on) return;
         el.classList.toggle('is-compact', on);
-        if (!on) this.setEntry('finder');
+        if (!on) this.setEntry(el.classList.contains('is-ai-down') ? 'finder' : 'ask');
         document.dispatchEvent(new CustomEvent('siswaspec:hero-mode', { detail: { compact: on } }));
     },
 
@@ -225,8 +227,12 @@ const hero = {
     // The advisor is off or down before any question: show Quick Match.
     setDown: function(on) {
         const el = document.getElementById('hero');
+        const was = !!el && el.classList.contains('is-ai-down');
         if (el) el.classList.toggle('is-ai-down', on);
+        // Down: the form (it works without the advisor). Back up: Tanya AI
+        // again, but only after a real outage, never mid-form.
         if (on) this.setEntry('finder');
+        else if (was) this.setEntry('ask');
         const fb = document.querySelector('.hero-fallback');
         if (fb) fb.classList.toggle('hidden', !on);
     },

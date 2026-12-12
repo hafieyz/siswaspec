@@ -452,3 +452,10 @@ Owner's Choice 2 mockup, agreed in a grilling session the same day. Phones
 - Tests: `tests/browser/hero-finder.cjs`; the shared helper
   (`motion-chat.cjs`) opens desktop pages in Tanya AI mode unless a test asks
   for the form.
+- **Tanya AI first (owner, 2026-12-12):** desktop opens on the Ask box and
+  chips, like phones, with a "Pilih kursus" link that swaps in the course +
+  budget form (focus on the course). "Mula semula" and coming back from the
+  Compact chat always return to the Ask box. With the advisor down the form
+  shows instead; when it comes back, the hero returns to the Ask box only if
+  it was showing the form because of the outage. On desktop the swap moves the
+  centred headline by up to 3px (page-speed.cjs allows that; phones exact).

@@ -37,15 +37,12 @@ async function page(browser, { width = 1366, bodies = [], reduced = false, stora
     return r.abort();
   });
   await ctx.route(/shopee\.com|susercontent/, (r) => r.abort());
-  // These tests drive the Ask box. Desktop's full hero opens on the course +
-  // budget form (owner's Choice 2 mockup, 2026-12-12), so unless a test asks
-  // for the form (entry: 'finder') the page behaves as if the student always
-  // picks "Tanya AI": on load, after a reload and after "Mula semula".
-  if (entry === 'ask') await ctx.addInitScript(() => {
+  // Desktop's full hero opens on Tanya AI, like phones (owner, 2026-12-12).
+  // A test that wants the course + budget form (entry: 'finder') gets it on
+  // load, as if the student clicked "Pilih kursus".
+  if (entry === 'finder') await ctx.addInitScript(() => {
     // hero is a top-level const in hero.js: a global binding, not window.hero.
-    const ask = () => setTimeout(() => { try { hero.setEntry('ask'); } catch (_) { /* not on this page */ } }, 0);
-    document.addEventListener('DOMContentLoaded', ask);
-    document.addEventListener('siswaspec:hero-mode', (e) => { if (e.detail && !e.detail.compact) ask(); });
+    document.addEventListener('DOMContentLoaded', () => setTimeout(() => { try { hero.setEntry('finder'); } catch (_) { /* not on this page */ } }, 0));
   });
   if (storage) await ctx.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, storage);
   await serveFixtureApi(ctx, submissions === undefined ? {} : { submissions }); // reviews and Q&A come from the API only

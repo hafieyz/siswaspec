@@ -162,11 +162,8 @@ async function noOverlap(t, tag) {
   // sticking itself is checked in answer-screen.cjs). "Mula semula" plays it
   // in reverse.
   {
-    // entry 'finder': the page starts on the form, as a real visitor's does, so
-    // "Mula semula" can prove it comes back to the form.
-    const t = await open(browser, { width: 1366, bodies: [run(say('Baik.'))], entry: 'finder' });
+    const t = await open(browser, { width: 1366, bodies: [run(say('Baik.'))] });
     await mounted(t); await t.p.waitForTimeout(300);
-    await t.p.evaluate(() => hero.setEntry('ask'));
     await watchMotion(t);
     await t.p.click('.hero-chip >> nth=0');
     await t.p.waitForFunction(() => document.getElementById('hero').classList.contains('is-compact'), null, { timeout: 3000 }).catch(() => {});
@@ -212,7 +209,7 @@ async function noOverlap(t, tag) {
     await t.p.waitForTimeout(1000);
     seen = await t.p.evaluate(() => window.__motion);
     check(seen.slide, '"Mula semula" plays the motion in reverse');
-    check(!(await t.p.$eval('#hero', (e) => e.classList.contains('is-compact'))) && await visible(t, '#hero h1') && await visible(t, '.hero-floaters') && await visible(t, '#hero-finder'), '"Mula semula" restores the full hero, on the course + budget form');
+    check(!(await t.p.$eval('#hero', (e) => e.classList.contains('is-compact'))) && await visible(t, '#hero h1') && await visible(t, '.hero-floaters') && await visible(t, '.hero-chips'), '"Mula semula" restores the full hero, on Tanya AI');
     check(await t.p.$eval('#hero-input', (e) => e.getAttribute('placeholder')) === 'Kursus apa, bajet berapa?', '"Mula semula" puts the first placeholder back');
     check(t.errors.length === 0, `compact: no page errors ${t.errors.join(' | ')}`);
     await t.ctx.close();
