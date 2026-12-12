@@ -15,10 +15,11 @@ import { useEffect, useRef, useState } from 'react';
 import { focusHeroEntry, on, onHeroAsk } from '@/lib/bridge';
 import { t } from '@/lib/i18n';
 import { REDUCE_QUERY } from '@/lib/useReducedMotion';
-import { mountAvatar, type AvatarPlayer } from '@/lib/siswa-motion';
+import { mountAvatar, pickSheet, type AvatarPlayer } from '@/lib/siswa-motion';
 import { HELLO, nextLine, type MascotSignal } from './mascotLine';
 
 export const SHEET = '/assets/brand/siswa-mascot.webp';
+export const SHEET_HD = '/assets/brand/siswa-mascot-hd.webp';
 export const STILL = '/assets/brand/siswa-mascot-still.webp';
 
 export default function HeroMascot() {
@@ -30,7 +31,16 @@ export default function HeroMascot() {
 
   useEffect(() => {
     if (!canvas.current) return;
-    const p = mountAvatar(canvas.current, SHEET, { reducedQuery: REDUCE_QUERY, onReady: () => setReady(true) });
+    // The canvas is hidden until the sheet loads, so measure the mascot box
+    // (sized by CSS). The 1 MB sheet is for the big desktop hero only: phones
+    // keep the small one to spare mobile data.
+    const box = canvas.current.closest('.hero-mascot');
+    const shown = box ? Math.max(box.clientWidth, box.clientHeight) : 0;
+    const desktop = window.matchMedia('(min-width: 900px)').matches;
+    // Before the hero has laid out the box can measure 0; on desktop the
+    // mascot is always big, so that counts as the big sheet.
+    const sheet = !desktop ? SHEET : shown ? pickSheet(shown, window.devicePixelRatio, SHEET, SHEET_HD) : SHEET_HD;
+    const p = mountAvatar(canvas.current, sheet, { reducedQuery: REDUCE_QUERY, onReady: () => setReady(true) });
     player.current = p;
     return () => { p.destroy(); player.current = null; };
   }, []);

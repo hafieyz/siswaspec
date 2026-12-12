@@ -25,7 +25,9 @@ const snap = (t) => t.p.$eval('.hero-mascot canvas', (c) => {
   for (let i = 0; i < d.length; i += 4) { h = (h * 31 + d[i] + d[i + 1] * 3 + d[i + 3] * 7) >>> 0; if (d[i + 3] > 0) ink++; }
   return { h, ink };
 });
-const sheetRequests = (t) => t.p.evaluate(() => performance.getEntriesByType('resource').filter((e) => /siswa-mascot\.webp/.test(e.name)).length);
+const sheetRequests = (t, name = 'siswa-mascot') => t.p.evaluate((n) => performance.getEntriesByType('resource').filter((e) => e.name.endsWith('/' + n + '.webp')).length, name);
+// The nine twinkling sparks (owner's Choice 2 mockup, 2026-12-12).
+const sparks = (t) => t.p.$$eval('.hero-spark', (els) => els.map((e) => { const cs = getComputedStyle(e); const r = e.getBoundingClientRect(); return { anim: cs.animationName, w: r.width, star: getComputedStyle(e, '::before').content }; }));
 
 (async () => {
   const browser = await chromium.launch();
@@ -55,6 +57,10 @@ const sheetRequests = (t) => t.p.evaluate(() => performance.getEntriesByType('re
     const t = await page(browser, { bodies: [run(say('Ini cadangan saya.'))] });
     check(await ready(t), 'the animation replaces the still picture once its sheet loads');
     check(!(await t.p.$('.hero-mascot img')), 'the still picture is gone');
+    // Sharp on desktop: the owner's full 256px sheet, not the 192px copy.
+    check(await sheetRequests(t, 'siswa-mascot-hd') === 1, 'desktop: the hero loads the full-size sheet (256px frames)');
+    const sp = await sparks(t);
+    check(sp.length === 9 && sp.every((x) => x.anim === 'hero-twinkle' && x.w > 0 && /\u2726|✦/.test(x.star)), `desktop: nine sparks twinkle around the mascot (${sp.length}, ${sp[0] && sp[0].anim})`);
     const a = await snap(t); await t.p.waitForTimeout(700); const b = await snap(t);
     check(a.ink > 500 && a.h !== b.h, 'the mascot moves');
     check(await bubble(t) === 'Hai, saya SiswaSpecs!', 'it greets');
@@ -83,7 +89,7 @@ const sheetRequests = (t) => t.p.evaluate(() => performance.getEntriesByType('re
     await askAndWait(t, 'Kejuruteraan RM3000');
     check(await t.p.evaluate(() => window.__lines.includes('Sekejap, saya semak…')), 'sending a question: "Sekejap, saya semak…"');
     check(!(await visible(t, '.hero-scene')), 'the Compact hero has no mascot scene (the chat header mascot takes over)');
-    check(await sheetRequests(t) === 1, `the hero and the chat header share one sheet, loaded once (${await sheetRequests(t)})`);
+    check(await sheetRequests(t) === 1 && await sheetRequests(t, 'siswa-mascot-hd') === 1, `the chat header loads the small sheet once; the hero's full sheet is not loaded again (${await sheetRequests(t)}, ${await sheetRequests(t, 'siswa-mascot-hd')})`);
 
     await t.p.click('#ai-answer [data-act="ai-new"]'); await t.p.waitForTimeout(900);
     check(await visible(t, '.hero-scene') && await bubble(t) === 'Hai, saya SiswaSpecs!', '"Mula semula" brings the mascot back, greeting');
@@ -100,6 +106,8 @@ const sheetRequests = (t) => t.p.evaluate(() => performance.getEntriesByType('re
     await p.goto((process.env.SITE || 'http://127.0.0.1:8765') + '/index.html');
     const t = { p };
     check(await ready(t), 'phone: the mascot animates');
+    check(await sheetRequests(t, 'siswa-mascot-hd') === 0 && await sheetRequests(t) === 1, 'phone: the small sheet only (spares mobile data)');
+    check((await sparks(t)).filter((x) => x.w > 0).length === 9, 'phone: the sparks show too');
     await p.tap('.hero-mascot-stage');
     check(await p.evaluate(() => !document.activeElement || document.activeElement.id !== 'hero-input'), 'phone: tapping the mascot does not open the keyboard');
     check(await bubble(t) === 'Anda ambil kursus apa?', 'phone: it asks the course');
@@ -116,6 +124,7 @@ const sheetRequests = (t) => t.p.evaluate(() => performance.getEntriesByType('re
     await t.p.mouse.move(10, 10);
     const a = await snap(t); await t.p.mouse.move(1000, 600); await t.p.waitForTimeout(700); const b = await snap(t);
     check(a.ink > 500 && a.h === b.h, 'reduced motion: the mascot holds still');
+    check((await sparks(t)).every((x) => x.anim === 'none'), 'reduced motion: the sparks hold still');
     await t.ctx.close();
   }
 

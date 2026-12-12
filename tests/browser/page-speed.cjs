@@ -103,9 +103,15 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
     const { tops, down } = await heroTops(true, { up: false, width, height });
     check(tops[0] === shipped[0] && tops[1] === shipped[1], `${tag}: invite and headline stay put (${shipped.slice(0, 2).join(', ')} as shipped, ${tops.slice(0, 2).join(', ')} down)`);
     check(tops[2] === null && tops[3] === null, `${tag}: the Ask box and chips are not shown`);
-    check(Math.abs(down.btnTop - shipped[2]) <= 2, `${tag}: Cuba Quick Match is where the Ask box was (${down.btnTop} vs ${shipped[2]})`);
-    check(down.clickable, `${tag}: Cuba Quick Match can be clicked`);
-    check(JSON.stringify(down.tabbable) === '["Cuba Quick Match"]', `${tag}: Quick Match is the only control in the hero (${JSON.stringify(down.tabbable)})`);
+    if (width < 900) {
+      check(Math.abs(down.btnTop - shipped[2]) <= 2, `${tag}: Cuba Quick Match is where the Ask box was (${down.btnTop} vs ${shipped[2]})`);
+      check(down.clickable, `${tag}: Cuba Quick Match can be clicked`);
+      check(JSON.stringify(down.tabbable) === '["Cuba Quick Match"]', `${tag}: Quick Match is the only control in the hero (${JSON.stringify(down.tabbable)})`);
+    } else {
+      // Desktop keeps the course + budget form, which opens Quick Match itself
+      // (hero-finder.cjs); no big button, no Tanya AI switch.
+      check(JSON.stringify(down.tabbable) === '["Cari laptop"]', `${tag}: the form's "Cari laptop" is the hero's button (${JSON.stringify(down.tabbable)})`);
+    }
   }
   await browser.close();
   if (failures.length) { console.log(`\n${failures.length} failed`); process.exit(1); }

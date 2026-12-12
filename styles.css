@@ -663,6 +663,21 @@ strong { font-weight: 600; }
 :root[data-theme="dark"] .hero-bubble::before { color: var(--accent); }
 @keyframes bubble-in { from { opacity: 0; scale: 0.92; } }
 @media (prefers-reduced-motion: reduce) { .hero-bubble { animation: none; } }
+/* Sparks around the mascot (owner's Choice 2 mockup, 2026-12-12): nine small
+   four-point stars that twinkle out of step. Decorative (the scene is
+   aria-hidden); smaller on phones, still under reduced motion. */
+.hero-sparks { position: absolute; inset: 0; pointer-events: none; }
+.hero-spark {
+    position: absolute; left: var(--x); top: var(--y);
+    font-size: calc(var(--size) * 0.7); line-height: 1;
+    color: var(--accent-deep); translate: -50% -50%;
+    animation: hero-twinkle 3.6s ease-in-out var(--delay) infinite alternate;
+}
+.hero-spark::before { content: '\2726'; }
+:root[data-theme="dark"] .hero-spark { color: #ffc552; }
+@keyframes hero-twinkle { from { opacity: 0.3; scale: 0.64; } to { opacity: 1; scale: 1; } }
+@media (min-width: 900px) { .hero-spark { font-size: var(--size); } }
+@media (prefers-reduced-motion: reduce) { .hero-spark { animation: none; opacity: 0.8; } }
 
 .hero-headline {
     position: relative;
