@@ -26,7 +26,8 @@ what else to try; and know whether anyone from their course has written a
 1. When cards are shown, the reply is one or two sentences: what was found
    and, if nothing fits, how far the cheapest option is over budget. The
    gap is said once. Longer reasoning goes in the card's reason ("Kenapa
-   ini?"), not the reply.
+   ini?"), not the reply. When this is also the turn that first knows the
+   course, the peer summary (`peer-summary.md`) follows those sentences.
 2. The over-budget laptop is described as the cheapest that meets the
    course minimum, never as the "closest" or "best" pick.
 
