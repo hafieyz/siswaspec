@@ -60,7 +60,7 @@ const waText = (href) => { const u = new URL(href); return u.origin + u.pathname
       return {
         tag: e.tagName, main: main && main.getAttribute('href'), mainHasPhoto: !!(main && main.querySelector('.model-thumb') && main.querySelector('h2')),
         cta: cta && { href: cta.getAttribute('href'), text: cta.textContent.trim(), target: cta.target, rel: cta.rel, label: cta.getAttribute('aria-label') },
-        wa: wa && { href: wa.href, text: wa.textContent.trim(), icon: !!wa.querySelector('svg[aria-hidden="true"]'), target: wa.target, rel: wa.rel, label: wa.getAttribute('aria-label') },
+        wa: wa && { href: wa.href, text: wa.textContent.trim(), icon: !!wa.querySelector('img.shop-icon[src$="/assets/icons/whatsapp.png"][alt=""]'), target: wa.target, rel: wa.rel, label: wa.getAttribute('aria-label') },
         cmp: cmp && { text: cmp.textContent.trim(), pressed: cmp.getAttribute('aria-pressed') },
         box: { card: r(e), cta: r(cta), wa: r(wa), cmp: r(cmp) },
       };
@@ -70,7 +70,7 @@ const waText = (href) => { const u = new URL(href); return u.origin + u.pathname
     check(await t.p.$eval(`${c} a.model-cta`, (e) => e.innerText.replace(/\n/g, ' ').trim()) === 'Lihat di Lazada', 'the shop button reads "Lihat di Lazada", one space');
     check(info.cta && info.cta.href === MODELS.models[0].url && info.cta.text === 'Lihat di Lazada' && info.cta.target === '_blank' && /sponsored/.test(info.cta.rel), `"Lihat di Lazada" is the shop link (${JSON.stringify(info.cta)})`);
     check(info.cta && info.cta.label === 'Lenovo IdeaPad Slim 3 15IWC11, buka di Lazada', `and names the laptop for screen readers (${info.cta && info.cta.label})`);
-    check(info.wa && info.wa.text === 'WhatsApp' && info.wa.icon && info.wa.target === '_blank' && /noopener/.test(info.wa.rel), `a WhatsApp button with a line icon (${JSON.stringify(info.wa && { ...info.wa, href: undefined })})`);
+    check(info.wa && info.wa.text === 'WhatsApp' && info.wa.icon && info.wa.target === '_blank' && /noopener/.test(info.wa.rel), `a WhatsApp button with the WhatsApp logo (${JSON.stringify(info.wa && { ...info.wa, href: undefined })})`);
     check(info.wa && info.wa.label === 'Hantar Lenovo IdeaPad Slim 3 15IWC11 melalui WhatsApp', `it says what it sends (${info.wa && info.wa.label})`);
     const expect = message('Lenovo IdeaPad Slim 3 15IWC11', 'RM 3,009', 'Lazada', LAZADA_AT, MODELS.models[0].url);
     const got = info.wa && waText(info.wa.href);

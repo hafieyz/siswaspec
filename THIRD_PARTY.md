@@ -38,6 +38,12 @@ similar); paid components only with the owner's approval.
 | Quick Match design (no code copied) | 21st.dev community designs, all MIT: Progress Bar Stepper (`sean0205/c-stepper-11`), Icon Card Radio Group (`sean0205/c-radio-group-11`), Increment Slider (`coss.com/p-slider-14`), Meter (`redrob-labs/meter`) | `index.html` `#view-quickmatch`, `app.js` Quick Match, `styles.css` Quick Match section (docs/specs/quickmatch-premium.md) | Rebuilt in plain HTML, CSS and JS: no React, Radix or lucide-react; site colours and fonts, Malay words, native range input, reduced motion |
 | Lucide icons (redrawn) | https://lucide.dev, ISC | `app.LINE_ICONS`: code, chart, building, pen, film, stethoscope, sparkles, zap, scale | Paths redrawn in the site's line-icon format, no package |
 
+## Images
+
+| Name | Source | Licence | Where used |
+|------|--------|---------|------------|
+| Icons8 Shopee, Lazada and WhatsApp icons (100px PNG) | https://icons8.com | Icons8 free licence: a visible link to Icons8 is required, so the footer reads "Ikon oleh Icons8" / "Icons by Icons8" linking to https://icons8.com. Do not hide or remove it while these icons are used | `assets/icons/`: shop links and WhatsApp buttons (`app.shopIcon`), Teroka shop chips (docs/specs/shop-icons.md) |
+
 ## Outside services loaded by the page
 
 | Name | Source | Terms | Where used |

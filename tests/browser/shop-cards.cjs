@@ -59,9 +59,9 @@ const fixture = {
 
   const cards = await p.$$eval('#model-grid .model-card', (els) => els.map((e) => ({
     // WhatsApp share spec: the shop link is "Lihat di …" (a.model-cta); on
-    // phones it reads just the shop's name with an external-link icon.
+    // phones it reads just the shop's name with the shop's logo.
     text: e.textContent, href: (e.querySelector('a.model-cta') || { getAttribute: () => null }).getAttribute('href'),
-    cta: (e.querySelector('.model-cta') || {}).textContent, cue: ((e.querySelector('.model-cta') || {}).textContent || '').replace('Lihat di ', ''), cueIcon: !!e.querySelector('.model-cta svg'),
+    cta: (e.querySelector('.model-cta') || {}).textContent, cue: ((e.querySelector('.model-cta') || {}).textContent || '').replace('Lihat di ', ''), cueIcon: !!e.querySelector('.model-cta img.shop-icon[src$="/assets/icons/lazada.png"]') && !e.querySelector('.model-cta svg'),
     meta: (e.querySelector('.model-meta') || {}).textContent || '', label: (e.querySelector('a.model-cta') || { getAttribute: () => null }).getAttribute('aria-label'),
     img: (e.querySelector('.model-thumb img') || {}).src || null, placeholder: !!e.querySelector('.model-thumb.is-placeholder'),
   })));
@@ -70,7 +70,7 @@ const fixture = {
   const by = Object.fromEntries(Object.entries(NAMES).map(([id, n]) => [id, cards.find((c) => c.text.toLowerCase().includes(n.toLowerCase()))]));
   check(cards.length === 5, `Semua shows all 5 listings (${cards.length})`);
   const lz = by['lz-3'];
-  check(lz && lz.cta === 'Lihat di Lazada' && lz.cue === 'Lazada' && lz.cueIcon, 'a Lazada card says "Lihat di Lazada" and, on phones, "Lazada" with an external-link icon (no glued arrows)');
+  check(lz && lz.cta === 'Lihat di Lazada' && lz.cue === 'Lazada' && lz.cueIcon, 'a Lazada card says "Lihat di Lazada" and, on phones, "Lazada" with the Lazada logo (no glued arrows)');
   check(lz && lz.href === 'https://s.lazada.com.my/s.AAA', 'a Lazada card links to its tracking link');
   check(lz && !lz.meta.includes('★') && !lz.text.includes('★'), 'a Lazada card has no rating line');
   check(lz && /buka di Lazada/.test(lz.label), 'its accessible name says it opens Lazada');

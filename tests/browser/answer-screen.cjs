@@ -7,7 +7,7 @@
 // - Order: "Mula semula", the Chat thread (chat-thread.cjs), chips,
 //   disclaimer, status line, then the Ask box.
 // - All cards over budget: "Tiada dalam bajet RM 3,000. Ini yang paling hampir:".
-// - The card's shop line reads "Lihat di Shopee" with a line icon, underlined,
+// - The card's shop line reads "Lihat di Shopee" with the Shopee logo (shop-icons spec), underlined,
 //   accent colour.
 // - Reply text is at most 65ch wide.
 // - The disclaimer is "AI boleh silap." when the turn has cards.
@@ -69,7 +69,7 @@ const COPY = '#hero .hero-copy';
     // Over-budget line and the shop link
     const over = await t.p.$$eval('#ai-log .ai-cards', (els) => els.map((w) => ({ first: w.firstElementChild.className, text: (w.querySelector('.ai-over-note') || {}).textContent })));
     check(over.length === 1 && over[0].first.includes('ai-over-note') && over[0].text === 'Tiada dalam bajet RM 3,000. Ini yang paling hampir:', `all over budget: the line above the cards (${JSON.stringify(over)})`);
-    const shop = await t.p.$eval('.ai-card-shop', (e) => { const s = getComputedStyle(e); return { text: e.textContent, icon: !!e.querySelector('svg'), deco: s.textDecorationLine, color: s.color, accent: getComputedStyle(document.documentElement).getPropertyValue('--accent-deep').trim(), inLink: !!e.closest('a.ai-card-head') }; });
+    const shop = await t.p.$eval('.ai-card-shop', (e) => { const s = getComputedStyle(e); return { text: e.textContent, icon: !!e.querySelector('img.shop-icon[src$="/assets/icons/shopee.png"]') && !e.querySelector('svg'), deco: s.textDecorationLine, color: s.color, accent: getComputedStyle(document.documentElement).getPropertyValue('--accent-deep').trim(), inLink: !!e.closest('a.ai-card-head') }; });
     check(shop.text === 'Lihat di Shopee' && shop.icon && shop.deco.includes('underline') && shop.inLink, `the shop line is a visible link (${JSON.stringify(shop)})`);
     const accent = await t.p.evaluate(() => { const d = document.createElement('i'); d.style.color = 'var(--accent-deep)'; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; });
     check(shop.color === accent, `the shop line is in the accent colour (${shop.color} vs ${accent})`);
