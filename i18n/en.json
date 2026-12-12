@@ -556,6 +556,8 @@
   "ai.peer-badge-one": "{n} {label} student uses this",
   "ai.peer-badge-many": "{n} {label} students use this",
   "ai.peers-invite": "Share your laptop",
+  "html.footer.baca-dasar-privasi": "Read the full privacy notice",
+  "html.footer.privasi-href": "/privasi.html#english",
   "report.button": "Report",
   "report.confirm-submission": "Report this review?",
   "report.confirm-question": "Report this question?",

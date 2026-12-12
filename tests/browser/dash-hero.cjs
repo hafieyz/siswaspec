@@ -73,6 +73,9 @@ async function noOverlap(t, tag) {
     const chips = await t.p.$$eval('.hero-chip', (els) => els.map((e) => [e.textContent.trim(), e.dataset.prompt, Math.round(e.getBoundingClientRect().top)]));
     check(JSON.stringify(chips.map((c) => [c[0], c[1]])) === JSON.stringify(CHIPS), `${tag}: the three Example chips and their questions`);
     check(new Set(chips.map((c) => c[2])).size === 1, `${tag}: chips sit on one line`);
+    // Audit 2026-12-12 (Hallmark 39b): Example chips stand 44px, a full touch target.
+    const chipH = await t.p.$$eval('.hero-chip', (els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
+    check(chipH.length === 3 && chipH.every((h) => h >= 44), `${tag}: Example chips are at least 44px tall (${chipH.join(', ')})`);
 
     const hero = await rect(t, '#hero');
     const vh = await t.p.evaluate(() => innerHeight);
