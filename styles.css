@@ -654,7 +654,7 @@ strong { font-weight: 600; }
     box-shadow: 0 8px 24px oklch(0% 0 0 / 0.10);
     color: var(--ink);
     font-size: var(--text-sm);
-    font-weight: 550;
+    font-weight: 600;
     white-space: nowrap;
     rotate: -3deg;
     animation: bubble-in 260ms var(--ease-out);
@@ -1093,7 +1093,7 @@ body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--spa
     .hero { padding: var(--space-md) var(--space-md) var(--space-lg); }
     .hero-copy, .hero-headline { width: min(40rem, 100%); }
     .hero-scene { height: 200px; }
-    .hero.has-strip .hero-scene { height: 120px; }
+    .hero.has-strip .hero-scene { height: 88px; }
     /* The shorter scene has room for the top two Floaters only. */
     .hero.has-strip [data-floater="bags"], .hero.has-strip [data-floater="mouse"] { display: none; }
     .hero-mascot { height: 80%; bottom: 3%; }
