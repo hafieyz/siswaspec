@@ -142,7 +142,7 @@ disagree, this section wins:
   "instalment(s)", "Aeon Credit" in the title or shop name: prices padded
   for monthly plans). Unbranded laptops stay.
 - **Used laptops** stay, flagged `used` when the title says used, terpakai,
-  second hand, 2nd hand, refurbished, recond, pre-owned or "original use".
+  second hand, 2nd hand, refurbished, recond, pre-owned, "original use" or "like new".
   Teroka shows "Terpakai" ("Used") by the price; Tanya leaves them out, so a
   used laptop is never ranked as if it were new.
 - **Sold out:** the feed has no stock, sold-count or rating column, and

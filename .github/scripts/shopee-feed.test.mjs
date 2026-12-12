@@ -62,7 +62,8 @@ test('instalment listings are removed, by title or shop name', () => {
 
 test('used laptops are kept and flagged', () => {
     for (const title of ['USED Avita Pura 14', 'Laptop Terpakai Dell', 'Refurbished ThinkPad T480', 'Dell G7 7588 100% Original Use',
-        'Second hand MacBook', '2nd hand HP', 'Recond Lenovo', 'Pre-owned ASUS']) {
+        'Second hand MacBook', '2nd hand HP', 'Recond Lenovo', 'Pre-owned ASUS',
+        'LAPTOP TOSHIBA B554 CORE I5 4th laju LIKE NEW', 'Dell Latitude 7290 like-new', 'Fujitsu A577 (Like  New)']) {
         assert.equal(feedListing(row({ title })).listing.used, true, title);
     }
     for (const title of ['Acer Aspire Lite 15', 'Brand new sealed ASUS', 'Laptop for daily use', 'User friendly HP']) {
