@@ -513,6 +513,7 @@
   "wa.is-this-ok": "Is this laptop any good?",
   "wa.price-at": "{price} at {shopLabel}",
   "wa.price-on": " (price on {date})",
+  "wa.share": "Share",
   "wa.send-aria": "Send {name} on WhatsApp",
   "wa.which-one": "Can you take a look, which one is good?",
   "write.failed": "Couldn't send. Please try again.",

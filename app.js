@@ -2143,7 +2143,8 @@ const app = {
             target: '_blank', rel: 'noopener noreferrer',
             'aria-label': tr('wa.send-aria', { name: String(o.name || '').replace(/\s+/g, ' ').trim() })
         });
-        a.append(this.shopIcon('whatsapp', 20), 'WhatsApp');
+        // "Kongsi" beside the WhatsApp logo (owner's wording, 2026-12-12).
+        a.append(this.shopIcon('whatsapp', 20), tr('wa.share'));
         const counted = () => { if (typeof advisor !== 'undefined' && advisor.track) advisor.track(event); };
         a.addEventListener('click', counted);
         a.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
