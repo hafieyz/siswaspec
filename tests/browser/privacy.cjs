@@ -49,6 +49,7 @@ const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'o
       check(/cloudflare/.test(t), `${tag}: ${label} names the anonymous visit counter (Cloudflare)`);
       check(/30 (hari|days)/.test(t), `${tag}: ${label} says the visitor code is deleted after 30 days`);
       check(label === 'Malay' ? /secara awam/.test(t) : /public/.test(t), `${tag}: ${label} says names and reviews are public`);
+      check(label === 'Malay' ? /laporkan/.test(t) : /report/.test(t), `${tag}: ${label} explains what a report keeps`);
       check(/hello@siswaspecs\.com/.test(t), `${tag}: ${label} gives the removal email`);
     }
     check(s.mail >= 2, `${tag}: the email is a mailto link in both languages (${s.mail})`);
