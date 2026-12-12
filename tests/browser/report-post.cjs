@@ -48,7 +48,7 @@ const count = (p, sel) => p.$$eval(sel, (els) => els.length);
     check(btn && (await btn.textContent()).trim() === 'Laporkan', `its label is "Laporkan" (${btn && (await btn.textContent()).trim()})`);
     check(await count(p, '#pane-reviews .btn-report') === await count(p, '#pane-reviews .laptop-card'), 'every review card has one');
     const h = btn && await btn.evaluate((b) => Math.round(b.getBoundingClientRect().height));
-    check(h >= 24, `the button is at least 24px tall (${h})`);
+    check(h >= 44, `the button is at least 44px tall, the site's tap-target rule (${h})`);
 
     await btn.click();
     const confirm = await p.$('#pane-reviews .report-confirm');
@@ -57,6 +57,8 @@ const count = (p, sel) => p.$$eval(sel, (els) => els.length);
     check(q === 'Laporkan ulasan ini?', `it asks "Laporkan ulasan ini?" (${q})`);
     check(posts.length === 0, 'nothing is sent before the confirm');
     check(await p.evaluate(() => document.activeElement && document.activeElement.matches('.report-yes')), 'focus moves to the Ya button');
+    const hs = await p.$$eval('#pane-reviews .report-confirm button', (bs) => bs.map((b) => Math.round(b.getBoundingClientRect().height)));
+    check(hs.length === 2 && hs.every((x) => x >= 44), `Ya and Batal are at least 44px tall (${hs})`);
 
     await p.click('#pane-reviews .report-no');
     check(!(await p.$('#pane-reviews .report-confirm')), 'Batal closes the confirm');

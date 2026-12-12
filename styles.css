@@ -2284,7 +2284,9 @@ input[type="range"]::-moz-range-thumb {
 .report-no {
     font-family: inherit;
     font-size: var(--text-xs);
-    min-height: 24px;
+    min-height: 44px; /* the site's phone tap-target rule (sizes.cjs) */
+    display: inline-flex;
+    align-items: center;
     background: none;
     border: 0;
     padding: 0.125rem var(--space-2xs);
