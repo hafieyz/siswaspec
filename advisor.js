@@ -287,7 +287,10 @@ const advisor = {
         const head = qs.length ? qs[qs.length - 1] : null;
         if (!head || head.offsetParent === null) return;
         const nav = document.querySelector('.navbar');
-        const below = nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0;
+        // The chat header sticks under the site bar (owner's mockup,
+        // 2026-12-12): the question lands below both.
+        const bar = document.querySelector('.hero.is-compact .ai-answer-head');
+        const below = (nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0) + (bar ? bar.offsetHeight : 0);
         this.makeRoom(head.closest('.ai-turn'), below);
         const top = window.scrollY + head.getBoundingClientRect().top - below - 8;
         // Instant: a smooth scroll is cut short when the answer starts to

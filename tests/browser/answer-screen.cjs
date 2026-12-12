@@ -55,15 +55,18 @@ const COPY = '#hero .hero-copy';
     const a = await rect(t, '#ai-answer'), c2 = await rect(t, COPY), h = await rect(t, '#hero');
     check(c2.top >= a.bottom - 1 && Math.abs(c2.bottom - h.bottom) <= 2, `scrolled to the end: the Ask box follows the answer at the box's end (${Math.round(c2.top - a.bottom)}px, ${Math.round(h.bottom - c2.bottom)}px)`);
 
-    // "Mula semula", top right, above the thread
+    // "Mula semula", top right, in the chat header
     const row = await t.p.evaluate(() => {
       const log = document.getElementById('ai-log'), b = document.querySelector('#ai-answer [data-act="ai-new"]');
       const lr = log.getBoundingClientRect(), br = b.getBoundingClientRect();
       return { btn: b.tagName === 'BUTTON' && b.classList.contains('btn-secondary'), icon: !!b.querySelector('svg'), text: b.textContent.trim(),
-        above: br.bottom <= lr.top + 1, right: Math.abs(br.right - lr.right) <= 1, h: br.height };
+        // In the chat header, before the thread (the header sticks, so on
+        // screen it can sit over a scrolled thread), right of the column.
+        above: !!b.closest('.ai-answer-head') && !!(b.closest('.ai-answer-head').compareDocumentPosition(log) & Node.DOCUMENT_POSITION_FOLLOWING),
+        right: br.right > lr.right, h: br.height };
     });
-    check(row.btn && row.icon && row.text === 'Mula semula', `"Mula semula" is an outlined button with an icon (${JSON.stringify(row)})`);
-    check(row.above && row.right, '"Mula semula" sits at the top right, above the thread');
+    check(row.btn && row.icon && row.text === 'Mula semula', `"Mula semula" is a button with an icon (${JSON.stringify(row)})`);
+    check(row.above && row.right, '"Mula semula" sits at the top right, in the chat header above the thread');
     check(row.h >= 44, `"Mula semula" is a 44px target (${row.h})`);
 
     // Over budget (tanya-decision-flow spec): no line above the cards; each
@@ -147,10 +150,12 @@ const COPY = '#hero .hero-copy';
     await t.p.click('.ai-followups .ai-chip:has-text("Ada lebih murah?")');
     await t.p.waitForTimeout(700);
     const trace = await t.p.evaluate(() => window.__trace.slice(0, 12).join(' | '));
-    const q1 = await t.p.evaluate(() => { const qs = document.querySelectorAll('#ai-log .ai-question'); return { top: qs[qs.length - 1].getBoundingClientRect().top - document.querySelector('.navbar').getBoundingClientRect().bottom }; }), y1 = await t.p.evaluate(() => scrollY);
+    const q1 = await t.p.evaluate(() => { const qs = document.querySelectorAll('#ai-log .ai-question'); const q = qs[qs.length - 1].getBoundingClientRect().top;
+      return { top: q - document.querySelector('.navbar').getBoundingClientRect().bottom, belowHead: q - document.querySelector('.ai-answer-head').getBoundingClientRect().bottom }; }), y1 = await t.p.evaluate(() => scrollY);
     await t.p.waitForFunction(() => advisor.state.status !== 'streaming'); await t.p.waitForTimeout(300);
     const y2 = await t.p.evaluate(() => scrollY);
-    check(q1.top >= 0 && q1.top < 80, `a follow-up scrolls the new question to the top of the screen, under the header (${Math.round(q1.top)}px; ${trace})`);
+    check(q1.belowHead >= 0, `the new question is not hidden under the sticky chat header (${Math.round(q1.belowHead)}px below it)`);
+    check(q1.top >= 0 && q1.top < 110, `a follow-up scrolls the new question to the top of the screen, under the header (${Math.round(q1.top)}px; ${trace})`);
     check(Math.abs(y2 - y1) <= 2, `and does not follow the streaming text (${y1} → ${y2})`);
     check(await t.p.evaluate(() => document.activeElement && document.activeElement.id === 'hero-input'), 'desktop, after a chip: the cursor is back in the Ask box');
     // The page never scrolls along with the stream: no scroll anchoring on
@@ -176,8 +181,15 @@ const COPY = '#hero .hero-copy';
     });
     check(g.lw <= 721 && g.lw >= 700, `the answer column is up to 720px (${Math.round(g.lw)})`);
     check(Math.abs((g.ll - g.hl) - (g.hr - g.lr)) <= 2, `the column is centred in the box (${Math.round(g.ll - g.hl)} / ${Math.round(g.hr - g.lr)})`);
-    check(Math.abs(g.headL - g.ll) <= 1 && Math.abs(g.headR - g.lr) <= 1 && Math.abs(g.qR - g.lr) <= 1, 'the top row and the question bubble line up with the same column');
-    check(Math.abs(g.btnR - g.lr) <= 1, `"Mula semula" sits at the column's right edge (${Math.round(g.btnR)} vs ${Math.round(g.lr)})`);
+    // Chat header (owner's mockup, 2026-12-12): a band across the whole box,
+    // "SiswaSpecs AI" on the left, a quiet "Mula semula" on the right.
+    check(g.headL <= g.hl + 2 && g.headR >= g.hr - 2, `the chat header spans the box (${Math.round(g.headL)}–${Math.round(g.headR)} vs ${Math.round(g.hl)}–${Math.round(g.hr)})`);
+    check(Math.abs(g.qR - g.lr) <= 1, 'the question bubble lines up with the column');
+    check(g.btnR > g.lr && g.btnR <= g.hr - 8, `"Mula semula" sits at the box's right, past the column (${Math.round(g.btnR)})`);
+    const hd = await t.p.evaluate(() => { const b = document.querySelector('#ai-answer [data-act="ai-new"]'); const cs = getComputedStyle(b);
+      return { title: document.querySelector('.ai-answer-title').textContent.trim(), border: cs.borderTopColor, bg: cs.backgroundColor }; });
+    check(hd.title === 'SiswaSpecs AI', `the header names SiswaSpecs AI (${hd.title})`);
+    check(/rgba\(0, 0, 0, 0\)|transparent/.test(hd.bg) && /rgba\(0, 0, 0, 0\)|transparent/.test(hd.border), `"Mula semula" is quiet: no fill, no border (${hd.bg} / ${hd.border})`);
     check(Math.abs(g.il - g.ll) <= 1 && Math.abs(g.ir - g.lr) <= 1, `the Ask box lines up with the column (${Math.round(g.il)}–${Math.round(g.ir)} vs ${Math.round(g.ll)}–${Math.round(g.lr)})`);
     check(g.sl <= g.hl + 2 && g.sr >= g.hr - 2, 'the Ask box strip stays the full width of the box');
 
