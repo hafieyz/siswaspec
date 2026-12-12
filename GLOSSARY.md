@@ -34,8 +34,12 @@ The moment a **Shopee pick**'s price was last confirmed from the official feed, 
 _Avoid_: Last update, fetch date
 
 **WhatsApp share**:
-Sending a **Listing** to someone on WhatsApp from a card: a message with the laptop, its price, its shop link and the site.
-_Avoid_: Kongsi (that is where a **Senior** writes a **Review**), share button
+Sending a **Listing** to someone on WhatsApp from a card: a message with the laptop, its price, its shop link and the site. Its button says "Kongsi" beside the green WhatsApp logo; the logo is what tells it apart from writing a **Review**.
+_Avoid_: Kongsi cadangan, share button
+
+**Review prompt**:
+The line in an **Answer** saying how many students in the course have written a **Review**, or that none have yet, with a "Tulis pengalaman anda" button that opens Kongsi.
+_Avoid_: Community message, peer strip (in user-facing talk), Kongsi laptop anda
 
 ## Dashboard
 

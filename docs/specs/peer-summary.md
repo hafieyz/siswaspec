@@ -2,6 +2,8 @@
 
 Status: approved by the owner, 2026-12-10 (grilling session, Q1 to Q16).
 Repos: siswaspec-advisor (data, prompt, ranking), siswaspec (chat UI).
+Placement updated by `tanya-decision-flow.md` (2026-12-12): the strip now
+sits below the cards, with a "Tulis pengalaman anda" button.
 
 ## Problem
 
