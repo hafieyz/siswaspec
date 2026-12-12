@@ -231,6 +231,13 @@ const app = {
                 case 'qm-compare': this.qmCompare(el.getAttribute('data-id')); break;
                 case 'qm-why': if (typeof advisor !== 'undefined') advisor.toggleWhy(el); break;
                 case 'vote': this.handleHelpfulVote(el.getAttribute('data-id')); break;
+                case 'report-open': this.openReportConfirm(el); break;
+                case 'report-no': this.closeReportConfirm(el.closest('.report-confirm'), true); break;
+                case 'report-yes': {
+                    const box = el.closest('.report-confirm');
+                    if (box) this.reportPost(box.getAttribute('data-kind'), box.getAttribute('data-id'));
+                    break;
+                }
                 case 'answer-vote':
                     this.handleAnswerVote(el.getAttribute('data-qid'), el.getAttribute('data-aid'));
                     break;
@@ -353,6 +360,16 @@ const app = {
         this.state.helpfulVotes = new Set(this.readStored(
             'siswaSpecs_helpful',
             raw => (Array.isArray(raw) ? raw.filter(v => typeof v === 'string').slice(0, 5000) : null),
+            () => []
+        ));
+
+        // Posts this visitor reported ('submission:<id>', 'question:<id>',
+        // 'answer:<id>'). They stay hidden in this browser.
+        this.state.reportedPosts = new Set(this.readStored(
+            'siswaSpecs_reported',
+            raw => (Array.isArray(raw)
+                ? raw.filter(v => typeof v === 'string' && /^(submission|question|answer):/.test(v)).slice(0, 2000)
+                : null),
             () => []
         ));
 
@@ -655,6 +672,7 @@ const app = {
         const pending = (this._pendingCompare || []).filter(id => !this.state.compareList.includes(id));
         const writes = [
             ['siswaSpecs_helpful', Array.from(this.state.helpfulVotes)],
+            ['siswaSpecs_reported', Array.from(this.reported())],
             ['siswaSpecs_compare', this.state.compareList.concat(pending).slice(0, this.COMPARE_MAX)],
             ['siswaSpecs_compareListings', this.compareListingsInUse()]
         ];
@@ -716,7 +734,8 @@ const app = {
             // Each endpoint is applied independently: if submissions load and
             // Q&A fails, the visitor still gets the reviews. An empty list is a
             // real answer (no reviews yet), not a failure.
-            const subs = subsRes.ok && Array.isArray(subsRes.body) ? this.coerceSubmissions(subsRes.body) : null;
+            const subsRaw = subsRes.ok && Array.isArray(subsRes.body) ? this.coerceSubmissions(subsRes.body) : null;
+            const subs = subsRaw && this.withoutReportedSubmissions(subsRaw);
             if (subs) {
                 this.state.allSubmissions = subs;
                 this.state.reviewsStatus = 'ok';
@@ -724,7 +743,8 @@ const app = {
                 this.state.reviewsStatus = 'error';
             }
 
-            const qa = qaRes.ok && Array.isArray(qaRes.body) ? this.coerceQa(qaRes.body) : null;
+            const qaRaw = qaRes.ok && Array.isArray(qaRes.body) ? this.coerceQa(qaRes.body) : null;
+            const qa = qaRaw && this.withoutReportedQa(qaRaw);
             if (qa) {
                 this.state.qaData = qa;
                 this.state.qaStatus = 'ok';
@@ -2633,7 +2653,7 @@ const app = {
                 ]),
 
                 this.el('div', { class: 'card-actions' }, [
-                    voteBtn,
+                    this.el('div', { class: 'card-act-group' }, [voteBtn, this.reportButton('submission', s.id)]),
                     this.el('label', { class: 'compare-check' }, [checkbox, tr('reviews.compare-label')])
                 ])
             ]));
@@ -4321,6 +4341,7 @@ const app = {
         linkBtn.setAttribute('data-id', qa.id);
         linkBtn.textContent = tr('qa.copy-link');
         actions.appendChild(linkBtn);
+        actions.appendChild(this.reportButton('question', qa.id));
 
         answers.appendChild(actions);
         item.appendChild(answers);
@@ -4416,8 +4437,111 @@ const app = {
         footer.appendChild(who);
 
         footer.appendChild(this.buildAnswerVote(qa, ans));
+        footer.appendChild(this.reportButton('answer', ans.id));
         wrap.appendChild(footer);
         return wrap;
+    },
+
+    // --- Laporkan (report a post) ---
+    // A small text button, then a one-tap confirm, no reason form. The post is
+    // hidden in this browser at once; the API hides it for everyone after 3
+    // reports from different visitors (siswaspec-api README, "Reported posts").
+    REPORT_PATHS: {
+        submission: id => `/api/submissions/${encodeURIComponent(id)}/report`,
+        question: id => `/api/qa/${encodeURIComponent(id)}/report`,
+        answer: id => `/api/qa/answers/${encodeURIComponent(id)}/report`
+    },
+
+    reported: function() {
+        if (!(this.state.reportedPosts instanceof Set)) this.state.reportedPosts = new Set();
+        return this.state.reportedPosts;
+    },
+
+    withoutReportedSubmissions: function(subs) {
+        const r = this.reported();
+        return subs.filter(s => !r.has('submission:' + s.id));
+    },
+
+    withoutReportedQa: function(qa) {
+        const r = this.reported();
+        return qa
+            .filter(q => !r.has('question:' + q.id))
+            .map(q => Object.assign({}, q, { answers: (q.answers || []).filter(a => !r.has('answer:' + a.id)) }));
+    },
+
+    reportButton: function(kind, id) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-report';
+        btn.setAttribute('data-act', 'report-open');
+        btn.setAttribute('data-kind', kind);
+        btn.setAttribute('data-id', String(id));
+        btn.textContent = tr('report.button');
+        return btn;
+    },
+
+    openReportConfirm: function(btn) {
+        // One confirm open at a time.
+        document.querySelectorAll('.report-confirm').forEach(box => this.closeReportConfirm(box, false));
+        const kind = btn.getAttribute('data-kind');
+        const id = btn.getAttribute('data-id');
+        if (!this.REPORT_PATHS[kind] || !id) return;
+
+        const box = document.createElement('span');
+        box.className = 'report-confirm';
+        box.setAttribute('role', 'group');
+        box.setAttribute('data-kind', kind);
+        box.setAttribute('data-id', id);
+
+        const q = document.createElement('span');
+        q.className = 'report-question';
+        q.textContent = tr('report.confirm-' + kind);
+        q.id = 'report-q-' + kind + '-' + id;
+        box.setAttribute('aria-labelledby', q.id);
+
+        const yes = document.createElement('button');
+        yes.type = 'button';
+        yes.className = 'report-yes';
+        yes.setAttribute('data-act', 'report-yes');
+        yes.textContent = tr('report.yes');
+
+        const no = document.createElement('button');
+        no.type = 'button';
+        no.className = 'report-no';
+        no.setAttribute('data-act', 'report-no');
+        no.textContent = tr('report.no');
+
+        box.append(q, yes, no);
+        btn.replaceWith(box);
+        yes.focus();
+    },
+
+    closeReportConfirm: function(box, refocus) {
+        if (!box) return;
+        const btn = this.reportButton(box.getAttribute('data-kind'), box.getAttribute('data-id'));
+        box.replaceWith(btn);
+        if (refocus) btn.focus();
+    },
+
+    reportPost: function(kind, id) {
+        const path = this.REPORT_PATHS[kind];
+        if (!path || !id) return;
+        this.reported().add(kind + ':' + id);
+
+        if (kind === 'submission') {
+            this.state.allSubmissions = this.state.allSubmissions.filter(s => String(s.id) !== id);
+            this.state.compareList = this.state.compareList.filter(c => c !== id);
+            this.renderCompareCounter();
+        } else {
+            this.state.qaData = this.withoutReportedQa(this.state.qaData);
+        }
+        this.saveToStorage();
+        this.renderAll();
+        this.showToast(tr('report.thanks'));
+
+        // Fire and forget: the post is already hidden for this visitor, and a
+        // failed report (offline, rate limit) changes nothing they can see.
+        this.apiFetch(path(id), { method: 'POST', headers: { 'Accept': 'application/json' } }).catch(() => {});
     },
 
     // Helpful votes on answers, using the same per-browser ledger as submission
