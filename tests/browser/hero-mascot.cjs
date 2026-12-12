@@ -57,8 +57,8 @@ const sparks = (t) => t.p.$$eval('.hero-spark', (els) => els.map((e) => { const 
     const t = await page(browser, { bodies: [run(say('Ini cadangan saya.'))] });
     check(await ready(t), 'the animation replaces the still picture once its sheet loads');
     check(!(await t.p.$('.hero-mascot img')), 'the still picture is gone');
-    // Sharp on desktop: the owner's full 256px sheet, not the 192px copy.
-    check(await sheetRequests(t, 'siswa-mascot-hd') === 1, 'desktop: the hero loads the full-size sheet (256px frames)');
+    // Sharp on desktop: the full 384px sheet, not the 192px copy.
+    check(await sheetRequests(t, 'siswa-mascot-hd') === 1, 'desktop: the hero loads the full-size sheet (384px frames)');
     const sp = await sparks(t);
     check(sp.length === 9 && sp.every((x) => x.anim === 'hero-twinkle' && x.w > 0 && /\u2726|✦/.test(x.star)), `desktop: nine sparks twinkle around the mascot (${sp.length}, ${sp[0] && sp[0].anim})`);
     const a = await snap(t); await t.p.waitForTimeout(700); const b = await snap(t);

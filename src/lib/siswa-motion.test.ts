@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { pickSheet } from './siswa-motion';
 
 // The mascot has two sprite sheets: 192px frames (small, shared with the chat
-// header) and 256px frames (the owner's full size, about 1 MB). The big one
+// header) and 384px frames (the owner's frames AI-upscaled, about 2.4 MB). The big one
 // is only worth its weight where the mascot shows bigger than 192 real pixels.
 describe('pickSheet', () => {
   const small = '/s.webp', large = '/l.webp';
