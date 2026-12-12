@@ -49,8 +49,8 @@ async function layout(browser, width, height, blockFonts) {
     }
     // Which local font the fallback face resolved to, by width (printed, so
     // a CI-only mismatch can be traced).
-    const w = (fam) => { const sp = document.createElement('span'); sp.textContent = 'Laptop yang ngam dengan course anda'; sp.style.cssText = `position:absolute;white-space:nowrap;font:700 40px ${fam}`; document.body.appendChild(sp); const v = sp.getBoundingClientRect().width; sp.remove(); return Math.round(v); };
-    const w4 = (fam) => { const sp = document.createElement('span'); sp.textContent = 'Laptop yang ngam dengan course anda'; sp.style.cssText = `position:absolute;white-space:nowrap;font:400 40px ${fam}`; document.body.appendChild(sp); const v = sp.getBoundingClientRect().width; sp.remove(); return Math.round(v); };
+    const w = (fam) => { const sp = document.createElement('span'); sp.textContent = 'Laptop yang ngam dengan kursus anda'; sp.style.cssText = `position:absolute;white-space:nowrap;font:700 40px ${fam}`; document.body.appendChild(sp); const v = sp.getBoundingClientRect().width; sp.remove(); return Math.round(v); };
+    const w4 = (fam) => { const sp = document.createElement('span'); sp.textContent = 'Laptop yang ngam dengan kursus anda'; sp.style.cssText = `position:absolute;white-space:nowrap;font:400 40px ${fam}`; document.body.appendChild(sp); const v = sp.getBoundingClientRect().width; sp.remove(); return Math.round(v); };
     r.probe = { bricolageFallback: w("'Bricolage Fallback'"), liberationBold: Math.round(w("'Liberation Sans'") * 0.998), liberationRegular: Math.round(w4("'Liberation Sans'") * 0.998), dejavuBold: Math.round(w("'DejaVu Sans'") * 0.998), geistFallback400: w4("'Geist Fallback'"), libReg101: Math.round(w4("'Liberation Sans'") * 1.018) };
     r.webFonts = [...document.fonts].filter((f) => f.status === 'loaded' && /Bricolage Grotesque|Geist/.test(f.family) && !/Fallback/.test(f.family)).length;
     return r;

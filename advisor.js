@@ -128,6 +128,9 @@ const advisor = {
         this._source = source || null;
         if (typeof app !== 'undefined' && app._openSheet) app.closeSheet();
         if (typeof app !== 'undefined' && app.state.activeTab !== 'dashboard') app.switchTab('dashboard');
+        // Desktop's full hero opens on the course + budget form: a "Tanya AI"
+        // button means the Ask box (hero.js, Tanya AI mode).
+        if (typeof hero !== 'undefined') hero.setEntry('ask');
         const go = () => {
             const box = document.getElementById('hero-ask');
             const input = document.getElementById('hero-input');

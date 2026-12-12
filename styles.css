@@ -676,7 +676,22 @@ strong { font-weight: 600; }
     letter-spacing: -0.02em;
     text-wrap: balance;
 }
-.hero-accent { color: var(--accent-deep); white-space: nowrap; }
+.hero-accent { position: relative; color: var(--accent-deep); white-space: nowrap; }
+/* The hand-drawn swash under "kursus anda." (owner's Choice 2 mockup,
+   2026-12-12): the top edge of a wide, flat, rounded box, tilted a touch.
+   It stays put while the letters wave. */
+.hero-accent::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: -0.16em;
+    width: 101%;
+    height: 0.15em;
+    border-top: 0.056em solid currentColor;
+    border-radius: 55%;
+    rotate: -1.2deg;
+    pointer-events: none;
+}
 :root[data-theme="dark"] .hero-accent { color: var(--accent); }
 /* Headline wave: "Meh tanya." ripples once, letter by letter: each letter
    hops up, tilts and settles back (owner's request, 2026-12-06). The letters

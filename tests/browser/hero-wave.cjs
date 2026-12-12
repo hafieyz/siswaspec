@@ -1,4 +1,4 @@
-// "Meh tanya." ripples once, letter by letter (owner's request, 2026-12-06; the
+// "kursus anda." (was "Meh tanya.") ripples once, letter by letter (owner's request, 2026-12-06; the
 // TextMotion look in CSS). The letters show at rest first; the wave starts
 // about 3 s after opening, once the page and its fonts have loaded, so it never
 // runs while the layout settles. Reduced motion: still. Screen readers get the
@@ -8,7 +8,7 @@ const path = require('path');
 const { chromium } = require('playwright');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const CSP = fs.readFileSync(path.join(__dirname, '../../_headers'), 'utf8').match(/Content-Security-Policy:\s*(.+)/)[1].trim();
-const HEADLINE = 'Laptop yang ngam dengan course anda. Meh tanya.';
+const HEADLINE = 'Laptop yang ngam dengan kursus anda.';
 const failures = [];
 const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
 
@@ -45,7 +45,7 @@ const letters = (p) => p.$$eval('#hero .hero-accent .wave-letter', (els) => els.
     const tag = `${width}px`;
     const { ctx, p, errors } = await open(browser, { width });
     const early = await letters(p);
-    check(early.map((l) => l.ch).join('') === 'Mehtanya.', `${tag}: one span per letter of "Meh tanya." (${early.map((l) => l.ch).join('')})`);
+    check(early.map((l) => l.ch).join('') === 'kursusanda.', `${tag}: one span per letter of "kursus anda." (${early.map((l) => l.ch).join('')})`);
     check(early.every((l) => l.name === 'none' && l.display === 'inline-block' && l.opacity === 1), `${tag}: at first the letters stand still, fully shown`);
     await p.waitForFunction(() => performance.now() > 2000);
     check(await p.evaluate(() => window.__waveAt === null), `${tag}: no wave yet at 2 s`);
@@ -61,9 +61,9 @@ const letters = (p) => p.$$eval('#hero .hero-accent .wave-letter', (els) => els.
       .filter((r) => r.type === CSSRule.KEYFRAMES_RULE && r.name === 'hero-wave').some((r) => /opacity/.test(r.cssText)));
     check(!fades, `${tag}: the wave never hides the letters (no opacity in its keyframes)`);
     const h1 = await p.$eval('#hero h1', (e) => ({ text: e.textContent.replace(/\s+/g, ' ').trim(), label: e.getAttribute('aria-label'), accent: e.querySelector('.hero-accent').textContent.replace(/\s+/g, ' ').trim(), hidden: e.querySelector('.hero-accent [aria-hidden="true"] .wave-letter') !== null, lines: Math.round(e.querySelector('.hero-accent').getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)) }));
-    check(h1.text === HEADLINE && h1.accent === 'Meh tanya.', `${tag}: the Headline text is unchanged ("${h1.text}")`);
+    check(h1.text === HEADLINE && h1.accent === 'kursus anda.', `${tag}: the Headline text is unchanged ("${h1.text}")`);
     check(h1.label === HEADLINE && h1.hidden, `${tag}: screen readers get the whole Headline, not single letters`);
-    check(h1.lines <= 1, `${tag}: "Meh tanya." stays on one line`);
+    check(h1.lines <= 1, `${tag}: "kursus anda." stays on one line`);
     await p.waitForTimeout(1600);
     const done = await letters(p);
     check(done.every((l) => l.opacity === 1 && (l.transform === 'none' || l.transform === 'matrix(1, 0, 0, 1, 0, 0)')), `${tag}: after the wave every letter rests in place, fully shown`);
@@ -75,7 +75,7 @@ const letters = (p) => p.$$eval('#hero .hero-accent .wave-letter', (els) => els.
   await p.waitForFunction(() => performance.now() > 4500);
   const still = await letters(p);
   check(await p.evaluate(() => window.__waveAt === null), 'reduced motion: the wave never starts');
-  check(still.length === 9 && still.every((l) => l.name === 'none' && l.opacity === 1), 'reduced motion: the letters stand still, fully shown');
+  check(still.length === 11 && still.every((l) => l.name === 'none' && l.opacity === 1), 'reduced motion: the letters stand still, fully shown');
   await ctx.close();
   await browser.close();
   console.log(failures.length ? `\n${failures.length} failure(s)` : '\nall ok');

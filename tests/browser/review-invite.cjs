@@ -1,7 +1,7 @@
 // Review invite and the new Headline (docs/specs/hero-redesign.md, "Review
 // invite", owner approved 2026-12-06):
-// - The Headline reads "Laptop yang ngam dengan course anda. Meh tanya.",
-//   with "Meh tanya." in the accent colour.
+// - The Headline reads "Laptop yang ngam dengan kursus anda.",
+//   with "kursus anda." in the accent colour (Choice 2 mockup).
 // - Under the chips, a quiet link "Senior? Kongsi spec laptop anda" (cap
 //   icon, the second part in the accent colour; owner's hero mockup,
 //   2026-12-12) opens Kongsi and counts hero_review_click. No arrow after it
@@ -26,21 +26,22 @@ const mounted = (t) => t.p.waitForFunction(() => document.querySelector('[data-i
   {
     const t = await page(browser, { submissions: FEW, bodies: [run(say('Baik.'))] });
     const h1 = await t.p.$eval('#hero h1', (e) => ({ text: e.textContent.replace(/\s+/g, ' ').trim(), accent: e.querySelector('.hero-accent')?.textContent, c1: getComputedStyle(e).color, c2: getComputedStyle(e.querySelector('.hero-accent') || e).color }));
-    check(h1.text === 'Laptop yang ngam dengan course anda. Meh tanya.', `Headline reads "${h1.text}"`);
-    check(h1.accent === 'Meh tanya.' && h1.c1 !== h1.c2, '"Meh tanya." is in the accent colour');
+    check(h1.text === 'Laptop yang ngam dengan kursus anda.', `Headline reads "${h1.text}"`);
+    check(h1.accent === 'kursus anda.' && h1.c1 !== h1.c2, '"kursus anda." is in the accent colour');
 
     check(await visible(t, '#hero-invite'), 'the Review invite shows on the full Hero');
     const inv = await t.p.evaluate(() => {
       const a = document.getElementById('hero-invite'), h = document.querySelector('#hero h1'), chips = document.querySelector('.hero-chips').getBoundingClientRect();
       const r = a.getBoundingClientRect(), hr = h.getBoundingClientRect();
       const icons = [...a.querySelectorAll('svg')];
-      return { tag: a.tagName, href: a.getAttribute('href'), text: a.textContent.replace(/\s+/g, ' ').trim(), arrow: !!a.querySelector('svg.hero-invite-arrow'), icon: icons.length === 1 && icons[0].classList.contains('hero-invite-icon') && icons[0].getAttribute('aria-hidden') === 'true', below: r.top >= chips.bottom, centred: Math.abs((r.left + r.right) / 2 - (hr.left + hr.right) / 2) <= 2, h: r.height, after: !!(h.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING), accent: getComputedStyle(a.querySelector('b')).color !== getComputedStyle(a).color };
+      return { tag: a.tagName, href: a.getAttribute('href'), text: a.textContent.replace(/\s+/g, ' ').trim(), arrow: !!a.querySelector('svg.hero-invite-arrow'), icon: icons.length === 1 && icons[0].classList.contains('hero-invite-icon') && icons[0].getAttribute('aria-hidden') === 'true', below: r.top >= chips.bottom, left: Math.abs(icons[0].getBoundingClientRect().left - hr.left) <= 2, h: r.height, after: !!(h.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING), accent: getComputedStyle(a.querySelector('b')).color !== getComputedStyle(a).color };
     });
     check(inv.tag === 'A' && inv.href === '#/share', `it is a link to Kongsi (${inv.tag} ${inv.href})`);
     // Audit 2026-12-12 (Hallmark 63): no arrow glued to the link text.
     check(inv.text === 'Senior? Kongsi spec laptop anda' && !inv.arrow && inv.icon, `it reads "${inv.text}", a cap icon before it, no arrow after it`);
-    // Hero mockup (owner, 2026-12-12): a quiet link under the chips.
-    check(inv.below && inv.centred && inv.after, 'it sits centred under the chips, after the Headline in reading order');
+    // Hero mockup (owner, 2026-12-12): a quiet link under the chips. Desktop
+    // is two columns (Choice 2), so its icon lines up with the Headline's left edge.
+    check(inv.below && inv.left && inv.after, 'it sits under the chips, in line with the Headline, after it in reading order');
     check(inv.accent, '"Kongsi spec laptop anda" is in the accent colour');
     check(inv.h === 44, `it is a 44px touch target (${inv.h}px tall)`);
 

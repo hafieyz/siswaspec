@@ -465,7 +465,7 @@ const hero = {
         Motion.onVisible(box, (visible) => box.classList.toggle('is-paused', !visible));
     },
 
-    // "Meh tanya." ripples once (styles.css "Headline wave"), about 3 s after
+    // "kursus anda." ripples once (styles.css "Headline wave"), about 3 s after
     // opening and only once the page and its fonts have loaded, so it never
     // runs while the layout settles or the font swaps. Reduced motion: never.
     initWave: function() {

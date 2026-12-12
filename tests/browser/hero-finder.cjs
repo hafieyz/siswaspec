@@ -34,7 +34,12 @@ const bubble = (p) => p.$eval('.hero-bubble', (e) => e.textContent.trim());
     const { p } = t;
     await p.waitForSelector('.hero-mascot canvas[data-avatar-ready]', { timeout: 10000 }).catch(() => {});
     check(await shows(p, '#hero-finder'), 'desktop: the course + budget form shows');
-    check(await shows(p, '.hero-intro'), 'desktop: the intro line shows');
+    // On a short screen with the review strip (1366x800) the intro steps aside
+    // so the hero still fits; a taller screen shows it.
+    check(!(await shows(p, '.hero-intro')), 'desktop 1366x800 with the review strip: the intro line steps aside');
+    await p.setViewportSize({ width: 1440, height: 900 }); await p.waitForTimeout(200);
+    check(await shows(p, '.hero-intro'), 'desktop 1440x900: the intro line shows');
+    await p.setViewportSize({ width: 1366, height: 800 }); await p.waitForTimeout(200);
     check(!(await shows(p, '#hero-ask')) && !(await shows(p, '.hero-chips')), 'desktop: the Ask box and chips wait behind "Tanya AI"');
     check(!(await shows(p, '.hero-switch-back')) && !(await shows(p, '.hero-fallback')), 'desktop: no "Pilih kursus" link or Quick Match button on the form');
     const cols = await p.evaluate(() => {

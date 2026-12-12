@@ -11,7 +11,7 @@ course. Inspiration: the 21st.dev "prompt bond" component, with a laptop theme.
 
 ## What the visitor sees (terms in `GLOSSARY.md`)
 
-1. **Headline:** "Laptop yang ngam dengan course anda." with "Meh tanya." in
+1. **Headline:** "Laptop yang ngam dengan course anda." with "Meh tanya." in (changed 2026-12-12 to "Laptop yang ngam dengan **kursus anda.**" with a hand-drawn underline, owner's Choice 2 mockup; the wave moved to "kursus anda.")
    the accent colour (amended 2026-12-06; it used to read "Laptop untuk kursus
    anda. Tanya je."). No lede paragraph: the **Review invite** above it is a
    link, not a lede (amended 2026-12-06, see "Review invite" below).

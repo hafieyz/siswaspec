@@ -21,8 +21,8 @@ const say = (t) => [
   { type: 'TEXT_MESSAGE_END', messageId: 'm' + t.length }];
 const run = (...parts) => sse({ type: 'RUN_STARTED' }, ...parts.flat(), { type: 'RUN_FINISHED' });
 
-async function page(browser, { width = 1366, bodies = [], reduced = false, storage = null, before = null, submissions, path = '/index.html', entry = 'ask' } = {}) {
-  const ctx = await browser.newContext({ viewport: { width, height: 800 }, reducedMotion: reduced ? 'reduce' : 'no-preference' });
+async function page(browser, { width = 1366, bodies = [], reduced = false, storage = null, before = null, submissions, path = '/index.html', entry = 'ask', scale = 1 } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: scale, reducedMotion: reduced ? 'reduce' : 'no-preference' });
   const sent = { events: [], agent: [] };
   const queue = [...bodies];
   await ctx.route(/railway\.app/, async (r) => {
@@ -37,6 +37,16 @@ async function page(browser, { width = 1366, bodies = [], reduced = false, stora
     return r.abort();
   });
   await ctx.route(/shopee\.com|susercontent/, (r) => r.abort());
+  // These tests drive the Ask box. Desktop's full hero opens on the course +
+  // budget form (owner's Choice 2 mockup, 2026-12-12), so unless a test asks
+  // for the form (entry: 'finder') the page behaves as if the student always
+  // picks "Tanya AI": on load, after a reload and after "Mula semula".
+  if (entry === 'ask') await ctx.addInitScript(() => {
+    // hero is a top-level const in hero.js: a global binding, not window.hero.
+    const ask = () => setTimeout(() => { try { hero.setEntry('ask'); } catch (_) { /* not on this page */ } }, 0);
+    document.addEventListener('DOMContentLoaded', ask);
+    document.addEventListener('siswaspec:hero-mode', (e) => { if (e.detail && !e.detail.compact) ask(); });
+  });
   if (storage) await ctx.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, storage);
   await serveFixtureApi(ctx, submissions === undefined ? {} : { submissions }); // reviews and Q&A come from the API only
   const p = await ctx.newPage();
@@ -49,9 +59,6 @@ async function page(browser, { width = 1366, bodies = [], reduced = false, stora
   if (before) await before(p); // e.g. p.clock.install() before any script runs
   await p.goto(SITE + path);
   await p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 15000 }).catch(() => {});
-  // These tests drive the Ask box; desktop opens on the course + budget form
-  // unless a test asks for it (entry: 'finder').
-  if (entry === 'ask') await askMode(p);
   return { ctx, p, sent, errors };
 }
 
