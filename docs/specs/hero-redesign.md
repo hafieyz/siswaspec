@@ -233,6 +233,11 @@ replaces "the Ask box at the top, does not stick".
 - **Order inside the box**, top to bottom:
   1. "Anda: …" with "↻ Mula semula" on the right of the same row, on phones
      too. "Mula semula" is an outlined button, 44px tall.
+     (Replaced 2026-12-12, owner's mockup: a chat header band across the top
+     of the box, "✦ SiswaSpecs AI" on the left and a quiet "↻ Mula semula"
+     on the right, no border or fill until hover or focus, 44px tall. It
+     sticks under the site bar while the thread scrolls, and a new question
+     scrolls to just below it.)
   2. "Sebelum ini (n)". (Items 1 and 2 were replaced on 2026-12-06: see
      "Chat thread".)
   3. The Answer in the order the advisor streamed it: reply text and cards.
