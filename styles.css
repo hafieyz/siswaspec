@@ -1242,6 +1242,9 @@ body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--spa
     #hero:not(.is-compact)[data-entry="finder"] .hero-copy > .hero-ask-hint,
     #hero:not(.is-compact)[data-entry="finder"] .hero-copy > .hero-chips { display: none !important; }
     #hero:not(.is-compact)[data-entry="ask"] .hero-finder { display: none; }
+    /* The intro line describes the form; in Tanya AI mode the chips take its place. */
+    #hero:not(.is-compact)[data-entry="ask"] .hero-intro { display: none; }
+    #hero:not(.is-compact)[data-entry="ask"] .hero-copy > .hero-ask { margin-top: var(--space-lg); }
     #hero:not(.is-compact)[data-entry="ask"] .hero-switch-back:not(.hidden) { display: inline-flex; align-self: flex-start; margin: var(--space-sm) 0 0 -0.5rem; }
     /* The form works without the advisor: no "Cuba Quick Match" button here. */
     #hero:not(.is-compact) .hero-fallback { display: none !important; }
@@ -1256,6 +1259,12 @@ body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--spa
     .hero.has-strip:not(.is-compact) .review-strip { margin-top: var(--space-sm); }
     .hero.has-strip:not(.is-compact) .hero-finder-actions { margin-top: 0.875rem; }
     .hero.has-strip:not(.is-compact) .hero-field-label { margin-bottom: 0.375rem; }
+    /* Tanya AI mode: the Ask box, two rows of chips and "Pilih kursus". */
+    #hero.has-strip:not(.is-compact)[data-entry="ask"] .hero-copy > .hero-ask { margin-top: var(--space-md); }
+    #hero.has-strip:not(.is-compact)[data-entry="ask"] .hero-chips { margin-top: 0.5rem; }
+    #hero.has-strip:not(.is-compact)[data-entry="ask"] .hero-switch-back:not(.hidden) { margin-top: 0.25rem; }
+    #hero.has-strip:not(.is-compact)[data-entry="ask"] .hero-invite,
+    #hero.has-strip:not(.is-compact)[data-entry="ask"] .review-strip { margin-top: 0.25rem; }
 }
 .hero.is-leaving .hero-intro,
 .hero.is-leaving .hero-finder,
