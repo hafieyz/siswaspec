@@ -34,7 +34,7 @@ const ok = (cond, what) => { if (!cond) failures.push(what); check(cond, what); 
     const order = await t.p.evaluate(() => {
       const v = document.getElementById('view-leaderboard');
       const pos = (el) => el ? el.getBoundingClientRect().top + scrollY : -1;
-      return { stats: pos(v.querySelector('.stats-grid, .stat-card')), lb: pos(document.getElementById('dash-leaderboard')), tips: pos(document.getElementById('tips-container')) };
+      return { stats: pos(v.querySelector('.stats-grid, .stat-card')), lb: pos(document.getElementById('dash-leaderboard')), tips: pos(document.querySelector('.tips-container')) };
     });
     ok(order.lb > order.stats && order.tips > order.lb, `${width}: order is stats, Leaderboard, tips ${JSON.stringify(order)}`);
     ok((await t.p.textContent('#leaderboard-title').catch(() => '')).trim() === 'Leaderboard Universiti', `${width}: heading "Leaderboard Universiti"`);
@@ -56,7 +56,7 @@ const ok = (cond, what) => { if (!cond) failures.push(what); check(cond, what); 
     if (width === 360) {
       // Page length (Ruling, Task 2): today's data (no university ranked yet)
       // stays within 2.0 screens (1.86 with the charts); a full top 10 within 2.75.
-      const screens = () => t.p.evaluate(() => { document.querySelectorAll('#tips-container details, #leaderboard-more').forEach((d) => { d.open = false; }); return document.querySelector('#view-leaderboard').getBoundingClientRect().height / 780; });
+      const screens = () => t.p.evaluate(() => { document.querySelectorAll('.tips-container details, #leaderboard-more').forEach((d) => { d.open = false; }); return document.querySelector('#view-leaderboard').getBoundingClientRect().height / 780; });
       await seed(t.p, 11, 2);
       const full = await screens();
       ok(full <= 2.75, `phone Leaderboard page with a full top 10 is ${full.toFixed(2)} screens (≤ 2.75)`);

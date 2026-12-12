@@ -304,9 +304,11 @@
                 </div>
             </section>
             <h2 class="section-title" data-i18n="html.leaderboard.tip-pelajar-baharu">Tip Pelajar Baharu</h2>
-            <div class="tips-container" id="tips-container">
+            <!-- The tips island (src/islands/tips, glow cards); #tips-container
+                 inside is the fallback until it mounts (ADR 0007). -->
+            <div class="tips-host" data-island="tips"><div class="tips-container" id="tips-container">
                 <!-- Tips injected by JS -->
-            </div>
+            </div></div>
         </section>
 
         <section id="view-explore" class="view-section hidden">

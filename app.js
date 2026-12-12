@@ -2307,39 +2307,51 @@ const app = {
             Motion.countUp(document.getElementById('stat-rating'), { decimals: 1 });
         }
 
-        // Render Survival Tips
-        const tipsContainer = document.getElementById('tips-container');
-        // <details> at every width: closed on phones (titles only, tap to
-        // read), open on desktop, where it looks as before (mobile round PR 4).
-        // A re-render (API refresh) keeps whatever the reader opened.
-        const wasOpen = [...tipsContainer.querySelectorAll('.tip-card')].map(d => d.open);
-        tipsContainer.innerHTML = '';
-        const tipsOpen = !window.matchMedia(this.SHEET_QUERY).matches;
-        // A tip with an id in the dictionary shows that language's text; any
-        // other tip shows its own (Malay) text.
+        // Tip Pelajar Baharu: the tips island (glow cards, owner 2026-12-12)
+        // reads them from its placeholder; the plain cards below are the
+        // fallback, and #tips-container is gone once the island has mounted.
         const tipText = (tip, field) => {
             const key = 'tip.' + tip.id + '.' + field;
             const s = tr(key);
             return s === key ? tip[field] : s;
         };
-        SEED_DATA.survivalTips.forEach((tip, i) => {
-            const card = this.el('details', { class: 'tip-card' }, [
-                this.el('summary', null, [this.el('h3', null, [this.lineIcon(tip.icon, 'tip-icon'), tipText(tip, 'title')])]),
-                this.el('p', { text: tipText(tip, 'content') })
-            ]);
-            card.open = i < wasOpen.length ? wasOpen[i] : tipsOpen;
-            tipsContainer.appendChild(card);
-        });
-        if (typeof Motion !== 'undefined') Motion.reveal(tipsContainer.querySelectorAll('.tip-card'));
-        this.renderLeaderboard();
-        // Crossing 640px resets them: desktop hides the marker, so a closed
-        // tip there would look like it has no text at all.
-        if (!this._tipsBound) {
-            this._tipsBound = true;
-            window.matchMedia(this.SHEET_QUERY).addEventListener('change', (m) => {
-                tipsContainer.querySelectorAll('.tip-card').forEach(d => { d.open = !m.matches; });
+        const tipsData = { tips: SEED_DATA.survivalTips.map(tip => ({
+            id: String(tip.id), title: tipText(tip, 'title'), content: tipText(tip, 'content'),
+            icon: this.LINE_ICONS[tip.icon] || []
+        })) };
+        const tipsHost = document.querySelector('[data-island="tips"]');
+        if (tipsHost) tipsHost.dataset.tips = JSON.stringify(tipsData);
+        document.dispatchEvent(new CustomEvent('siswaspec:tips', { detail: tipsData }));
+        const tipsContainer = document.getElementById('tips-container');
+        if (tipsContainer) {
+            // <details> at every width: closed on phones (titles only, tap to
+            // read), open on desktop, where it looks as before (mobile round PR 4).
+            // A re-render (API refresh) keeps whatever the reader opened.
+            const wasOpen = [...tipsContainer.querySelectorAll('.tip-card')].map(d => d.open);
+            tipsContainer.innerHTML = '';
+            const tipsOpen = !window.matchMedia(this.SHEET_QUERY).matches;
+            // A tip with an id in the dictionary shows that language's text; any
+            // other tip shows its own (Malay) text (tipText, above).
+            SEED_DATA.survivalTips.forEach((tip, i) => {
+                const card = this.el('details', { class: 'tip-card' }, [
+                    this.el('summary', null, [this.el('h3', null, [this.lineIcon(tip.icon, 'tip-icon'), tipText(tip, 'title')])]),
+                    this.el('p', { text: tipText(tip, 'content') })
+                ]);
+                card.open = i < wasOpen.length ? wasOpen[i] : tipsOpen;
+                tipsContainer.appendChild(card);
             });
+            if (typeof Motion !== 'undefined') Motion.reveal(tipsContainer.querySelectorAll('.tip-card'));
+            // Crossing 640px resets them: desktop hides the marker, so a closed
+            // tip there would look like it has no text at all.
+            if (!this._tipsBound) {
+                this._tipsBound = true;
+                window.matchMedia(this.SHEET_QUERY).addEventListener('change', (m) => {
+                    const box = document.getElementById('tips-container');
+                    if (box) box.querySelectorAll('.tip-card').forEach(d => { d.open = !m.matches; });
+                });
+            }
         }
+        this.renderLeaderboard();
         // The Review strip on Utama follows the same Reviews.
         if (typeof reviewStrip !== 'undefined') reviewStrip.render(this.state);
     },

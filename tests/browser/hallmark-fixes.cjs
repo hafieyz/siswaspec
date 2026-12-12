@@ -84,7 +84,7 @@ const EMOJI = /\p{Extended_Pictographic}/u;
   const icons = await p.evaluate((src) => {
     const re = new RegExp(src, 'u');
     const stats = [...document.querySelectorAll('.stat-icon')].map((e) => ({ emoji: re.test(e.textContent), svg: !!e.querySelector('svg') }));
-    const tips = [...document.querySelectorAll('#tips-container summary')].map((e) => ({ emoji: re.test(e.textContent), svg: !!e.querySelector('svg[aria-hidden="true"]'), text: e.textContent.trim() }));
+    const tips = [...document.querySelectorAll('.tips-container summary')].map((e) => ({ emoji: re.test(e.textContent), svg: !!e.querySelector('svg[aria-hidden="true"]'), text: e.textContent.trim() }));
     return { stats, tips };
   }, EMOJI.source);
   check(icons.stats.length === 3 && icons.stats.every((s) => !s.emoji && s.svg), `2. the 3 stat cards use line icons, no emoji (${JSON.stringify(icons.stats)})`);

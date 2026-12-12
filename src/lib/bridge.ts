@@ -26,7 +26,15 @@ export interface BridgeEvents {
   'siswaspec:tab': { tab: string };
   /** advisor.setStatus: Tanya's state for the dock (read it with readAdvisor). */
   'siswaspec:advisor': AdvisorState;
+  /** app.renderDashboard wrote the Tip Pelajar Baharu (read them with readTips). */
+  'siswaspec:tips': TipsData;
 }
+
+/** One line-icon shape, as app.LINE_ICONS keeps it: [tag, attributes]. */
+export type IconShape = [string, Record<string, string | number>];
+/** One tip, already in the page's language. */
+export interface Tip { id: string; title: string; content: string; icon: IconShape[] }
+export interface TipsData { tips: Tip[] }
 
 /**
  * Tanya's state, for the dock. "working": an answer is coming; "done": the
@@ -90,6 +98,32 @@ export function readPodium(doc: Document = document): PodiumData {
     return ok ? { state: 'ready', places: d.places.map((p) => ({ name: p.name, score: p.score })) } : { state: 'empty', places: [] };
   } catch {
     return { state: 'empty', places: [] };
+  }
+}
+
+const ICON_TAGS = ['path', 'rect', 'circle', 'line', 'polyline', 'polygon', 'ellipse'];
+
+/**
+ * The tips. app.renderDashboard keeps them as JSON on the placeholder
+ * (data-tips), so the island gets them even if it mounts after the event.
+ * Anything unreadable is dropped; icon shapes keep only SVG shape tags.
+ */
+export function readTips(doc: Document = document): TipsData {
+  const raw = doc.querySelector<HTMLElement>('[data-island="tips"]')?.dataset.tips;
+  try {
+    const d = JSON.parse(raw ?? '') as TipsData;
+    if (!Array.isArray(d.tips)) return { tips: [] };
+    const tips = d.tips
+      .filter((t) => typeof t?.id === 'string' && typeof t.title === 'string' && typeof t.content === 'string')
+      .map((t) => ({
+        id: t.id, title: t.title, content: t.content,
+        icon: (Array.isArray(t.icon) ? t.icon : []).filter(
+          (sh): sh is IconShape => Array.isArray(sh) && ICON_TAGS.includes(sh[0]) && typeof sh[1] === 'object' && sh[1] !== null,
+        ),
+      }));
+    return { tips };
+  } catch {
+    return { tips: [] };
   }
 }
 

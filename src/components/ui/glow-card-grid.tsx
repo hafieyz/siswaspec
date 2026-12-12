@@ -4,10 +4,17 @@
 // - the site's reduced-motion hook (ADR 0005): with reduce on, the glow does
 //   not follow the pointer;
 // - pointer moves are batched to one update per frame;
-// - "use client" dropped (no server components here, components.json rsc: false).
-// Not mounted anywhere yet. The demo's outside avatars (unavatar.io) are not
-// copied: the CSP allows no outside images, and pictures must come from our
-// own site (src/components/ui/README.md).
+// - "use client" dropped (no server components here, components.json rsc: false);
+// - GlowCard takes any content: `glow` is the decorative thing blurred behind
+//   the card (hidden from screen readers), `children` the card itself. The
+//   demo's fixed-height avatar card and select-none are gone, so text cards
+//   size to their text and stay selectable;
+// - the blurred glow is skipped when nothing can move it (reduced motion, or
+//   a touch-only screen: hover:none) and has no will-change: six permanent
+//   blurred layers slowed every repaint (a theme switch took 60-220 ms
+//   instead of 15 ms in tests/browser/islands.cjs).
+// Used by the tips island (src/islands/tips). The demo's outside avatars
+// (unavatar.io) are not copied: the CSP allows no outside images.
 import * as React from "react";
 import { useEffect, useRef } from "react";
 
@@ -126,45 +133,40 @@ export function GlowCardGrid({
   );
 }
 
-export type GlowCardProps = {
-  name: string;
-  handle: string;
-  avatar: string;
-  className?: string;
+export type GlowCardProps = React.ComponentPropsWithoutRef<"div"> & {
+  /** Decorative: shown big and blurred behind the card, following the pointer. */
+  glow: React.ReactNode;
+  children: React.ReactNode;
 };
 
-export function GlowCard({ name, handle, avatar, className }: GlowCardProps) {
+export function GlowCard({ glow, children, className, ...props }: GlowCardProps) {
+  const reduced = useReducedMotion();
   return (
     <div
       data-slot="glow-card"
       className={cn(
-        "@container-size relative h-52 w-full overflow-hidden rounded-(--card-radius) ring-1 ring-border transition-[translate,scale] select-none active:scale-[0.98]",
+        "relative h-full w-full overflow-hidden rounded-(--card-radius) ring-1 ring-border transition-[translate,scale] active:scale-[0.98]",
         className,
       )}
+      {...props}
     >
-      <div className="flex size-full overflow-hidden rounded-(--card-radius) [clip-path:inset(0_round_var(--card-radius))]">
+      {/* The size container sits on its own layer: on the card itself it
+          would stop the card growing with its text (the demo's fixed h-52). */}
+      {!reduced && <div className="@container-size pointer-events-none absolute inset-0 [@media(hover:none)]:hidden overflow-hidden rounded-(--card-radius) [clip-path:inset(0_round_var(--card-radius))]">
         <div
+          aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute inset-0 flex items-center justify-center",
+            "absolute inset-0 flex items-center justify-center",
             "translate-x-[calc(var(--pointer-x,-10)*50cqi)] translate-y-[calc(var(--pointer-y,-10)*50cqh)] translate-z-0 scale-(--card-icon-scale)",
             "blur-(--card-icon-blur) brightness-(--card-icon-brightness) saturate-(--card-icon-saturate)",
-            "opacity-(--card-icon-opacity) will-change-[transform,filter]",
+            "opacity-(--card-icon-opacity)",
           )}
         >
-          <img className="size-20" src={avatar} alt="" />
+          {glow}
         </div>
+      </div>}
 
-        <div className="z-1 flex flex-1 flex-col items-center justify-center gap-4">
-          <img className="size-20 rounded-full" src={avatar} alt={name} />
-
-          <div className="flex flex-col items-center gap-1">
-            <h2 className="text-base leading-none font-semibold text-foreground">
-              {name}
-            </h2>
-            <p className="text-sm leading-none text-foreground/50">{handle}</p>
-          </div>
-        </div>
-      </div>
+      <div className="relative z-1 h-full">{children}</div>
 
       <div
         className={cn(
