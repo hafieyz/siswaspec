@@ -5,8 +5,10 @@
 //   "Lebih RM 199 daripada bajet" beside the price, from the payload;
 // - no score number; "Kenapa ini?" lists the course minimums and the reason;
 // - the Review prompt sits right after the cards, visible, with
-//   "Tulis pengalaman anda"; the student's course line when no group matched
-//   (text only); English wording;
+//   "Tulis pengalaman anda" and a plain count ("Lihat 12 ulasan pelajar
+//   kategori Kejuruteraan"); English wording;
+// - reply first: question, reply, cards, Review prompt, and the cards wait
+//   until the reply has finished;
 // - chips "Kekalkan RM 3,000" and "Naikkan bajet ke RM 3,199", amounts from
 //   the payload, each sending its prompt.
 const { chromium } = require('playwright');
@@ -101,19 +103,57 @@ const lastPrompt = (t) => { const m = t.sent.agent[t.sent.agent.length - 1].mess
     await t.ctx.close();
   }
 
-  // Course has nobody, category has some; the course is text only.
+  // The Review prompt is a plain count; the advisor's studentCourse is not shown.
   {
     const t = await page(browser, { bodies: [run(peers({ scope: 'category', category: 'Engineering', label: 'Engineering', students: 12,
-      studentCourse: 'Kejuruteraan <b>Mekanikal</b>', searchTerms: [] }), cards([VICTUS]), say('Ok.'))] });
+      studentCourse: 'Kejuruteraan Mekanikal', searchTerms: [] }), cards([VICTUS]), say('Ok.'))] });
     await askAndWait(t, 'Kejuruteraan Mekanikal RM3000');
     const r = await t.p.$eval('#ai-log .ai-review-prompt', (b) => ({ text: b.querySelector('.ai-peers').textContent.replace(/\s+/g, ' ').trim(),
-      bold: !!b.querySelector('b'), write: !!b.querySelector('.ai-peers-invite'), after: b.previousElementSibling && b.previousElementSibling.classList.contains('ai-cards') }));
-    check(r.text === 'Belum ada pelajar Kejuruteraan <b>Mekanikal</b>, tapi 12 pelajar Kejuruteraan lain dah kongsi.' && !r.bold, `course line, as text (${r.text})`);
+      write: !!b.querySelector('.ai-peers-invite'), after: b.previousElementSibling && b.previousElementSibling.classList.contains('ai-cards') }));
+    check(r.text === 'Lihat 12 ulasan pelajar kategori Kejuruteraan', `a plain count, no "Belum ada pelajar" (${r.text})`);
     check(r.write && r.after, 'with the write button, after the cards');
-    const long = await t.p.evaluate(() => advisor.peersPayload({ scope: 'category', category: 'Engineering', label: 'Engineering', students: 3, studentCourse: 'x'.repeat(90) }).studentCourse.length);
-    check(long === 40, `the course is cut to 40 characters (${long})`);
-    const ignored = await t.p.evaluate(() => advisor.peersPayload({ scope: 'course', category: 'Engineering', label: 'Mekanikal', students: 3, studentCourse: 'Mekanikal' }).studentCourse);
-    check(ignored === undefined, 'only on scope category');
+    const kept = await t.p.evaluate(() => advisor.peersPayload({ scope: 'category', category: 'Engineering', label: 'Engineering', students: 3, studentCourse: 'Mekanikal' }).studentCourse);
+    check(kept === undefined, 'studentCourse is dropped from the payload');
+    await t.ctx.close();
+  }
+
+  // Reply first (owner, 2026-12-12): the reply sits above the cards whatever
+  // order they streamed in, and the cards (with the Review prompt) wait until
+  // the reply that follows them has finished, or the run ends without one.
+  {
+    const t = await page(browser, { bodies: [
+      run(peers({ scope: 'category', category: 'Engineering', label: 'Engineering', students: 2, searchTerms: [] }), cards([VICTUS]),
+        say('Yang termurah yang memenuhi minimum ialah HP Victus 15.')),
+      run(cards([VICTUS])),
+    ] });
+    await askAndWait(t, 'Kejuruteraan RM3000');
+    const order = () => t.p.evaluate(() => [...[...document.querySelectorAll('#ai-log .ai-turn')].pop().children].map((e) => e.className.split(' ')[0]));
+    const o = await order();
+    check(JSON.stringify(o) === JSON.stringify(['ai-question', 'ai-reply', 'ai-cards', 'ai-review-prompt']), `question, reply, cards, Review prompt (${o.join(', ')})`);
+
+    // While the reply after the cards is still streaming, the cards are not shown.
+    const steps = await t.p.evaluate((victus) => {
+      const ctx = { runId: advisor._runId, names: {}, args: {} };
+      const seen = () => { const turn = [...document.querySelectorAll('#ai-log .ai-turn')].pop();
+        return { cards: turn.querySelectorAll('.ai-cards').length, reply: turn.querySelector('.ai-reply') ? turn.querySelector('.ai-reply').textContent : null }; };
+      advisor.state.items.push({ kind: 'user', text: 'Lagi?' });
+      advisor.handleTool('show_laptops', JSON.stringify({ listings: [victus], pricesAsOf: '2026-12-11', category: 'Engineering', budgetRm: 3000 }), ctx);
+      const a = seen();
+      advisor.handleEvent({ type: 'TEXT_MESSAGE_START' }, ctx);
+      advisor.handleEvent({ type: 'TEXT_MESSAGE_CONTENT', delta: 'Ini dia' }, ctx);
+      const b = seen();
+      advisor.handleEvent({ type: 'TEXT_MESSAGE_END' }, ctx);
+      const c = seen();
+      return { a, b, c };
+    }, VICTUS);
+    check(steps.a.cards === 0, `cards wait for the reply (${JSON.stringify(steps.a)})`);
+    check(steps.b.cards === 0 && steps.b.reply === 'Ini dia', `the reply streams first, cards still waiting (${JSON.stringify(steps.b)})`);
+    check(steps.c.cards === 1, `the cards show once the reply ends (${JSON.stringify(steps.c)})`);
+
+    // A run that never writes a reply still shows its cards.
+    await askAndWait(t, 'Tunjuk lagi');
+    const n = await t.p.evaluate(() => [...document.querySelectorAll('#ai-log .ai-turn')].pop().querySelectorAll('.ai-cards').length);
+    check(n === 1, `no reply: the cards show when the run ends (${n})`);
     await t.ctx.close();
   }
 

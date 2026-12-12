@@ -84,6 +84,7 @@ const advisor = {
             || (it.kind === 'cards' && it.payload && Array.isArray(it.payload.listings))
             || (it.kind === 'peers' && this.peersPayload(it.payload))
         )).slice(-this.MAX_ITEMS).map(it => (it.kind === 'peers' ? { kind: 'peers', payload: this.peersPayload(it.payload) }
+            : it.kind === 'cards' ? { kind: 'cards', payload: it.payload } // never still held after a reload
             : it.text ? { ...it, text: it.text.slice(0, 4000) } : it)) : [];
     },
 
@@ -397,6 +398,7 @@ const advisor = {
             // screen, but mark it so retry replaces it and it is never sent
             // back to the model as if it were a complete answer.
             if (ctx.text) { delete ctx.text.partial; ctx.text.cut = true; }
+            this.releaseCards(ctx);
             this.save();
         });
     },
@@ -436,6 +438,8 @@ const advisor = {
                 this.showThinking(false);
                 ctx.text = { kind: 'assistant', text: '', partial: true };
                 ctx.reply = ctx.text;
+                // A reply that starts after the cards is the one they wait for.
+                if (ctx.held && ctx.held.length) ctx.replyAfterCards = true;
                 this.state.items.push(ctx.text);
                 this.renderLog();
                 break;
@@ -448,6 +452,7 @@ const advisor = {
             case 'TEXT_MESSAGE_END':
                 if (ctx.text) delete ctx.text.partial;
                 ctx.text = null;
+                if (ctx.replyAfterCards) this.releaseCards(ctx);
                 if (this.state.status === 'streaming') this.showThinking(true);
                 break;
             case 'TOOL_CALL_START':
@@ -464,11 +469,13 @@ const advisor = {
                 break;
             case 'RUN_ERROR':
                 ctx.finished = true;
+                this.releaseCards(ctx);
                 this.clearFollowups();
                 this.fail(typeof evt.code === 'string' ? evt.code : 'error');
                 break;
             case 'RUN_FINISHED':
                 ctx.finished = true;
+                this.releaseCards(ctx);
                 this.state.followups = this.followupsFor(ctx);
                 this._followupCards = ctx.cards || null;
                 this.setStatus('ready');
@@ -487,8 +494,16 @@ const advisor = {
             ctx.need = payload.need;
         } else if (name === 'show_laptops' && payload && Array.isArray(payload.listings)) {
             payload.listings = payload.listings.slice(0, 3);
-            if (ctx) { ctx.cards = payload.listings; ctx.budgetRm = Number(payload.budgetRm); }
-            this.state.items.push({ kind: 'cards', payload: payload });
+            const item = { kind: 'cards', payload: payload };
+            if (ctx) {
+                ctx.cards = payload.listings; ctx.budgetRm = Number(payload.budgetRm);
+                // Reply first (owner, 2026-12-12): the cards wait, unseen,
+                // until the reply that follows them has finished, or the run
+                // ends without one (releaseCards).
+                item.held = true;
+                (ctx.held = ctx.held || []).push(item);
+            }
+            this.state.items.push(item);
             this.save();
             this.renderLog();
         } else if (name === 'show_peers') {
@@ -504,6 +519,16 @@ const advisor = {
         }
     },
 
+    // Shows the cards this run was holding back (reply first).
+    releaseCards: function(ctx) {
+        if (!ctx || !ctx.held || !ctx.held.length) return;
+        ctx.held.forEach(it => { delete it.held; });
+        ctx.held = [];
+        ctx.replyAfterCards = false;
+        this.save();
+        this.renderLog();
+    },
+
     // The show_peers payload, checked like anything from the network.
     // scope 'none': nobody in the category has shared yet (the invite).
     peersPayload: function(p) {
@@ -517,11 +542,9 @@ const advisor = {
         const students = Math.floor(Number(p.students));
         const label = typeof p.label === 'string' ? p.label.replace(/\s+/g, ' ').trim().slice(0, 100) : '';
         if (!(students >= 1) || !label) return null;
-        const out = { scope: p.scope, category, label, students: Math.min(students, 99999) };
-        // The student's own course, when no course group matched: text only.
-        const course = typeof p.studentCourse === 'string' ? p.studentCourse.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
-        if (p.scope === 'category' && course) out.studentCourse = course;
-        return out;
+        // studentCourse from the advisor is no longer shown: the Review prompt
+        // is a plain count, and Tanya's reply says whose laptops these are.
+        return { scope: p.scope, category, label, students: Math.min(students, 99999) };
     },
 
     // A category group is named the way the site names categories.
@@ -529,8 +552,11 @@ const advisor = {
         return scope === 'category' ? app.categoryLabel(label) : label;
     },
 
+    // "Lihat 1 ulasan pelajar kategori Sains Komputer": a plain count that
+    // opens those Reviews (tanya-decision-flow spec, 2026-12-12).
     peersText: function(p) {
-        return tr(p.students === 1 ? 'ai.peers-one' : 'ai.peers-many', { n: p.students, label: this.peerLabel(p.scope, p.label) });
+        const key = (p.scope === 'category' ? 'ai.peers-see-cat-' : 'ai.peers-see-') + (p.students === 1 ? 'one' : 'many');
+        return tr(key, { n: p.students, label: this.peerLabel(p.scope, p.label) });
     },
 
     // The Review prompt (tanya-decision-flow spec), below the cards: who in
@@ -546,9 +572,7 @@ const advisor = {
                 app.el('p', { class: 'ai-review-prompt-text', text: tr('ai.peers-none', { category: cat }) }), write);
             return box;
         }
-        const text = p.studentCourse
-            ? tr('ai.peers-course-none', { course: p.studentCourse, n: p.students, category: this.peerLabel(p.scope, p.label) })
-            : this.peersText(p);
+        const text = this.peersText(p);
         box.append(app.el('button', {
             type: 'button', class: 'ai-peers', 'data-act': 'ai-peers',
             'data-scope': p.scope, 'data-category': p.category, 'data-label': p.label
@@ -808,28 +832,26 @@ const advisor = {
     // are not fetched again).
     turnKey: function(turn) {
         return turn.map(it => {
-            if (it.kind === 'cards') return 'c' + it.payload.listings.map(l => (l && l.id) || '').join(',');
-            if (it.kind === 'peers') return 'g' + it.payload.scope + (it.payload.students || 0) + (it.payload.studentCourse ? 'c' : '');
+            if (it.kind === 'cards') return 'c' + (it.held ? 'h' : '') + it.payload.listings.map(l => (l && l.id) || '').join(',');
+            if (it.kind === 'peers') return 'g' + it.payload.scope + (it.payload.students || 0);
             return it.kind[0] + (it.text || '').length + (it.partial ? 'p' : '') + (it.cut ? 'x' : '');
         }).join('|');
     },
 
     // One turn: the student's question as a bubble on the right (screen
-    // readers hear "Anda:"), then the answer in the order it streamed.
+    // readers hear "Anda:"), then Tanya's reply, then the cards, then the
+    // Review prompt, whatever order they streamed in (reply first, owner
+    // 2026-12-12). Cards still held back, and the Review prompt with them,
+    // are left out until the reply has finished.
     buildTurn: function(turn, index) {
         const q = turn[0] && turn[0].kind === 'user' ? turn[0] : null;
         const node = app.el('div', { class: 'ai-turn', 'data-turn': String(index) });
         if (q) node.appendChild(app.el('p', { class: 'ai-question' }, [app.el('span', { class: 'sr-only', text: tr('ai.you') }), q.text]));
-        // The Review prompt goes right after the turn's last cards, or after
-        // the text when the turn has no cards, whichever streamed first.
-        const peers = turn.filter(it => it.kind === 'peers').map(it => this.buildPeers(it.payload));
-        let lastCards = null;
-        turn.forEach(it => {
-            if (it === q || it.kind === 'peers') return;
-            if (it.kind === 'assistant') node.appendChild(app.el('p', { class: 'ai-reply', text: it.text }));
-            else if (it.kind === 'cards') { lastCards = this.buildCards(it.payload, 'ai-why-t' + index + '-'); node.appendChild(lastCards); }
-        });
-        peers.forEach(el => (lastCards ? lastCards.after(el) : node.appendChild(el)));
+        const waiting = turn.some(it => it.kind === 'cards' && it.held);
+        turn.forEach(it => { if (it !== q && it.kind === 'assistant') node.appendChild(app.el('p', { class: 'ai-reply', text: it.text })); });
+        if (waiting) return node;
+        turn.forEach(it => { if (it.kind === 'cards') node.appendChild(this.buildCards(it.payload, 'ai-why-t' + index + '-')); });
+        turn.forEach(it => { if (it.kind === 'peers') node.appendChild(this.buildPeers(it.payload)); });
         return node;
     },
 
@@ -872,10 +894,13 @@ const advisor = {
     updateLastText: function(text) {
         // Patch the streaming reply in place instead of rebuilding the turn
         // on every token.
+        // The streaming reply is the turn's last reply (replies come first,
+        // in order), even when cards or the Review prompt sit below it.
         const turns = document.querySelectorAll('#ai-log > .ai-turn');
         const last = turns.length ? turns[turns.length - 1] : null;
-        const tail = last ? last.lastElementChild : null;
-        if (tail && tail.classList.contains('ai-reply')) {
+        const replies = last ? last.querySelectorAll(':scope > .ai-reply') : [];
+        const tail = replies.length ? replies[replies.length - 1] : null;
+        if (tail) {
             tail.textContent = text;
             last.setAttribute('data-key', this.turnKey(this.turns().latest));
         } else this.renderLog();
