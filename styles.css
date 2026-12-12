@@ -708,8 +708,8 @@ strong { font-weight: 600; }
 .hero-chip {
     flex-shrink: 0;
     white-space: nowrap;
-    min-height: 36px;
-    padding: 0.375rem 0.875rem;
+    min-height: 44px; /* a full touch target (audit 2026-12-12, Hallmark 39b) */
+    padding: var(--space-xs) 0.875rem;
     border: 1px solid var(--control-border);
     border-radius: var(--radius-pill);
     background: var(--card);
@@ -747,8 +747,6 @@ strong { font-weight: 600; }
                 opacity 200ms var(--ease-out);
 }
 .hero-invite:hover { border-color: var(--accent-deep); color: var(--ink); background: var(--accent-wash); }
-.hero-invite-arrow { width: 1em; height: 1em; flex-shrink: 0; color: var(--accent-deep); }
-:root[data-theme="dark"] .hero-invite-arrow { color: var(--accent); }
 .hero-invite[hidden] { display: none; }
 
 /* Review strip (review-strip.js; docs/specs/hero-redesign.md): short Review
@@ -4399,6 +4397,25 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
 @media (max-width: 360px) {
     .navbar .logo { font-size: var(--text-base); }
 }
+
+/* The 404 page (404.html, audit 2026-12-12): the logo, one heading, a line in
+   each language and the way home. */
+.not-found-bar { padding: var(--space-md) var(--space-lg); border-bottom: 1px solid var(--rule); }
+.not-found-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-md);
+    max-width: 36rem;
+    margin: 0 auto;
+    padding: var(--space-2xl) var(--space-md);
+    text-align: center;
+}
+.not-found-title { margin: 0; font-family: var(--font-display); font-size: var(--text-2xl); color: var(--ink); overflow-wrap: break-word; }
+.not-found-text { margin: 0; color: var(--ink-2); }
+.not-found-home { display: inline-flex; align-items: center; min-height: 44px; margin-top: var(--space-sm); text-decoration: none; }
 
 /* The privacy notice (privasi.html, audit 2026-12-12): a plain reading page. */
 .doc-main { flex: 1; width: 100%; max-width: 40rem; margin: 0 auto; padding: var(--space-xl) var(--space-md) var(--space-2xl); color: var(--ink-2); }
