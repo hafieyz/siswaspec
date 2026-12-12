@@ -487,7 +487,7 @@ const advisor = {
             ctx.need = payload.need;
         } else if (name === 'show_laptops' && payload && Array.isArray(payload.listings)) {
             payload.listings = payload.listings.slice(0, 3);
-            if (ctx) ctx.cards = payload.listings;
+            if (ctx) { ctx.cards = payload.listings; ctx.budgetRm = Number(payload.budgetRm); }
             this.state.items.push({ kind: 'cards', payload: payload });
             this.save();
             this.renderLog();
@@ -517,7 +517,11 @@ const advisor = {
         const students = Math.floor(Number(p.students));
         const label = typeof p.label === 'string' ? p.label.replace(/\s+/g, ' ').trim().slice(0, 100) : '';
         if (!(students >= 1) || !label) return null;
-        return { scope: p.scope, category, label, students: Math.min(students, 99999) };
+        const out = { scope: p.scope, category, label, students: Math.min(students, 99999) };
+        // The student's own course, when no course group matched: text only.
+        const course = typeof p.studentCourse === 'string' ? p.studentCourse.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
+        if (p.scope === 'category' && course) out.studentCourse = course;
+        return out;
     },
 
     // A category group is named the way the site names categories.
@@ -529,17 +533,27 @@ const advisor = {
         return tr(p.students === 1 ? 'ai.peers-one' : 'ai.peers-many', { n: p.students, label: this.peerLabel(p.scope, p.label) });
     },
 
-    // Above the reply: the strip (opens Teroka on those reviews), or the
-    // invite to share when nobody has.
+    // The Review prompt (tanya-decision-flow spec), below the cards: who in
+    // the course has written a Review, or that nobody has yet, and a button
+    // to write one. Always visible.
     buildPeers: function(p) {
+        const write = app.el('button', { type: 'button', class: 'btn-secondary ai-peers-invite', 'data-act': 'tab', 'data-arg': 'share' },
+            [app.lineIcon('pen'), tr('ai.peers-invite')]);
+        const box = app.el('section', { class: 'ai-review-prompt', 'data-scope': p.scope });
         if (p.scope === 'none') {
-            return app.el('button', { type: 'button', class: 'btn-secondary ai-peers-invite', 'data-act': 'tab', 'data-arg': 'share' },
-                [app.lineIcon('pen'), tr('ai.peers-invite')]);
+            const cat = app.categoryLabel(p.category);
+            box.append(app.el('h3', { class: 'ai-review-prompt-title', text: tr('ai.peers-none-title', { category: cat }) }),
+                app.el('p', { class: 'ai-review-prompt-text', text: tr('ai.peers-none', { category: cat }) }), write);
+            return box;
         }
-        return app.el('button', {
+        const text = p.studentCourse
+            ? tr('ai.peers-course-none', { course: p.studentCourse, n: p.students, category: this.peerLabel(p.scope, p.label) })
+            : this.peersText(p);
+        box.append(app.el('button', {
             type: 'button', class: 'ai-peers', 'data-act': 'ai-peers',
             'data-scope': p.scope, 'data-category': p.category, 'data-label': p.label
-        }, [app.lineIcon('users', 'ai-peers-icon'), app.el('span', { text: this.peersText(p) }), app.lineIcon('chevron', 'ai-peers-go')]);
+        }, [app.lineIcon('users', 'ai-peers-icon'), app.el('span', { text }), app.lineIcon('chevron', 'ai-peers-go')]), write);
+        return box;
     },
 
     compare: function(id) {
@@ -582,6 +596,17 @@ const advisor = {
     followupsFor: function(ctx) {
         const cards = ctx && Array.isArray(ctx.cards) ? ctx.cards.filter(l => l && typeof l === 'object') : null;
         if (cards && cards.length) {
+            // Nothing fit (tanya-decision-flow spec): keep the budget, or raise
+            // it to the cheapest card's price. Amounts from the payload only.
+            const budget = Number(ctx.budgetRm);
+            const prices = cards.map(l => Number(l.priceRm)).filter(n => Number.isFinite(n) && n > 0);
+            if (budget > 0 && prices.length === cards.length && cards.every(l => l.overBudget === true)) {
+                const b = app.formatPrice(budget), p = app.formatPrice(Math.min(...prices));
+                return [
+                    { label: tr('ai.chip-keep-budget', { budget: b }), prompt: tr('ai.chip-keep-budget-prompt', { budget: b }) },
+                    { label: tr('ai.chip-raise-budget', { price: p }), prompt: tr('ai.chip-raise-budget-prompt', { price: p }) }
+                ];
+            }
             const over = cards.some(l => l.overBudget === true);
             return this.FOLLOWUPS.cards.filter(c => {
                 if (c.action === 'compare-all') return cards.length >= 2;
@@ -784,7 +809,7 @@ const advisor = {
     turnKey: function(turn) {
         return turn.map(it => {
             if (it.kind === 'cards') return 'c' + it.payload.listings.map(l => (l && l.id) || '').join(',');
-            if (it.kind === 'peers') return 'g' + it.payload.scope + (it.payload.students || 0);
+            if (it.kind === 'peers') return 'g' + it.payload.scope + (it.payload.students || 0) + (it.payload.studentCourse ? 'c' : '');
             return it.kind[0] + (it.text || '').length + (it.partial ? 'p' : '') + (it.cut ? 'x' : '');
         }).join('|');
     },
@@ -795,13 +820,16 @@ const advisor = {
         const q = turn[0] && turn[0].kind === 'user' ? turn[0] : null;
         const node = app.el('div', { class: 'ai-turn', 'data-turn': String(index) });
         if (q) node.appendChild(app.el('p', { class: 'ai-question' }, [app.el('span', { class: 'sr-only', text: tr('ai.you') }), q.text]));
-        // The peer strip goes above the reply whichever streamed first.
-        turn.filter(it => it.kind === 'peers').forEach(it => node.appendChild(this.buildPeers(it.payload)));
+        // The Review prompt goes right after the turn's last cards, or after
+        // the text when the turn has no cards, whichever streamed first.
+        const peers = turn.filter(it => it.kind === 'peers').map(it => this.buildPeers(it.payload));
+        let lastCards = null;
         turn.forEach(it => {
             if (it === q || it.kind === 'peers') return;
             if (it.kind === 'assistant') node.appendChild(app.el('p', { class: 'ai-reply', text: it.text }));
-            else if (it.kind === 'cards') node.appendChild(this.buildCards(it.payload, 'ai-why-t' + index + '-'));
+            else if (it.kind === 'cards') { lastCards = this.buildCards(it.payload, 'ai-why-t' + index + '-'); node.appendChild(lastCards); }
         });
+        peers.forEach(el => (lastCards ? lastCards.after(el) : node.appendChild(el)));
         return node;
     },
 
@@ -896,28 +924,24 @@ const advisor = {
     DISCLAIMER: tr('ai.disclaimer'),
     DISCLAIMER_SHORT: tr('ai.disclaimer-short'),
 
-    // When every card is over the student's budget the site says so above
-    // them, from the payload itself (budgetRm, overBudget), not the AI's words.
-    overBudgetNote: function(payload) {
-        const budget = Number(payload.budgetRm);
-        const ls = (payload.listings || []).filter(l => l && typeof l === 'object');
-        if (!(budget > 0) || !ls.length || !ls.every(l => l.overBudget === true)) return null;
-        return tr('ai.none-in-budget', { budget: app.formatPrice(budget) });
-    },
-
     // idPrefix: each turn gets its own, so the same laptop in two turns never
     // repeats an element id.
     buildCards: function(payload, idPrefix) {
-        const wrap = app.el('div', { class: 'ai-cards' });
-        const over = this.overBudgetNote(payload);
-        if (over) wrap.appendChild(app.el('p', { class: 'ai-over-note', text: over }));
+        // One card spans the column (tanya-decision-flow spec). The old "none
+        // in budget" note is gone: each over-budget card says it, with the gap.
+        const shown = payload.listings.filter(l => l && typeof l === 'object');
+        const wrap = app.el('div', { class: 'ai-cards' + (shown.length === 1 ? ' is-single' : '') });
+        const budget = Number(payload.budgetRm);
+        const category = typeof payload.category === 'string' ? payload.category.slice(0, 40) : '';
+        // The label only when nothing fit: every card is the over-budget pick.
+        const nothingFit = shown.length > 0 && shown.every(l => l.overBudget === true);
         const asOf = typeof payload.pricesAsOf === 'string' ? payload.pricesAsOf.slice(0, 10) : '';
         // WhatsApp share: each card's message says its own shop's price date.
         const byShop = payload.pricesAsOfByShop && typeof payload.pricesAsOfByShop === 'object' ? payload.pricesAsOfByShop : {};
         payload.listings.forEach(l => {
             if (!l || typeof l !== 'object') return;
             const d = byShop[app.shopOf(l)];
-            wrap.appendChild(this.buildCard(l, { priceDate: typeof d === 'string' ? d : asOf, idPrefix: idPrefix || 'ai-why-' }));
+            wrap.appendChild(this.buildCard(l, { priceDate: typeof d === 'string' ? d : asOf, idPrefix: idPrefix || 'ai-why-', budget, category, nothingFit }));
         });
         wrap.appendChild(app.el('p', { class: 'ai-cards-note', text: this.cardsNote(payload.listings, asOf, payload.pricesAsOfByShop) }));
         return wrap;
@@ -968,13 +992,20 @@ const advisor = {
         }
         const title = this.cardTitle(l.displayName, name);
         if (href) head.setAttribute('aria-label', tr('models.open-on-aria', { name: title, shopLabel }));
+        // Tanya cards over budget: what the pick is, and by how much
+        // (tanya-decision-flow spec). Both from the payload, never the AI's text.
+        const chat = o.clickSource === 'card';
+        const price = Number(l.priceRm);
+        const gap = chat && l.overBudget === true && o.budget > 0 && Number.isFinite(price) && price > o.budget ? price - o.budget : 0;
         head.appendChild(app.el('div', { class: 'ai-card-title' }, [
+            chat && o.nothingFit === true && o.category
+                ? app.el('p', { class: 'ai-card-kicker', text: tr('ai.cheapest-meeting-min', { category: app.categoryLabel(o.category) }) }) : null,
             app.el('h2', { text: title, title: title !== name ? name : null }),
             // The header is the link; this line says so where people look for it.
             app.el('p', { class: 'ai-card-shop' }, href ? [app.shopIcon(shop, 20), tr('ai.view-on', { shopLabel })] : shopLabel),
             app.el('p', { class: 'ai-card-price' }, [
                 Number.isFinite(Number(l.priceRm)) ? app.priceText(Number(l.priceRm), l.priceFrom === true) : tr('models.no-price'),
-                l.overBudget === true ? app.el('span', { class: 'ai-badge-over', text: tr('ai.over-budget') }) : null
+                l.overBudget === true ? app.el('span', { class: 'ai-badge-over', text: gap ? tr('ai.over-budget-by', { gap: app.formatPrice(gap) }) : tr('ai.over-budget') }) : null
             ])
         ]));
         card.appendChild(head);
@@ -998,11 +1029,12 @@ const advisor = {
             card.appendChild(app.el('p', { class: 'ai-card-peers' }, [app.lineIcon('users', 'ai-peers-icon'),
                 tr(peer.students === 1 ? 'ai.peer-badge-one' : 'ai.peer-badge-many', { n: peer.students, label: this.peerLabel(peer.scope, peer.label) })]));
         }
-        const summary = this.scoreSummary(l, specs);
+        // Tanya cards show no score number (tanya-decision-flow spec): it ranks
+        // laptops against each other and says nothing about the course.
+        const summary = this.scoreSummary(chat ? { ...l, score: null } : l, specs);
         if (summary) card.appendChild(summary);
-        if (typeof l.reason === 'string' && l.reason.trim()) {
-            card.appendChild(app.el('p', { class: 'ai-card-reason', text: l.reason.slice(0, 200) }));
-        }
+        const reason = typeof l.reason === 'string' && l.reason.trim() ? l.reason.slice(0, 200) : '';
+        if (reason && !chat) card.appendChild(app.el('p', { class: 'ai-card-reason', text: reason }));
         const reviews = Array.isArray(l.reviews) ? l.reviews.slice(0, 1) : [];
         reviews.forEach(r => {
             if (!r || typeof r.text !== 'string') return;
@@ -1011,9 +1043,13 @@ const advisor = {
             card.appendChild(app.el('blockquote', { class: 'ai-card-review', text: `${stars}${who}: “${r.text.slice(0, 200)}”` }));
         });
 
-        // "Kenapa ini?": the score breakdown, same idea as the Leaderboard formula.
-        const parts = l.scoreParts && typeof l.scoreParts === 'object' ? l.scoreParts : null;
+        // "Kenapa ini?": in the chat, the course minimums the laptop meets and
+        // the advisor's reason; in Quick Match, the score breakdown.
         const why = app.el('div', { class: 'ai-why hidden', id: o.idPrefix + id.replace(/[^A-Za-z0-9_-]/g, '_') });
+        const mins = chat ? this.minimumsList(l.checks, specs, o.category) : null;
+        if (mins) why.appendChild(mins);
+        if (chat && reason) why.appendChild(app.el('p', { class: 'ai-card-reason', text: reason }));
+        const parts = !chat && l.scoreParts && typeof l.scoreParts === 'object' ? l.scoreParts : null;
         if (parts) {
             const ul = app.el('ul');
             Object.keys(this.SCORE_LABELS).forEach(k => {
@@ -1028,7 +1064,7 @@ const advisor = {
         // Three equal outlined buttons (Chat thread spec, "Answer card").
         // Phones drop " ini" (.cta-long): "Kenapa?".
         const actions = app.el('div', { class: 'ai-card-actions' }, [
-            parts ? app.el('button', {
+            parts || why.childNodes.length ? app.el('button', {
                 type: 'button', class: 'btn-secondary ai-why-btn', 'data-act': o.whyAct,
                 'aria-expanded': 'false', 'aria-controls': why.id
             }, [app.el('span', {}, [tr('ai.why'), app.el('span', { class: 'cta-long', text: tr('ai.why-this') }), '?']), app.lineIcon('chevron', 'ai-why-chevron')]) : null,
@@ -1110,6 +1146,38 @@ const advisor = {
                 ]))));
         }
         return box;
+    },
+
+    // "Kenapa ini?" in the chat: each course minimum, met or not, from the
+    // advisor's checks. Unknown parts are left out, never ticked.
+    minimumsList: function(checks, specs, category) {
+        if (!checks || typeof checks !== 'object') return null;
+        const rows = [];
+        const ram = Number(specs.ramGb), minRam = Number(checks.minRamGb);
+        if (typeof checks.ramOk === 'boolean' && Number.isFinite(ram) && minRam > 0) {
+            rows.push({ ok: checks.ramOk, text: tr('ai.min-ram', { ram, min: minRam }) });
+        }
+        const st = Number(specs.storageGb), minSt = Number(checks.minStorageGb);
+        if (typeof checks.storageOk === 'boolean' && Number.isFinite(st) && minSt > 0) {
+            rows.push({ ok: checks.storageOk, text: tr('ai.min-storage', { size: this.formatGb(st), min: this.formatGb(minSt) }) });
+        }
+        if (checks.needsDiscreteGpu === true && typeof checks.gpuOk === 'boolean') {
+            rows.push({ ok: checks.gpuOk, text: checks.gpuOk ? tr('ai.check-gpu') : tr('ai.check-no-gpu') });
+        }
+        if (typeof checks.cpuOk === 'boolean') rows.push({ ok: checks.cpuOk, text: tr('ai.min-cpu') });
+        if (typeof checks.osOk === 'boolean' && this.OS_LABELS[specs.os]) {
+            rows.push({ ok: checks.osOk, text: tr('ai.min-os', { os: this.OS_LABELS[specs.os] }) });
+        }
+        if (!rows.length) return null;
+        const cat = category ? app.categoryLabel(category) : '';
+        return app.el('div', { class: 'ai-why-mins' }, [
+            app.el('p', { text: cat ? tr('ai.why-mins-intro', { category: cat }) : tr('ai.why-mins-intro-plain') }),
+            app.el('ul', { class: 'ai-checks' }, rows.map(c => app.el('li', { class: 'ai-check ' + (c.ok ? 'is-ok' : 'is-miss') }, [
+                c.text + ' ',
+                app.el('span', { 'aria-hidden': 'true', text: c.ok ? '✓' : '✗' }),
+                app.el('span', { class: 'sr-only', text: c.ok ? tr('ai.check-ok') : tr('ai.check-miss') })
+            ])))
+        ]);
     },
 
     checkChips: function(checks, specs, overBudget) {

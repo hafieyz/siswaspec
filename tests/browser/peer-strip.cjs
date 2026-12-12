@@ -5,8 +5,9 @@
 //   spelling of the course, in that category. Back on Utama the chat is as
 //   it was.
 // - Category fallback: the category's own name, and the category filter.
-// - Nobody yet (scope "none"): no strip, a "Kongsi laptop anda" button that
-//   opens the review form. Once per chat.
+// - Nobody yet (scope "none"): no strip, the category's "Belum ada pelajar …"
+//   line and a "Tulis pengalaman anda" button that opens the review form.
+//   Once per chat. (Placement: tanya-decision-flow.md, below the cards.)
 // - Card badge from listing.peers: "2 pelajar Culinary Arts Management guna";
 //   none on Quick Match's copy of the card.
 // - English wording, singular and plural. Other students' text is text.
@@ -37,9 +38,12 @@ const strip = (t) => t.p.evaluate(() => {
   const turn = el.closest('.ai-turn');
   const kids = [...turn.children];
   const reply = turn.querySelector('.ai-reply');
+  const box = el.closest('.ai-review-prompt') || el;
   const r = el.getBoundingClientRect();
   return { n: s.length, tag: el.tagName, text: el.textContent.replace(/\s+/g, ' ').trim(),
-    beforeReply: !reply || kids.indexOf(el) < kids.indexOf(reply), afterQuestion: kids.indexOf(el) > kids.indexOf(turn.querySelector('.ai-question')),
+    beforeReply: !reply || kids.indexOf(box) < kids.indexOf(reply), afterQuestion: kids.indexOf(box) > kids.indexOf(turn.querySelector('.ai-question')),
+    afterCards: (() => { const c = turn.querySelectorAll(':scope > .ai-cards'); return c.length ? c[c.length - 1].nextElementSibling === box : null; })(),
+    write: !!(el.closest('.ai-review-prompt') && el.closest('.ai-review-prompt').querySelector('.ai-peers-invite')),
     h: Math.round(r.height), icon: !!el.querySelector('svg') };
 });
 (async () => {
@@ -56,7 +60,9 @@ const strip = (t) => t.p.evaluate(() => {
     let s = await strip(t);
     check(s.n === 1 && s.tag === 'BUTTON', `one strip, a button (${JSON.stringify(s)})`);
     check(s.text === '3 pelajar Culinary Arts Management dah kongsi laptop', `strip text from the payload (${s.text})`);
-    check(s.beforeReply && s.afterQuestion, 'the strip sits between the question and the reply');
+    // Tanya decision flow: no cards in this turn, so it comes after the text.
+    check(!s.beforeReply && s.afterQuestion, 'with no cards, the strip sits after the reply');
+    check(s.write, 'a "Tulis pengalaman anda" button sits with the count');
     check(s.icon, 'the strip has a line icon, not an emoji');
     await askAndWait(t, 'RM3000');
     s = await strip(t);
@@ -134,7 +140,13 @@ const strip = (t) => t.p.evaluate(() => {
     await askAndWait(t, 'Kejururawatan');
     let inv = await t.p.$$eval('#ai-log .ai-peers-invite', (els) => els.map((e) => ({ tag: e.tagName, text: e.textContent.trim() })));
     check((await strip(t)).n === 0, 'nobody yet: no strip');
-    check(inv.length === 1 && inv[0].tag === 'BUTTON' && inv[0].text === 'Kongsi laptop anda', `nobody yet: "Kongsi laptop anda" (${JSON.stringify(inv)})`);
+    check(inv.length === 1 && inv[0].tag === 'BUTTON' && inv[0].text === 'Tulis pengalaman anda', `nobody yet: "Tulis pengalaman anda" (${JSON.stringify(inv)})`);
+    const none = await t.p.$eval('#ai-log .ai-review-prompt', (b) => ({ title: (b.querySelector('h3') || {}).textContent, text: (b.querySelector('.ai-review-prompt-text') || {}).textContent,
+      shown: b.getBoundingClientRect().height > 0 && getComputedStyle(b).display !== 'none', details: !!b.closest('details') }));
+    const hl = await t.p.evaluate(() => app.categoryLabel('Health-Medicine'));
+    check(none.title === `Pengalaman pelajar ${hl}` && none.text === `Belum ada pelajar ${hl} yang berkongsi pengalaman laptop di sini. Anda boleh jadi yang pertama!`,
+      `nobody yet: says so for the category, in body text (${JSON.stringify(none)})`);
+    check(none.shown && !none.details, 'nobody yet: visible without a click');
     await askAndWait(t, 'RM2000');
     inv = await t.p.$$eval('#ai-log .ai-peers-invite', (els) => els.length);
     check(inv === 1, `the invite shows once per chat (${inv})`);
@@ -178,7 +190,7 @@ const strip = (t) => t.p.evaluate(() => {
     const badge = await t.p.$eval('#ai-log .ai-card-peers', (b) => b.textContent.replace(/\s+/g, ' ').trim()).catch(() => null);
     check(badge === '1 Culinary Arts Management student uses this', `English badge, singular (${badge})`);
     const inv = await t.p.evaluate(() => tr('ai.peers-invite'));
-    check(inv === 'Share your laptop', `English invite (${inv})`);
+    check(inv === 'Write about your laptop', `English invite (${inv})`);
     await t.ctx.close();
   }
 

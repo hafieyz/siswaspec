@@ -135,7 +135,11 @@ const fixture = {
   check(dl.href === 'https://s.lazada.com.my/s.AAA' && /buka di Lazada/.test(dl.label), 'a Lazada answer card links to Lazada');
   check(dl.img === 'https://my-live-01.slatic.net/p/a.jpg', 'a Lazada answer card shows its photo');
   check(ds.img && ds.img.startsWith('https://down-my.img.susercontent.com/file/abcdefgh1234'), 'a Shopee answer card shows its photo as before');
-  check(!dl.why.includes('Rating dan jualan Shopee') && ds.why.includes('Rating dan jualan Shopee'), 'the Shopee rating line is only on Shopee cards');
+  // Tanya cards no longer show the score breakdown (tanya-decision-flow spec);
+  // Quick Match's copy of the card still does, with the shop's own line.
+  check(!dl.why.includes('Rating dan jualan Shopee') && !ds.why.includes('Rating dan jualan Shopee'), 'answer cards show no score breakdown');
+  const qmWhy = await p.evaluate(([a, b]) => [a, b].map((l) => advisor.buildCard(l, { clickSource: 'quickmatch', idPrefix: 'qm-test-' }).querySelector('.ai-why').textContent), [lzCard, spCard]);
+  check(!qmWhy[0].includes('Rating dan jualan Shopee') && qmWhy[1].includes('Rating dan jualan Shopee'), 'Quick Match: the Shopee rating line is only on Shopee cards');
   check(dash.note === 'Harga Lazada dan Shopee pada 2026-12-20. Sahkan spesifikasi dan harga di kedai sebelum beli.', `card note: "${dash.note}"`);
   await p.click('#test-cards .ai-card:first-child .ai-card-head'); await p.waitForTimeout(400);
   check(events.includes('card_lazada_click'), 'clicking a Lazada answer card counts card_lazada_click');

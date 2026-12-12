@@ -22,7 +22,11 @@ const { L, tool, say, run, page, askAndWait, check, failures } = require('./moti
 
 const LONG = 'Ini cadangan saya untuk kursus anda. '.repeat(30);
 const cards = (ls, budgetRm = 3000) => tool('c1', 'show_laptops', { listings: ls, pricesAsOf: '2026-12-01', category: 'Engineering', budgetRm });
-const SHOP = (id, extra) => L(id, { url: 'https://shopee.com.my/x-i.1.' + id, score: 72, scoreParts: { headroom: 30, value: 20, shopee: 12, reviews: 10 }, ...extra });
+// Shaped like the advisor's cards: checks against the course minimum and a reason
+// (what "Kenapa ini?" shows in the chat, tanya-decision-flow spec).
+const CHECKS = { category: 'Engineering', minRamGb: 8, ramOk: true, minStorageGb: 256, storageOk: true, needsDiscreteGpu: false, gpuOk: true, cpuOk: true, osOk: true, withinBudget: true };
+const SHOP = (id, extra) => L(id, { url: 'https://shopee.com.my/x-i.1.' + id, score: 72, scoreParts: { headroom: 30, value: 20, shopee: 12, reviews: 10 },
+  checks: CHECKS, reason: '16GB RAM cukup untuk kursus anda.', ...extra });
 const qTop = (t) => t.p.evaluate(() => {
   const qs = document.querySelectorAll('#ai-log .ai-turn .ai-question');
   const q = qs[qs.length - 1];
@@ -83,11 +87,11 @@ const TOAST_ACTION = ':is([data-sonner-toast][data-front="true"]:not([data-remov
       const ts = [...document.querySelectorAll('#ai-log .ai-turn')];
       const chips = document.querySelectorAll('#ai-answer .ai-followups');
       const last = ts[ts.length - 1];
-      return { over: ts.map((x) => x.querySelectorAll('.ai-over-note').length), notes: ts.map((x) => x.querySelectorAll('.ai-cards-note').length),
+      return { over: ts.map((x) => x.querySelectorAll('.ai-card-kicker').length), notes: ts.map((x) => x.querySelectorAll('.ai-cards-note').length),
         chips: chips.length, chipsAfterLast: chips.length === 1 && !!(last.compareDocumentPosition(chips[0]) & Node.DOCUMENT_POSITION_FOLLOWING) && !last.contains(chips[0]),
         disc: document.querySelectorAll('#ai-answer .ai-disclaimer').length };
     });
-    check(per.over.join() === '1,0,0' && per.notes.join() === '1,0,1', `each turn keeps its own budget line and note (${per.over} / ${per.notes})`);
+    check(per.over.map((n) => (n ? 1 : 0)).join() === '1,0,0' && per.notes.join() === '1,0,1', `each turn keeps its own over-budget labels and note (${per.over} / ${per.notes})`);
     check(per.chipsAfterLast && per.disc === 1, `chips once, after the latest answer; one disclaimer (${JSON.stringify(per)})`);
 
     // Earlier cards work, with their own ids (the same laptop is in turns 1 and 3)
