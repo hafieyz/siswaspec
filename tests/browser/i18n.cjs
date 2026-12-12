@@ -153,7 +153,7 @@ async function open(browser, url, opts = {}) {
     await p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 5000 }).catch(() => {});
     await p.waitForTimeout(500);
     check(await p.getAttribute('#hero-input', 'placeholder') === D['ai.placeholder'], `${lang}: the AI box placeholder`);
-    const tip = await p.$eval('#tips-container .tip-card h3', (e) => e.textContent.trim());
+    const tip = await p.$eval('.tips-container .tip-card h3', (e) => e.textContent.trim());
     check(tip === D['tip.t1.title'], `${lang}: survival tips (${tip})`);
     const invite = await p.evaluate(() => { const e = document.querySelector('#hero-invite .hero-invite-text'); return e ? e.textContent : ''; });
     const countRe = new RegExp('^' + D['strip.invite-count'].replace(/[.?*+()[\]\\^$|]/g, '\\$&').replace('{count}', '\\d+') + '$');

@@ -4512,3 +4512,16 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
 .doc-back { margin-top: var(--space-xl); }
 .doc-bar { padding: var(--space-md) var(--space-lg); border-bottom: 1px solid var(--rule); }
 .doc-home { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+
+/* Tip Pelajar Baharu as glow cards (src/islands/tips, owner 2026-12-12).
+   The glow card draws the card (background, ring, radius); the <details>
+   inside keeps its padding and phone behaviour but is see-through, so the
+   blurred icon shows behind the text. No lift: the card presses instead. */
+.tips-glow .tip-card {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    height: 100%;
+}
+.tips-glow .tip-card:hover,
+.tips-glow .tip-card:active { transform: none; box-shadow: none; }
