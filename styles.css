@@ -1586,6 +1586,7 @@ input[type="range"]::-moz-range-thumb {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
     gap: var(--space-sm);
     padding-top: var(--space-sm);
     border-top: 1px solid var(--rule);
@@ -2266,6 +2267,64 @@ input[type="range"]::-moz-range-thumb {
     color: var(--success);
     border-color: var(--success);
 }
+
+/* Laporkan: a quiet text button on reviews, questions and answers, then a
+   one-tap confirm in its place. */
+.card-act-group {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    flex-wrap: wrap;
+}
+
+.btn-report,
+.report-yes,
+.report-no {
+    font-family: inherit;
+    font-size: var(--text-xs);
+    min-height: 44px; /* the site's phone tap-target rule (sizes.cjs) */
+    display: inline-flex;
+    align-items: center;
+    background: none;
+    border: 0;
+    padding: 0.125rem var(--space-2xs);
+    cursor: pointer;
+    border-radius: var(--radius);
+}
+
+.btn-report {
+    color: var(--muted);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.btn-report:hover { color: var(--ink); }
+
+.btn-report:focus-visible,
+.report-yes:focus-visible,
+.report-no:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.report-confirm {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2xs);
+    font-size: var(--text-xs);
+    color: var(--ink);
+}
+
+.report-yes {
+    color: var(--accent-deep);
+    font-weight: 600;
+    border: 1px solid var(--accent-deep);
+    border-radius: var(--radius-pill);
+    padding: 0.125rem var(--space-xs);
+}
+
+.report-no { color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }
 
 .answer-form {
     display: flex;
