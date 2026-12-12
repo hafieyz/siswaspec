@@ -439,6 +439,7 @@ const advisor = {
                 break;
             case 'TEXT_MESSAGE_START':
                 this.showThinking(false);
+                this.tellAvatar('replying');
                 ctx.text = { kind: 'assistant', text: '', partial: true };
                 ctx.reply = ctx.text;
                 // A reply that starts after the cards is the one they wait for.
@@ -456,7 +457,7 @@ const advisor = {
                 if (ctx.text) delete ctx.text.partial;
                 ctx.text = null;
                 if (ctx.replyAfterCards) this.releaseCards(ctx);
-                if (this.state.status === 'streaming') this.showThinking(true);
+                if (this.state.status === 'streaming') { this.showThinking(true); this.tellAvatar('thinking'); }
                 break;
             case 'TOOL_CALL_START':
                 ctx.names[evt.toolCallId] = evt.toolCallName;
@@ -722,6 +723,8 @@ const advisor = {
         const was = this.state.status;
         this.state.status = status;
         this.tellDock(was, status);
+        if (status !== 'streaming') this.tellAvatar('idle');
+        else if (was !== 'streaming') this.tellAvatar('thinking');
         const ask = document.getElementById('hero-ask');
         if (ask) ask.classList.toggle('is-working', status === 'streaming');
         const input = document.getElementById('hero-input');
@@ -753,6 +756,15 @@ const advisor = {
         if (document.body.dataset.advisor === json) return;
         document.body.dataset.advisor = json;
         document.dispatchEvent(new CustomEvent('siswaspec:advisor', { detail }));
+    },
+
+    // The chat header mascot's mood (bridge, ADR 0006): "thinking" while an
+    // answer is worked out, "replying" while its words stream in, else
+    // "idle". Kept on <body data-avatar-mood> for an island that mounts later.
+    tellAvatar: function(mood) {
+        if (document.body.dataset.avatarMood === mood) return;
+        document.body.dataset.avatarMood = mood;
+        document.dispatchEvent(new CustomEvent('siswaspec:avatar-mood', { detail: { mood } }));
     },
 
     // The thinking orb's label follows the advisor's real step (motion round

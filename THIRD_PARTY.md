@@ -14,6 +14,7 @@ similar); paid components only with the owner's approval.
 | Sonner | 2.0.8 | https://github.com/emilkowalski/sonner | MIT | Toasts, the toaster island (`src/islands/toaster/`); its inline `<style>` is stripped at build time for the CSP (`vite.config.ts`) |
 | Motion | 15.0.1 | https://github.com/motiondivision/motion | MIT | The podium island's animation (`src/islands/podium/`): only `motion/mini`'s animate and Motion's spring, about 4 KB gzip (the React components with LazyMotion were about 31 KB, too much for ADR 0010) |
 | Tailwind CSS (generated CSS only) | 4.3.5 | https://github.com/tailwindlabs/tailwindcss | MIT | `src/styles/islands.css` |
+| SiswaSpecs mascot, Variant 2 (sprite sheet and eye motion) | 2026-12-12 | Supplied by the site owner (SiswaVariant2 package) | Owned by the site owner | The chat header mascot, the avatar island (`src/islands/avatar/`, `src/lib/siswa-motion.ts`, `assets/brand/siswa-avatar.webp`, re-encoded at 128px frames) |
 | Bricolage Grotesque, Geist (Latin variable fonts, Fontsource) | 5.3.1 | https://fontsource.org | SIL OFL 1.1 | Every page, from `vendor/fonts/` (ADR 0016) |
 
 ## Build and test only (not shipped)

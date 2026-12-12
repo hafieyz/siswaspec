@@ -1,0 +1,107 @@
+// The chat header mascot (owner, 2026-12-12): the SiswaSpecs mascot (Variant 2)
+// in place of the sparkle beside "SiswaSpecs AI", as the avatar island.
+// - Mood follows the advisor: "thinking" while an answer is worked out,
+//   "replying" while its words stream in, "idle" when it is done.
+// - A fixed 44px square: the header band keeps its height.
+// - It animates; with reduced motion it holds still.
+// - Until the sprite sheet loads (or if it never does) the sparkle shows.
+// - Decoration only: aria-hidden, the title names the AI.
+const { chromium } = require('playwright');
+const { say, run, page, askAndWait, check, failures } = require('./motion-chat.cjs');
+
+const recordMoods = (p) => p.addInitScript(() => {
+  window.__moods = [];
+  document.addEventListener('siswaspec:avatar-mood', (e) => window.__moods.push(e.detail.mood));
+});
+// A fingerprint of what the canvas shows now.
+const snap = (t) => t.p.$eval('.ai-avatar canvas', (c) => {
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  let h = 0, ink = 0;
+  for (let i = 0; i < d.length; i += 4) { h = (h * 31 + d[i] + d[i + 1] * 3 + d[i + 3] * 7) >>> 0; if (d[i + 3] > 0) ink++; }
+  return { h, ink };
+});
+const ready = (t) => t.p.waitForSelector('.ai-avatar canvas[data-avatar-ready]:not([hidden])', { timeout: 8000 }).then(() => true).catch(() => false);
+
+(async () => {
+  const browser = await chromium.launch();
+
+  // ---- Desktop: moods, size, animation
+  {
+    const t = await page(browser, { before: recordMoods, bodies: [run(say('Ini cadangan saya.')), run(say('Ringkas.'))] });
+    await askAndWait(t, 'Kejuruteraan RM3000');
+    const moods = await t.p.evaluate(() => window.__moods.join(' > '));
+    check(moods === 'thinking > replying > thinking > idle', `the mood follows the answer: thinking, replying, then idle (${moods})`);
+    check(await t.p.evaluate(() => document.body.dataset.avatarMood) === 'idle', 'the mood is kept on <body data-avatar-mood> for a late island');
+
+    check(await ready(t), 'the mascot loads and replaces the sparkle');
+    check(!(await t.p.$('.ai-avatar .ai-avatar-sparkle')), 'the sparkle is gone once the mascot shows');
+    const box = await t.p.$eval('.ai-avatar canvas', (c) => { const r = c.getBoundingClientRect(); return { w: r.width, h: r.height, px: c.width, aria: c.getAttribute('aria-hidden'), host: c.closest('.ai-avatar').getAttribute('aria-hidden') }; });
+    check(box.w === 44 && box.h === 44, `the mascot is a 44px square (${box.w}x${box.h})`);
+    check(box.px === 44, `the canvas draws at its shown size times the pixel ratio (${box.px}px at 1x)`);
+    check(box.aria === 'true' && box.host === 'true', 'the mascot is decoration for screen readers');
+    // The band's height is set by Mula semula (44px); the mascot fits inside it.
+    const band = await t.p.evaluate(() => {
+      const h = document.querySelector('.ai-answer-head'), b = h.querySelector('[data-act="ai-new"]'), s = getComputedStyle(h);
+      return { inner: h.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom), button: b.getBoundingClientRect().height };
+    });
+    check(band.inner === band.button, `the header band does not grow: its height is still the button's (${band.inner} vs ${band.button})`);
+    check(await t.p.$eval('.ai-answer-title', (e) => e.textContent.trim()) === 'SiswaSpecs AI', 'the title still reads "SiswaSpecs AI"');
+
+    const a = await snap(t); await t.p.waitForTimeout(700); const b = await snap(t);
+    check(a.ink > 200, `the canvas shows the mascot (${a.ink} painted pixels)`);
+    check(a.h !== b.h, 'the mascot moves');
+
+    // The canvas follows the bridge mood.
+    await t.p.evaluate(() => advisor.tellAvatar('thinking'));
+    await t.p.waitForTimeout(100);
+    check(await t.p.$eval('.ai-avatar canvas', (c) => c.dataset.avatarMood) === 'thinking', 'the mascot takes the advisor\'s mood');
+    await t.p.evaluate(() => advisor.tellAvatar('idle'));
+
+    // A second question runs the same moods again.
+    await t.p.evaluate(() => { window.__moods = []; });
+    await askAndWait(t, 'Ada lebih murah?');
+    const again = await t.p.evaluate(() => window.__moods.join(' > '));
+    check(again === 'thinking > replying > thinking > idle', `a follow-up runs the moods again (${again})`);
+    check(t.errors.length === 0, `no page errors (${t.errors.join('; ')})`);
+    await t.ctx.close();
+  }
+
+  // ---- Reduced motion: one still pose
+  {
+    const t = await page(browser, { reduced: true, bodies: [run(say('Okay.'))] });
+    await askAndWait(t, 'Kejuruteraan RM3000');
+    check(await ready(t), 'reduced motion: the mascot still shows');
+    await t.p.mouse.move(10, 10);
+    const a = await snap(t); await t.p.mouse.move(900, 700); await t.p.waitForTimeout(700); const b = await snap(t);
+    check(a.ink > 200 && a.h === b.h, 'reduced motion: the mascot holds still, eyes too');
+    await t.ctx.close();
+  }
+
+  // ---- The sheet fails to load: the sparkle stays
+  {
+    const t = await page(browser, { before: (p) => p.route(/siswa-avatar\.webp/, (r) => r.fulfill({ status: 404 })), bodies: [run(say('Okay.'))] });
+    await askAndWait(t, 'Kejuruteraan RM3000');
+    await t.p.waitForTimeout(800);
+    const s = await t.p.evaluate(() => ({ sparkle: !!document.querySelector('.ai-avatar svg'), canvas: getComputedStyle(document.querySelector('.ai-avatar canvas') || document.body).display }));
+    check(s.sparkle && s.canvas === 'none', `no sprite sheet: the sparkle stays and no blank canvas shows (${JSON.stringify(s)})`);
+    await t.ctx.close();
+  }
+
+  // ---- Phone: same square, band unchanged
+  {
+    const t = await page(browser, { width: 390, bodies: [run(say('Okay.'))] });
+    await askAndWait(t, 'Kejuruteraan RM3000');
+    check(await ready(t), 'phone: the mascot shows');
+    const r = await t.p.$eval('.ai-avatar canvas', (c) => c.getBoundingClientRect().width);
+    const band = await t.p.evaluate(() => {
+      const h = document.querySelector('.ai-answer-head'), b = h.querySelector('[data-act="ai-new"]'), s = getComputedStyle(h);
+      return { inner: h.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom), button: b.getBoundingClientRect().height };
+    });
+    check(r === 44 && band.inner === band.button, `phone: 44px mascot, the band keeps the button's height (${r}px, ${band.inner} vs ${band.button})`);
+    await t.ctx.close();
+  }
+
+  await browser.close();
+  if (failures.length) { console.log(`\n${failures.length} failure(s)`); process.exit(1); }
+  console.log('\nall ok');
+})().catch((e) => { console.error(e); process.exit(1); });

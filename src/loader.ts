@@ -17,6 +17,7 @@ const islands: Record<string, () => Promise<IslandModule>> = {
   podium: () => import('./islands/podium/Podium'),
   dock: () => import('./islands/dock/Dock'),
   tips: () => import('./islands/tips/Tips'),
+  avatar: () => import('./islands/avatar/Avatar'),
 };
 
 async function load(el: HTMLElement, name: string): Promise<void> {

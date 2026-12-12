@@ -28,7 +28,15 @@ export interface BridgeEvents {
   'siswaspec:advisor': AdvisorState;
   /** app.renderDashboard wrote the Tip Pelajar Baharu (read them with readTips). */
   'siswaspec:tips': TipsData;
+  /** advisor: the chat header mascot's mood (read it with readAvatarMood). */
+  'siswaspec:avatar-mood': { mood: AvatarMood };
 }
+
+/**
+ * The chat header mascot's mood: "thinking" while an answer is being worked
+ * out, "replying" while its words stream in, "idle" otherwise.
+ */
+export type AvatarMood = 'idle' | 'thinking' | 'replying';
 
 /** One line-icon shape, as app.LINE_ICONS keeps it: [tag, attributes]. */
 export type IconShape = [string, Record<string, string | number>];
@@ -148,4 +156,12 @@ export function readAdvisor(doc: Document = document): AdvisorState {
   } catch {
     return idle;
   }
+}
+
+const AVATAR_MOODS = ['idle', 'thinking', 'replying'] as const;
+
+/** The mascot's mood. The advisor keeps it on <body data-avatar-mood>. */
+export function readAvatarMood(doc: Document = document): AvatarMood {
+  const m = doc.body?.dataset.avatarMood;
+  return AVATAR_MOODS.includes(m as AvatarMood) ? (m as AvatarMood) : 'idle';
 }

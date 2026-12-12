@@ -4320,6 +4320,12 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
     color: var(--ink);
 }
 .ai-answer-title svg { flex: none; color: var(--accent); }
+/* The mascot (island "avatar"): a fixed 44px square, the same height as
+   Mula semula, so the band never grows or jumps when it mounts. Until then
+   (or if it fails) the sparkle sits in the middle of the square. */
+.ai-avatar { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -2px 0; }
+.ai-avatar-canvas { display: block; width: 44px; height: 44px; }
+.ai-avatar-canvas[hidden] { display: none; }
 #ai-answer .ai-new {
     flex: none; display: inline-flex; align-items: center; gap: 0.375rem; min-height: 44px; margin: 0; padding: 0 var(--space-sm);
     background: transparent; border-color: transparent; color: var(--ink-2); box-shadow: none;
