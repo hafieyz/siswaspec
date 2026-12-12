@@ -4399,3 +4399,15 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
 @media (max-width: 360px) {
     .navbar .logo { font-size: var(--text-base); }
 }
+
+/* The privacy notice (privasi.html, audit 2026-12-12): a plain reading page. */
+.doc-main { flex: 1; width: 100%; max-width: 40rem; margin: 0 auto; padding: var(--space-xl) var(--space-md) var(--space-2xl); color: var(--ink-2); }
+.doc-main h1 { margin: 0 0 var(--space-2xs); font-family: var(--font-display); font-size: var(--text-2xl); color: var(--ink); overflow-wrap: break-word; }
+.doc-main h2, .doc-main h3 { margin: var(--space-lg) 0 var(--space-2xs); font-size: var(--text-lg); color: var(--ink); }
+.doc-main .doc-lang-title { margin-top: var(--space-2xl); padding-top: var(--space-lg); border-top: 1px solid var(--rule); font-family: var(--font-display); font-size: var(--text-xl); }
+.doc-main p { margin: 0 0 var(--space-sm); line-height: 1.6; }
+.doc-main a:not(.btn-primary) { color: var(--accent-deep); }
+.doc-date { font-size: var(--text-sm); color: var(--text-secondary); }
+.doc-back { margin-top: var(--space-xl); }
+.doc-bar { padding: var(--space-md) var(--space-lg); border-bottom: 1px solid var(--rule); }
+.doc-home { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
