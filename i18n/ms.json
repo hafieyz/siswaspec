@@ -293,6 +293,8 @@
   "wa.is-this-ok": "Laptop ni ok tak?",
   "wa.price-at": "{price} di {shopLabel}",
   "wa.price-on": " (harga pada {date})",
+  "wa.share": "Kongsi",
+  "wa.share-long": " dengan Rakan",
   "wa.send-aria": "Hantar {name} melalui WhatsApp",
   "wa.which-one": "Tolong tengok, mana satu ok?",
   "write.failed": "Gagal menghantar. Sila cuba lagi.",

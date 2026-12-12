@@ -70,7 +70,7 @@ const waText = (href) => { const u = new URL(href); return u.origin + u.pathname
     check(await t.p.$eval(`${c} a.model-cta`, (e) => e.innerText.replace(/\n/g, ' ').trim()) === 'Lihat di Lazada', 'the shop button reads "Lihat di Lazada", one space');
     check(info.cta && info.cta.href === MODELS.models[0].url && info.cta.text === 'Lihat di Lazada' && info.cta.target === '_blank' && /sponsored/.test(info.cta.rel), `"Lihat di Lazada" is the shop link (${JSON.stringify(info.cta)})`);
     check(info.cta && info.cta.label === 'Lenovo IdeaPad Slim 3 15IWC11, buka di Lazada', `and names the laptop for screen readers (${info.cta && info.cta.label})`);
-    check(info.wa && info.wa.text === 'WhatsApp' && info.wa.icon && info.wa.target === '_blank' && /noopener/.test(info.wa.rel), `a WhatsApp button with the WhatsApp logo (${JSON.stringify(info.wa && { ...info.wa, href: undefined })})`);
+    check(info.wa && info.wa.text === 'Kongsi dengan Rakan' && info.wa.icon && info.wa.target === '_blank' && /noopener/.test(info.wa.rel), `a "Kongsi dengan Rakan" button with the WhatsApp logo (${JSON.stringify(info.wa && { ...info.wa, href: undefined })})`);
     check(info.wa && info.wa.label === 'Hantar Lenovo IdeaPad Slim 3 15IWC11 melalui WhatsApp', `it says what it sends (${info.wa && info.wa.label})`);
     const expect = message('Lenovo IdeaPad Slim 3 15IWC11', 'RM 3,009', 'Lazada', LAZADA_AT, MODELS.models[0].url);
     const got = info.wa && waText(info.wa.href);
@@ -145,8 +145,8 @@ const waText = (href) => { const u = new URL(href); return u.origin + u.pathname
     await t.p.route(/wa\.me|lazada\.com/, (r) => r.abort());
     await askAndWait(t, 'Kejuruteraan RM3500');
     await t.p.waitForSelector('#ai-answer .ai-card a.ai-card-whatsapp', { timeout: 8000 }).catch(() => {});
-    const wa = await t.p.$eval('#ai-answer .ai-card a.ai-card-whatsapp', (e) => ({ href: e.href, text: e.textContent.trim(), label: e.getAttribute('aria-label'), inActions: !!e.closest('.ai-card-actions') })).catch(() => null);
-    check(wa && wa.text === 'WhatsApp' && wa.inActions && wa.label === 'Hantar Lenovo IdeaPad Slim 3 15IWC11 melalui WhatsApp', `an Answer card has the WhatsApp button (${JSON.stringify(wa && { ...wa, href: undefined })})`);
+    const wa = await t.p.$eval('#ai-answer .ai-card a.ai-card-whatsapp', (e) => ({ href: e.href, text: e.innerText.trim(), label: e.getAttribute('aria-label'), inActions: !!e.closest('.ai-card-actions') })).catch(() => null);
+    check(wa && wa.text === 'Kongsi' && wa.inActions && wa.label === 'Hantar Lenovo IdeaPad Slim 3 15IWC11 melalui WhatsApp', `an Answer card has the WhatsApp button (${JSON.stringify(wa && { ...wa, href: undefined })})`);
     check(wa && waText(wa.href) === message('Lenovo IdeaPad Slim 3 15IWC11', 'RM 3,009', 'Lazada', LAZADA_AT, L.url), `with the same message (${wa && waText(wa.href)})`);
     await t.p.click('#ai-answer .ai-card a.ai-card-whatsapp'); await t.p.waitForTimeout(400);
     check(t.sent.events.some((e) => e.name === 'answer_card_whatsapp_share'), 'a tap counts answer_card_whatsapp_share');

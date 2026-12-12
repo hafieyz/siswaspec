@@ -25,7 +25,9 @@ WhatsApp logo.
    The ↗ arrow on the Teroka button and on the Tanya shop line goes; the logo
    does that job now.
 5. **WhatsApp.** The green logo replaces the line icon on every WhatsApp share
-   button, with the word "WhatsApp" kept.
+   button. Changed on 2026-12-12 at the owner's request: the button says
+   "Kongsi dengan Rakan" ("Share with a friend") where it fits, else "Kongsi"
+   ("Share"); screen readers still hear "Hantar … melalui WhatsApp".
 6. **Size.** 20px on buttons and links, 16px in the filter chips; chips stay
    at least 44px tall. Exception found while building: in a Tanya card's
    button row (Kenapa? / Bandingkan / WhatsApp) the WhatsApp logo matches the

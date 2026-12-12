@@ -216,7 +216,7 @@ const TOAST_ACTION = ':is([data-sonner-toast][data-front="true"]:not([data-remov
         page: document.documentElement.scrollWidth <= innerWidth,
         bubble: (() => { const q = document.querySelector('#ai-log .ai-question').getBoundingClientRect(); return q.right <= innerWidth && q.left >= 0; })() };
     });
-    check(r.texts.join('|') === 'Kenapa?|Bandingkan|WhatsApp', `${width}px: short labels (${r.texts.join('|')})`);
+    check(r.texts.join('|') === 'Kenapa?|Bandingkan|Kongsi', `${width}px: short labels (${r.texts.join('|')})`);
     check(new Set(r.tops).size === 1 && r.hs.every((h) => h >= 44), `${width}px: one row of 44px buttons (${r.tops} / ${r.hs})`);
     check(r.fit && r.inside && r.page, `${width}px: nothing overflows (${JSON.stringify(r)})`);
     check(r.bubble, `${width}px: the bubble stays on screen`);

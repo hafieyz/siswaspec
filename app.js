@@ -2143,7 +2143,8 @@ const app = {
             target: '_blank', rel: 'noopener noreferrer',
             'aria-label': tr('wa.send-aria', { name: String(o.name || '').replace(/\s+/g, ' ').trim() })
         });
-        a.append(this.shopIcon('whatsapp', 20), 'WhatsApp');
+        // "Kongsi dengan Rakan"; phones drop " dengan Rakan" (.cta-long) like the other short labels.
+        a.append(this.shopIcon('whatsapp', 20), this.el('span', null, [tr('wa.share'), this.el('span', { class: 'cta-long', text: tr('wa.share-long') })]));
         const counted = () => { if (typeof advisor !== 'undefined' && advisor.track) advisor.track(event); };
         a.addEventListener('click', counted);
         a.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
