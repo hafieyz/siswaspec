@@ -1299,7 +1299,13 @@ body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--spa
     .hero { padding: var(--space-md) var(--space-md) var(--space-lg); }
     .hero-copy, .hero-headline { width: min(40rem, 100%); }
     .hero-scene { height: 200px; }
-    .hero.has-strip .hero-scene { height: 88px; }
+    /* With the Review strip: 88px fits 360x740 exactly; taller phones give
+       the spare height to the mascot, so the bubble no longer covers its
+       face (390x844: 170px). */
+    .hero.has-strip .hero-scene { height: clamp(88px, calc(100svh - 652px), 170px); }
+    /* Shorter than ~780px the mascot is too small for the bubble to sit on
+       its cap without covering its face: the bubble (decoration) waits. */
+    @media (max-height: 779px) { .hero.has-strip:not(.is-compact) .hero-bubble { display: none; } }
     /* The shorter scene has room for the top two Floaters only. */
     .hero.has-strip [data-floater="bags"], .hero.has-strip [data-floater="mouse"] { display: none; }
     .hero-mascot { height: 80%; bottom: 3%; }
