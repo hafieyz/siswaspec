@@ -36,7 +36,7 @@ async function page(browser, { width = 1366, bodies = [], reduced = false, stora
     }
     return r.abort();
   });
-  await ctx.route(/shopee|susercontent/, (r) => r.abort());
+  await ctx.route(/shopee\.com|susercontent/, (r) => r.abort());
   if (storage) await ctx.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, storage);
   await serveFixtureApi(ctx, submissions === undefined ? {} : { submissions }); // reviews and Q&A come from the API only
   const p = await ctx.newPage();
