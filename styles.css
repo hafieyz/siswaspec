@@ -1086,6 +1086,168 @@ html:has(#view-dashboard:not(.hidden) .hero.is-compact) { overflow-anchor: none;
 body:has(#view-dashboard:not(.hidden)) .site-footer { display: none; }
 body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--space-lg); }
 
+/* ---- Desktop course + budget form (owner's Choice 2 mockup, 2026-12-12;
+   hero.js). Only the full hero from 900px wide shows it; phones and the
+   Compact hero keep the Ask box. ---- */
+.hero-intro, .hero-finder, .hero-switch-back, .hero-orbit-split { display: none; }
+.hero-field-label { display: block; margin-bottom: 0.5rem; font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
+.hero-finder-fields { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 0.875rem; }
+.hero-control {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    height: 56px;
+    padding: 0 1rem;
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    transition: border-color var(--dur-fast) var(--ease-out);
+}
+.hero-control:hover { border-color: var(--muted); }
+.hero-control:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px var(--focus-ring); }
+.hero-control.is-invalid { border-color: var(--accent-deep); }
+.hero-control-icon, .hero-control-rm { flex: none; color: var(--ink-2); font-weight: 600; font-size: var(--text-sm); pointer-events: none; }
+/* Ids, to outrank the global form-control rules (border, background, padding). */
+#hero-course, #hero-budget {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: 1rem;
+    outline: none;
+}
+#hero-budget::placeholder { color: var(--muted); }
+/* The select fills the whole control, so a click anywhere opens it; its own
+   arrow is replaced by the chevron. */
+#hero-course { position: absolute; inset: 0; padding: 0 2.5rem 0 2.875rem; appearance: none; cursor: pointer; text-overflow: ellipsis; }
+#hero-course:invalid, #hero-course:has(option[value=""]:checked) { color: var(--muted); }
+#hero-course option { color: var(--ink); background: var(--card); }
+.hero-control-select::after {
+    content: '';
+    position: absolute;
+    right: 1.125rem;
+    top: calc(50% - 6px);
+    width: 7px;
+    height: 7px;
+    border-right: 1.6px solid var(--ink-2);
+    border-bottom: 1.6px solid var(--ink-2);
+    rotate: 45deg;
+    pointer-events: none;
+}
+.hero-finder-error { margin: 0.625rem 0 0; font-size: var(--text-sm); color: var(--accent-deep); }
+.hero-finder-error[hidden] { display: none; }
+.hero-finder-actions { display: flex; align-items: center; gap: 1.5rem; margin-top: 1.25rem; }
+.hero-finder-send {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    min-width: 45%;
+    min-height: 56px;
+    padding: 0 1.5rem;
+    border-radius: var(--radius-lg);
+    font-size: var(--text-base);
+}
+.hero-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0 0.5rem;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: pointer;
+}
+.hero-switch:hover { color: var(--ink); background: var(--accent-wash); }
+.hero-switch.hidden, .hero-switch.hero-switch-back { display: none; }
+
+@media (min-width: 900px) {
+    /* Two columns: the Headline, intro, form, Senior link and Review strip
+       on the left; the mascot scene on the right, across every row. */
+    .hero:not(.is-compact) {
+        grid-template-columns: minmax(0, 52fr) minmax(0, 46fr);
+        grid-template-rows: repeat(5, auto);
+        column-gap: 2%;
+        justify-items: start;
+        padding: var(--space-xl) 4.5%;
+        text-align: left;
+    }
+    .hero:not(.is-compact) > :not(.hero-floaters) { grid-column: 1; }
+    .hero:not(.is-compact) > .hero-scene {
+        grid-column: 2;
+        grid-row: 1 / -1;
+        justify-self: center;
+        align-self: center;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1.06;
+        max-height: min(34rem, 70svh);
+        margin: 0;
+    }
+    .hero:not(.is-compact) .hero-orbit-wide { display: none; }
+    .hero:not(.is-compact) .hero-orbit-split { display: block; mask-image: none; }
+    .hero:not(.is-compact) .hero-mascot { height: 75%; bottom: 10%; }
+    .hero:not(.is-compact) .hero-pool { bottom: 8%; width: 75%; }
+    .hero:not(.is-compact) .hero-bubble { top: -9%; left: 50%; rotate: -4deg; font-size: var(--text-base); padding: 0.75rem 1.0625rem; border-radius: 22px 22px 22px 4px; }
+    .hero:not(.is-compact) .hero-headline { width: 100%; text-align: left; margin: 0; }
+    .hero:not(.is-compact) .hero-copy { width: 100%; max-width: 34rem; align-items: stretch; text-align: left; }
+    .hero:not(.is-compact) .hero-intro {
+        display: block;
+        max-width: 43ch;
+        margin: var(--space-md) 0 var(--space-lg);
+        font-size: var(--text-lg);
+        line-height: 1.5;
+        color: var(--ink-2);
+        text-wrap: pretty;
+    }
+    .hero:not(.is-compact) .hero-finder { display: block; }
+    .hero:not(.is-compact) .hero-chips { justify-content: flex-start; flex-wrap: wrap; }
+    .hero:not(.is-compact) .hero-invite { margin: var(--space-lg) 0 0 -0.75rem; }
+    .hero:not(.is-compact) .review-strip { width: 100%; max-width: 34rem; margin-top: var(--space-md); }
+    .hero.has-strip:not(.is-compact) { padding-block: var(--space-lg); }
+    .hero.has-strip:not(.is-compact) .hero-invite { margin-top: var(--space-md); }
+    .hero:not(.is-compact) .ai-answer { width: 100%; max-width: 34rem; }
+    /* Which way in (#hero[data-entry]): the form, or the Ask box and chips.
+       Ids outrank the advisor-down rules that keep the box's space. */
+    #hero:not(.is-compact)[data-entry="finder"] .hero-copy > .hero-ask,
+    #hero:not(.is-compact)[data-entry="finder"] .hero-copy > .hero-ask-hint,
+    #hero:not(.is-compact)[data-entry="finder"] .hero-copy > .hero-chips { display: none !important; }
+    #hero:not(.is-compact)[data-entry="ask"] .hero-finder { display: none; }
+    #hero:not(.is-compact)[data-entry="ask"] .hero-switch-back:not(.hidden) { display: inline-flex; align-self: flex-start; margin: var(--space-sm) 0 0 -0.5rem; }
+    /* The form works without the advisor: no "Cuba Quick Match" button here. */
+    #hero:not(.is-compact) .hero-fallback { display: none !important; }
+}
+/* With the Review strip on a short laptop screen (1280x720) the left column
+   is too tall: the intro line goes (the field labels say the same) and the
+   gaps tighten, so Utama still fits without scrolling. */
+@media (min-width: 900px) and (max-height: 860px) {
+    .hero.has-strip:not(.is-compact) .hero-intro { display: none; }
+    .hero.has-strip:not(.is-compact) .hero-finder { margin-top: var(--space-lg); }
+    .hero.has-strip:not(.is-compact) .hero-invite { margin-top: var(--space-sm); }
+    .hero.has-strip:not(.is-compact) .review-strip { margin-top: var(--space-sm); }
+    .hero.has-strip:not(.is-compact) .hero-finder-actions { margin-top: 0.875rem; }
+    .hero.has-strip:not(.is-compact) .hero-field-label { margin-bottom: 0.375rem; }
+}
+.hero.is-leaving .hero-intro,
+.hero.is-leaving .hero-finder,
+.hero.is-entering .hero-intro,
+.hero.is-entering .hero-finder { opacity: 0; }
+.hero-intro, .hero-finder { transition: opacity 200ms var(--ease-out); }
+
 /* Below desktop width the Floaters sit beside the mascot. */
 @media (max-width: 899px) {
     /* The mascot scene takes the old top Floater band's place; four Floaters

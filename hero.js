@@ -17,6 +17,13 @@
  *   stops once the visitor types, pauses while the tab is hidden, and never
  *   runs with reduced motion or in the Compact hero.
  * - Advisor down: the Headline stays and "Cuba Quick Match" replaces the box.
+ * - Desktop course + budget form (owner's Choice 2 mockup, 2026-12-12): from
+ *   900px wide the full hero is two columns and #hero-finder comes first.
+ *   "Cari laptop" sends "Kejuruteraan, bajet RM3,000" to the advisor, like a
+ *   chip; with the advisor down it opens Quick Match with both filled in.
+ *   "Tanya AI" (and the "Lain-lain" course) swaps in the Ask box
+ *   (#hero[data-entry]); back to the full hero always starts on the form.
+ *   The mascot hears about it through siswaspec:hero-finder (bridge.ts).
  * - The Komuniti menu is a disclosure: click/Enter/Space toggles it, Escape
  *   and an outside click close it.
  */
@@ -149,6 +156,7 @@ const hero = {
         const el = document.getElementById('hero');
         if (!el || el.classList.contains('is-compact') === on) return;
         el.classList.toggle('is-compact', on);
+        if (!on) this.setEntry('finder');
         document.dispatchEvent(new CustomEvent('siswaspec:hero-mode', { detail: { compact: on } }));
     },
 
@@ -179,15 +187,20 @@ const hero = {
         change();
         const after = { box: el.getBoundingClientRect(), ask: ask.getBoundingClientRect() };
         if (typeof el.animate !== 'function') return;
+        // From the desktop form the Ask box was not on screen: nothing to
+        // slide from, so it just appears in place while the box resizes.
+        const fromNowhere = !before.ask.width || !after.ask.width;
         const timing = { duration: this.SLIDE_MS, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' };
         el.classList.add('is-moving');
         const dx = before.ask.left - after.ask.left;
         const dy = before.ask.top - after.ask.top;
         const height = el.animate([{ height: before.box.height + 'px' }, { height: after.box.height + 'px' }], timing);
-        const move = ask.animate([
-            { transform: `translate(${dx}px, ${dy}px)`, width: before.ask.width + 'px' },
-            { transform: 'none', width: after.ask.width + 'px' }
-        ], timing);
+        const move = fromNowhere
+            ? ask.animate([{ opacity: 0 }, { opacity: 1 }], { ...timing, delay: 120, fill: 'backwards' })
+            : ask.animate([
+                { transform: `translate(${dx}px, ${dy}px)`, width: before.ask.width + 'px' },
+                { transform: 'none', width: after.ask.width + 'px' }
+            ], timing);
         const answer = document.getElementById('ai-answer');
         const anims = [height, move];
         if (answer && answer.offsetParent !== null) {
@@ -213,6 +226,7 @@ const hero = {
     setDown: function(on) {
         const el = document.getElementById('hero');
         if (el) el.classList.toggle('is-ai-down', on);
+        if (on) this.setEntry('finder');
         const fb = document.querySelector('.hero-fallback');
         if (fb) fb.classList.toggle('hidden', !on);
     },
@@ -227,6 +241,118 @@ const hero = {
     markShared: function() {
         try { localStorage.setItem(this.SHARED_KEY, '1'); } catch (_) { /* still hide it for this visit */ }
         this.hideInvite();
+    },
+
+    // ---- Desktop course + budget form (#hero-finder) ----
+    BUDGET_MIN: 1000,
+    BUDGET_MAX: 10000,
+
+    // 'finder' (the course + budget form) or 'ask' (the Ask box and chips).
+    // Only desktop's full hero shows the difference (styles.css).
+    setEntry: function(mode, focus) {
+        const el = document.getElementById('hero');
+        if (!el) return;
+        el.setAttribute('data-entry', mode === 'ask' ? 'ask' : 'finder');
+        this.setFinderError(null);
+        if (!focus) return;
+        const target = document.getElementById(mode === 'ask' ? 'hero-input' : 'hero-course');
+        if (target && !target.disabled) target.focus({ preventScroll: true });
+    },
+
+    // The budget as a whole number of ringgit, or NaN.
+    budgetValue: function() {
+        const input = document.getElementById('hero-budget');
+        return input ? parseInt(input.value.replace(/[^0-9]/g, ''), 10) : NaN;
+    },
+    budgetOk: function(n) { return n >= this.BUDGET_MIN && n <= this.BUDGET_MAX; },
+    formatBudget: function(n) { return n.toLocaleString('en-US'); },
+
+    tellMascot: function(detail) {
+        document.dispatchEvent(new CustomEvent('siswaspec:hero-finder', { detail: detail }));
+    },
+
+    // One message under the form for the first empty field (or none).
+    setFinderError: function(field) {
+        const err = document.getElementById('hero-finder-error');
+        ['hero-course', 'hero-budget'].forEach((id) => {
+            const n = document.getElementById(id);
+            if (!n) return;
+            n.removeAttribute('aria-invalid');
+            n.removeAttribute('aria-describedby');
+            n.closest('.hero-control').classList.remove('is-invalid');
+        });
+        if (!err) return;
+        if (!field) { err.hidden = true; err.textContent = ''; return; }
+        const n = document.getElementById(field === 'course' ? 'hero-course' : 'hero-budget');
+        n.setAttribute('aria-invalid', 'true');
+        n.setAttribute('aria-describedby', 'hero-finder-error');
+        n.closest('.hero-control').classList.add('is-invalid');
+        err.textContent = tr(field === 'course' ? 'hero.finder-need-course' : 'hero.finder-need-budget');
+        err.hidden = false;
+    },
+
+    // The advisor can take a question right now.
+    aiReady: function() {
+        return typeof advisor !== 'undefined' && advisor.enabled()
+            && !['unavailable', 'limited', 'capped'].includes(advisor.state.status);
+    },
+
+    submitFinder: function() {
+        const course = document.getElementById('hero-course');
+        const budget = document.getElementById('hero-budget');
+        if (!course || !budget) return;
+        const n = this.budgetValue();
+        if (!course.value) {
+            this.setFinderError('course');
+            course.focus();
+            this.tellMascot({ kind: 'missing', field: 'course' });
+            return;
+        }
+        if (!this.budgetOk(n)) {
+            this.setFinderError('budget');
+            budget.focus();
+            this.tellMascot({ kind: 'missing', field: 'budget' });
+            return;
+        }
+        this.setFinderError(null);
+        if (!this.aiReady()) {
+            if (typeof app !== 'undefined') app.qmStartWith(course.value === 'other' ? '' : course.value, n);
+            return;
+        }
+        const label = course.options[course.selectedIndex].textContent.trim();
+        advisor.ask(tr('hero.finder-question', { course: label, amount: this.formatBudget(n) }), 'chip');
+    },
+
+    initFinder: function() {
+        const form = document.getElementById('hero-finder');
+        const course = document.getElementById('hero-course');
+        const budget = document.getElementById('hero-budget');
+        if (!form || !course || !budget) return;
+        form.addEventListener('submit', (e) => { e.preventDefault(); this.submitFinder(); });
+        course.addEventListener('change', () => {
+            // "Lain-lain": the course is not on the list, so ask in words.
+            if (course.value === 'other' && this.aiReady()) {
+                course.value = '';
+                this.setEntry('ask', true);
+                return;
+            }
+            if (course.getAttribute('aria-invalid')) this.setFinderError(null);
+            if (course.value) this.tellMascot({ kind: 'course', hasBudget: this.budgetOk(this.budgetValue()) });
+        });
+        // Digits only, with thousands commas; at most 5 digits (RM10,000).
+        budget.addEventListener('input', () => {
+            const digits = budget.value.replace(/[^0-9]/g, '').replace(/^0+/, '').slice(0, 5);
+            budget.value = digits ? this.formatBudget(parseInt(digits, 10)) : '';
+            if (budget.getAttribute('aria-invalid')) this.setFinderError(null);
+        });
+        budget.addEventListener('change', () => {
+            const n = this.budgetValue();
+            if (this.budgetOk(n)) this.tellMascot({ kind: 'budget', amount: this.formatBudget(n) });
+        });
+        document.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-act="hero-entry"]');
+            if (btn) this.setEntry(btn.getAttribute('data-arg'), true);
+        });
     },
 
     init: function() {
@@ -314,6 +440,7 @@ const hero = {
             }
         });
 
+        this.initFinder();
         this.initMotion();
         this.initWave();
         this.initRoll();

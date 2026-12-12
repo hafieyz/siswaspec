@@ -21,7 +21,7 @@ const say = (t) => [
   { type: 'TEXT_MESSAGE_END', messageId: 'm' + t.length }];
 const run = (...parts) => sse({ type: 'RUN_STARTED' }, ...parts.flat(), { type: 'RUN_FINISHED' });
 
-async function page(browser, { width = 1366, bodies = [], reduced = false, storage = null, before = null, submissions, path = '/index.html' } = {}) {
+async function page(browser, { width = 1366, bodies = [], reduced = false, storage = null, before = null, submissions, path = '/index.html', entry = 'ask' } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height: 800 }, reducedMotion: reduced ? 'reduce' : 'no-preference' });
   const sent = { events: [], agent: [] };
   const queue = [...bodies];
@@ -49,11 +49,21 @@ async function page(browser, { width = 1366, bodies = [], reduced = false, stora
   if (before) await before(p); // e.g. p.clock.install() before any script runs
   await p.goto(SITE + path);
   await p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 15000 }).catch(() => {});
+  // These tests drive the Ask box; desktop opens on the course + budget form
+  // unless a test asks for it (entry: 'finder').
+  if (entry === 'ask') await askMode(p);
   return { ctx, p, sent, errors };
+}
+
+// Desktop's full hero opens on the course + budget form (owner's Choice 2
+// mockup, 2026-12-12); "Tanya AI" brings the Ask box these tests type into.
+async function askMode(p) {
+  await p.evaluate(() => { if (typeof hero !== 'undefined') hero.setEntry('ask'); });
 }
 
 async function askAndWait(t, text) {
   await t.p.evaluate(() => { if (app.state.activeTab !== 'dashboard') app.switchTab('dashboard'); });
+  await askMode(t.p);
   await t.p.fill('#hero-input', text);
   await t.p.press('#hero-input', 'Enter');
   await t.p.waitForFunction(() => advisor.state.status !== 'streaming', null, { timeout: 15000 }).catch(() => {});
@@ -65,7 +75,7 @@ async function askAndWait(t, text) {
 }
 const chipLabels = (t) => t.p.$$eval('.ai-followups .ai-chip', (els) => els.map((e) => e.textContent.trim()));
 
-module.exports = { sse, L, tool, say, run, page, askAndWait, chipLabels, check, failures };
+module.exports = { sse, L, tool, say, run, page, askAndWait, askMode, chipLabels, check, failures };
 
 // The toast showing now, whichever shows it: Sonner (the toaster island) or
 // the fallback #toast, used until the island has mounted (toaster.cjs).

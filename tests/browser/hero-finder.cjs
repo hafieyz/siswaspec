@@ -1,0 +1,166 @@
+// Desktop course + budget form (owner's Choice 2 mockup, approved 2026-12-12;
+// docs/specs/hero-redesign.md "Desktop: two columns"):
+// - From 900px wide the full hero is two columns: Headline, intro and the
+//   form on the left, the mascot on the right. Phones keep the Ask box.
+// - "Cari laptop" with a field empty: no question; the cursor goes to the
+//   first empty field, one message says what is missing (screen readers hear
+//   it) and the mascot asks for it.
+// - The budget takes digits only, with commas (3,000), RM1,000 to RM10,000.
+// - A full form sends "Kejuruteraan, bajet RM3,000" as the student's question.
+// - "Tanya AI" swaps in the Ask box and chips ("Pilih kursus" goes back);
+//   "Lain-lain" does the same; back to the full hero starts on the form.
+// - The mascot: "Bajet anda berapa?" after a course, "RM3,000, ngam!" after
+//   the budget, "Jom cari laptop!" when both are there; clicking it puts the
+//   cursor in the first empty field, then on "Cari laptop".
+// - Advisor down: the form stays, "Tanya AI" goes, and "Cari laptop" opens
+//   Quick Match on its last step with the course and budget filled in.
+const { chromium } = require('playwright');
+const { say, run, page, check, failures } = require('./motion-chat.cjs');
+const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
+
+const SITE = process.env.SITE || 'http://127.0.0.1:8765';
+const shows = (p, sel) => p.$eval(sel, (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 2 && r.height > 2 && cs.display !== 'none' && cs.visibility !== 'hidden'; }).catch(() => false);
+const focused = (p) => p.evaluate(() => document.activeElement && (document.activeElement.id || document.activeElement.className));
+// The bubble is React state: give it a moment to settle on the expected line.
+const saysSoon = (p, text) => p.waitForFunction((x) => document.querySelector('.hero-bubble')?.textContent.trim() === x, text, { timeout: 2000 }).then(() => true).catch(() => false);
+const bubble = (p) => p.$eval('.hero-bubble', (e) => e.textContent.trim());
+
+(async () => {
+  const browser = await chromium.launch();
+
+  // ---- Desktop: layout, checks, the bubble, sending, switching
+  {
+    const t = await page(browser, { entry: 'finder', bodies: [run(say('Ini cadangan saya.'))] });
+    const { p } = t;
+    await p.waitForSelector('.hero-mascot canvas[data-avatar-ready]', { timeout: 10000 }).catch(() => {});
+    check(await shows(p, '#hero-finder'), 'desktop: the course + budget form shows');
+    check(await shows(p, '.hero-intro'), 'desktop: the intro line shows');
+    check(!(await shows(p, '#hero-ask')) && !(await shows(p, '.hero-chips')), 'desktop: the Ask box and chips wait behind "Tanya AI"');
+    check(!(await shows(p, '.hero-switch-back')) && !(await shows(p, '.hero-fallback')), 'desktop: no "Pilih kursus" link or Quick Match button on the form');
+    const cols = await p.evaluate(() => {
+      const r = (s) => document.querySelector(s).getBoundingClientRect();
+      return { scene: r('.hero-scene').left, h1: r('#hero h1').right, form: r('#hero-finder').right, wide: document.documentElement.scrollWidth <= innerWidth, fits: document.documentElement.scrollHeight <= innerHeight + 1 };
+    });
+    check(cols.scene >= cols.h1 - 1 && cols.scene >= cols.form - 1, 'desktop: two columns, the mascot right of the Headline and the form');
+    check(cols.wide && cols.fits, 'desktop: no scrolling at 1366x800');
+
+    // Empty: nothing is sent; the course is asked for.
+    await p.click('.hero-finder-send');
+    const e1 = await p.evaluate(() => { const c = document.getElementById('hero-course'), err = document.getElementById('hero-finder-error');
+      return { text: err.hidden ? '' : err.textContent, invalid: c.getAttribute('aria-invalid'), desc: c.getAttribute('aria-describedby'), live: err.getAttribute('aria-live') }; });
+    check(e1.text === 'Pilih kursus anda.' && e1.invalid === 'true' && e1.desc === 'hero-finder-error' && e1.live === 'polite', `empty form: "Pilih kursus anda." on the course field, announced (${JSON.stringify(e1)})`);
+    check(await focused(p) === 'hero-course', 'empty form: the cursor goes to the course');
+    check(await saysSoon(p, 'Anda ambil kursus apa?'), `empty form: the mascot asks the course (${await bubble(p)})`);
+    check(t.sent.agent.length === 0, 'empty form: no question is sent');
+
+    await p.selectOption('#hero-course', 'Engineering');
+    check(await p.$eval('#hero-finder-error', (e) => e.hidden) && !(await p.$eval('#hero-course', (e) => e.hasAttribute('aria-invalid'))), 'picking a course clears the message');
+    check(await saysSoon(p, 'Bajet anda berapa?'), `after a course the mascot asks the budget (${await bubble(p)})`);
+
+    // Mascot click: the first empty field is the budget.
+    await p.click('.hero-mascot-stage');
+    check(await focused(p) === 'hero-budget', 'clicking the mascot puts the cursor in the empty budget');
+
+    await p.type('#hero-budget', 'RM3a000');
+    check(await p.$eval('#hero-budget', (e) => e.value) === '3,000', `the budget keeps digits only, with commas (${await p.$eval('#hero-budget', (e) => e.value)})`);
+    await p.keyboard.press('Tab');
+    check(await saysSoon(p, 'RM3,000, ngam!'), `leaving the budget: "RM3,000, ngam!" (${await bubble(p)})`);
+    await p.click('.hero-mascot-stage');
+    check(String(await focused(p)).includes('hero-finder-send'), 'with both filled, clicking the mascot goes to "Cari laptop"');
+    check(await saysSoon(p, 'Jom cari laptop!'), `and it says "Jom cari laptop!" (${await bubble(p)})`);
+    await p.selectOption('#hero-course', 'CS');
+    check(await saysSoon(p, 'Jom cari laptop!'), 'a course with the budget already there: "Jom cari laptop!"');
+
+    // Out of range.
+    await p.fill('#hero-budget', '500');
+    await p.click('.hero-finder-send');
+    const e2 = await p.evaluate(() => ({ text: document.getElementById('hero-finder-error').textContent, invalid: document.getElementById('hero-budget').getAttribute('aria-invalid') }));
+    check(e2.text === 'Masukkan bajet antara RM1,000 dan RM10,000.' && e2.invalid === 'true', `RM500: the budget range message (${e2.text})`);
+    check(await focused(p) === 'hero-budget', 'RM500: the cursor goes to the budget');
+    check(t.sent.agent.length === 0, 'RM500: no question is sent');
+    await p.fill('#hero-budget', '123456');
+    await p.dispatchEvent('#hero-budget', 'input');
+    check(await p.$eval('#hero-budget', (e) => e.value) === '12,345', 'at most five digits');
+
+    // Send.
+    await p.selectOption('#hero-course', 'Engineering');
+    await p.fill('#hero-budget', '3000');
+    await p.dispatchEvent('#hero-budget', 'input');
+    await p.click('.hero-finder-send');
+    await p.waitForFunction(() => advisor.state.status !== 'streaming' && advisor.state.items.some((i) => i.kind === 'user'), null, { timeout: 15000 }).catch(() => {});
+    const q = await p.evaluate(() => advisor.state.items.filter((i) => i.kind === 'user').map((i) => i.text));
+    check(q[0] === 'Kejuruteraan, bajet RM3,000', `"Cari laptop" asks "Kejuruteraan, bajet RM3,000" (${q[0]})`);
+    check(JSON.stringify(t.sent.agent[0] || {}).includes('Kejuruteraan, bajet RM3,000'), 'and that question goes to the advisor');
+    check(t.sent.events.some((e) => e.name === 'hero_prompt'), 'it counts as a hero question (hero_prompt)');
+    await p.waitForTimeout(900);
+    check(await p.$eval('#hero', (e) => e.classList.contains('is-compact')) && !(await shows(p, '#hero-finder')) && await shows(p, '#hero-ask'), 'then the Compact hero: the Ask box, no form');
+
+    await p.click('#ai-answer [data-act="ai-new"]');
+    await p.waitForTimeout(900);
+    check(await p.$eval('#hero', (e) => e.getAttribute('data-entry')) === 'finder' && await shows(p, '#hero-finder'), '"Mula semula" comes back to the form');
+
+    // Tanya AI and back.
+    await p.click('#hero-finder .hero-switch');
+    check(await shows(p, '#hero-ask') && await shows(p, '.hero-chips') && !(await shows(p, '#hero-finder')), '"Tanya AI" shows the Ask box and chips instead of the form');
+    check(await focused(p) === 'hero-input', '"Tanya AI" puts the cursor in the Ask box');
+    check(await shows(p, '.hero-switch-back'), 'Tanya AI mode: "Pilih kursus" goes back');
+    await p.click('.hero-switch-back');
+    check(await shows(p, '#hero-finder') && !(await shows(p, '#hero-ask')) && await focused(p) === 'hero-course', '"Pilih kursus": back on the form, cursor on the course');
+
+    await p.selectOption('#hero-course', 'other');
+    check(await shows(p, '#hero-ask') && await focused(p) === 'hero-input', '"Lain-lain": straight to the Ask box');
+    check(await p.$eval('#hero-course', (e) => e.value) === '', '"Lain-lain" leaves the course empty for next time');
+    check(t.errors.length === 0, `no page errors (${t.errors.join('; ')})`);
+    await t.ctx.close();
+  }
+
+  // ---- English page: the question in English
+  {
+    const t = await page(browser, { entry: 'finder', path: '/en/index.html', bodies: [run(say('Okay.'))] });
+    await t.p.selectOption('#hero-course', 'Engineering');
+    await t.p.fill('#hero-budget', '3000');
+    await t.p.dispatchEvent('#hero-budget', 'input');
+    await t.p.click('.hero-finder-send');
+    await t.p.waitForFunction(() => advisor.state.items.some((i) => i.kind === 'user'), null, { timeout: 15000 }).catch(() => {});
+    const q = await t.p.evaluate(() => (advisor.state.items.find((i) => i.kind === 'user') || {}).text);
+    check(q === 'Engineering, budget RM3,000', `English: "Engineering, budget RM3,000" (${q})`);
+    await t.ctx.close();
+  }
+
+  // ---- Phone: no form, the Ask box as before
+  {
+    const t = await page(browser, { width: 390, entry: 'finder' });
+    check(!(await shows(t.p, '#hero-finder')) && !(await shows(t.p, '.hero-intro')), 'phone: no course + budget form');
+    check(await shows(t.p, '#hero-ask'), 'phone: the Ask box shows');
+    await t.ctx.close();
+  }
+
+  // ---- Advisor down: the form opens Quick Match
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 800 } });
+    await ctx.route(/railway\.app|cloudflareinsights/, (r) => r.abort());
+    await serveFixtureApi(ctx, {});
+    const p = await ctx.newPage();
+    const errors = [];
+    p.on('pageerror', (e) => errors.push(e.message));
+    await p.goto(SITE + '/index.html');
+    await p.waitForFunction(() => document.getElementById('hero').classList.contains('is-ai-down'), null, { timeout: 15000 }).catch(() => {});
+    check(await shows(p, '#hero-finder'), 'advisor down: the form stays');
+    check(!(await shows(p, '#hero-finder .hero-switch')) && !(await shows(p, '.hero-fallback')), 'advisor down: no "Tanya AI", no separate Quick Match button');
+    await p.selectOption('#hero-course', 'Engineering');
+    await p.fill('#hero-budget', '3000');
+    await p.dispatchEvent('#hero-budget', 'input');
+    await p.click('.hero-finder-send');
+    await p.waitForTimeout(500);
+    const qm = await p.evaluate(() => ({ tab: app.state.activeTab, step: app.state.quickMatchStep, data: app.state.qmData,
+      shown: !document.getElementById('qm-step-3').classList.contains('hidden') && document.getElementById('qm-step-1').classList.contains('hidden') }));
+    check(qm.tab === 'quickmatch' && qm.step === 3 && qm.shown, `advisor down: "Cari laptop" opens Quick Match on Keutamaan (${JSON.stringify(qm)})`);
+    check(qm.data.category === 'Engineering' && qm.data.budget === 3000, 'with the course and budget filled in');
+    check(errors.length === 0, `advisor down: no page errors (${errors.join('; ')})`);
+    await ctx.close();
+  }
+
+  await browser.close();
+  if (failures.length) { console.log(`\n${failures.length} failure(s)`); process.exit(1); }
+  console.log('\nall ok');
+})().catch((e) => { console.error(e); process.exit(1); });

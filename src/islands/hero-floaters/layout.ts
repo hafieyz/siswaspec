@@ -1,6 +1,6 @@
 // Where the Floaters sit (spec: docs/specs/hero-redesign.md). Positions are
-// the Floater's centre, as a share of the hero box. Desktop keeps them in the
-// side margins (the content column is at most 62% wide, centred); phones put
+// the Floater's centre, as a share of the hero box. Desktop puts four around
+// the mascot in the right column; phones put
 // four beside the mascot, as in the owner's hero mockup (2026-12-12; the
 // bands above the Headline and below the chips are gone). tests/browser/dash-hero.cjs checks
 // that none covers the Headline, the Ask box or the chips.
@@ -26,16 +26,13 @@ export interface Floater {
 }
 
 export const DESKTOP: Floater[] = [
-  { id: 'laptop', kind: 'laptop', x: 8, y: 16, size: 84, depth: 0.9, dur: 13 },
-  { id: 'keyboard', kind: 'keyboard', x: 12, y: 40, size: 70, depth: 0.6, dur: 11 },
-  { id: 'gear', kind: 'gear', x: 5, y: 54, size: 52, depth: 0.4, dur: 15 },
-  { id: 'label', kind: 'label', x: 12, y: 72, size: 64, depth: 0.7, dur: 12 },
-  { id: 'cap', kind: 'graduation-cap', x: 5, y: 89, size: 62, depth: 0.5, dur: 14 },
-  { id: 'desktop', kind: 'desktop-computer', x: 90, y: 16, size: 76, depth: 0.8, dur: 12 },
-  { id: 'ruler', kind: 'triangular-ruler', x: 96, y: 36, size: 54, depth: 0.4, dur: 16 },
-  { id: 'bags', kind: 'shopping-bags', x: 89, y: 50, size: 66, depth: 0.7, dur: 13 },
-  { id: 'mouse', kind: 'computer-mouse', x: 94, y: 68, size: 52, depth: 0.6, dur: 11 },
-  { id: 'microscope', kind: 'microscope', x: 86, y: 87, size: 62, depth: 0.9, dur: 14 },
+  // Two columns from 900px (owner's Choice 2 mockup, 2026-12-12): the text
+  // and the form fill the left 52%, so the four Floaters sit around the
+  // mascot in the right column, clear of the left one and of the mascot.
+  { id: 'laptop', kind: 'laptop', x: 59, y: 36, size: 64, depth: 0.9, dur: 13 },
+  { id: 'ruler', kind: 'triangular-ruler', x: 92, y: 42, size: 46, depth: 0.5, dur: 15 },
+  { id: 'gear', kind: 'gear', x: 90, y: 70, size: 50, depth: 0.6, dur: 14 },
+  { id: 'label', kind: 'label', x: 60, y: 75, size: 54, depth: 0.7, dur: 12 },
 ];
 
 export const PHONE: Floater[] = [

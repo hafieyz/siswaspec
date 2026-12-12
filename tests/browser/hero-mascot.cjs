@@ -1,13 +1,16 @@
 // The hero mascot (owner's hero mockup, approved 2026-12-12; docs/specs/hero-redesign.md):
-// - The mascot sits above the Headline in a scene with orbit lines; all of it
-//   is decoration (aria-hidden).
+// - The mascot sits above the Headline in a scene with orbit lines (desktop:
+//   beside it, in the right column, Choice 2 mockup); all of it is
+//   decoration (aria-hidden). tests/browser/hero-finder.cjs covers desktop's
+//   course + budget form.
 // - First paint is a small still picture; the animation (the same sheet as
 //   the chat header mascot) loads after the page and replaces it.
 // - The bubble reacts only to the student: hello, "Bajet anda berapa?" on
 //   focus (then back to hello), "Saya dengar…" while typing, hello when
 //   cleared, "Sekejap, saya semak…" when a question is sent. No idle lines.
-// - Clicking the mascot: desktop focuses the Ask box; phones only change the
-//   bubble (no keyboard popping up).
+// - Clicking the mascot: desktop focuses the Ask box in Tanya AI mode (this
+//   file's pages start there); phones only change the bubble (no keyboard
+//   popping up).
 // - The scene fades out in the Compact hero and comes back with "Mula semula".
 // - Reduced motion: the mascot holds still.
 const { chromium } = require('playwright');
@@ -36,11 +39,11 @@ const sheetRequests = (t) => t.p.evaluate(() => performance.getEntriesByType('re
     const first = await p.evaluate(() => {
       const scene = document.querySelector('.hero-scene'), img = scene && scene.querySelector('img.hero-mascot-img');
       const h1 = document.querySelector('#hero h1').getBoundingClientRect();
-      return { hidden: scene && scene.getAttribute('aria-hidden'), src: img && img.getAttribute('src'), alt: img && img.getAttribute('alt'), w: img && img.width, above: scene.getBoundingClientRect().bottom <= h1.top + 1, bubble: scene.querySelector('.hero-bubble').textContent.trim() };
+      return { hidden: scene && scene.getAttribute('aria-hidden'), src: img && img.getAttribute('src'), alt: img && img.getAttribute('alt'), w: img && img.width, beside: scene.getBoundingClientRect().left >= h1.right - 1, bubble: scene.querySelector('.hero-bubble').textContent.trim() };
     });
     check(first.hidden === 'true', 'the mascot scene is decoration (aria-hidden)');
     check(/siswa-mascot-still\.webp$/.test(first.src || '') && first.alt === '' && first.w > 0, `first paint shows the still picture (${first.src})`);
-    check(first.above, 'the scene sits above the Headline');
+    check(first.beside, 'desktop: the scene sits beside the Headline (two columns)');
     check(first.bubble === 'Hai, saya SiswaSpecs!', `the bubble greets before any script runs (${first.bubble})`);
     const still = await p.evaluate(async (u) => (await fetch(u)).blob().then((b) => b.size), first.src);
     check(still <= 15 * 1024, `the still picture is small (${Math.round(still / 1024)} KB)`);

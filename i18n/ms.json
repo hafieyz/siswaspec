@@ -363,5 +363,17 @@
   "mascot.checking": "Sekejap, saya semak…",
   "mascot.course": "Anda ambil kursus apa?",
   "html.hero-invite.senior": "Senior?",
-  "html.hero-invite.kongsi": "Kongsi spec laptop anda"
+  "html.hero-invite.kongsi": "Kongsi spec laptop anda",
+  "hero.finder-question": "{course}, bajet RM{amount}",
+  "hero.finder-need-course": "Pilih kursus anda.",
+  "hero.finder-need-budget": "Masukkan bajet antara RM1,000 dan RM10,000.",
+  "mascot.budget-ok": "RM{amount}, ngam!",
+  "mascot.ready": "Jom cari laptop!",
+  "html.hero.intro": "Pilih kursus dan tetapkan bajet. Saya bantu cari laptop yang sesuai untuk tugasan anda.",
+  "html.hero-finder.kursus-anda": "Kursus anda",
+  "html.hero-finder.pilih-kursus": "Pilih kursus",
+  "html.hero-finder.lain-lain": "Lain-lain",
+  "html.hero-finder.bajet-maksimum": "Bajet maksimum",
+  "html.hero-finder.cari-laptop": "Cari laptop",
+  "html.hero-finder.tanya-ai": "Tanya AI"
 }

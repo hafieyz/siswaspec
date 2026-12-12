@@ -149,7 +149,7 @@
                  before it loads. After the first question the hero goes Compact
                  (hero.js): the same box, with the Answer and the Ask box under
                  it at the bottom; the Headline, chips and Floaters go. -->
-            <div class="hero" id="hero">
+            <div class="hero" id="hero" data-entry="finder">
                 <div class="hero-floaters" data-island="hero-floaters" aria-hidden="true"></div>
                 <!-- The mascot scene (owner's hero mockup, 2026-12-12): faint orbit
                      lines, a glow, and the mascot with its speech bubble. All
@@ -157,7 +157,8 @@
                      paint; the hero-mascot island swaps in the animation after
                      the page has loaded. -->
                 <div class="hero-scene" aria-hidden="true">
-                    <svg class="hero-orbit" viewBox="0 0 1000 300" preserveAspectRatio="none" fill="none" focusable="false"><g stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"><ellipse cx="500" cy="170" rx="490" ry="105" transform="rotate(-5 500 170)" stroke-dasharray="4 6"/><ellipse cx="500" cy="174" rx="446" ry="91" transform="rotate(6 500 174)"/><ellipse cx="500" cy="262" rx="177" ry="21"/><ellipse cx="500" cy="262" rx="136" ry="14"/></g></svg>
+                    <svg class="hero-orbit hero-orbit-split" viewBox="0 0 530 490" fill="none" focusable="false"><g stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"><ellipse cx="263" cy="254" rx="254" ry="133" transform="rotate(-27 263 254)"/><ellipse cx="263" cy="248" rx="245" ry="147" stroke-dasharray="3 7" transform="rotate(29 263 248)"/><ellipse cx="265" cy="430" rx="179" ry="29"/><ellipse cx="265" cy="430" rx="143" ry="20"/></g></svg>
+                    <svg class="hero-orbit hero-orbit-wide" viewBox="0 0 1000 300" preserveAspectRatio="none" fill="none" focusable="false"><g stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"><ellipse cx="500" cy="170" rx="490" ry="105" transform="rotate(-5 500 170)" stroke-dasharray="4 6"/><ellipse cx="500" cy="174" rx="446" ry="91" transform="rotate(6 500 174)"/><ellipse cx="500" cy="262" rx="177" ry="21"/><ellipse cx="500" cy="262" rx="136" ry="14"/></g></svg>
                     <div class="hero-pool"></div>
                     <div class="hero-mascot" data-island="hero-mascot"><div class="hero-mascot-stage"><p class="hero-bubble" data-i18n="mascot.hello">Hai, saya SiswaSpecs!</p><img class="hero-mascot-img" src="assets/brand/siswa-mascot-still.webp" alt="" width="320" height="320" decoding="async"></div></div>
                 </div>
@@ -186,6 +187,48 @@
                     <div id="ai-status" class="ai-status hidden" aria-live="polite"></div>
                 </section>
                 <div class="hero-copy">
+                    <!-- Desktop course + budget form (owner's Choice 2 mockup,
+                         2026-12-12; hero.js). From 900px wide the full hero is two
+                         columns and this form comes first; "Tanya AI" swaps in the
+                         Ask box (#hero[data-entry]). Phones and the Compact hero
+                         never show it. It is not .ai-only: with the advisor down,
+                         "Cari laptop" opens Quick Match with the course and budget. -->
+                    <p class="hero-intro" data-i18n="html.hero.intro">Pilih kursus dan tetapkan bajet. Saya bantu cari laptop yang sesuai untuk tugasan anda.</p>
+                    <form class="hero-finder" id="hero-finder" data-act="hero-finder" novalidate>
+                        <div class="hero-finder-fields">
+                            <div class="hero-field">
+                                <label for="hero-course" class="hero-field-label" data-i18n="html.hero-finder.kursus-anda">Kursus anda</label>
+                                <span class="hero-control hero-control-select">
+                                    <svg class="hero-control-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m2 9 10-5 10 5-10 5zM6 11v6q6 4 12 0v-6M22 9v7"/></svg>
+                                    <select id="hero-course" name="course">
+                                        <option value="" data-i18n="html.hero-finder.pilih-kursus">Pilih kursus</option>
+                                        <option value="CS" data-i18n="cat.cs">Sains Komputer</option>
+                                        <option value="Data-Science-AI" data-i18n="cat.data-science-ai">Sains Data &amp; AI</option>
+                                        <option value="Engineering" data-i18n="cat.engineering">Kejuruteraan</option>
+                                        <option value="Architecture" data-i18n="cat.architecture">Senibina</option>
+                                        <option value="Art-Design" data-i18n="cat.art-design">Seni &amp; Reka Bentuk</option>
+                                        <option value="Multimedia-Film" data-i18n="cat.multimedia-film">Multimedia &amp; Filem</option>
+                                        <option value="Health-Medicine" data-i18n="cat.health-medicine">Kesihatan &amp; Perubatan</option>
+                                        <option value="Business-Humanities" data-i18n="cat.business-humanities">Perniagaan &amp; Kemanusiaan</option>
+                                        <option value="other" data-i18n="html.hero-finder.lain-lain">Lain-lain</option>
+                                    </select>
+                                </span>
+                            </div>
+                            <div class="hero-field">
+                                <label for="hero-budget" class="hero-field-label" data-i18n="html.hero-finder.bajet-maksimum">Bajet maksimum</label>
+                                <span class="hero-control">
+                                    <span class="hero-control-rm" aria-hidden="true">RM</span>
+                                    <input id="hero-budget" name="budget" type="text" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="3,000"
+                                           aria-label="Bajet maksimum dalam Ringgit Malaysia" data-i18n-attr="aria-label:html.quickmatch.bajet-maksimum-dalam">
+                                </span>
+                            </div>
+                        </div>
+                        <p id="hero-finder-error" class="hero-finder-error" aria-live="polite" hidden></p>
+                        <div class="hero-finder-actions">
+                            <button type="submit" class="btn-primary hero-finder-send"><span data-i18n="html.hero-finder.cari-laptop">Cari laptop</span><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+                            <button type="button" class="hero-switch ai-only" data-act="hero-entry" data-arg="ask"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 19.8l1-4a9 9 0 1 1 4.3 3.4L3 21Z"/><path d="M7 11.5h2m2 0h2m2 0h2"/></svg><span data-i18n="html.hero-finder.tanya-ai">Tanya AI</span></button>
+                        </div>
+                    </form>
                     <!-- The .ai-only parts ship visible because advisor.js has AI_PUBLIC
                          on: scripts are deferred and run after the first paint, so
                          revealing them then made Utama jump (page-speed.cjs).
@@ -208,6 +251,8 @@
                         <button type="button" class="hero-chip" data-act="hero-chip" data-prompt="Saya pelajar Sains Komputer, bajet bawah RM2500." data-i18n="html.hero.sains-komputer-bawah">Sains Komputer bawah RM2500</button>
                         <button type="button" class="hero-chip" data-act="hero-chip" data-prompt="Sesuai ke MacBook untuk pelajar Senibina?" data-i18n="html.hero.macbook-untuk-senibina">MacBook untuk Senibina?</button>
                     </div>
+                    <!-- Desktop, Tanya AI mode: back to the course + budget form. -->
+                    <button type="button" class="hero-switch hero-switch-back ai-only" data-act="hero-entry" data-arg="finder"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m2 9 10-5 10 5-10 5zM6 11v6q6 4 12 0v-6M22 9v7"/></svg><span data-i18n="html.hero-finder.pilih-kursus">Pilih kursus</span></button>
 
                     <!-- Advisor down (or switched off): Quick Match takes the Ask box's place. -->
                     <div class="hero-fallback hidden">

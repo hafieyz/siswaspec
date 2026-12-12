@@ -396,7 +396,8 @@ Owner's hero mockup (SiswaSpecs-Offline), agreed in a grilling round on
 - **Clicking the mascot:** desktop puts the cursor in the Ask box; phones
   (no hover) only change the bubble to "Anda ambil kursus apa?", so the
   keyboard never pops up unasked.
-- **Floaters** stay decoration. Desktop keeps its 10 in the side margins;
+- **Floaters** stay decoration. Desktop has 4 around the mascot (see the
+  two-column section below);
   phones have 4 beside the mascot (no band below the chips; the
   graduation cap is left out, the mascot wears one). With the Review strip,
   phones keep the top 2.
@@ -410,3 +411,44 @@ Owner's hero mockup (SiswaSpecs-Offline), agreed in a grilling round on
   Utama still fits a 1280x720 screen and a 360x740 phone.
 - Reduced motion: one still pose.
 - Tests: `tests/browser/hero-mascot.cjs`, `src/islands/hero-mascot/mascotLine.test.ts`.
+
+### Desktop: two columns and the course + budget form (2026-12-12)
+
+Owner's Choice 2 mockup, agreed in a grilling session the same day. Phones
+(below 900px) keep the layout above, unchanged.
+
+- **Layout (900px and wider, full hero):** two columns. Left: the Headline
+  (same text and wave), an intro line ("Pilih kursus dan tetapkan bajet. Saya
+  bantu cari laptop yang sesuai untuk tugasan anda."), the form, the Senior
+  link and the Review strip. Right: the mascot scene (tilted orbit lines,
+  glow, bubble above the head) and 4 decorative Floaters around it. Site
+  fonts stay.
+- **Form:** Kursus (the site's 8 course categories, plus "Lain-lain") and a
+  typed budget (RM prefix, numeric keypad, digits only with commas, RM1,000
+  to RM10,000). "Cari laptop" sends "Kejuruteraan, bajet RM3,000" (English:
+  "Engineering, budget RM3,000") to the advisor as the student's question,
+  counted like a chip (hero_prompt).
+- **Empty or out-of-range field:** nothing is sent; the cursor goes to the
+  first such field, one message under the form says what is missing
+  (aria-live, linked with aria-describedby, aria-invalid on the field) and
+  the mascot asks for it.
+- **Tanya AI:** the switch beside "Cari laptop" swaps in the Ask box with
+  its chips; "Pilih kursus" goes back. "Lain-lain" also switches. Every
+  return to the full hero (a visit, "Mula semula") starts on the form.
+- **Bubble (desktop extras):** course picked: "Bajet anda berapa?", or "Jom
+  cari laptop!" when the budget is already there; leaving the budget: "RM3,000,
+  ngam!". No idle timer, hidden from screen readers.
+- **Clicking the mascot (desktop):** the cursor goes to the first empty
+  field, then to "Cari laptop", and the bubble asks for it; in Tanya AI mode,
+  the Ask box as before.
+- **Compact:** unchanged; the two columns fold into the Compact chat.
+- **Advisor down or out of messages:** the form stays and "Tanya AI" goes;
+  "Cari laptop" opens Quick Match on its last step (Keutamaan) with the course
+  and budget filled in (the results need a priority). "Lain-lain" opens it at
+  the course step with the budget set. Phones keep "Cuba Quick Match".
+- **Fit:** Utama fits 1366x800 and 1280x720 without scrolling. With the
+  Review strip on a screen 860px tall or less, the intro line is left out (the
+  field labels say the same) and the gaps tighten.
+- Tests: `tests/browser/hero-finder.cjs`; the shared helper
+  (`motion-chat.cjs`) opens desktop pages in Tanya AI mode unless a test asks
+  for the form.
