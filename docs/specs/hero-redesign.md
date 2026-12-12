@@ -21,7 +21,8 @@ course. Inspiration: the 21st.dev "prompt bond" component, with a laptop theme.
    - "Kejuruteraan, RM3000" → "Saya pelajar Kejuruteraan, bajet RM3000."
    - "Sains Komputer bawah RM2500" → "Saya pelajar Sains Komputer, bajet bawah RM2500."
    - "MacBook untuk Senibina?" → "Sesuai ke MacBook untuk pelajar Senibina?"
-   A chip sends its full question at once.
+   A chip sends its full question at once. Chips are 44px tall at every
+   width (audit 2026-12-12).
 4. **Floaters:** small 3D pictures from Microsoft Fluent Emoji (MIT; licence
    in `assets/floaters/LICENSE.txt`): laptop, desktop computer, keyboard,
    mouse, a price tag (no amount), shopping bags and course icons (graduation
@@ -50,9 +51,8 @@ Approved 2026-12-06 (grill-with-docs Q1–Q9). There are no real **Reviews**
 yet, so the Hero asks **Seniors** for them instead of claiming them.
 
 - A small pill above the Headline: "Senior? Kongsi spec laptop anda" (owner, 2026-12-06; was "Senior? Kongsi
-  laptop anda") and an arrow,
-  in the chips' style. The arrow is a line icon in the accent colour, not a
-  "→" glyph (no symbol glyphs as icons). 44px tall on phones, like the chips. The whole pill is one link
+  laptop anda"), in the chips' style. No arrow (audit 2026-12-12: no arrow
+  glued to link text). 44px tall on phones, like the chips. The whole pill is one link
   to Kongsi (`#/share`).
 - A click counts `hero_review_click` (advisor event allowlist).
 - Full Hero only, including when the advisor is down. Hidden in the Compact
