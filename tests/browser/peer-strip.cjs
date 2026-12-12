@@ -1,6 +1,6 @@
 // Peer summary (docs/specs/peer-summary.md, owner approved 2026-12-10).
-// - A strip above the AI's reply: "3 pelajar Culinary Arts Management dah
-//   kongsi laptop", built from the advisor's show_peers payload, never from
+// - A strip ("Lihat 3 ulasan pelajar Culinary Arts Management", a plain
+//   count since 2026-12-12), built from the advisor's show_peers payload, never from
 //   AI text. Once per chat. Tapping it opens Teroka on those reviews: every
 //   spelling of the course, in that category. Back on Utama the chat is as
 //   it was.
@@ -59,14 +59,14 @@ const strip = (t) => t.p.evaluate(() => {
     await askAndWait(t, 'Science in Culinary Arts Management');
     let s = await strip(t);
     check(s.n === 1 && s.tag === 'BUTTON', `one strip, a button (${JSON.stringify(s)})`);
-    check(s.text === '3 pelajar Culinary Arts Management dah kongsi laptop', `strip text from the payload (${s.text})`);
+    check(s.text === 'Lihat 3 ulasan pelajar Culinary Arts Management', `strip text from the payload (${s.text})`);
     // Tanya decision flow: no cards in this turn, so it comes after the text.
     check(!s.beforeReply && s.afterQuestion, 'with no cards, the strip sits after the reply');
     check(s.write, 'a "Tulis pengalaman anda" button sits with the count');
     check(s.icon, 'the strip has a line icon, not an emoji');
     await askAndWait(t, 'RM3000');
     s = await strip(t);
-    check(s.n === 1 && s.text.startsWith('3 '), `still one strip after a second show_peers (${s.n}, ${s.text})`);
+    check(s.n === 1 && s.text.startsWith('Lihat 3 '), `still one strip after a second show_peers (${s.n}, ${s.text})`);
 
     await t.p.click('#ai-log .ai-peers');
     await t.p.waitForFunction(() => app.state.activeTab === 'explore', null, { timeout: 5000 }).catch(() => {});
@@ -93,7 +93,7 @@ const strip = (t) => t.p.evaluate(() => {
     await t.p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 15000 }).catch(() => {});
     await t.p.waitForTimeout(300);
     s = await strip(t);
-    check(s.n === 1 && s.text.startsWith('3 pelajar'), `the strip survives a reload (${s.n})`);
+    check(s.n === 1 && s.text.startsWith('Lihat 3 '), `the strip survives a reload (${s.n})`);
     check(t.errors.length === 0, `no page errors (${t.errors.join(' | ')})`);
     await t.ctx.close();
   }
@@ -106,7 +106,7 @@ const strip = (t) => t.p.evaluate(() => {
     await askAndWait(t, 'Food Service Management');
     const s = await strip(t);
     const label = await t.p.evaluate(() => app.categoryLabel('Business-Humanities'));
-    check(s.text === `4 pelajar ${label} dah kongsi laptop`, `category strip uses the category's own name (${s.text})`);
+    check(s.text === `Lihat 4 ulasan pelajar kategori ${label}`, `category strip uses the category's own name (${s.text})`);
     await t.p.click('#ai-log .ai-peers');
     await t.p.waitForTimeout(300);
     const f = await t.p.evaluate(() => ({ search: document.getElementById('search-input').value, cat: document.getElementById('filter-category').value }));
@@ -184,9 +184,9 @@ const strip = (t) => t.p.evaluate(() => {
     ] });
     await askAndWait(t, 'Culinary Arts Management');
     const s = await strip(t);
-    check(s.text === '3 Culinary Arts Management students have shared their laptops', `English strip (${s.text})`);
+    check(s.text === 'See 3 reviews from Culinary Arts Management students', `English strip (${s.text})`);
     const one = await t.p.evaluate(() => advisor.peersText({ scope: 'course', label: 'Nursing', students: 1 }));
-    check(one === '1 Nursing student has shared their laptop', `English singular (${one})`);
+    check(one === 'See 1 review from Nursing students', `English singular (${one})`);
     const badge = await t.p.$eval('#ai-log .ai-card-peers', (b) => b.textContent.replace(/\s+/g, ' ').trim()).catch(() => null);
     check(badge === '1 Culinary Arts Management student uses this', `English badge, singular (${badge})`);
     const inv = await t.p.evaluate(() => tr('ai.peers-invite'));

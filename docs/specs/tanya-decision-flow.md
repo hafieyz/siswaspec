@@ -28,6 +28,18 @@ what else to try; and know whether anyone from their course has written a
    gap is said once. Longer reasoning goes in the card's reason ("Kenapa
    ini?"), not the reply. When this is also the turn that first knows the
    course, the peer summary (`peer-summary.md`) follows those sentences.
+1a. Reply first (owner, 2026-12-12). Each **Answer** shows, top to bottom:
+   the student's question, Tanya's reply text, the cards, the Review
+   prompt, then the chips, whatever order the advisor streamed them in.
+   Earlier Answers in the Chat thread use the same order. The cards (and
+   the Review prompt with them) wait, unseen, until the reply that follows
+   them has finished; if the run ends without one, or fails, they show
+   then. While they wait, the step signal ("Mencari laptop…") stays.
+1b. When the student's course in their own words is the category's own
+   name ("Sains Komputer" in the Sains Komputer category), Tanya treats the
+   category as their course: no "Belum ada pelajar …" line; it just says
+   whose laptops these are, e.g. "Seorang pelajar Information Systems
+   (kategori Sains Komputer) guna Acer Nitro 5…".
 2. The over-budget laptop is described as the cheapest that meets the
    course minimum, never as the "closest" or "best" pick.
 
@@ -56,14 +68,12 @@ what else to try; and know whether anyone from their course has written a
    > Belum ada pelajar Kejuruteraan yang berkongsi pengalaman laptop di sini.
    > Anda boleh jadi yang pertama!
    > [Tulis pengalaman anda]
-9. The student's own course has nobody, but the category has some
-   (scope `category` with a `studentCourse`):
-   > Belum ada pelajar Kejuruteraan Mekanikal, tapi 12 pelajar Kejuruteraan
-   > lain dah kongsi.
-   with the same "Tulis pengalaman anda" button, and the count still opens
-   those Reviews.
-10. Some have (scope `course`, or `category` without `studentCourse`): the
-    existing "N pelajar … dah kongsi laptop" line, plus the button.
+9. Some have: a plain count that opens those Reviews, plus the button
+   (owner, 2026-12-12; it no longer repeats Tanya's "Belum ada pelajar
+   {course}, tapi …", which the reply already says):
+   > Lihat 12 ulasan pelajar kategori Kejuruteraan  (scope `category`)
+   > Lihat 3 ulasan pelajar Culinary Arts Management  (scope `course`)
+10. (Removed 2026-12-12: the "Belum ada pelajar {course}, tapi …" button.)
 11. "Zero" is shown only when the advisor reports it. No separate loading
     or retry state: the count arrives in the same stream as the Answer.
 12. "Tulis pengalaman anda" opens Kongsi (the Review form). The WhatsApp
@@ -89,8 +99,9 @@ what else to try; and know whether anyone from their course has written a
   student typed it, used only when no course group matched. The advisor
   cuts it to 40 characters; the site renders it as text only, never HTML.
   The payload carries it as `studentCourse` on scope `category`.
-- Older sites ignore `studentCourse`; older advisors never send it, and the
-  site then shows the plain count (rule 10).
+- Since 2026-12-12 the site ignores `studentCourse` (rule 9 is a plain
+  count). The advisor does not send it when the course is the category's
+  own name (rule 1b).
 
 ## English
 
@@ -99,7 +110,8 @@ what else to try; and know whether anyone from their course has written a
 | Tulis pengalaman anda | Write about your laptop |
 | Pengalaman pelajar {category} | {category} students' laptops |
 | Belum ada pelajar {category} yang berkongsi pengalaman laptop di sini. Anda boleh jadi yang pertama! | No {category} student has shared their laptop here yet. You could be the first! |
-| Belum ada pelajar {course}, tapi {n} pelajar {category} lain dah kongsi. | No {course} students yet, but {n} other {category} students have shared. |
+| Lihat {n} ulasan pelajar kategori {category} | See {n} review(s) from {category} students |
+| Lihat {n} ulasan pelajar {course} | See {n} review(s) from {course} students |
 | Termurah yang memenuhi minimum {category} | Cheapest that meets the {category} minimum |
 | Lebih RM{gap} daripada bajet | RM{gap} over budget |
 | Kekalkan RM{budget} | Keep RM{budget} |
