@@ -16,7 +16,7 @@
 // - "Kenapa ini?" is an outlined button with a chevron that turns when open.
 // - Kenapa ini?, Bandingkan and WhatsApp are three equal buttons in a row.
 //   Phones: 44px, "Kenapa?" and "Bandingkan" (an icon, no "+").
-// - The shop line has a line icon, not a "↗" glyph.
+// - The shop line has the Shopee logo (shop-icons spec), not a "↗" glyph.
 const { chromium } = require('playwright');
 const { L, tool, say, run, page, askAndWait, check, failures } = require('./motion-chat.cjs');
 
@@ -181,7 +181,7 @@ const TOAST_ACTION = ':is([data-sonner-toast][data-front="true"]:not([data-remov
         why: { tag: why.tagName, text: why.innerText.trim(), icon: !!why.querySelector('svg[aria-hidden="true"]'), exp: why.getAttribute('aria-expanded') },
         cmp: { text: cmp.innerText.trim(), icon: !!cmp.querySelector('svg[aria-hidden="true"]') },
         fit: btns.every((b) => (() => { const x = b.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(b); const c = g.getBoundingClientRect(); return c.left >= x.left + 1 && c.right <= x.right - 1; })()),
-        shop: { text: c.querySelector('.ai-card-shop').textContent.trim(), icon: !!c.querySelector('.ai-card-shop svg[aria-hidden="true"]') },
+        shop: { text: c.querySelector('.ai-card-shop').textContent.trim(), icon: !!c.querySelector('.ai-card-shop img.shop-icon[src$="/assets/icons/shopee.png"]') && !c.querySelector('.ai-card-shop svg') },
         glyph: /[↗→+]/.test(document.getElementById('ai-answer').innerText.replace(/RM[\d,]+/g, '')) };
     });
     check(r.n === 3 && r.cls.every(Boolean), `three outlined buttons (${r.n})`);
@@ -190,7 +190,7 @@ const TOAST_ACTION = ':is([data-sonner-toast][data-front="true"]:not([data-remov
     check(r.why.tag === 'BUTTON' && r.why.text === 'Kenapa ini?' && r.why.icon && r.why.exp === 'false', `"Kenapa ini?" is a button with a chevron (${JSON.stringify(r.why)})`);
     check(r.cmp.text === 'Bandingkan' && r.cmp.icon, `"Bandingkan" has an icon, no "+" (${JSON.stringify(r.cmp)})`);
     check(r.fit, 'no label overflows its button');
-    check(r.shop.text === 'Lihat di Shopee' && r.shop.icon, `the shop line has a line icon (${JSON.stringify(r.shop)})`);
+    check(r.shop.text === 'Lihat di Shopee' && r.shop.icon, `the shop line has the Shopee logo (${JSON.stringify(r.shop)})`);
     check(!r.glyph, 'no "↗", "→" or "+" glyphs in the answer');
     const turn = (sel) => t.p.$eval(sel, (e) => getComputedStyle(e.querySelector('svg')).transform);
     const sel = '#ai-log .ai-card [data-act="ai-why"]';

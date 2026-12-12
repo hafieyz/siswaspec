@@ -3451,6 +3451,8 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
     text-decoration: none;
 }
 .ai-card-actions svg { flex: none; width: 16px; height: 16px; }
+/* The WhatsApp logo matches the row's other icons so three buttons fit a phone (shop-icons spec). */
+.ai-card-actions .shop-icon { width: 16px; height: 16px; }
 .ai-why-chevron { transition: transform var(--motion-fast, 150ms) var(--ease-out, ease-out); }
 .ai-why-btn.is-open { border-color: var(--accent-deep); background: var(--accent-wash); }
 .ai-why-btn.is-open .ai-why-chevron { transform: rotate(180deg); }
@@ -3462,7 +3464,7 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
 @container (max-width: 309.98px) {
     .ai-card-actions { gap: 0.25rem; }
     .ai-card-actions > .btn-secondary { padding: 0 0.25rem; gap: 0.25rem; font-size: 13px; } /* the site's smallest text */
-    .ai-card-actions svg { width: 14px; height: 14px; }
+    .ai-card-actions svg, .ai-card-actions .shop-icon { width: 14px; height: 14px; }
     .ai-card-actions .cta-long { display: none; }
     /* "Bandingkan" is the longest word: no room for its icon here. */
     .ai-compare-btn svg { display: none; }

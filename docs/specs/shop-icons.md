@@ -27,7 +27,10 @@ WhatsApp logo.
 5. **WhatsApp.** The green logo replaces the line icon on every WhatsApp share
    button, with the word "WhatsApp" kept.
 6. **Size.** 20px on buttons and links, 16px in the filter chips; chips stay
-   at least 44px tall.
+   at least 44px tall. Exception found while building: in a Tanya card's
+   button row (Kenapa? / Bandingkan / WhatsApp) the WhatsApp logo matches the
+   row's other icons, 16px (14px on the smallest phones), so the three still fit
+   a 360px phone.
 7. **Screen readers.** `alt=""`: the shop name or "WhatsApp" is right there.
 8. **Colours.** Real brand colours in light and dark mode; never recoloured,
    stretched, cropped or used as decoration.
