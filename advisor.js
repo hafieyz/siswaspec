@@ -128,8 +128,9 @@ const advisor = {
         this._source = source || null;
         if (typeof app !== 'undefined' && app._openSheet) app.closeSheet();
         if (typeof app !== 'undefined' && app.state.activeTab !== 'dashboard') app.switchTab('dashboard');
-        // Desktop's full hero opens on the course + budget form: a "Tanya AI"
-        // button means the Ask box (hero.js, Tanya AI mode).
+        // The full hero may be showing the course + budget form ("Pilih
+        // kursus", or the advisor was down): a "Tanya AI" button means the
+        // Ask box (hero.js, Tanya AI mode).
         if (typeof hero !== 'undefined') hero.setEntry('ask');
         const go = () => {
             const box = document.getElementById('hero-ask');
@@ -737,6 +738,7 @@ const advisor = {
         const closed = ['limited', 'capped', 'unavailable'].includes(status);
         if (input) input.disabled = closed;
         if (sendBtn) sendBtn.disabled = closed;
+        if (typeof hero !== 'undefined' && hero.setAiClosed) hero.setAiClosed(closed);
         const box = document.getElementById('ai-answer');
         if (box) box.setAttribute('aria-busy', status === 'streaming' ? 'true' : 'false');
         this.renderStatus();

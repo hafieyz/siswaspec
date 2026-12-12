@@ -1204,6 +1204,8 @@ body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--spa
 }
 .hero-switch:hover { color: var(--ink); background: var(--accent-wash); }
 .hero-switch.hidden, .hero-switch.hero-switch-back { display: none; }
+/* Out of messages: the Ask box is closed, so no way into it (hero.js setAiClosed). */
+#hero.is-ai-closed .hero-switch { display: none !important; }
 
 @media (min-width: 900px) {
     /* Two columns: the Headline, intro, form, Senior link and Review strip

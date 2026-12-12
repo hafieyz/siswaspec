@@ -117,6 +117,18 @@ const sparks = (t) => t.p.$$eval('.hero-spark', (els) => els.map((e) => { const 
     await ctx.close();
   }
 
+  // ---- A window that grows past 900px swaps to the full sheet, and back
+  {
+    const t = await page(browser, { width: 700 });
+    check(await ready(t), 'narrow window: the mascot animates');
+    check(await sheetRequests(t, 'siswa-mascot-hd') === 0, 'narrow window: the small sheet');
+    await t.p.setViewportSize({ width: 1366, height: 800 });
+    await t.p.waitForFunction(() => performance.getEntriesByType('resource').some((e) => e.name.endsWith('/siswa-mascot-hd.webp')), null, { timeout: 5000 }).catch(() => {});
+    check(await sheetRequests(t, 'siswa-mascot-hd') === 1, 'window widened past 900px: the full sheet loads');
+    check(await ready(t), 'window widened: the mascot still animates');
+    await t.ctx.close();
+  }
+
   // ---- Reduced motion: still
   {
     const t = await page(browser, { reduced: true });

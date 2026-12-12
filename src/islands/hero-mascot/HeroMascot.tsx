@@ -11,11 +11,13 @@
 //   laptop", or the Ask box in Tanya AI mode) and the bubble asks for it; on
 //   phones (no hover) it only changes the bubble, so the keyboard never pops up.
 // - It animates only while on screen; reduced motion holds one still pose.
+// - The desktop hero draws the big sheet; resizing across 900px swaps it.
 import { useEffect, useRef, useState } from 'react';
 import { focusHeroEntry, on, onHeroAsk } from '@/lib/bridge';
 import { t } from '@/lib/i18n';
 import { REDUCE_QUERY } from '@/lib/useReducedMotion';
 import { mountAvatar, pickSheet, type AvatarPlayer } from '@/lib/siswa-motion';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 import { HELLO, nextLine, type MascotSignal } from './mascotLine';
 
 export const SHEET = '/assets/brand/siswa-mascot.webp';
@@ -29,21 +31,26 @@ export default function HeroMascot() {
   const [line, setLine] = useState(HELLO);
   const send = (s: MascotSignal) => setLine((now) => nextLine(now, s));
 
+  // Live, so a window that grows past 900px (or shrinks below it) swaps the
+  // sheet; the still picture shows while the new one loads.
+  const desktop = useMediaQuery('(min-width: 900px)');
+  const mood = useRef(HELLO.mood);
   useEffect(() => {
     if (!canvas.current) return;
     // The canvas is hidden until the sheet loads, so measure the mascot box
-    // (sized by CSS). The 1 MB sheet is for the big desktop hero only: phones
+    // (sized by CSS). The big sheet is for the big desktop hero only: phones
     // keep the small one to spare mobile data.
     const box = canvas.current.closest('.hero-mascot');
     const shown = box ? Math.max(box.clientWidth, box.clientHeight) : 0;
-    const desktop = window.matchMedia('(min-width: 900px)').matches;
     // Before the hero has laid out the box can measure 0; on desktop the
     // mascot is always big, so that counts as the big sheet.
     const sheet = !desktop ? SHEET : shown ? pickSheet(shown, window.devicePixelRatio, SHEET, SHEET_HD) : SHEET_HD;
+    setReady(false);
     const p = mountAvatar(canvas.current, sheet, { reducedQuery: REDUCE_QUERY, onReady: () => setReady(true) });
+    p.setMood(mood.current);
     player.current = p;
     return () => { p.destroy(); player.current = null; };
-  }, []);
+  }, [desktop]);
 
   useEffect(() => {
     const offAsk = onHeroAsk((s) => send(s));
@@ -55,6 +62,7 @@ export default function HeroMascot() {
 
   // A short line rests back to the greeting.
   useEffect(() => {
+    mood.current = line.mood;
     player.current?.setMood(line.mood);
     if (!line.holdMs) return;
     const id = setTimeout(() => send({ kind: 'rest' }), line.holdMs);

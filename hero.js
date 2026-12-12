@@ -23,8 +23,9 @@
  *   swaps in #hero-finder (#hero[data-entry]). "Cari laptop" sends
  *   "Kejuruteraan, bajet RM3,000" to the advisor, like a chip; "Tanya AI" and
  *   the "Lain-lain" course go back to the Ask box. Back to the full hero
- *   always starts on the Ask box. With the advisor down the form shows
- *   instead and "Cari laptop" opens Quick Match with both filled in.
+ *   always starts on the Ask box. With the advisor down or out of messages
+ *   the form shows instead, without the Tanya AI switches, and "Cari laptop"
+ *   opens Quick Match with both filled in.
  *   The mascot hears about it through siswaspec:hero-finder (bridge.ts).
  * - The Komuniti menu is a disclosure: click/Enter/Space toggles it, Escape
  *   and an outside click close it.
@@ -158,7 +159,7 @@ const hero = {
         const el = document.getElementById('hero');
         if (!el || el.classList.contains('is-compact') === on) return;
         el.classList.toggle('is-compact', on);
-        if (!on) this.setEntry(el.classList.contains('is-ai-down') ? 'finder' : 'ask');
+        if (!on) this.setEntry(this.aiClosed(el) ? 'finder' : 'ask');
         document.dispatchEvent(new CustomEvent('siswaspec:hero-mode', { detail: { compact: on } }));
     },
 
@@ -227,12 +228,9 @@ const hero = {
     // The advisor is off or down before any question: show Quick Match.
     setDown: function(on) {
         const el = document.getElementById('hero');
-        const was = !!el && el.classList.contains('is-ai-down');
         if (el) el.classList.toggle('is-ai-down', on);
-        // Down: the form (it works without the advisor). Back up: Tanya AI
-        // again, but only after a real outage, never mid-form.
+        // Down: the form (it works without the advisor).
         if (on) this.setEntry('finder');
-        else if (was) this.setEntry('ask');
         const fb = document.querySelector('.hero-fallback');
         if (fb) fb.classList.toggle('hidden', !on);
     },
@@ -247,6 +245,21 @@ const hero = {
     markShared: function() {
         try { localStorage.setItem(this.SHARED_KEY, '1'); } catch (_) { /* still hide it for this visit */ }
         this.hideInvite();
+    },
+
+    // The advisor is up but cannot answer: out of messages (limited, capped)
+    // or unavailable after a question (advisor.setStatus). The Ask box is
+    // closed, so the Tanya AI switches go (styles.css) and the full hero shows
+    // the form, which still works through Quick Match.
+    setAiClosed: function(closed) {
+        const el = document.getElementById('hero');
+        if (!el) return;
+        el.classList.toggle('is-ai-closed', closed);
+        if (closed && !el.classList.contains('is-compact')) this.setEntry('finder');
+    },
+
+    aiClosed: function(el) {
+        return el.classList.contains('is-ai-down') || el.classList.contains('is-ai-closed');
     },
 
     // ---- Desktop course + budget form (#hero-finder) ----

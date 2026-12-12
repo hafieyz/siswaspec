@@ -59,8 +59,8 @@ async function page(browser, { width = 1366, bodies = [], reduced = false, stora
   return { ctx, p, sent, errors };
 }
 
-// Desktop's full hero opens on the course + budget form (owner's Choice 2
-// mockup, 2026-12-12); "Tanya AI" brings the Ask box these tests type into.
+// Desktop's full hero opens on Tanya AI, but a test may have opened the
+// course + budget form first: make sure the Ask box these tests type into shows.
 async function askMode(p) {
   await p.evaluate(() => { if (typeof hero !== 'undefined') hero.setEntry('ask'); });
 }

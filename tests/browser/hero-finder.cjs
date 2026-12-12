@@ -10,13 +10,14 @@
 // - The budget takes digits only, with commas (3,000), RM1,000 to RM10,000.
 // - A full form sends "Kejuruteraan, bajet RM3,000" as the student's question.
 // - "Tanya AI" goes back to the Ask box and chips; so does "Lain-lain";
-//   back to the full hero starts on Tanya AI. If the advisor was down and
-//   comes back, Tanya AI returns.
+//   back to the full hero starts on Tanya AI (the form while the advisor
+//   cannot answer).
 // - The mascot: "Bajet anda berapa?" after a course, "RM3,000, ngam!" after
 //   the budget, "Jom cari laptop!" when both are there; clicking it puts the
 //   cursor in the first empty field, then on "Cari laptop".
-// - Advisor down: the form stays, "Tanya AI" goes, and "Cari laptop" opens
-//   Quick Match on its last step with the course and budget filled in.
+// - Advisor down or out of messages: the form stays, "Tanya AI" goes, and
+//   "Cari laptop" opens Quick Match on its last step with the course and
+//   budget filled in.
 const { chromium } = require('playwright');
 const { say, run, page, check, failures } = require('./motion-chat.cjs');
 const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
@@ -41,14 +42,27 @@ const bubble = (p) => p.$eval('.hero-bubble', (e) => e.textContent.trim());
     check(await shows(p, '.hero-switch-back'), 'desktop: a "Pilih kursus" link opens the form');
     await p.click('.hero-switch-back');
     check(await shows(p, '#hero-finder') && await focused(p) === 'hero-course', '"Pilih kursus": the form shows, the cursor in the course');
-    // An outage shows the form; when the advisor is back, Tanya AI returns.
+    // An outage shows the form.
     await p.evaluate(() => { hero.setEntry('ask'); hero.setDown(true); });
     check(await shows(p, '#hero-finder'), 'advisor down: the form');
-    await p.evaluate(() => hero.setDown(false));
-    check(await shows(p, '#hero-ask') && !(await shows(p, '#hero-finder')), 'advisor back: Tanya AI again');
-    // A student on the form is not pulled away by a health check that says up.
-    await p.evaluate(() => { hero.setEntry('finder'); hero.setDown(false); });
-    check(await shows(p, '#hero-finder'), 'advisor up while on the form: the form stays');
+    await t.ctx.close();
+  }
+
+  // ---- Out of messages before the first question (health says capped): the
+  // Ask box cannot answer, so desktop shows the form, without the Tanya AI
+  // switches; "Mula semula" later comes back to the form too.
+  {
+    const t = await page(browser, {
+      before: (pg) => pg.route(/railway\.app\/health/, (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"ok":true,"capped":true}' })),
+    });
+    const { p } = t;
+    await p.waitForFunction(() => advisor.state.status === 'capped', null, { timeout: 5000 }).catch(() => {});
+    await p.waitForTimeout(300);
+    check(await p.$eval('#hero', (e) => e.getAttribute('data-entry')) === 'finder', 'capped at load: desktop opens on the form');
+    check(await shows(p, '#hero-finder') && !(await shows(p, '#hero-ask')), 'capped at load: the form shows, not the closed Ask box');
+    check(!(await shows(p, '.hero-switch-back')) && !(await shows(p, '#hero-finder .hero-switch')), 'capped at load: no Tanya AI or Pilih kursus switch');
+    await p.evaluate(() => { hero.setCompact(true); hero.setCompact(false); });
+    check(await p.$eval('#hero', (e) => e.getAttribute('data-entry')) === 'finder', 'capped: back to the full hero stays on the form');
     await t.ctx.close();
   }
 

@@ -455,7 +455,8 @@ Owner's Choice 2 mockup, agreed in a grilling session the same day. Phones
 - **Tanya AI first (owner, 2026-12-12):** desktop opens on the Ask box and
   chips, like phones, with a "Pilih kursus" link that swaps in the course +
   budget form (focus on the course). "Mula semula" and coming back from the
-  Compact chat always return to the Ask box. With the advisor down the form
-  shows instead; when it comes back, the hero returns to the Ask box only if
-  it was showing the form because of the outage. On desktop the swap moves the
-  centred headline by up to 3px (page-speed.cjs allows that; phones exact).
+  Compact chat always return to the Ask box. With the advisor down, or out of
+  messages (limited or capped, even before the first question), the form
+  shows instead and the Tanya AI switches go; "Mula semula" then comes back to
+  the form. With the advisor down after the first paint, the headline moves
+  only by the Ask box/form swap (page-speed.cjs checks the exact place).

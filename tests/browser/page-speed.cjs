@@ -64,7 +64,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
   // box and chips were revealed by advisor.js after the page had painted,
   // and the vertically centred hero jumped). With the advisor up, Utama is
   // laid out the same before and after the scripts run.
-  const heroTops = async (js, { up = true, width = 412, height = 823 } = {}) => {
+  const heroTops = async (js, { up = true, width = 412, height = 823, form = false } = {}) => {
     const c = await browser.newContext({ viewport: { width, height }, javaScriptEnabled: js });
     await c.route(/railway\.app|cloudflareinsights/, (r) => r.abort());
     // Registered last, so tried first: the advisor is up.
@@ -72,6 +72,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
     const pg = await c.newPage();
     await pg.goto(SITE + '/index.html#/dashboard');
     await pg.waitForTimeout(1200);
+    if (form) { await pg.evaluate(() => hero.setEntry('finder')); await pg.waitForTimeout(200); }
     const tops = await pg.evaluate(() => ['.hero-invite', '#hero h1', '#hero-ask', '.hero-chips'].map((s) => {
       const e = document.querySelector(s);
       return e && e.offsetParent && getComputedStyle(e).visibility !== 'hidden' ? Math.round(e.getBoundingClientRect().top) : null;
@@ -101,11 +102,11 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
     const tag = `${width}px, advisor down`;
     const shipped = (await heroTops(false, { width, height })).tops;
     const { tops, down } = await heroTops(true, { up: false, width, height });
-    // Desktop swaps the Ask box for the course + budget form when the advisor
-    // is down, and the centred left column is a few px shorter: allow 3px
-    // there (a layout shift of about 0.001). Phones keep the exact place.
-    const slack = width < 900 ? 0 : 3;
-    check(Math.abs(tops[0] - shipped[0]) <= slack && Math.abs(tops[1] - shipped[1]) <= slack, `${tag}: invite and headline stay put (${shipped.slice(0, 2).join(', ')} as shipped, ${tops.slice(0, 2).join(', ')} down)`);
+    // Desktop shows the course + budget form when the advisor is down, so
+    // the reference is the page as shipped with the form open: down, nothing
+    // may move beyond that swap. Phones keep the exact shipped place.
+    const ref = width < 900 ? shipped : (await heroTops(true, { width, height, form: true })).tops;
+    check(tops[0] === ref[0] && tops[1] === ref[1], `${tag}: invite and headline stay put (${ref.slice(0, 2).join(', ')} expected, ${tops.slice(0, 2).join(', ')} down)`);
     check(tops[2] === null && tops[3] === null, `${tag}: the Ask box and chips are not shown`);
     if (width < 900) {
       check(Math.abs(down.btnTop - shipped[2]) <= 2, `${tag}: Cuba Quick Match is where the Ask box was (${down.btnTop} vs ${shipped[2]})`);
