@@ -1307,13 +1307,14 @@ body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--spa
        the spare height to the mascot, so the bubble no longer covers its
        face (390x844: 170px). */
     .hero.has-strip .hero-scene { height: clamp(88px, calc(100svh - 652px), 170px); }
-    /* Shorter than ~780px the mascot is too small for the bubble to sit on
-       its cap without covering its face: the bubble (decoration) waits. */
+    /* Shorter than ~780px there is no room above the mascot for the bubble
+       inside the hero card: the bubble (decoration) waits. */
     @media (max-height: 779px) { .hero.has-strip:not(.is-compact) .hero-bubble { display: none; } }
     /* The shorter scene has room for the top two Floaters only. */
     .hero.has-strip [data-floater="bags"], .hero.has-strip [data-floater="mouse"] { display: none; }
     .hero-mascot { height: 80%; bottom: 3%; }
-    .hero-bubble { top: -2%; left: 50%; translate: -50% 0; rotate: none; padding: 0.4375rem 0.75rem; font-size: 0.8125rem; border-radius: 16px 16px 16px 3px; }
+    /* The bubble sits just above the mascot's box, clear of its cap. */
+    .hero-bubble { top: auto; bottom: calc(100% + 2px); left: 50%; translate: -50% 0; rotate: none; padding: 0.4375rem 0.75rem; font-size: 0.8125rem; border-radius: 16px 16px 16px 3px; }
     .review-strip { width: calc(100% + 2 * var(--space-md)); margin-inline: calc(-1 * var(--space-md)); }
     /* No room beside it: the button sits over the strip's faded right edge. */
     .review-strip-pause { right: var(--space-xs); }

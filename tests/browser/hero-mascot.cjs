@@ -92,7 +92,7 @@ const sparks = (t) => t.p.$$eval('.hero-spark', (els) => els.map((e) => { const 
     check(await sheetRequests(t) === 1 && await sheetRequests(t, 'siswa-mascot-hd') === 1, `the chat header loads the small sheet once; the hero's full sheet is not loaded again (${await sheetRequests(t)}, ${await sheetRequests(t, 'siswa-mascot-hd')})`);
 
     await t.p.click('#ai-answer [data-act="ai-new"]'); await t.p.waitForTimeout(900);
-    check(await visible(t, '.hero-scene') && await bubble(t) === 'Hai, saya SiswaSpecs!', '"Mula semula" brings the mascot back, greeting');
+    check(await visible(t, '.hero-scene') && await bubble(t) === 'Hai, saya SiswaSpecs!', `"Mula semula" brings the mascot back, greeting (${await bubble(t)})`);
     check(t.errors.length === 0, `no page errors (${t.errors.join('; ')})`);
     await t.ctx.close();
   }
@@ -118,7 +118,8 @@ const sparks = (t) => t.p.$$eval('.hero-spark', (els) => els.map((e) => { const 
   }
 
   // ---- Phones with the Review strip: the mascot gets the spare height, and
-  // the bubble never covers its face (owner's phone check, 2026-12-12)
+  // the bubble never covers its face or its cap (owner's phone checks,
+  // 2026-12-12: the cap starts about 4% down the mascot's box)
   for (const [w, h] of [[390, 844], [412, 915], [360, 740]]) {
     const t = await page(browser, { width: w });
     await t.p.setViewportSize({ width: w, height: h });
@@ -126,13 +127,14 @@ const sparks = (t) => t.p.$$eval('.hero-spark', (els) => els.map((e) => { const 
     const m = await t.p.evaluate(() => {
       const box = (s) => { const e = document.querySelector(s); const r = e.getBoundingClientRect(); return { top: r.top, h: r.height, shown: r.height > 0 && getComputedStyle(e).display !== 'none' }; };
       const ask = document.getElementById('hero-ask').getBoundingClientRect();
-      return { strip: document.getElementById('hero').classList.contains('has-strip'), mascot: box('.hero-mascot'), bubble: box('.hero-bubble'), askBottom: ask.bottom, vh: innerHeight };
+      return { strip: document.getElementById('hero').classList.contains('has-strip'), mascot: box('.hero-mascot'), bubble: box('.hero-bubble'), heroTop: document.getElementById('hero').getBoundingClientRect().top, askBottom: ask.bottom, vh: innerHeight };
     });
     const tag = `${w}x${h} with the strip`;
     check(m.strip, `${tag}: the Review strip shows`);
     if (h >= 780) {
       check(m.mascot.h >= 120, `${tag}: the mascot gets the spare height (${Math.round(m.mascot.h)}px)`);
-      check(m.bubble.shown && m.bubble.top + m.bubble.h <= m.mascot.top + m.mascot.h * 0.35, `${tag}: the bubble sits on the cap, not the face`);
+      check(m.bubble.shown && m.bubble.top + m.bubble.h <= m.mascot.top + m.mascot.h * 0.03, `${tag}: the bubble sits above the cap (bubble bottom ${Math.round(m.bubble.top + m.bubble.h)}, mascot top ${Math.round(m.mascot.top)})`);
+      check(m.bubble.top >= m.heroTop + 4, `${tag}: the bubble stays inside the hero card`);
     } else {
       check(m.mascot.h >= 60, `${tag}: the mascot shows (${Math.round(m.mascot.h)}px)`);
       check(!m.bubble.shown, `${tag}: no room for the bubble without covering the face, so it waits`);

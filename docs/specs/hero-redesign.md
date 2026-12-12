@@ -464,3 +464,9 @@ Owner's Choice 2 mockup, agreed in a grilling session the same day. Phones
   question, phones show "Cuba Quick Match" where the Ask box was, with one
   line under it: "Had harian AI telah dicapai. Cuba lagi esok." (as when the
   advisor is down). Mid-conversation the answer area says it, as before.
+- **Bubble clear of the cap on phones (owner, 2026-12-12):** the bubble sits
+  just above the mascot's box, never over its graduation cap or face; on
+  phones shorter than ~780px with the Review strip there is no room for it
+  inside the hero card, so it waits. The page putting the cursor back in the
+  Ask box (after an answer, "Mula semula") doesn't make the mascot ask the
+  budget; only the student's own tap or click does.

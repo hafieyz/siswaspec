@@ -361,7 +361,10 @@ const advisor = {
         // the student chose, and would leave a keyboard user nowhere.
         const sender = active && active.closest && (active.closest('.hero-chips, .hero-finder') || active.offsetParent === null);
         if (active && active !== document.body && active !== input && !sender && !(active.closest && active.closest('#ai-answer'))) return;
+        // Quiet: the mascot keeps its line (bridge.ts onHeroAsk).
+        input.dataset.quietFocus = '1';
         input.focus({ preventScroll: true });
+        delete input.dataset.quietFocus;
     },
 
     retry: function() {
