@@ -6,3 +6,12 @@
 [build.environment]
   NODE_VERSION = "22"
   PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1"
+
+# Admin page API. The browser calls /admin-api on siswaspecs.com and Netlify
+# proxies it to the API, so the session cookie belongs to this site (HttpOnly,
+# SameSite=Strict). Only /admin-api: public /api calls go straight to Railway.
+[[redirects]]
+  from = "/admin-api/*"
+  to = "https://api-production-60dc.up.railway.app/admin-api/:splat"
+  status = 200
+  force = true
