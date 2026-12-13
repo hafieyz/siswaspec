@@ -16,8 +16,7 @@
 //   jawapan" (or "Cuba lagi"); it never opens by itself.
 // - It hides while a sheet is open and while typing in the Ask box (the old
 //   bar's rules, styles.css), and floats above the phone's home bar.
-import { useEffect, useRef, useMemo, useState, type ReactNode } from 'react';
-import { addGlass } from '@/lib/liquidGlass';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { LiveActivityDock, type DockItem } from '@/components/ui/live-activity-dock';
 import { on, readAdvisor, readTab, type AdvisorState } from '@/lib/bridge';
 import { t } from '@/lib/i18n';
@@ -47,12 +46,6 @@ const TABS = [
 const goHome = { 'data-act': 'tab', 'data-arg': 'dashboard' };
 
 export default function Dock() {
-  const nav = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const toolbar = nav.current?.querySelector<HTMLElement>('[data-dock]');
-    if (toolbar) return addGlass(toolbar);
-  }, []);
-
   const [tab, setTab] = useState(readTab);
   const [advisor, setAdvisor] = useState<AdvisorState>(readAdvisor);
   const [track, setTrack] = useState(() => initialTanya(readTab(), readAdvisor().state));
@@ -106,7 +99,7 @@ export default function Dock() {
   }, [tab, shows, advisor.message, advisor.retry]);
 
   return (
-    <nav ref={nav} id="bottom-nav" className="bottom-nav is-dock" aria-label={t('dock.nav-label')}>
+    <nav id="bottom-nav" className="bottom-nav is-dock" aria-label={t('dock.nav-label')}>
       <LiveActivityDock
         items={items}
         labels

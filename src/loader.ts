@@ -47,10 +47,6 @@ function afterLoad(cb: () => void): void {
 }
 
 function start(): void {
-  afterLoad(() => {
-    const ask = document.querySelector<HTMLElement>("#hero-ask .hero-ask-send");
-    if (ask) void import("./lib/liquidGlass").then(({ addGlass }) => addGlass(ask)).catch(() => {});
-  });
   const io = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
