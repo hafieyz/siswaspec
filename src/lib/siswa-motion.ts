@@ -19,6 +19,9 @@ export interface AvatarPlayer { setMood(mood: AvatarMood): void; destroy(): void
 const COLS = 15;
 const FRAMES_PER_MOOD = 60;
 const FRAME_MS = 50;
+const LOOP_MS = FRAMES_PER_MOOD * FRAME_MS;
+const WRAP_MS = 200;
+const MOOD_CHANGE_MS = 150;
 // Pose coordinates are on a 660 x 660 canvas.
 const SPACE = 660;
 const MOODS: AvatarMood[] = ['auto', 'idle', 'thinking', 'replying'];
@@ -40,6 +43,26 @@ export function pickSheet(cssPx: number, dpr: number, small: string, large: stri
 
 export interface AvatarOptions { reducedQuery?: string; onReady?: () => void }
 
+type Layer = { index: number; weight: number };
+
+// The sheet is one continuous animation. Within a single mood its last and
+// first poses are farther apart than neighbours, so allow more time to join
+// them while keeping the three-second loop. Auto plays straight through.
+function sample(mode: number, elapsed: number): Layer[] {
+  const offset = mode ? (mode - 1) * FRAMES_PER_MOOD : 0;
+  const count = mode ? FRAMES_PER_MOOD : POSES.length;
+  const wrapMs = mode ? WRAP_MS : FRAME_MS;
+  const motionMs = count * FRAME_MS - wrapMs;
+  const time = elapsed % (count * FRAME_MS);
+  const position = time / motionMs * (count - 1);
+  const i = Math.min(Math.floor(position), count - 1);
+  const mix = time < motionMs ? position - i : (time - motionMs) / wrapMs;
+  return [
+    { index: offset + i, weight: 1 - mix },
+    { index: offset + (i + 1) % count, weight: mix },
+  ];
+}
+
 export function mountAvatar(canvas: HTMLCanvasElement, src: string, { reducedQuery = '(prefers-reduced-motion: reduce)', onReady }: AvatarOptions = {}): AvatarPlayer {
   const ctx = canvas.getContext('2d');
   const atlas = new Image();
@@ -47,7 +70,8 @@ export function mountAvatar(canvas: HTMLCanvasElement, src: string, { reducedQue
   const signal = cleanup.signal;
   const reduced = window.matchMedia(reducedQuery);
   let mode = 1;            // index in MOODS
-  let start = 0, last = 0, gx = 0, gy = 0, frame = 0, previous = -1;
+  let elapsed = 0, last = 0, gx = 0, gy = 0, frame = 0;
+  let shown: Layer[] = [], outgoing: Layer[] = [];
   let pointer: [number, number] | null = null;
   let onScreen = false, ready = false, cell = 0;
   canvas.dataset.avatarMood = 'idle';
@@ -65,7 +89,7 @@ export function mountAvatar(canvas: HTMLCanvasElement, src: string, { reducedQue
   // Backing store: the shown size times the pixel ratio (at least 1px).
   function fit(): number {
     const px = Math.max(1, Math.round((canvas.clientWidth || 44) * (window.devicePixelRatio || 1)));
-    if (canvas.width !== px) { canvas.width = px; canvas.height = px; previous = -1; }
+    if (canvas.width !== px) { canvas.width = px; canvas.height = px; }
     return px / SPACE;
   }
 
@@ -87,7 +111,7 @@ export function mountAvatar(canvas: HTMLCanvasElement, src: string, { reducedQue
     c.restore();
   }
 
-  function draw(i: number) {
+  function draw(layers: Layer[]) {
     if (!ctx) return;
     const s = fit();
     ctx.setTransform(s, 0, 0, s, 0, 0);
@@ -95,23 +119,45 @@ export function mountAvatar(canvas: HTMLCanvasElement, src: string, { reducedQue
     // Chrome's default smoothing is "low", which makes the upscaled fur soft.
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(atlas, (i % COLS) * cell, Math.floor(i / COLS) * cell, cell, cell, 0, 0, SPACE, SPACE);
-    const [x, y, u, v, open] = POSES[i];
+    // Add weighted pixels on clear canvas so opaque areas stay opaque.
+    // Draw one pair of eyes at the blended pose to keep them sharp.
+    const pose: Pose = [0, 0, 0, 0, 0];
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const { index: i, weight } of layers) {
+      if (!weight) continue;
+      ctx.globalAlpha = weight;
+      ctx.drawImage(atlas, (i % COLS) * cell, Math.floor(i / COLS) * cell, cell, cell, 0, 0, SPACE, SPACE);
+      for (let j = 0; j < pose.length; j++) pose[j] += POSES[i][j] * weight;
+    }
+    ctx.restore();
+    const [x, y, u, v, open] = pose;
     eye(ctx, x, y, open);
     eye(ctx, u, v, open);
+    shown = layers;
   }
 
   function still() {
     gx = 0; gy = 0;
-    draw(STILL[mode]);
-    previous = -1;
+    draw([{ index: STILL[mode], weight: 1 }]);
+    outgoing = shown;
+    elapsed = 0;
   }
 
   function tick(now: number) {
     frame = 0;
-    const elapsed = Math.max(0, Math.floor((now - start) / FRAME_MS));
-    const mood = mode || 1 + (Math.floor(elapsed / FRAMES_PER_MOOD) % 3);
-    const i = (mood - 1) * FRAMES_PER_MOOD + (elapsed % FRAMES_PER_MOOD);
+    // Resume from the visible pose after a pause or long main-thread task.
+    const dt = Math.min(FRAME_MS, Math.max(0, now - last));
+    last = now;
+    elapsed += dt;
+    const mood = mode || 1 + (Math.floor(elapsed / LOOP_MS) % 3);
+    const layers = sample(mode, elapsed);
+    if (outgoing.length && elapsed >= MOOD_CHANGE_MS) outgoing = [];
+    if (outgoing.length) {
+      const mix = elapsed / MOOD_CHANGE_MS;
+      for (const layer of layers) layer.weight *= mix;
+      for (const { index, weight } of outgoing) layers.push({ index, weight: weight * (1 - mix) });
+    }
     let tx = 0, ty = 0;
     // Thinking looks at the laptop; idle and replying follow the pointer.
     if (pointer && mood !== 2) {
@@ -121,11 +167,9 @@ export function mountAvatar(canvas: HTMLCanvasElement, src: string, { reducedQue
       const d = Math.hypot(x, y, box.width * 0.48);
       tx = x / d; ty = y / d;
     }
-    const k = 1 - Math.exp(-Math.max(0, now - last) / 82);
-    last = now;
+    const k = 1 - Math.exp(-dt / 82);
     gx += (tx - gx) * k; gy += (ty - gy) * k;
-    if (i !== previous || Math.hypot(tx - gx, ty - gy) > 0.001) draw(i);
-    previous = i;
+    draw(layers);
     frame = requestAnimationFrame(tick);
   }
 
@@ -152,7 +196,6 @@ export function mountAvatar(canvas: HTMLCanvasElement, src: string, { reducedQue
     cell = Math.floor(atlas.naturalWidth / COLS);
     if (!cell) return;
     ready = true;
-    start = performance.now();
     canvas.dataset.avatarReady = 'true';
     onReady?.();
     update();
@@ -164,8 +207,9 @@ export function mountAvatar(canvas: HTMLCanvasElement, src: string, { reducedQue
       const next = MOODS.indexOf(value);
       if (next < 0 || next === mode) return;
       mode = next;
-      start = performance.now();
-      previous = -1;
+      elapsed = 0;
+      last = performance.now();
+      outgoing = shown;
       canvas.dataset.avatarMood = value;
       if (ready && reduced.matches) still();
     },
