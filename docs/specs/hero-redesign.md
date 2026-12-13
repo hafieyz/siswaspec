@@ -414,6 +414,14 @@ Owner's hero mockup (SiswaSpecs-Offline), agreed in a grilling round on
   forward and then back, slowing at each turn, at the natural 20 fps (about
   6 s there and back), instead of fading from the last frame to the first.
   Tests: `src/lib/siswa-motion.test.ts`.
+- **Smoothed fur (owner, 2026-12-13):** the AI-upscaled desktop sheet had
+  grain, and its fur shimmered because each frame was upscaled on its own.
+  Both sheets (desktop 384px and phone/chat 192px) are now smoothed with
+  OpenCV non-local means over each frame and its two neighbours in the same
+  mood (the turn frames use their one neighbour twice): desktop strength 7,
+  phone 6. Fur shimmer drops from 3.55 to 0.94 (desktop) and 3.03 to 1.35
+  (phone); sizes 2.4 MB and 0.6 MB, as before. Tests:
+  `scripts/mascot-sheets.test.mjs` (frame grid and size limits).
 - Tests: `tests/browser/hero-mascot.cjs`, `src/islands/hero-mascot/mascotLine.test.ts`.
 
 ### Desktop: two columns and the course + budget form (2026-12-12)
