@@ -71,7 +71,10 @@ const capped = (pg) => pg.route(/railway\.app\/health/, (r) => r.fulfill({ statu
     await p.waitForFunction(() => document.getElementById('hero').classList.contains('is-ai-down'), null, { timeout: 15000 }).catch(() => {});
     check(await shows(p, '.hero-fallback-btn') && !(await shows(p, '#hero-ask')), 'advisor down, desktop: "Cuba Quick Match" instead of the Ask box');
     await p.click('.hero-fallback-btn');
-    await p.waitForTimeout(400);
+    // Wait for the tab, not a fixed 400ms: the switch runs inside a view
+    // transition, whose callback waits for a frame, and a long task early in
+    // the load (the motion island) can hold that frame back about 450ms.
+    await p.waitForFunction(() => app.state.activeTab === 'quickmatch', null, { timeout: 5000 }).catch(() => {});
     check(await p.evaluate(() => app.state.activeTab) === 'quickmatch', 'advisor down: the button opens Quick Match');
     check(errors.length === 0, `advisor down: no page errors (${errors.join('; ')})`);
     await ctx.close();
