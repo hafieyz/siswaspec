@@ -73,12 +73,13 @@ There are three repos and three draft PRs, shipped in this order: advisor, then 
 
 **Interfaces:**
 - Produces:
-  - Table `advisor_balance(checked_at timestamptz primary key default now(), ok boolean not null, available boolean, amount numeric(12,4), currency text check (currency is null or length(currency) <= 8))`. The API reads it in Task 3.
+  - Table `advisor_balance(checked_at timestamptz primary key default now(), ok boolean not null, available boolean, amount numeric(12,4), currency text check (currency is null or length(currency) <= 8), daily_cap_usd numeric(8,2))`. The API reads it in Task 3.
   - The same migration also replaces the `advisor_counters` name check with `('chat_started','category','recommended','limit_hit','failover','event','shop_click')`, used by Task 2.
   - `advisor.balance.Reading(ok: bool, available: bool | None, amount: float | None, currency: str | None)` (a frozen dataclass).
   - `async fetch_balance(cfg: ModelConfig, client: httpx.AsyncClient) -> Reading | None` returns `None` when the check does not apply: the host is not `api.deepseek.com` or there is no key.
-  - `Limits.add_balance(r: Reading) -> None` and `Limits.purge_balance(keep_days: int, today: str | None = None) -> int` exist on both `MemoryLimits` (which keeps a `balances` list of `(checked_at_iso, Reading)`) and `PostgresLimits`.
-  - `BalanceCheck(limits, cfg, every_seconds=1800, client_factory=...)` with `async run_if_due() -> None`. It is due on its first call and then every 30 min. It swallows and logs only the exception type.
+  - `Limits.add_balance(r: Reading, daily_cap_usd: float) -> None`. `BalanceCheck` passes `settings.daily_cap_usd` on every row, ok or not.
+  - `Limits.purge_balance(keep_days: int, today: str | None = None) -> int`. Both methods exist on `MemoryLimits` (which keeps a `balances` list of `(checked_at_iso, Reading, daily_cap_usd)`) and on `PostgresLimits`.
+  - `BalanceCheck(limits, cfg, daily_cap_usd, every_seconds=1800, client_factory=...)` with `async run_if_due() -> None`. It is due on its first call and then every 30 min. It swallows and logs only the exception type.
 
 Steps:
 
@@ -91,6 +92,7 @@ Steps:
   - `test_sends_bearer_to_user_balance`: the request URL is `https://api.deepseek.com/user/balance` and the header is `Authorization: Bearer k`.
   - `test_check_due_every_30_min`: with a fake clock, the calls at t=0, t=60, t=1799 and t=1800 store 2 readings in `MemoryLimits.balances`.
   - `test_check_survives_errors`: `fetch` raising `RuntimeError` leaves no row and does not raise from `run_if_due`.
+  - `test_cap_stored_with_each_reading`: with `daily_cap_usd=3.0`, both an ok row and a failed row store 3.0.
   - `test_purge_balance_keeps_30_days`: rows aged 0, 29, 30, 31 and 90 days, purged with 30, leave 3 rows.
 - [ ] **Step 2: Run `python -m pytest -q tests/test_balance.py`.** Expected: FAIL with `ModuleNotFoundError: advisor.balance`.
 - [ ] **Step 3: Implement `advisor/balance.py`, the Limits methods and the migration.**
@@ -100,7 +102,7 @@ Steps:
   - `purge_balance` deletes rows where `checked_at < (cutoff_day)::date`.
   - The migration grants select, insert and delete on `advisor_balance` to `siswaspec_advisor`. It is idempotent and wrapped in `begin`/`commit`, with the same header style as `2026-12-04_advisor_event_counts.sql`, including "run as the database owner".
 - [ ] **Step 4: Wire it into `create_app` lifespan.**
-  - Build `BalanceCheck(limits, settings.primary)` with one shared `httpx.AsyncClient` closed on shutdown.
+  - Build `BalanceCheck(limits, settings.primary, settings.daily_cap_usd)` with one shared `httpx.AsyncClient` closed on shutdown.
   - In `loop()`, call `await check.run_if_due()` after `purge.run_if_due()`.
   - In `DailyPurge.run_if_due`, also call `purge_balance(30, day)` in the same `to_thread` try.
   - Add `test_lifespan_runs_balance_check` to the test file: `create_app(..., refresh_in_background=True)` inside `TestClient` with a monkeypatched `fetch_balance` gives one reading.
@@ -171,6 +173,7 @@ Steps:
   - Seed the test DB and sign in the way `test_admin.py` does, with `now` fixed at 2026-12-14T06:05Z, which is 14:05 MYT.
   - `test_overview_requires_admin`: a 401 without the cookie.
   - `test_overview_shape_and_numbers`:
+    - `spend.cap` is the newest row's `daily_cap_usd` (3.0), or `None` with no rows.
     - `spend.daily` has 7 entries, oldest first, with missing days set to 0.
     - `chats.today` sums `chat_started` across keys.
     - `topCourses` holds the top 3 `category` keys.
@@ -221,7 +224,7 @@ Steps:
   - In `app.js`, shopLink's `counted` becomes `advisor.track(m.pickId ? 'pick_shopee_click' : (shop === 'lazada' ? 'listing_lazada_click' : 'listing_shopee_click'), m.id == null ? undefined : String(m.id))`.
   - In `advisor.js`, buildCard's `counted` passes `id`.
   - Add the privacy line from the spec, word for word, next to the existing counting text:
-    - Malay: "Kami mengira ketikan pada butang kedai bagi setiap laptop setiap hari, tanpa apa-apa yang mengenal pasti anda."
+    - Malay: "Kami mengira klik pada butang kedai bagi setiap laptop setiap hari, tanpa apa-apa yang boleh mengenal pasti anda."
     - English: "We count taps on shop buttons per laptop per day, with nothing that identifies you."
   - Follow privasi.html's existing bilingual markup pattern.
 - [ ] **Step 4: Run it, plus the existing `privacy*`, `quickmatch*`, `no-affiliate-words.cjs` and `hallmark-fixes.cjs` tests.** Expected: all PASS.
@@ -250,6 +253,9 @@ Steps:
   - Each state shows its badge text and its message exactly as in the spec table. For failing with no good reading, the message is "Couldn't check balance yet".
   - The balance renders as "$4.82 USD". The currency `'XYZ'` renders as "4.82 XYZ" with no error.
   - Days left of `null` shows "—".
+  - The spend row reads "Today $0.31 of $3.00 cap". With `spend.cap: null`, the "of … cap" part is left out.
+  - With `spend.today` 3.00 and `cap` 3.00, the red message "Daily cap reached: Tanya is paused until 00:00" shows above the low-balance message. With `down` as well, the down message comes first.
+  - Top courses show `CS` as "Computer Science", and an unknown key `Foo` as "Foo".
   - There are 7 spend bars and the last one is labelled "Today".
   - The place legend shows Tanya, Browse, Picks and Quick Match with their numbers.
   - Top laptops show tidied names from models.json. An unknown id shows the id itself.
@@ -281,6 +287,8 @@ Steps:
     - The listings `small` note is "Prices over 48 h old are hidden from students."
     - Add a fourth legend part, Quick Match, with its CSS colour token added to `#overview`.
     - Top laptops look up `id` in a `Map` from models.json and use the name tidy rule. Copy the tidy-name logic into admin.js: strip emoji, then cut at the first `|` and at 60 characters.
+    - Add `COURSE_NAMES`, a fixed map of the 8 category keys from app.js's `cat.*` list to their English labels, copied from the English locale strings.
+    - Add the cap text and the cap-reached message, ordered down, then cap reached, then failing/low.
     - `signedOut` also clears the listings and names caches.
 - [ ] **Step 4: Run `admin-overview.cjs` and `admin.cjs`.** Expected: all checks PASS.
 - [ ] **Step 5: Run the full suite and the other checks.**
@@ -289,7 +297,7 @@ Steps:
 - [ ] **Step 6: Run `graphify update .`, then commit, push and open the draft PR.**
   - Commit: `feat: admin Overview panels`.
   - Push and open the draft PR "Admin Overview: balance, shop taps, listings health".
-  - In the body, say it should merge after the advisor and API PRs, and list the owner's open item: confirm the Involve Asia sign-in address.
+  - In the body, say it should merge after the advisor and API PRs. Note that the Involve Asia link is `app.involve.asia`, which the owner will check in the preview.
 
 ---
 

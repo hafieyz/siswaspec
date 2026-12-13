@@ -66,7 +66,7 @@ without opening another tab.
 - It logs only the outcome, never the key or the response body.
 
 **Table `advisor_balance`** (new migration, run by the owner)
-- Columns: `checked_at timestamptz primary key`, `ok boolean not null`, `available boolean`, `amount numeric(12,4)`, `currency text check (length(currency) <= 8)`.
+- Columns: `checked_at timestamptz primary key`, `ok boolean not null`, `available boolean`, `amount numeric(12,4)`, `currency text check (length(currency) <= 8)`, `daily_cap_usd numeric(8,2)`. Every row, ok or not, stores the advisor's current `DAILY_CAP_USD`, so the API never needs its own copy.
 - The advisor role gets select, insert and delete on it.
 - The daily purge also deletes rows older than 30 days.
 
@@ -93,7 +93,7 @@ Response (every number is a JSON number; any panel may be `null` if its query fa
   advisor: {
     balance: {amount, currency, available, checkedAt, lastGoodAt, state} | null,
     daysLeft: int | null,
-    spend: {today, last7, daily: [{day:"YYYY-MM-DD", usd} ×7, oldest first, missing days = 0]},
+    spend: {today, last7, cap, daily: [{day:"YYYY-MM-DD", usd} ×7, oldest first, missing days = 0]},
     chats: {today, last7},        // advisor_counters name chat_started, all keys
     recommended: {today, last7},  // name recommended, all keys
     limitHits: {today, last7},    // name limit_hit, all keys
@@ -148,6 +148,8 @@ Response (every number is a JSON number; any panel may be `null` if its query fa
 
 > We count taps on shop buttons per laptop per day, with nothing that identifies you.
 
+Malay (approved): "Kami mengira klik pada butang kedai bagi setiap laptop setiap hari, tanpa apa-apa yang boleh mengenal pasti anda."
+
 **Admin page**
 - Merge the Overview from the ChatGPT redesign (`scratchpad/overview-upload`) into the current v1 `admin.html/css/js`.
 - Keep every v1 fix: the shared laptop `<defs>`, absolute asset paths, safe handling of a 429 with no unlock time, the trimmed code, focus returning to the password, the log falling back to the action name, and the `.ground` class.
@@ -160,6 +162,8 @@ Response (every number is a JSON number; any panel may be `null` if its query fa
     - **Shopee prices over 48 h old:** the count of Shopee models whose `priceCheckedAt` is missing or older than 48 h, out of the Shopee total.
     - **Laptop names** for top laptops, looked up by `id`. A name is shortened with the site's tidy rule, and the id is shown if the laptop isn't found.
   - If `models.json` fails, the Listings panel alone shows "Couldn't read listings." and the other panels still render.
+- **Top courses** show English course names from a fixed map in admin.js (the 8 category keys from app.js's `cat.*` list, e.g. `CS` → "Computer Science"), with an unknown key shown as is.
+- **Daily cap:** the spend row reads "Today $0.31 of $3.00 cap". `spend.cap` is the newest `advisor_balance.daily_cap_usd`, or null with no rows; when it is null the cap text is left out. When `spend.today >= cap`, a red message "Daily cap reached: Tanya is paused until 00:00" shows. It sits above the balance messages, but under "down" when both apply.
 - **Balance badge:** the page shows `state` and never applies thresholds itself. The states display as:
 
   | State | Badge | Message |
@@ -173,7 +177,7 @@ Response (every number is a JSON number; any panel may be `null` if its query fa
 - The balance is shown as the API returns it: amount and currency code, formatted with `Intl` inside a try. An unknown currency code falls back to "<amount> <code>".
 - The Shop clicks place split has four parts: Tanya, Browse, Picks and Quick Match.
 - Links:
-  - "Open Involve Asia ↗" goes to `https://app.involve.asia/`. **The owner still needs to confirm this is where they sign in.**
+  - "Open Involve Asia ↗" goes to `https://app.involve.asia/`. The owner keeps this address and will correct it after the first preview if it is wrong.
   - "Open Cloudflare analytics ↗" goes to `https://dash.cloudflare.com/`.
 - Times are shown in Asia/Kuala_Lumpur. Ages are measured from `generatedAt`.
 
@@ -211,7 +215,7 @@ Three draft PRs, merged only on the owner's yes:
 - Query style and SQL layout in the API.
 - CSS details, as long as the ChatGPT layout and the v1 tokens are kept.
 
-## Calls made on the owner's behalf (check these)
+## Calls confirmed by the owner (2026-12-13)
 
 - The CNY thresholds (3.50 and 14), and no low-balance warning for any other currency.
 - Days left averages only the days before today that have data, and needs at least 3 of them.
