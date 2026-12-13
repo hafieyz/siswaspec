@@ -1496,7 +1496,7 @@ const app = {
                 // Counted for the mobile round (phone vs desktop listing clicks).
                 // auxclick catches middle-click (new tab), like the chat cards.
                 const counted = () => {
-                    if (typeof advisor !== 'undefined' && advisor.track) advisor.track(shop === 'lazada' ? 'listing_lazada_click' : 'listing_shopee_click');
+                    if (typeof advisor !== 'undefined' && advisor.track) advisor.track(m.pickId ? 'pick_shopee_click' : (shop === 'lazada' ? 'listing_lazada_click' : 'listing_shopee_click'), m.id == null ? undefined : String(m.id));
                 };
                 a.addEventListener('click', counted);
                 a.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
