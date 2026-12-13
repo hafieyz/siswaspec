@@ -410,6 +410,10 @@ Owner's hero mockup (SiswaSpecs-Offline), agreed in a grilling round on
   900px; with the Review strip it shrinks (80 to 170px; 120px on phones) so
   Utama still fits a 1280x720 screen and a 360x740 phone.
 - Reduced motion: one still pose.
+- **Ping-pong loop (owner, 2026-12-13):** each mood plays its 60 frames
+  forward and then back, slowing at each turn, at the natural 20 fps (about
+  6 s there and back), instead of fading from the last frame to the first.
+  Tests: `src/lib/siswa-motion.test.ts`.
 - Tests: `tests/browser/hero-mascot.cjs`, `src/islands/hero-mascot/mascotLine.test.ts`.
 
 ### Desktop: two columns and the course + budget form (2026-12-12)

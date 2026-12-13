@@ -20,7 +20,6 @@ const COLS = 15;
 const FRAMES_PER_MOOD = 60;
 const FRAME_MS = 50;
 const LOOP_MS = FRAMES_PER_MOOD * FRAME_MS;
-const WRAP_MS = 200;
 const MOOD_CHANGE_MS = 150;
 // Pose coordinates are on a 660 x 660 canvas.
 const SPACE = 660;
@@ -43,23 +42,33 @@ export function pickSheet(cssPx: number, dpr: number, small: string, large: stri
 
 export interface AvatarOptions { reducedQuery?: string; onReady?: () => void }
 
-type Layer = { index: number; weight: number };
+export type Layer = { index: number; weight: number };
 
-// The sheet is one continuous animation. Within a single mood its last and
-// first poses are farther apart than neighbours, so allow more time to join
-// them while keeping the three-second loop. Auto plays straight through.
-function sample(mode: number, elapsed: number): Layer[] {
-  const offset = mode ? (mode - 1) * FRAMES_PER_MOOD : 0;
-  const count = mode ? FRAMES_PER_MOOD : POSES.length;
-  const wrapMs = mode ? WRAP_MS : FRAME_MS;
-  const motionMs = count * FRAME_MS - wrapMs;
-  const time = elapsed % (count * FRAME_MS);
-  const position = time / motionMs * (count - 1);
-  const i = Math.min(Math.floor(position), count - 1);
-  const mix = time < motionMs ? position - i : (time - motionMs) / wrapMs;
+// Each mood loops ping-pong with soft turns (owner, 2026-12-13): its 60
+// frames forward, then back, easing in and out at each end, at the natural
+// 20 fps (about 6 s there and back). Every step blends neighbouring frames,
+// so there is no jump from the last frame back to the first. Auto (not used
+// on the site) still plays all 180 straight through.
+export function sample(mode: number, elapsed: number): Layer[] {
+  if (!mode) {
+    const count = POSES.length;
+    const time = elapsed % (count * FRAME_MS);
+    const position = time / FRAME_MS;
+    const i = Math.floor(position);
+    const mix = position - i;
+    return [{ index: i, weight: 1 - mix }, { index: (i + 1) % count, weight: mix }];
+  }
+  const offset = (mode - 1) * FRAMES_PER_MOOD;
+  const last = FRAMES_PER_MOOD - 1;
+  const sweep = last * FRAME_MS;
+  const u = (elapsed % (2 * sweep)) / sweep;
+  const there = u <= 1 ? u : 2 - u;
+  const position = (0.5 - 0.5 * Math.cos(Math.PI * there)) * last;
+  const i = Math.min(Math.floor(position), last - 1);
+  const mix = position - i;
   return [
     { index: offset + i, weight: 1 - mix },
-    { index: offset + (i + 1) % count, weight: mix },
+    { index: offset + i + 1, weight: mix },
   ];
 }
 
