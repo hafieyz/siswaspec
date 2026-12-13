@@ -11,7 +11,7 @@ course. Inspiration: the 21st.dev "prompt bond" component, with a laptop theme.
 
 ## What the visitor sees (terms in `GLOSSARY.md`)
 
-1. **Headline:** "Laptop yang ngam dengan course anda." with "Meh tanya." in
+1. **Headline:** "Laptop yang ngam dengan course anda." with "Meh tanya." in (changed 2026-12-12 to "Laptop yang ngam dengan **kursus anda.**" with a hand-drawn underline, owner's Choice 2 mockup; the wave moved to "kursus anda.")
    the accent colour (amended 2026-12-06; it used to read "Laptop untuk kursus
    anda. Tanya je."). No lede paragraph: the **Review invite** above it is a
    link, not a lede (amended 2026-12-06, see "Review invite" below).
@@ -374,3 +374,99 @@ islands load, so the Headline would show, vanish and wave in late.
 - Screen readers: the letters are `aria-hidden`; the Headline's `aria-label`
   carries the whole sentence.
 - Tests: `tests/browser/hero-wave.cjs`.
+
+## Hero mascot (2026-12-12)
+
+Owner's hero mockup (SiswaSpecs-Offline), agreed in a grilling round on
+2026-12-12. It replaces parts of "What the visitor sees" and "Review invite".
+
+- **Mascot scene** above the Headline: the SiswaSpecs mascot with faint
+  orbit lines, a warm glow and a speech bubble; a dotted texture behind the
+  full hero fades out toward the bottom. All decoration (aria-hidden), in
+  both themes, in the site's fonts.
+- **Loading:** first paint is a 10 KB still picture
+  (`assets/brand/siswa-mascot-still.webp`). The hero-mascot island loads
+  after the page and swaps in the animation from the sheet the chat header
+  mascot uses (`assets/brand/siswa-mascot.webp`), so it loads once.
+- **Bubble** reacts only to the student, never on a timer:
+  "Hai, saya SiswaSpecs!"; on focus of the empty Ask box "Bajet anda
+  berapa?" (then back to the greeting); while typing "Saya dengar…";
+  cleared, the greeting; on send "Sekejap, saya semak…" (thinking). Hidden
+  from screen readers: the Ask box and the status line say all of it.
+- **Clicking the mascot:** desktop puts the cursor in the Ask box; phones
+  (no hover) only change the bubble to "Anda ambil kursus apa?", so the
+  keyboard never pops up unasked.
+- **Floaters** stay decoration. Desktop has 4 around the mascot (see the
+  two-column section below);
+  phones have 4 beside the mascot (no band below the chips; the
+  graduation cap is left out, the mascot wears one). With the Review strip,
+  phones keep the top 2.
+- **Review invite** moves under the chips as a quiet link: a cap icon,
+  "Senior?" and "Kongsi spec laptop anda" in the accent colour, 44px tall.
+  With the strip it reads "15 senior dah kongsi. **Anda?**".
+- **Compact hero:** the scene fades out with the Headline; the chat header
+  mascot takes over. "Mula semula" brings it back, greeting.
+- **Fit:** the scene is 24svh (150 to 280px) on desktop and 200px below
+  900px; with the Review strip it shrinks (80 to 170px; 120px on phones) so
+  Utama still fits a 1280x720 screen and a 360x740 phone.
+- Reduced motion: one still pose.
+- Tests: `tests/browser/hero-mascot.cjs`, `src/islands/hero-mascot/mascotLine.test.ts`.
+
+### Desktop: two columns and the course + budget form (2026-12-12)
+
+Owner's Choice 2 mockup, agreed in a grilling session the same day. Phones
+(below 900px) keep the layout above, unchanged.
+
+- **Layout (900px and wider, full hero):** two columns. Left: the Headline
+  (same text and wave), an intro line ("Pilih kursus dan tetapkan bajet. Saya
+  bantu cari laptop yang sesuai untuk tugasan anda."), the form, the Senior
+  link and the Review strip. Right: the mascot scene (tilted orbit lines,
+  glow, bubble above the head) and 4 decorative Floaters around it. Site
+  fonts stay.
+- **Form:** Kursus (the site's 8 course categories, plus "Lain-lain") and a
+  typed budget (RM prefix, numeric keypad, digits only with commas, RM1,000
+  to RM10,000). "Cari laptop" sends "Kejuruteraan, bajet RM3,000" (English:
+  "Engineering, budget RM3,000") to the advisor as the student's question,
+  counted like a chip (hero_prompt).
+- **Empty or out-of-range field:** nothing is sent; the cursor goes to the
+  first such field, one message under the form says what is missing
+  (aria-live, linked with aria-describedby, aria-invalid on the field) and
+  the mascot asks for it.
+- **Tanya AI:** the switch beside "Cari laptop" swaps in the Ask box with
+  its chips; "Pilih kursus" goes back. "Lain-lain" also switches. Every
+  return to the full hero (a visit, "Mula semula") starts on the form.
+- **Bubble (desktop extras):** course picked: "Bajet anda berapa?", or "Jom
+  cari laptop!" when the budget is already there; leaving the budget: "RM3,000,
+  ngam!". No idle timer, hidden from screen readers.
+- **Clicking the mascot (desktop):** the cursor goes to the first empty
+  field, then to "Cari laptop", and the bubble asks for it; in Tanya AI mode,
+  the Ask box as before.
+- **Compact:** unchanged; the two columns fold into the Compact chat.
+- **Advisor down or out of messages:** the form stays and "Tanya AI" goes;
+  "Cari laptop" opens Quick Match on its last step (Keutamaan) with the course
+  and budget filled in (the results need a priority). "Lain-lain" opens it at
+  the course step with the budget set. Phones keep "Cuba Quick Match".
+- **Fit:** Utama fits 1366x800 and 1280x720 without scrolling. With the
+  Review strip on a screen 860px tall or less, the intro line is left out (the
+  field labels say the same) and the gaps tighten.
+- Tests: `tests/browser/hero-finder.cjs`; the shared helper
+  (`motion-chat.cjs`) opens desktop pages in Tanya AI mode unless a test asks
+  for the form.
+- **Tanya AI first (owner, 2026-12-12):** desktop opens on the Ask box and
+  chips, like phones, with a "Pilih kursus" link that swaps in the course +
+  budget form (focus on the course). "Mula semula" and coming back from the
+  Compact chat always return to the Ask box. With the advisor down, or out of
+  messages (limited or capped, even before the first question), the form
+  shows instead and the Tanya AI switches go; "Mula semula" then comes back to
+  the form. With the advisor down after the first paint, the headline moves
+  only by the Ask box/form swap (page-speed.cjs checks the exact place).
+- **Out of messages on phones (owner, 2026-12-12):** before the first
+  question, phones show "Cuba Quick Match" where the Ask box was, with one
+  line under it: "Had harian AI telah dicapai. Cuba lagi esok." (as when the
+  advisor is down). Mid-conversation the answer area says it, as before.
+- **Bubble clear of the cap on phones (owner, 2026-12-12):** the bubble sits
+  just above the mascot's box, never over its graduation cap or face; on
+  phones shorter than ~780px with the Review strip there is no room for it
+  inside the hero card, so it waits. The page putting the cursor back in the
+  Ask box (after an answer, "Mula semula") doesn't make the mascot ask the
+  budget; only the student's own tap or click does.

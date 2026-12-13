@@ -10,7 +10,8 @@ import { on, readAvatarMood } from '@/lib/bridge';
 import { REDUCE_QUERY } from '@/lib/useReducedMotion';
 import { mountAvatar, type AvatarPlayer } from '@/lib/siswa-motion';
 
-const SHEET = '/assets/brand/siswa-avatar.webp';
+// The same sheet as the hero mascot, so the browser loads it once.
+const SHEET = '/assets/brand/siswa-mascot.webp';
 
 const Sparkle = () => (
   <svg className="ai-avatar-sparkle" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">

@@ -173,6 +173,8 @@ async function open(browser, url, opts = {}) {
     check(notes.includes(lang === 'en' ? cloud.note_en : cloud.note), `${lang}: shop notes are in the page language (${notes.join(', ')})`);
     await p.evaluate(() => app.switchTab('dashboard'));
     await p.waitForTimeout(300);
+    // Desktop opens on the course + budget form; the chips are in Tanya AI mode.
+    await p.evaluate(() => hero.setEntry('ask'));
     await p.click('.hero-chip >> nth=0');
     await p.waitForTimeout(800);
     check(agent[0] && agent[0].forwardedProps && agent[0].forwardedProps.lang === lang, `${lang}: the chat sends forwardedProps.lang=${lang}`);

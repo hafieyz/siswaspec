@@ -128,6 +128,10 @@ const advisor = {
         this._source = source || null;
         if (typeof app !== 'undefined' && app._openSheet) app.closeSheet();
         if (typeof app !== 'undefined' && app.state.activeTab !== 'dashboard') app.switchTab('dashboard');
+        // The full hero may be showing the course + budget form ("Pilih
+        // kursus", or the advisor was down): a "Tanya AI" button means the
+        // Ask box (hero.js, Tanya AI mode).
+        if (typeof hero !== 'undefined') hero.setEntry('ask');
         const go = () => {
             const box = document.getElementById('hero-ask');
             const input = document.getElementById('hero-input');
@@ -163,6 +167,9 @@ const advisor = {
         this.setStatus('ready');
         this.save();
         this.renderLog();
+        // "Mula semula" itself goes with the Compact hero: the cursor goes to
+        // the Ask box (desktop), not lost on the page.
+        this.refocusAsk();
         this._undo = snap;
         if (snap && typeof app !== 'undefined') {
             app.showToast(this.UNDO_TEXT, { label: this.UNDO_LABEL, onClick: () => this.undoNewChat(snap) });
@@ -209,7 +216,7 @@ const advisor = {
         fetch(ADVISOR_BASE + '/health', { cache: 'no-store' })
             .then(r => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
             .then(h => {
-                if (h && h.capped) this.setStatus('capped');
+                if (h && h.capped) this.cappedOnLoad();
                 else if (!h || !h.ok) this.unavailableOnLoad();
             })
             .catch(() => this.unavailableOnLoad());
@@ -223,6 +230,17 @@ const advisor = {
         this.state.status = 'unavailable';
         document.querySelectorAll('.ai-only').forEach(el => el.classList.add('hidden'));
         if (typeof hero !== 'undefined') hero.setDown(true);
+    },
+
+    // Out of messages before the student has asked anything (owner,
+    // 2026-12-12): like down, the AI entry points go and Quick Match takes
+    // the Ask box's place, with one line saying why. With a conversation on
+    // screen, say so in the answer area instead.
+    cappedOnLoad: function() {
+        if (this.state.items.some(it => it.kind === 'user')) { this.setStatus('capped'); return; }
+        this.state.status = 'capped';
+        document.querySelectorAll('.ai-only').forEach(el => el.classList.add('hidden'));
+        if (typeof hero !== 'undefined') hero.setDown(true, tr('hero.capped-note'));
     },
 
     // -------------------------------------------------------------- send --
@@ -338,8 +356,15 @@ const advisor = {
         const input = document.getElementById('hero-input');
         if (!input || input.disabled || input.offsetParent === null) return;
         const active = document.activeElement;
-        if (active && active !== document.body && active !== input && !(active.closest && active.closest('#ai-answer'))) return;
+        // The chip or "Cari laptop" that sent the question goes when the hero
+        // turns Compact: focus on it (or on anything hidden) is not a place
+        // the student chose, and would leave a keyboard user nowhere.
+        const sender = active && active.closest && (active.closest('.hero-chips, .hero-finder') || active.offsetParent === null);
+        if (active && active !== document.body && active !== input && !sender && !(active.closest && active.closest('#ai-answer'))) return;
+        // Quiet: the mascot keeps its line (bridge.ts onHeroAsk).
+        input.dataset.quietFocus = '1';
         input.focus({ preventScroll: true });
+        delete input.dataset.quietFocus;
     },
 
     retry: function() {
@@ -734,6 +759,7 @@ const advisor = {
         const closed = ['limited', 'capped', 'unavailable'].includes(status);
         if (input) input.disabled = closed;
         if (sendBtn) sendBtn.disabled = closed;
+        if (typeof hero !== 'undefined' && hero.setAiClosed) hero.setAiClosed(closed);
         const box = document.getElementById('ai-answer');
         if (box) box.setAttribute('aria-busy', status === 'streaming' ? 'true' : 'false');
         this.renderStatus();

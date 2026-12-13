@@ -24,16 +24,16 @@ Shopee/Lazada) datang dari JSON dalam repo di bawah `data/`.
 | `theme.js` | Resolusi tema (light/dark) sebelum paint pertama. Mesti dimuat sinkron dalam `<head>` |
 | `app.js` | Objek `app` global: state, routing, render, handler |
 | `advisor.js` | AI advisor: kotak Tanya, jawapan dan kad laptop. Dimuat selepas `app.js` |
-| `hero.js` | Hero Utama: kotak Tanya, chip contoh, hero padat, menu Komuniti |
+| `hero.js` | Hero Utama: kotak Tanya, chip contoh, borang kursus + bajet (desktop), hero padat, menu Komuniti |
 | `review-strip.js` | Jalur ulasan bergerak di bawah hero, bila cukup ulasan sebenar |
 | `motion.js` | Pembantu animasi kongsi (`Motion`): ikut `prefers-reduced-motion`, berhenti bila di luar skrin |
 | `seedData.js` | 6 tips pelajar baharu dan 8 `courseRequirements` (fallback bila API tak dapat dihubungi) |
 | `styles.css` | Minimalis flat: kertas putih hangat, garis 1px, aksen marigold |
-| `src/islands/` | Pulau React: `podium` (Leaderboard), `toaster` (notifikasi), `dock` (aktiviti langsung di telefon), `hero-floaters`, `probe` (ujian pemasangan) |
+| `src/islands/` | Pulau React: `podium` (Leaderboard), `toaster` (notifikasi), `dock` (aktiviti langsung di telefon), `hero-floaters`, `hero-mascot` (maskot hero dan gelembung kata), `avatar` (maskot kecil di kepala jawapan "SiswaSpecs AI"), `tips` (kad bercahaya Tip Pelajar Baharu), `probe` (ujian pemasangan) |
 | `data/shops.json` | 84 kedai (5 kurasi + 79 OSM), dijana oleh `siswaspec-orchestra/shops/fetch_shops.py` — dijalankan manual, tiada cron |
 | `data/models.json` | Listing Teroka dari Shopee dan Lazada. Baris Lazada (`shop: "lazada"`) direfresh workflow `.github/workflows/lazada-fetch.yml` (22:43 UTC harian); baris Shopee oleh job refresh Shopee luaran. Kontrak format: `data/README.md` |
 | `data/model-specs.json` | Spesifikasi (RAM, storan, CPU, GPU, OS) yang diekstrak AI daripada tajuk `models.json`, untuk AI advisor. Dijana workflow `.github/workflows/extract-specs.yml`; jangan sunting dengan tangan |
-| `assets/brand/` | Logo rasmi: fail asal pemilik (`siswaspecs-logo-original.jpg`) dan lukisan semula SVG (`logo-mark.svg`) |
+| `assets/brand/` | Logo rasmi: fail asal pemilik (`siswaspecs-logo-original.jpg`) dan lukisan semula SVG (`logo-mark.svg`). Maskot: `siswa-mascot-still.webp` (imej pegun dalam HTML), `siswa-mascot.webp` (helaian animasi kecil, telefon dan jawapan) dan `siswa-mascot-hd.webp` (helaian penuh 384px, bingkai pemilik dibesarkan dengan AI, desktop sahaja) |
 | `assets/og-card.jpg` | Kad kongsi 1200x630 (og:image), karya pemilik (2026-12-10) |
 | `assets/favicon.svg` | Favicon SVG: logo atas bulatan arang |
 | `assets/apple-touch-icon.png` | Ikon 180x180 opaque (iOS abai SVG dan isi hitam pada transparency), dijana `node scripts/make-brand-images.mjs` |
@@ -43,7 +43,7 @@ Shopee/Lazada) datang dari JSON dalam repo di bawah `data/`.
 Routing guna hash (`#/explore/models`, `#/qa/<id>`); URL ialah sumber kebenaran
 untuk view yang dipapar (`applyRoute`).
 
-1. **Utama** (`#/dashboard`): hero dengan kotak Tanya (AI advisor), chip contoh dan jalur ulasan. Bila advisor tak tersedia, butang "Cuba Quick Match" ganti kotak itu
+1. **Utama** (`#/dashboard`): hero dengan maskot, kotak Tanya (AI advisor), chip contoh dan jalur ulasan. Di desktop (900px ke atas) dua lajur: tajuk dan kotak Tanya di kiri, maskot di kanan; pautan "Pilih kursus" buka borang kursus + bajet. Maskot bertindak balas dengan gelembung kata (salam, tanya bajet, "Saya dengar…"); di telefon gelembung duduk di atas topi graduan maskot. Bila advisor tak tersedia atau had harian AI dicapai, butang "Cuba Quick Match" ganti kotak itu (di telefon dengan satu baris sebab), dan di desktop borang kekal tanpa suis Tanya AI
 2. **Teroka** (`#/explore`): tiga pane.
    - **Ulasan Graduan**: grid kad, carian, tapis kategori/jenama/bajet, 5 mod sort. Di telefon, penapis dalam bottom sheet "Tapis"; di desktop (1100px ke atas) dua baris tiga lajur
    - **Kedai Berdekatan**: peta Leaflet (tile OSM) dan senarai 84 kedai

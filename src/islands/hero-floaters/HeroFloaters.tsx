@@ -7,8 +7,7 @@
 // - When a question is sent they fade out with the Headline (hero.js and
 //   styles.css); they used to gather into the Ask box (removed 2026-12-05).
 // - Reduced motion: they stand still.
-// - Only the current layout's pictures load (10 each; phones put 5 above the
-//   Headline and 5 below the chips).
+// - Only the current layout's pictures load (4 around the mascot on both).
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import { useReducedMotion } from '@/lib/useReducedMotion';
