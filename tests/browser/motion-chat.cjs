@@ -179,8 +179,10 @@ const TOAST_ACTION = ':is([data-sonner-toast][data-front="true"]:not([data-remov
     // seconds to come back through Playwright.
     await t.p.waitForSelector('.ai-followups', { timeout: 15000 }).catch(() => {});
     check(!!(await t.p.$('.ai-followups')), 'retry that succeeds shows fresh chips');
-    await t.p.evaluate(() => advisor.retry());
-    check(!(await t.p.$('.ai-followups')), 'retry clears the old chips straight away');
+    // Look in the same task as retry(): a second round trip gives the mocked
+    // reply time to arrive, and its own (fresh) chips read as stale ones.
+    const kept = await t.p.evaluate(() => { advisor.retry(); return !!document.querySelector('.ai-followups'); });
+    check(!kept, 'retry clears the old chips straight away');
     await t.p.waitForTimeout(400);
     await t.p.reload();
     await t.p.waitForFunction(() => typeof advisor !== 'undefined' && advisor.enabled(), null, { timeout: 15000 }).catch(() => {});
