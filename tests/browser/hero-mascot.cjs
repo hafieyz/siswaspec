@@ -60,8 +60,19 @@ const sparks = (t) => t.p.$$eval('.hero-spark', (els) => els.map((e) => { const 
     check(await sheetRequests(t, 'siswa-mascot-hd') === 1, 'desktop: the hero loads the full-size sheet (384px frames)');
     const sp = await sparks(t);
     check(sp.length === 9 && sp.every((x) => x.anim === 'hero-twinkle' && x.w > 0 && /\u2726|✦/.test(x.star)), `desktop: nine sparks twinkle around the mascot (${sp.length}, ${sp[0] && sp[0].anim})`);
-    const a = await snap(t); await t.p.waitForTimeout(700); const b = await snap(t);
-    check(a.ink > 500 && a.h !== b.h, 'the mascot moves');
+    // data-avatar-ready marks the sheet load. The first paint follows
+    // intersection and requestAnimationFrame, potentially several ticks later.
+    // Require two distinct painted frames so a blank-to-still swap cannot pass.
+    let first, moved = false;
+    for (let i = 0; i < 30; i++) {
+      const frame = await snap(t);
+      if (frame.ink > 500) {
+        first ??= frame;
+        if (frame.h !== first.h) { moved = true; break; }
+      }
+      await t.p.waitForTimeout(100);
+    }
+    check(moved, first ? 'the mascot moves' : 'the mascot paints a visible frame');
     check(await bubble(t) === 'Hai, saya SiswaSpecs!', 'it greets');
 
     await t.p.focus('#hero-input');
