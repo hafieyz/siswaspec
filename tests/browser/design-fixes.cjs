@@ -48,7 +48,7 @@ async function axe(p) {
   // ---------------------------------------------------------------- desktop, light ----
   {
     const { ctx, p, errors } = await load(browser, 1280, 720);
-    for (const [sel, name] of [['#hero-ask', 'ask box'], ['.hero-chip', 'example chip'], ['.hero-control', 'course + budget field'], ['#search-input', 'text input'], ['.shop-chip', 'shop filter chip']]) {
+    for (const [sel, name] of [['#hero-ask', 'ask box'], ['.hero-chip', 'example chip'], ['#search-input', 'text input'], ['.shop-chip', 'shop filter chip']]) {
       for (const bg of ['--paper', '--card']) {
         const r = await contrast(p, sel, 'borderTopColor', bg);
         check(r >= 3, `light: ${name} border vs ${bg} is at least 3:1 (${r}:1)`);

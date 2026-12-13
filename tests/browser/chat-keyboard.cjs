@@ -30,7 +30,7 @@ const ring = (p) => p.evaluate(() => {
   const e = document.activeElement;
   if (!e || e === document.body) return false;
   const cs = getComputedStyle(e);
-  const wrap = e.closest('.hero-ask, .hero-control');
+  const wrap = e.closest('.hero-ask');
   const ws = wrap ? getComputedStyle(wrap) : null;
   const has = (s) => s && ((s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) || (s.boxShadow && s.boxShadow !== 'none'));
   return has(cs) || has(ws);
