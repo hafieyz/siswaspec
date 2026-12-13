@@ -1,8 +1,7 @@
 // The hero mascot (owner's hero mockup, approved 2026-12-12; docs/specs/hero-redesign.md):
 // - The mascot sits above the Headline in a scene with orbit lines (desktop:
 //   beside it, in the right column, Choice 2 mockup); all of it is
-//   decoration (aria-hidden). tests/browser/hero-finder.cjs covers desktop's
-//   course + budget form.
+//   decoration (aria-hidden).
 // - First paint is a small still picture; the animation (the same sheet as
 //   the chat header mascot) loads after the page and replaces it.
 // - The bubble reacts only to the student: hello, "Bajet anda berapa?" on

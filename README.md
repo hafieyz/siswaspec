@@ -48,7 +48,7 @@ Shopee/Lazada) datang dari JSON dalam repo di bawah `data/`.
 Routing guna hash (`#/explore/models`, `#/qa/<id>`); URL ialah sumber kebenaran
 untuk view yang dipapar (`applyRoute`).
 
-1. **Utama** (`#/dashboard`): hero dengan maskot, kotak Tanya (AI advisor), chip contoh dan jalur ulasan. Di desktop (900px ke atas) dua lajur: tajuk dan kotak Tanya di kiri, maskot di kanan; pautan "Pilih kursus" buka borang kursus + bajet. Maskot bertindak balas dengan gelembung kata (salam, tanya bajet, "Saya dengar…"); di telefon gelembung duduk di atas topi graduan maskot. Bila advisor tak tersedia atau had harian AI dicapai, butang "Cuba Quick Match" ganti kotak itu (di telefon dengan satu baris sebab), dan di desktop borang kekal tanpa suis Tanya AI
+1. **Utama** (`#/dashboard`): hero dengan maskot, kotak Tanya (AI advisor), chip contoh dan jalur ulasan. Di desktop (900px ke atas) dua lajur: tajuk dan kotak Tanya di kiri, maskot di kanan. Maskot bertindak balas dengan gelembung kata (salam, tanya bajet, "Saya dengar…"); di telefon gelembung duduk di atas topi graduan maskot. Bila advisor tak tersedia atau had harian AI dicapai, butang "Cuba Quick Match" ganti kotak itu, di desktop dan telefon, dengan satu baris sebab
 2. **Teroka** (`#/explore`): tiga pane.
    - **Ulasan Graduan**: grid kad, carian, tapis kategori/jenama/bajet, 5 mod sort. Di telefon, penapis dalam bottom sheet "Tapis"; di desktop (1100px ke atas) dua baris tiga lajur
    - **Kedai Berdekatan**: peta Leaflet (tile OSM) dan senarai 84 kedai

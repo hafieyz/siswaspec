@@ -6,14 +6,13 @@
 // - First paint is a 10 KB still picture (index.html); this island loads
 //   after the page has, and swaps in the animation once its sheet is ready.
 //   The sheet is the one the chat header mascot uses, so it loads once.
-// - Clicking the mascot puts the cursor where the student goes next on
-//   desktop (the first empty field of the course + budget form, else "Cari
-//   laptop", or the Ask box in Tanya AI mode) and the bubble asks for it; on
-//   phones (no hover) it only changes the bubble, so the keyboard never pops up.
+// - Clicking the mascot puts the cursor in the Ask box on desktop and the
+//   bubble asks for the course; on phones (no hover) it only changes the
+//   bubble, so the keyboard never pops up.
 // - It animates only while on screen; reduced motion holds one still pose.
 // - The desktop hero draws the big sheet; resizing across 900px swaps it.
 import { useEffect, useRef, useState } from 'react';
-import { focusHeroEntry, on, onHeroAsk } from '@/lib/bridge';
+import { focusHeroAsk, on, onHeroAsk } from '@/lib/bridge';
 import { t } from '@/lib/i18n';
 import { REDUCE_QUERY } from '@/lib/useReducedMotion';
 import { mountAvatar, pickSheet, type AvatarPlayer } from '@/lib/siswa-motion';
@@ -56,8 +55,7 @@ export default function HeroMascot() {
     const offAsk = onHeroAsk((s) => send(s));
     const offAsking = on('siswaspec:asking', () => send({ kind: 'asking' }));
     const offMode = on('siswaspec:hero-mode', ({ compact }) => { if (!compact) send({ kind: 'full' }); });
-    const offFinder = on('siswaspec:hero-finder', (s) => send(s));
-    return () => { offAsk(); offAsking(); offMode(); offFinder(); };
+    return () => { offAsk(); offAsking(); offMode(); };
   }, []);
 
   // A short line rests back to the greeting.
@@ -70,13 +68,13 @@ export default function HeroMascot() {
   }, [line]);
 
   const tap = () => {
-    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) send({ kind: 'tap', want: focusHeroEntry() });
-    else send({ kind: 'tap' });
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) focusHeroAsk();
+    send({ kind: 'tap' });
   };
 
   return (
     <div className="hero-mascot-stage" onClick={tap}>
-      <p className="hero-bubble" key={line.key + (line.vars?.amount ?? '')}>{t(line.key, line.vars)}</p>
+      <p className="hero-bubble" key={line.key}>{t(line.key)}</p>
       {!ready && <img className="hero-mascot-img" src={STILL} alt="" width={320} height={320} decoding="async" />}
       <canvas ref={canvas} className="hero-mascot-canvas" width={320} height={320} hidden={!ready} />
     </div>

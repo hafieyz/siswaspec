@@ -30,7 +30,7 @@ const ring = (p) => p.evaluate(() => {
   const e = document.activeElement;
   if (!e || e === document.body) return false;
   const cs = getComputedStyle(e);
-  const wrap = e.closest('.hero-ask, .hero-control');
+  const wrap = e.closest('.hero-ask');
   const ws = wrap ? getComputedStyle(wrap) : null;
   const has = (s) => s && ((s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) || (s.boxShadow && s.boxShadow !== 'none'));
   return has(cs) || has(ws);
@@ -117,35 +117,6 @@ async function tabTo(p, test, n = 40, key = 'Tab') {
     await settle(p);
     check(await p.evaluate(() => !document.getElementById('hero').classList.contains('is-compact')), '"Mula semula": back to the full hero');
     check(await p.evaluate(() => document.activeElement && document.activeElement.id === 'hero-input'), `"Mula semula" from the keyboard: the cursor is in the Ask box (${await focus(p)})`);
-    await t.ctx.close();
-  }
-
-  // ---- Desktop: "Pilih kursus" and the form from the keyboard
-  {
-    const t = await page(browser, { bodies: [run(say('Ini cadangan saya.'))] });
-    const { p } = t;
-    await p.waitForTimeout(600);
-    await p.focus('#hero-input');
-    const sw = await tabTo(p, () => document.activeElement.matches('.hero-switch-back'), 8);
-    check(sw.ok, `Tab from the Ask box reaches "Pilih kursus" (${sw.seen.join(' | ')})`);
-    check(await ring(p), '"Pilih kursus" shows a focus ring');
-    await p.keyboard.press('Enter');
-    check(await p.evaluate(() => document.activeElement.id === 'hero-course'), `Enter on "Pilih kursus": the cursor is in the course (${await focus(p)})`);
-    check(await ring(p), 'the course field shows a focus ring');
-    // Kejuruteraan is the third course in the list.
-    for (let i = 0; i < 3; i++) await p.keyboard.press('ArrowDown');
-    check(await p.$eval('#hero-course', (e) => e.value) === 'Engineering', `arrow keys pick the course (${await p.$eval('#hero-course', (e) => e.value)})`);
-    await p.keyboard.press('Tab');
-    check(await p.evaluate(() => document.activeElement.id === 'hero-budget'), 'Tab goes to the budget');
-    await p.keyboard.type('3000');
-    check(await p.$eval('#hero-budget', (e) => e.value) === '3,000', 'the budget takes digits and adds the comma');
-    await p.keyboard.press('Tab');
-    check(await p.evaluate(() => document.activeElement.matches('.hero-finder-send')), `Tab goes to "Cari laptop" (${await focus(p)})`);
-    check(await ring(p), '"Cari laptop" shows a focus ring');
-    await p.keyboard.press('Enter');
-    await settle(p);
-    const asked = t.sent.agent[0] ? JSON.stringify(t.sent.agent[0]) : '';
-    check(/Kejuruteraan, bajet RM3,000/.test(asked), 'Enter on "Cari laptop" asks "Kejuruteraan, bajet RM3,000"');
     await t.ctx.close();
   }
 

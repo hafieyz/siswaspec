@@ -189,48 +189,6 @@
                     <div id="ai-status" class="ai-status hidden" aria-live="polite"></div>
                 </section>
                 <div class="hero-copy">
-                    <!-- Desktop course + budget form (owner's Choice 2 mockup,
-                         2026-12-12; hero.js). From 900px wide the full hero is two
-                         columns; Tanya AI comes first and "Pilih kursus" swaps in
-                         this form (#hero[data-entry]). Phones and the Compact hero
-                         never show it. It is not .ai-only: with the advisor down,
-                         "Cari laptop" opens Quick Match with the course and budget. -->
-                    <p class="hero-intro" data-i18n="html.hero.intro">Pilih kursus dan tetapkan bajet. Saya bantu cari laptop yang sesuai untuk tugasan anda.</p>
-                    <form class="hero-finder" id="hero-finder" data-act="hero-finder" novalidate>
-                        <div class="hero-finder-fields">
-                            <div class="hero-field">
-                                <label for="hero-course" class="hero-field-label" data-i18n="html.hero-finder.kursus-anda">Kursus anda</label>
-                                <span class="hero-control hero-control-select">
-                                    <svg class="hero-control-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m2 9 10-5 10 5-10 5zM6 11v6q6 4 12 0v-6M22 9v7"/></svg>
-                                    <select id="hero-course" name="course">
-                                        <option value="" data-i18n="html.hero-finder.pilih-kursus">Pilih kursus</option>
-                                        <option value="CS" data-i18n="cat.cs">Sains Komputer</option>
-                                        <option value="Data-Science-AI" data-i18n="cat.data-science-ai">Sains Data &amp; AI</option>
-                                        <option value="Engineering" data-i18n="cat.engineering">Kejuruteraan</option>
-                                        <option value="Architecture" data-i18n="cat.architecture">Senibina</option>
-                                        <option value="Art-Design" data-i18n="cat.art-design">Seni &amp; Reka Bentuk</option>
-                                        <option value="Multimedia-Film" data-i18n="cat.multimedia-film">Multimedia &amp; Filem</option>
-                                        <option value="Health-Medicine" data-i18n="cat.health-medicine">Kesihatan &amp; Perubatan</option>
-                                        <option value="Business-Humanities" data-i18n="cat.business-humanities">Perniagaan &amp; Kemanusiaan</option>
-                                        <option value="other" data-i18n="html.hero-finder.lain-lain">Lain-lain</option>
-                                    </select>
-                                </span>
-                            </div>
-                            <div class="hero-field">
-                                <label for="hero-budget" class="hero-field-label" data-i18n="html.hero-finder.bajet-maksimum">Bajet maksimum</label>
-                                <span class="hero-control">
-                                    <span class="hero-control-rm" aria-hidden="true">RM</span>
-                                    <input id="hero-budget" name="budget" type="text" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="3,000"
-                                           aria-label="Bajet maksimum dalam Ringgit Malaysia" data-i18n-attr="aria-label:html.quickmatch.bajet-maksimum-dalam">
-                                </span>
-                            </div>
-                        </div>
-                        <p id="hero-finder-error" class="hero-finder-error" aria-live="polite" hidden></p>
-                        <div class="hero-finder-actions">
-                            <button type="submit" class="btn-primary hero-finder-send"><span data-i18n="html.hero-finder.cari-laptop">Cari laptop</span><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
-                            <button type="button" class="hero-switch ai-only" data-act="hero-entry" data-arg="ask"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 19.8l1-4a9 9 0 1 1 4.3 3.4L3 21Z"/><path d="M7 11.5h2m2 0h2m2 0h2"/></svg><span data-i18n="html.hero-finder.tanya-ai">Tanya AI</span></button>
-                        </div>
-                    </form>
                     <!-- The .ai-only parts ship visible because advisor.js has AI_PUBLIC
                          on: scripts are deferred and run after the first paint, so
                          revealing them then made Utama jump (page-speed.cjs).
@@ -253,8 +211,6 @@
                         <button type="button" class="hero-chip" data-act="hero-chip" data-prompt="Saya pelajar Sains Komputer, bajet bawah RM2500." data-i18n="html.hero.sains-komputer-bawah">Sains Komputer bawah RM2500</button>
                         <button type="button" class="hero-chip" data-act="hero-chip" data-prompt="Sesuai ke MacBook untuk pelajar Senibina?" data-i18n="html.hero.macbook-untuk-senibina">MacBook untuk Senibina?</button>
                     </div>
-                    <!-- Desktop, Tanya AI mode: back to the course + budget form. -->
-                    <button type="button" class="hero-switch hero-switch-back ai-only" data-act="hero-entry" data-arg="finder"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m2 9 10-5 10 5-10 5zM6 11v6q6 4 12 0v-6M22 9v7"/></svg><span data-i18n="html.hero-finder.pilih-kursus">Pilih kursus</span></button>
 
                     <!-- Advisor down (or switched off): Quick Match takes the Ask box's place. -->
                     <div class="hero-fallback hidden">

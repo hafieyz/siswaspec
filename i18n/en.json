@@ -588,17 +588,5 @@
   "mascot.course": "What's your course?",
   "html.hero-invite.senior": "Senior?",
   "html.hero-invite.kongsi": "Share your laptop specs",
-  "hero.finder-question": "{course}, budget RM{amount}",
-  "hero.finder-need-course": "Choose your course.",
-  "hero.finder-need-budget": "Enter a budget between RM1,000 and RM10,000.",
-  "mascot.budget-ok": "RM{amount}, nice!",
-  "mascot.ready": "Let’s find a laptop!",
-  "html.hero.intro": "Choose your course and set your budget. I’ll help you find a laptop that fits your coursework.",
-  "html.hero-finder.kursus-anda": "Your course",
-  "html.hero-finder.pilih-kursus": "Choose course",
-  "html.hero-finder.lain-lain": "Other",
-  "html.hero-finder.bajet-maksimum": "Maximum budget",
-  "html.hero-finder.cari-laptop": "Find laptops",
-  "html.hero-finder.tanya-ai": "Ask AI",
   "hero.capped-note": "The AI's daily limit is reached. Try again tomorrow."
 }

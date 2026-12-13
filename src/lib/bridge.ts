@@ -30,19 +30,7 @@ export interface BridgeEvents {
   'siswaspec:tips': TipsData;
   /** advisor: the chat header mascot's mood (read it with readAvatarMood). */
   'siswaspec:avatar-mood': { mood: AvatarMood };
-  /** hero.js: something happened in the desktop course + budget form. */
-  'siswaspec:hero-finder': HeroFinderSignal;
 }
-
-/**
- * The desktop course + budget form (hero.js): a course was picked (and
- * whether the budget is already filled in), a budget was entered (as
- * "3,000"), or "Cari laptop" found a field empty.
- */
-export type HeroFinderSignal =
-  | { kind: 'course'; hasBudget: boolean }
-  | { kind: 'budget'; amount: string }
-  | { kind: 'missing'; field: 'course' | 'budget' };
 
 /**
  * The chat header mascot's mood: "thinking" while an answer is being worked
@@ -195,30 +183,6 @@ export function onHeroAsk(cb: (s: HeroAskSignal) => void, doc: Document = docume
   box.addEventListener('focus', focus);
   box.addEventListener('input', input);
   return () => { box.removeEventListener('focus', focus); box.removeEventListener('input', input); };
-}
-
-/** Where focusHeroEntry put the cursor. */
-export type HeroEntryTarget = 'course' | 'budget' | 'ready' | 'ask';
-
-/**
- * Puts the cursor where the student should go next, without scrolling: on
- * desktop's course + budget form, the first empty field, else "Cari laptop";
- * otherwise (Tanya AI mode, phones, the Compact hero) the Ask box.
- */
-export function focusHeroEntry(doc: Document = document): HeroEntryTarget {
-  const finder = doc.getElementById('hero-finder');
-  const visible = !!finder && finder.getClientRects().length > 0;
-  if (visible) {
-    const course = doc.getElementById('hero-course') as HTMLSelectElement | null;
-    const budget = doc.getElementById('hero-budget') as HTMLInputElement | null;
-    const send = finder.querySelector<HTMLButtonElement>('button[type="submit"]');
-    if (course && !course.value) { course.focus({ preventScroll: true }); return 'course'; }
-    if (budget && !budget.value.trim()) { budget.focus({ preventScroll: true }); return 'budget'; }
-    send?.focus({ preventScroll: true });
-    return 'ready';
-  }
-  focusHeroAsk(doc);
-  return 'ask';
 }
 
 /** Puts the cursor in the hero's Ask box without scrolling the page. */
