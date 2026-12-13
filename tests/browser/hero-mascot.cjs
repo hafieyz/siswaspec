@@ -53,8 +53,21 @@ const sparks = (t) => t.p.$$eval('.hero-spark', (els) => els.map((e) => { const 
 
   // ---- Desktop: animation, bubble, click, compact and back
   {
-    const t = await page(browser, { bodies: [run(say('Ini cadangan saya.'))] });
+    // Long animation frames, from the start: the motion chunk must never hold
+    // a frame for long (its first draw of the 5760 x 4608 sheet once took
+    // ~430ms on the main thread, delaying tab switches and clicks).
+    const loaf = (p) => p.addInitScript(() => {
+      window.__motionLoaf = [];
+      try {
+        new PerformanceObserver((l) => { for (const e of l.getEntries()) for (const s of e.scripts || []) if (/siswa-motion/.test(s.sourceURL || '')) window.__motionLoaf.push(Math.round(s.duration)); })
+          .observe({ type: 'long-animation-frame', buffered: true });
+      } catch { window.__motionLoaf = null; }
+    });
+    const t = await page(browser, { before: loaf, bodies: [run(say('Ini cadangan saya.'))] });
     check(await ready(t), 'the animation replaces the still picture once its sheet loads');
+    await t.p.waitForTimeout(600);
+    const motionLong = await t.p.evaluate(() => window.__motionLoaf);
+    check(motionLong === null || motionLong.every((ms) => ms <= 50), `desktop: the mascot never blocks a frame for more than 50ms (${JSON.stringify(motionLong)})`);
     check(!(await t.p.$('.hero-mascot img')), 'the still picture is gone');
     // Sharp on desktop: the full 384px sheet, not the 192px copy.
     check(await sheetRequests(t, 'siswa-mascot-hd') === 1, 'desktop: the hero loads the full-size sheet (384px frames)');

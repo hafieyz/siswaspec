@@ -40,6 +40,46 @@ export function pickSheet(cssPx: number, dpr: number, small: string, large: stri
   return cssPx * (dpr || 1) > SMALL_FRAME * 1.15 ? large : small;
 }
 
+// The sheets decoded once per page, by URL, shared by every player (the
+// hero and the chat header can show the same sheet; a resize can remount the
+// hero). The HD sheet is 5760 x 4608, about 106 MB of pixels: drawn from an
+// <img>, Chrome decoded and prepared it inside the first animation frame, a
+// ~430ms long task about half a second into every desktop page load
+// (createImageBitmap(img) does the same work on the main thread). Made from
+// the fetched bytes, createImageBitmap decodes in the background, and later
+// draws from the bitmap take a few milliseconds.
+const sheets = new Map<string, Promise<CanvasImageSource>>();
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => { void (typeof img.decode === 'function' ? img.decode() : Promise.resolve()).catch(() => {}).then(() => resolve(img)); };
+    img.onerror = () => reject(new Error(`could not load ${src}`));
+    img.src = src;
+  });
+}
+
+function loadSheet(src: string): Promise<CanvasImageSource> {
+  let sheet = sheets.get(src);
+  if (!sheet) {
+    sheet = typeof createImageBitmap === 'function' && typeof fetch === 'function'
+      ? fetch(src).then((res) => {
+        if (!res.ok) throw new Error(`${res.status} for ${src}`);
+        // Where the bytes arrived but this browser cannot make a bitmap from
+        // them, fall back to the <img> (from the HTTP cache).
+        return res.blob().then((blob) => createImageBitmap(blob)).catch(() => loadImage(src));
+      })
+      : loadImage(src);
+    // A failed load is not kept, so a later player can try again.
+    sheet.catch(() => { if (sheets.get(src) === sheet) sheets.delete(src); });
+    sheets.set(src, sheet);
+  }
+  return sheet;
+}
+
+const widthOf = (s: CanvasImageSource) => (s instanceof HTMLImageElement ? s.naturalWidth : (s as ImageBitmap).width);
+
 export interface AvatarOptions { reducedQuery?: string; onReady?: () => void }
 
 export type Layer = { index: number; weight: number };
@@ -74,7 +114,7 @@ export function sample(mode: number, elapsed: number): Layer[] {
 
 export function mountAvatar(canvas: HTMLCanvasElement, src: string, { reducedQuery = '(prefers-reduced-motion: reduce)', onReady }: AvatarOptions = {}): AvatarPlayer {
   const ctx = canvas.getContext('2d');
-  const atlas = new Image();
+  let atlas: CanvasImageSource | null = null;
   const cleanup = new AbortController();
   const signal = cleanup.signal;
   const reduced = window.matchMedia(reducedQuery);
@@ -121,7 +161,7 @@ export function mountAvatar(canvas: HTMLCanvasElement, src: string, { reducedQue
   }
 
   function draw(layers: Layer[]) {
-    if (!ctx) return;
+    if (!ctx || !atlas) return;
     const s = fit();
     ctx.setTransform(s, 0, 0, s, 0, 0);
     ctx.clearRect(0, 0, SPACE, SPACE);
@@ -200,16 +240,16 @@ export function mountAvatar(canvas: HTMLCanvasElement, src: string, { reducedQue
   document.addEventListener('visibilitychange', update, { signal });
   reduced.addEventListener('change', update, { signal });
 
-  atlas.decoding = 'async';
-  atlas.onload = () => {
-    cell = Math.floor(atlas.naturalWidth / COLS);
+  loadSheet(src).then((sheet) => {
+    if (signal.aborted) return;
+    cell = Math.floor(widthOf(sheet) / COLS);
     if (!cell) return;
+    atlas = sheet;
     ready = true;
     canvas.dataset.avatarReady = 'true';
     onReady?.();
     update();
-  };
-  atlas.src = src;
+  }, () => {});
 
   return {
     setMood(value) {
@@ -225,7 +265,6 @@ export function mountAvatar(canvas: HTMLCanvasElement, src: string, { reducedQue
     destroy() {
       cleanup.abort();
       io?.disconnect();
-      atlas.onload = null;
       stop();
     },
   };
