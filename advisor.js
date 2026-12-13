@@ -252,9 +252,15 @@ const advisor = {
     // delays the page and survives navigation to Shopee. The advisor keeps only
     // a daily total per name and device. Failures are ignored: counting must
     // never affect the student.
-    track: function(name) {
+    // laptop (optional) is the listing id of a shop tap, so the advisor can count
+    // taps per laptop per day; it is sent only as a 1 to 60 character string.
+    track: function(name, laptop) {
         if (!ADVISOR_BASE || !navigator.sendBeacon) return;
-        try { navigator.sendBeacon(ADVISOR_BASE + '/event', JSON.stringify({ name: name, phone: this.isPhone() })); } catch (e) { /* ignore */ }
+        try {
+            const body = { name: name, phone: this.isPhone() };
+            if (typeof laptop === 'string' && laptop.length >= 1 && laptop.length <= 60) body.laptop = laptop;
+            navigator.sendBeacon(ADVISOR_BASE + '/event', JSON.stringify(body));
+        } catch (e) { /* ignore */ }
     },
 
     // The one way a question is sent. origin: 'hero' (typed in the hero box,
@@ -1038,7 +1044,7 @@ const advisor = {
         });
         if (href) {
             // click covers left click and keyboard; auxclick covers middle click.
-            const counted = () => this.track(`${o.clickSource}_${shop}_click`);
+            const counted = () => this.track(`${o.clickSource}_${shop}_click`, id);
             head.addEventListener('click', counted);
             head.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
         }

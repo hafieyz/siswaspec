@@ -1,0 +1,701 @@
+{
+  "healthy": {
+    "status": 200,
+    "body": {
+      "generatedAt": "2026-12-14T06:05:00Z",
+      "advisor": {
+        "balance": {
+          "amount": 4.82,
+          "currency": "USD",
+          "available": true,
+          "checkedAt": "2026-12-14T06:00:00Z",
+          "lastGoodAt": "2026-12-14T06:00:00Z",
+          "state": "ok"
+        },
+        "daysLeft": 19,
+        "spend": {
+          "today": 0.31,
+          "last7": 1.78,
+          "daily": [
+            {
+              "day": "2026-12-08",
+              "usd": 0.22
+            },
+            {
+              "day": "2026-12-09",
+              "usd": 0.15
+            },
+            {
+              "day": "2026-12-10",
+              "usd": 0.28
+            },
+            {
+              "day": "2026-12-11",
+              "usd": 0.24
+            },
+            {
+              "day": "2026-12-12",
+              "usd": 0.36
+            },
+            {
+              "day": "2026-12-13",
+              "usd": 0.22
+            },
+            {
+              "day": "2026-12-14",
+              "usd": 0.31
+            }
+          ],
+          "cap": 3
+        },
+        "chats": {
+          "today": 42,
+          "last7": 260
+        },
+        "recommended": {
+          "today": 31,
+          "last7": 180
+        },
+        "limitHits": {
+          "today": 3,
+          "last7": 11
+        },
+        "topCourses": [
+          "Engineering",
+          "CS",
+          "Business-Humanities"
+        ]
+      },
+      "clicks": {
+        "today": 58,
+        "last7": 371,
+        "byShop": {
+          "shopee": 237,
+          "lazada": 134
+        },
+        "byPlace": {
+          "tanya": 150,
+          "browse": 141,
+          "picks": 56,
+          "quickmatch": 24
+        },
+        "topLaptops": [
+          {
+            "id": "m-1:101",
+            "shop": "shopee",
+            "count": 48
+          },
+          {
+            "id": "m-2:202",
+            "shop": "lazada",
+            "count": 36
+          },
+          {
+            "id": "m-3:303",
+            "shop": "shopee",
+            "count": 32
+          },
+          {
+            "id": "lz-404",
+            "shop": "shopee",
+            "count": 27
+          },
+          {
+            "id": "lz-505",
+            "shop": "lazada",
+            "count": 19
+          }
+        ]
+      },
+      "moderation": {
+        "reported": 1,
+        "hidden": 3
+      }
+    }
+  },
+  "low": {
+    "status": 200,
+    "body": {
+      "generatedAt": "2026-12-14T06:05:00Z",
+      "advisor": {
+        "balance": {
+          "amount": 1.27,
+          "currency": "USD",
+          "available": true,
+          "checkedAt": "2026-12-14T06:00:00Z",
+          "lastGoodAt": "2026-12-14T06:00:00Z",
+          "state": "low"
+        },
+        "daysLeft": 5,
+        "spend": {
+          "today": 0.31,
+          "last7": 1.78,
+          "daily": [
+            {
+              "day": "2026-12-08",
+              "usd": 0.22
+            },
+            {
+              "day": "2026-12-09",
+              "usd": 0.15
+            },
+            {
+              "day": "2026-12-10",
+              "usd": 0.28
+            },
+            {
+              "day": "2026-12-11",
+              "usd": 0.24
+            },
+            {
+              "day": "2026-12-12",
+              "usd": 0.36
+            },
+            {
+              "day": "2026-12-13",
+              "usd": 0.22
+            },
+            {
+              "day": "2026-12-14",
+              "usd": 0.31
+            }
+          ],
+          "cap": 3
+        },
+        "chats": {
+          "today": 42,
+          "last7": 260
+        },
+        "recommended": {
+          "today": 31,
+          "last7": 180
+        },
+        "limitHits": {
+          "today": 3,
+          "last7": 11
+        },
+        "topCourses": [
+          "Engineering",
+          "CS",
+          "Business-Humanities"
+        ]
+      },
+      "clicks": {
+        "today": 58,
+        "last7": 371,
+        "byShop": {
+          "shopee": 237,
+          "lazada": 134
+        },
+        "byPlace": {
+          "tanya": 150,
+          "browse": 141,
+          "picks": 56,
+          "quickmatch": 24
+        },
+        "topLaptops": [
+          {
+            "id": "m-1:101",
+            "shop": "shopee",
+            "count": 48
+          },
+          {
+            "id": "m-2:202",
+            "shop": "lazada",
+            "count": 36
+          },
+          {
+            "id": "m-3:303",
+            "shop": "shopee",
+            "count": 32
+          },
+          {
+            "id": "lz-404",
+            "shop": "shopee",
+            "count": 27
+          },
+          {
+            "id": "lz-505",
+            "shop": "lazada",
+            "count": 19
+          }
+        ]
+      },
+      "moderation": {
+        "reported": 1,
+        "hidden": 3
+      }
+    }
+  },
+  "very_low": {
+    "status": 200,
+    "body": {
+      "generatedAt": "2026-12-14T06:05:00Z",
+      "advisor": {
+        "balance": {
+          "amount": 0.26,
+          "currency": "USD",
+          "available": true,
+          "checkedAt": "2026-12-14T06:00:00Z",
+          "lastGoodAt": "2026-12-14T06:00:00Z",
+          "state": "very_low"
+        },
+        "daysLeft": 1,
+        "spend": {
+          "today": 0.31,
+          "last7": 1.78,
+          "daily": [
+            {
+              "day": "2026-12-08",
+              "usd": 0.22
+            },
+            {
+              "day": "2026-12-09",
+              "usd": 0.15
+            },
+            {
+              "day": "2026-12-10",
+              "usd": 0.28
+            },
+            {
+              "day": "2026-12-11",
+              "usd": 0.24
+            },
+            {
+              "day": "2026-12-12",
+              "usd": 0.36
+            },
+            {
+              "day": "2026-12-13",
+              "usd": 0.22
+            },
+            {
+              "day": "2026-12-14",
+              "usd": 0.31
+            }
+          ],
+          "cap": 3
+        },
+        "chats": {
+          "today": 42,
+          "last7": 260
+        },
+        "recommended": {
+          "today": 31,
+          "last7": 180
+        },
+        "limitHits": {
+          "today": 3,
+          "last7": 11
+        },
+        "topCourses": [
+          "Engineering",
+          "CS",
+          "Business-Humanities"
+        ]
+      },
+      "clicks": {
+        "today": 58,
+        "last7": 371,
+        "byShop": {
+          "shopee": 237,
+          "lazada": 134
+        },
+        "byPlace": {
+          "tanya": 150,
+          "browse": 141,
+          "picks": 56,
+          "quickmatch": 24
+        },
+        "topLaptops": [
+          {
+            "id": "m-1:101",
+            "shop": "shopee",
+            "count": 48
+          },
+          {
+            "id": "m-2:202",
+            "shop": "lazada",
+            "count": 36
+          },
+          {
+            "id": "m-3:303",
+            "shop": "shopee",
+            "count": 32
+          },
+          {
+            "id": "lz-404",
+            "shop": "shopee",
+            "count": 27
+          },
+          {
+            "id": "lz-505",
+            "shop": "lazada",
+            "count": 19
+          }
+        ]
+      },
+      "moderation": {
+        "reported": 1,
+        "hidden": 3
+      }
+    }
+  },
+  "failing": {
+    "status": 200,
+    "body": {
+      "generatedAt": "2026-12-14T06:05:00Z",
+      "advisor": {
+        "balance": {
+          "amount": 4.82,
+          "currency": "USD",
+          "available": true,
+          "checkedAt": "2026-12-14T06:00:00Z",
+          "lastGoodAt": "2026-12-14T03:00:00Z",
+          "state": "failing"
+        },
+        "daysLeft": 19,
+        "spend": {
+          "today": 0.31,
+          "last7": 1.78,
+          "daily": [
+            {
+              "day": "2026-12-08",
+              "usd": 0.22
+            },
+            {
+              "day": "2026-12-09",
+              "usd": 0.15
+            },
+            {
+              "day": "2026-12-10",
+              "usd": 0.28
+            },
+            {
+              "day": "2026-12-11",
+              "usd": 0.24
+            },
+            {
+              "day": "2026-12-12",
+              "usd": 0.36
+            },
+            {
+              "day": "2026-12-13",
+              "usd": 0.22
+            },
+            {
+              "day": "2026-12-14",
+              "usd": 0.31
+            }
+          ],
+          "cap": 3
+        },
+        "chats": {
+          "today": 42,
+          "last7": 260
+        },
+        "recommended": {
+          "today": 31,
+          "last7": 180
+        },
+        "limitHits": {
+          "today": 3,
+          "last7": 11
+        },
+        "topCourses": [
+          "Engineering",
+          "CS",
+          "Business-Humanities"
+        ]
+      },
+      "clicks": {
+        "today": 58,
+        "last7": 371,
+        "byShop": {
+          "shopee": 237,
+          "lazada": 134
+        },
+        "byPlace": {
+          "tanya": 150,
+          "browse": 141,
+          "picks": 56,
+          "quickmatch": 24
+        },
+        "topLaptops": [
+          {
+            "id": "m-1:101",
+            "shop": "shopee",
+            "count": 48
+          },
+          {
+            "id": "m-2:202",
+            "shop": "lazada",
+            "count": 36
+          },
+          {
+            "id": "m-3:303",
+            "shop": "shopee",
+            "count": 32
+          },
+          {
+            "id": "lz-404",
+            "shop": "shopee",
+            "count": 27
+          },
+          {
+            "id": "lz-505",
+            "shop": "lazada",
+            "count": 19
+          }
+        ]
+      },
+      "moderation": {
+        "reported": 1,
+        "hidden": 3
+      }
+    }
+  },
+  "failing_never": {
+    "status": 200,
+    "body": {
+      "generatedAt": "2026-12-14T06:05:00Z",
+      "advisor": {
+        "balance": {
+          "amount": null,
+          "currency": null,
+          "available": null,
+          "checkedAt": "2026-12-14T06:00:00Z",
+          "lastGoodAt": null,
+          "state": "failing"
+        },
+        "daysLeft": null,
+        "spend": {
+          "today": 0.31,
+          "last7": 1.78,
+          "daily": [
+            {
+              "day": "2026-12-08",
+              "usd": 0.22
+            },
+            {
+              "day": "2026-12-09",
+              "usd": 0.15
+            },
+            {
+              "day": "2026-12-10",
+              "usd": 0.28
+            },
+            {
+              "day": "2026-12-11",
+              "usd": 0.24
+            },
+            {
+              "day": "2026-12-12",
+              "usd": 0.36
+            },
+            {
+              "day": "2026-12-13",
+              "usd": 0.22
+            },
+            {
+              "day": "2026-12-14",
+              "usd": 0.31
+            }
+          ],
+          "cap": 3
+        },
+        "chats": {
+          "today": 42,
+          "last7": 260
+        },
+        "recommended": {
+          "today": 31,
+          "last7": 180
+        },
+        "limitHits": {
+          "today": 3,
+          "last7": 11
+        },
+        "topCourses": [
+          "Engineering",
+          "CS",
+          "Business-Humanities"
+        ]
+      },
+      "clicks": {
+        "today": 58,
+        "last7": 371,
+        "byShop": {
+          "shopee": 237,
+          "lazada": 134
+        },
+        "byPlace": {
+          "tanya": 150,
+          "browse": 141,
+          "picks": 56,
+          "quickmatch": 24
+        },
+        "topLaptops": [
+          {
+            "id": "m-1:101",
+            "shop": "shopee",
+            "count": 48
+          },
+          {
+            "id": "m-2:202",
+            "shop": "lazada",
+            "count": 36
+          },
+          {
+            "id": "m-3:303",
+            "shop": "shopee",
+            "count": 32
+          },
+          {
+            "id": "lz-404",
+            "shop": "shopee",
+            "count": 27
+          },
+          {
+            "id": "lz-505",
+            "shop": "lazada",
+            "count": 19
+          }
+        ]
+      },
+      "moderation": {
+        "reported": 1,
+        "hidden": 3
+      }
+    }
+  },
+  "down": {
+    "status": 200,
+    "body": {
+      "generatedAt": "2026-12-14T06:05:00Z",
+      "advisor": {
+        "balance": {
+          "amount": 4.82,
+          "currency": "USD",
+          "available": false,
+          "checkedAt": "2026-12-14T06:00:00Z",
+          "lastGoodAt": "2026-12-14T06:00:00Z",
+          "state": "down"
+        },
+        "daysLeft": 19,
+        "spend": {
+          "today": 0.31,
+          "last7": 1.78,
+          "daily": [
+            {
+              "day": "2026-12-08",
+              "usd": 0.22
+            },
+            {
+              "day": "2026-12-09",
+              "usd": 0.15
+            },
+            {
+              "day": "2026-12-10",
+              "usd": 0.28
+            },
+            {
+              "day": "2026-12-11",
+              "usd": 0.24
+            },
+            {
+              "day": "2026-12-12",
+              "usd": 0.36
+            },
+            {
+              "day": "2026-12-13",
+              "usd": 0.22
+            },
+            {
+              "day": "2026-12-14",
+              "usd": 0.31
+            }
+          ],
+          "cap": 3
+        },
+        "chats": {
+          "today": 42,
+          "last7": 260
+        },
+        "recommended": {
+          "today": 31,
+          "last7": 180
+        },
+        "limitHits": {
+          "today": 3,
+          "last7": 11
+        },
+        "topCourses": [
+          "Engineering",
+          "CS",
+          "Business-Humanities"
+        ]
+      },
+      "clicks": {
+        "today": 58,
+        "last7": 371,
+        "byShop": {
+          "shopee": 237,
+          "lazada": 134
+        },
+        "byPlace": {
+          "tanya": 150,
+          "browse": 141,
+          "picks": 56,
+          "quickmatch": 24
+        },
+        "topLaptops": [
+          {
+            "id": "m-1:101",
+            "shop": "shopee",
+            "count": 48
+          },
+          {
+            "id": "m-2:202",
+            "shop": "lazada",
+            "count": 36
+          },
+          {
+            "id": "m-3:303",
+            "shop": "shopee",
+            "count": 32
+          },
+          {
+            "id": "lz-404",
+            "shop": "shopee",
+            "count": 27
+          },
+          {
+            "id": "lz-505",
+            "shop": "lazada",
+            "count": 19
+          }
+        ]
+      },
+      "moderation": {
+        "reported": 1,
+        "hidden": 3
+      }
+    }
+  },
+  "empty": {
+    "status": 200,
+    "body": {
+      "generatedAt": "2026-12-14T06:05:00Z",
+      "advisor": null,
+      "clicks": null,
+      "moderation": null
+    }
+  },
+  "error": {
+    "status": 500,
+    "body": {
+      "detail": "Overview unavailable"
+    }
+  }
+}

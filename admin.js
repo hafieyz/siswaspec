@@ -20,6 +20,13 @@
   let session;
   let posts = {};
   let saving = false;
+  // Moderation actions since the overview was last asked for, so a late
+  // overview response does not overwrite the counts the lists already show.
+  let changes = 0;
+  // From /data/models.json on each overview load: the Listings panel's
+  // figures and the laptop names for Top laptops.
+  let listings = null;
+  let names = new Map();
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -94,6 +101,13 @@
     showPassword(false);
     useRecovery(false);
     dashboard.hidden = true;
+    overviewRun++;
+    listings = null;
+    names = new Map();
+    panels.hidden = true;
+    updatedLine.textContent = '';
+    for (const panel of panels.querySelectorAll('.body')) panel.replaceChildren();
+    $('#health').hidden = true;
     for (const id of [...Object.keys(empty), 'log']) $('#' + id).replaceChildren();
     $('#login').hidden = false;
     message.textContent = reason;
@@ -122,6 +136,8 @@
       dashboard.hidden = false;
       status.textContent = '';
       activate(tabs[0]);
+      changes = 0;
+      loadOverview();
       if (credentials) tabs[0].focus();
       for (const list of [...Object.keys(empty), 'log']) load(list);
     } catch (error) {
@@ -165,7 +181,7 @@
     } catch (error) {
       if (session !== current) return;
       if (error.status === 401) signedOut(ended);
-      else failure();
+      else failure(error);
     }
   }
 
@@ -210,7 +226,10 @@
     authenticated(list === 'log' ? 'log' : 'posts?list=' + list, undefined, data => {
       if (!loading.isConnected) return;
       if (list === 'log') renderLog(data);
-      else render(list, data);
+      else {
+        render(list, data);
+        if (changes) syncQueue();
+      }
     }, () => {
       if (!loading.isConnected) return;
       if (count) count.textContent = '';
@@ -318,6 +337,8 @@
         const buttons = panel.querySelectorAll('.actions button');
         (buttons[index] || buttons[buttons.length - 1] || panel).focus({ preventScroll: true });
       }
+      changes++;
+      syncQueue();
       notify(hidden ? 'Hidden.' : 'Unhidden.');
       load('log');
     }, () => {
@@ -351,6 +372,307 @@
     }
     log.replaceChildren(table);
   }
+
+  // Overview (docs/specs/admin-dashboard-v2.md, "3. Site").
+  const panels = $('#panels');
+  const refresh = $('#refresh');
+  const updatedLine = $('#updated');
+  const weekday = new Intl.DateTimeFormat('en-GB', { timeZone: clock.timeZone, weekday: 'short' });
+  const at = value => time.format(new Date(value));
+  const countText = value => value == null ? '—' : value.toLocaleString('en-US');
+  const dollars = value => value == null ? '—' : '$' + value.toFixed(2);
+  const parse = value => typeof value === 'string' ? Date.parse(value) : NaN;
+  const age = (now, value) => Math.max(0, (now - parse(value)) / 3600000);
+  const note = text => element('p', text, 'quiet');
+  const heading = text => element('h4', text);
+  let overviewRun = 0;
+
+  // The 8 course categories from app.js's COURSE_CATEGORIES, with their
+  // English labels from i18n/en.json (cat.*). An unknown key is shown as is.
+  const COURSE_NAMES = {
+    'CS': 'Computer Science',
+    'Data-Science-AI': 'Data Science & AI',
+    'Engineering': 'Engineering',
+    'Architecture': 'Architecture',
+    'Art-Design': 'Art & Design',
+    'Multimedia-Film': 'Multimedia & Film',
+    'Health-Medicine': 'Health & Medicine',
+    'Business-Humanities': 'Business & Humanities'
+  };
+  const courseName = key => Object.hasOwn(COURSE_NAMES, key) ? COURSE_NAMES[key] : String(key);
+
+  // The site's name rule (app.js noEmoji): no emoji, then cut at the first "|"
+  // and at 60 characters.
+  function tidyName(raw) {
+    if (typeof raw !== 'string') return '';
+    const plain = raw.replace(/[\p{Emoji_Presentation}\u200D\uFE0F]/gu, ' ').replace(/\s+/g, ' ').trim();
+    return plain.split('|')[0].trim().slice(0, 60).trim();
+  }
+
+  // Badge, colour and message per balance state; the API sets the state.
+  const BALANCE = {
+    ok: ['Healthy', 'good', ''],
+    low: ['Low', 'caution', 'Top up DeepSeek soon'],
+    very_low: ['Very low', 'critical', 'Top up DeepSeek soon'],
+    failing: ['Check failing', 'caution', ''],
+    down: ['Down', 'critical', 'DeepSeek account not usable: Tanya is down']
+  };
+
+  function money(amount, currency) {
+    if (typeof amount !== 'number' || !currency) return '—';
+    const plain = amount.toFixed(2) + ' ' + currency;
+    try {
+      const parts = new Intl.NumberFormat('en-US', {
+        style: 'currency', currency, currencyDisplay: 'narrowSymbol', minimumFractionDigits: 2
+      }).formatToParts(amount);
+      // A code Intl has no symbol for comes back as the code itself.
+      const symbol = parts.find(part => part.type === 'currency');
+      if (!symbol || symbol.value === currency) return plain;
+      return parts.map(part => part.value).join('') + ' ' + currency;
+    } catch {
+      return plain;
+    }
+  }
+
+  function metric(label, value, caption) {
+    const group = element('div');
+    group.append(element('span', label), element('strong', value));
+    if (caption) group.append(element('small', caption));
+    return group;
+  }
+
+  function balanceSummary(panel, advisor) {
+    const balance = advisor.balance;
+    const badge = $('#health');
+    badge.hidden = !balance;
+    const alerts = [];
+    const capped = typeof advisor.spend?.cap === 'number' && advisor.spend.today >= advisor.spend.cap;
+    if (!balance) {
+      if (capped) alerts.push(['Daily cap reached: Tanya is paused until 00:00', 'critical']);
+      panel.append(...alerts.map(([text, tone]) => element('p', text, 'alert ' + tone)), note('No DeepSeek balance yet.'));
+      return;
+    }
+    const [label, tone, warning] = BALANCE[balance.state] || BALANCE.failing;
+    badge.textContent = label;
+    badge.className = tone;
+    // Down first, then the daily cap, then the other balance messages.
+    if (balance.state === 'down') alerts.push([warning, tone]);
+    if (capped) alerts.push(['Daily cap reached: Tanya is paused until 00:00', 'critical']);
+    if (balance.state === 'failing') {
+      alerts.push([balance.lastGoodAt ? "Couldn't check balance since " + at(balance.lastGoodAt) : "Couldn't check balance yet", tone]);
+    } else if (warning && balance.state !== 'down') {
+      alerts.push([warning, tone]);
+    }
+    for (const [text, kind] of alerts) panel.append(element('p', text, 'alert ' + kind));
+    const reading = balance.lastGoodAt || balance.checkedAt;
+    const summary = element('div', null, 'summary');
+    summary.append(metric('DeepSeek balance', money(balance.amount, balance.currency), reading && 'as of ' + at(reading)),
+      metric('Days left', countText(advisor.daysLeft), '7-day average'));
+    panel.append(summary);
+  }
+
+  function spendLine(spend) {
+    const line = element('p', 'Today ', 'spend');
+    line.append(element('strong', dollars(spend?.today)));
+    if (typeof spend?.cap === 'number') line.append(' of ' + dollars(spend.cap) + ' cap');
+    return line;
+  }
+
+  function spendChart(panel, spend) {
+    const daily = Array.isArray(spend?.daily) ? spend.daily : [];
+    if (!daily.length) {
+      panel.append(note('No daily spend data yet.'));
+      return;
+    }
+    const peak = Math.max(...daily.map(item => item.usd || 0)) || 1;
+    const bars = element('ol', null, 'bars');
+    bars.setAttribute('aria-label', 'Daily AI spend in USD, last 7 days');
+    daily.forEach(({ day, usd }, index) => {
+      // The API sends 7 days, oldest first, so the last one is today.
+      const current = index === daily.length - 1;
+      const column = element('li', null, current ? 'today' : '');
+      const track = element('div', null, 'track');
+      const fill = element('div');
+      fill.style.height = 100 * (usd || 0) / peak + '%';
+      track.append(fill);
+      const date = new Date(day + 'T00:00:00+08:00');
+      const label = current ? 'Today' : isNaN(date) ? String(day) : weekday.format(date);
+      column.append(element('span', dollars(usd)), track, element('span', label));
+      column.title = day + ' · ' + dollars(usd);
+      bars.append(column);
+    });
+    panel.append(bars);
+  }
+
+  function renderAdvisor(data) {
+    const panel = $('#advisor .body');
+    panel.replaceChildren();
+    $('#health').hidden = true;
+    if (!data) return panel.append(note('No advisor data yet.'));
+    balanceSummary(panel, data);
+    panel.append(heading('Daily spend · 7 days'), spendLine(data.spend));
+    spendChart(panel, data.spend);
+    const table = element('table', null, 'activity');
+    const row = table.createTHead().insertRow();
+    for (const title of ['Tanya activity', 'Today', '7 days']) row.append(element('th', title));
+    const body = table.createTBody();
+    for (const [label, values, format] of [
+      ['AI spend', data.spend, dollars], ['Chats started', data.chats, countText],
+      ['Laptops recommended', data.recommended, countText], ['Daily limit hits', data.limitHits, countText]
+    ]) {
+      const line = body.insertRow();
+      line.append(element('th', label), element('td', format(values?.today)), element('td', format(values?.last7)));
+    }
+    panel.append(table, heading('Top courses · 7 days'));
+    const courses = element('ol', null, 'courses');
+    for (const course of (data.topCourses || []).slice(0, 3)) courses.append(element('li', courseName(course)));
+    panel.append(courses.children.length ? courses : note('No courses picked yet.'));
+  }
+
+  function breakdown(panel, title, entries) {
+    panel.append(heading(title));
+    const total = entries.reduce((sum, pair) => sum + (pair[1] || 0), 0);
+    const strip = element('div', null, 'strip');
+    strip.setAttribute('aria-hidden', 'true');
+    const labels = element('div', null, 'legend');
+    for (const [label, value] of entries) {
+      const segment = element('span');
+      segment.style.width = (total ? (value || 0) / total * 100 : 0) + '%';
+      strip.append(segment);
+      const item = element('span', label + ' ');
+      item.append(element('strong', countText(value)));
+      labels.append(item);
+    }
+    panel.append(strip, labels);
+  }
+
+  function renderClicks(data, laptopNames) {
+    const panel = $('#clicks .body');
+    panel.replaceChildren();
+    if (!data) return panel.append(note('No click data yet.'));
+    const summary = element('div', null, 'summary');
+    summary.append(metric('Today', countText(data.today)), metric('Last 7 days', countText(data.last7)));
+    panel.append(summary);
+    breakdown(panel, 'By shop · 7 days', [['Shopee', data.byShop?.shopee], ['Lazada', data.byShop?.lazada]]);
+    breakdown(panel, 'By source · 7 days', [
+      ['Tanya', data.byPlace?.tanya], ['Browse', data.byPlace?.browse],
+      ['Picks', data.byPlace?.picks], ['Quick Match', data.byPlace?.quickmatch]
+    ]);
+    panel.append(heading('Top laptops · 7 days'));
+    const list = element('ol', null, 'laptops');
+    for (const laptop of (data.topLaptops || []).slice(0, 5)) {
+      const item = element('li');
+      item.append(element('span', laptopNames.get(laptop.id) || String(laptop.id)),
+        element('small', laptop.shop === 'shopee' ? 'Shopee' : 'Lazada'), element('strong', countText(laptop.count)));
+      list.append(item);
+    }
+    panel.append(list.children.length ? list : note('No laptop clicks yet.'));
+  }
+
+  // The Listings figures from /data/models.json, or null when it has no Shopee rows.
+  function listingsFrom(doc, now) {
+    const models = Array.isArray(doc?.models) ? doc.models : [];
+    const shopee = models.filter(model => model?.shop === 'shopee');
+    if (!shopee.length) return null;
+    let newest = null;
+    let stale = 0;
+    for (const model of shopee) {
+      const checked = parse(model.priceCheckedAt);
+      if (isNaN(checked) || (now - checked) / 3600000 > 48) stale++;
+      if (!isNaN(checked) && (newest === null || checked > parse(newest))) newest = model.priceCheckedAt;
+    }
+    const lazada = isNaN(parse(doc.lazada_generated_at)) ? null : doc.lazada_generated_at;
+    return { shopeeUpdatedAt: newest, lazadaUpdatedAt: lazada, shopeeStale: stale, shopeeTotal: shopee.length };
+  }
+
+  function namesFrom(doc) {
+    const map = new Map();
+    for (const model of Array.isArray(doc?.models) ? doc.models : []) {
+      const name = tidyName(model?.name);
+      if (typeof model?.id === 'string' && name) map.set(model.id, name);
+    }
+    return map;
+  }
+
+  function renderListings(data, now) {
+    const panel = $('#listings .body');
+    panel.replaceChildren();
+    if (!data) return panel.append(note("Couldn't read listings."));
+    let overdue = false;
+    for (const [label, stamp, threshold] of [
+      ['Shopee prices', data.shopeeUpdatedAt, 30], ['Lazada listings', data.lazadaUpdatedAt, 36]
+    ]) {
+      const hours = age(now, stamp);
+      const late = stamp && hours > threshold;
+      const line = element('p', label + ' ', late ? 'late' : '');
+      line.append(element('strong', stamp ? 'updated ' + Math.floor(hours) + ' h ago' : 'No update yet'));
+      if (late) {
+        line.append(element('span', 'Overdue', 'caution'));
+        overdue = true;
+      }
+      panel.append(line);
+    }
+    if (overdue) panel.append(element('p', 'Check GitHub Actions.', 'alert caution'));
+    const stale = element('p', 'Prices over 48 h old: ');
+    stale.append(element('strong', countText(data.shopeeStale) + ' of ' + countText(data.shopeeTotal)));
+    panel.append(stale);
+  }
+
+  function renderQueue(data) {
+    const panel = $('#moderation .body');
+    if (!data) return panel.replaceChildren(note('No moderation data yet.'));
+    panel.replaceChildren(element('strong', countText(data.reported) + ' reported', data.reported ? 'waiting' : ''),
+      element('span', ' waiting · ' + countText(data.hidden) + ' hidden'));
+  }
+
+  // After Hide or Unhide, the counts come from the lists the page holds.
+  function syncQueue() {
+    if (posts.reported && posts.hidden) {
+      renderQueue({ reported: posts.reported.length, hidden: posts.hidden.length });
+    }
+  }
+
+  // The overview and models.json load in parallel; a models.json failure only
+  // affects the Listings panel and the laptop names.
+  function loadOverview() {
+    const run = ++overviewRun;
+    const version = changes;
+    refresh.disabled = true;
+    $('#refresh span').textContent = 'Refresh';
+    updatedLine.textContent = panels.hidden ? 'Loading overview…' : 'Refreshing…';
+    const models = fetch('/data/models.json', { cache: 'no-store', credentials: 'same-origin', signal: session?.signal })
+      .then(response => response.ok ? response.json() : null)
+      .catch(() => null);
+    authenticated('overview', undefined, async data => {
+      const doc = await models;
+      if (run !== overviewRun) return;
+      const now = new Date(data.generatedAt);
+      listings = listingsFrom(doc, now);
+      names = namesFrom(doc);
+      renderAdvisor(data.advisor);
+      renderClicks(data.clicks, names);
+      renderListings(listings, now);
+      renderQueue(data.moderation);
+      if (changes !== version) syncQueue();
+      panels.hidden = false;
+      updatedLine.textContent = 'Updated ' + at(now);
+      refresh.disabled = false;
+    }, error => {
+      if (run !== overviewRun) return;
+      panels.hidden = true;
+      updatedLine.textContent = error.status === 503 ? 'Admin is not set up yet.' : "Overview couldn't load.";
+      $('#refresh span').textContent = 'Retry';
+      refresh.disabled = false;
+    });
+  }
+
+  refresh.addEventListener('click', loadOverview);
+  $('#moderation a').addEventListener('click', event => {
+    event.preventDefault();
+    activate(tabs[0]);
+    tabs[0].focus({ preventScroll: true });
+    tabs[0].scrollIntoView({ block: 'start' });
+  });
 
   signIn();
 })();
