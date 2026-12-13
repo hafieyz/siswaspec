@@ -1,7 +1,7 @@
 {
- "generatedAt": "2026-12-13T10:03:00.795Z",
+ "generatedAt": "2026-12-13T13:36:20.896Z",
  "model": "deepseek-v4-flash",
- "sourceGeneratedAt": "2026-12-13T01:24:16.841Z",
+ "sourceGeneratedAt": "2026-12-13T09:47:19.513Z",
  "note": "Specs extracted by AI from Shopee titles. Multi-variant listings report the lowest configuration. Verify on Shopee before buying.",
  "counts": {
   "listings": 738,
