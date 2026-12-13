@@ -132,7 +132,7 @@ Steps:
 - [ ] **Step 2: Run `python -m pytest -q tests/test_event_endpoint.py`.** Expected: the new tests FAIL.
 - [ ] **Step 3: Implement it in `/event`.**
   - Add `pick_shopee_click` to `EVENTS`.
-  - Add `LAPTOP_RE = re.compile(r'[A-Za-z0-9_-]{1,60}')`, checked with `fullmatch`.
+  - Add `LAPTOP_RE = re.compile(r'[A-Za-z0-9_:-]{1,60}')`, checked with `fullmatch`.
   - Add `SHOP_CLICK = re.compile(r'(card|listing|pick|quickmatch)_(shopee|lazada)_click')`.
   - Inside the existing `limiter.allow(...)` branch, after the event count, call `await bg(limits.count, 'shop_click', key)`.
 - [ ] **Step 4: Update the README** "Counts" section with the new counter, its privacy note, the migration step and the balance check. Run `python -m pytest -q`. Expected: all pass.

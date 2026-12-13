@@ -72,7 +72,7 @@ without opening another tab.
 
 **Per-laptop click count**
 - `POST /event` accepts an optional `laptop` field, but only for the click events: `card_*`, `listing_*`, `quickmatch_*` and the new `pick_shopee_click`.
-- It is used only when it matches `^[A-Za-z0-9_-]{1,60}$`. Otherwise it is ignored, and the event is still counted as today.
+- It is used only when it matches `^[A-Za-z0-9_:-]{1,60}$`. Otherwise it is ignored, and the event is still counted as today.
 - When valid, a second counter is added: `name='shop_click'`, `key='<place>:<shop>:<laptop>'`.
   - The places are `tanya`, `browse`, `picks` and `quickmatch`, mapped from the `card_`, `listing_`, `pick_` and `quickmatch_` prefixes.
 - Same rate limit, same Origin check. Nothing else from the body is stored.
@@ -221,4 +221,4 @@ Three draft PRs, merged only on the owner's yes:
 - Days left averages only the days before today that have data, and needs at least 3 of them.
 - Click totals use the existing per-event counts, so they include history. Top laptops start at deploy.
 - The page reads `models.json` itself instead of the API fetching it.
-- Laptop ids are capped at 60 characters. The site's ids are at most 37 today.
+- Laptop ids are capped at 60 characters. Shopee ids look like `m-<shop>:<item>`, about 23 characters.
