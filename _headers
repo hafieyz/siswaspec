@@ -23,3 +23,12 @@
 # if it is ever replaced.
 /vendor/fonts/*
   Cache-Control: public, max-age=2592000
+
+# Private admin page: out of search results, never cached. Netlify applies
+# every matching block, so /* still supplies the CSP and security headers.
+/admin
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+/admin.html
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store

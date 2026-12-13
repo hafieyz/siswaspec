@@ -39,6 +39,18 @@ test('HSTS covers subdomains', () => {
   assert.equal(rule('/*')?.headers['strict-transport-security'], 'max-age=31536000; includeSubDomains');
 });
 
+// The admin page is private: kept out of search results and never cached.
+// Netlify applies every matching block, so /* still supplies the CSP and the
+// other security headers; these blocks only add to it.
+test('/admin and /admin.html are noindex and no-store', () => {
+  for (const path of ['/admin', '/admin.html']) {
+    assert.equal(rule(path)?.headers['x-robots-tag'], 'noindex, nofollow', path);
+    assert.equal(rule(path)?.headers['cache-control'], 'no-store', path);
+    assert.ok(matches('/*', path) && rule('/*')?.headers['content-security-policy'], `${path} still gets the site-wide CSP`);
+    assert.deepEqual(cacheFor(path), ['no-store'], `${path} must get exactly one cache rule`);
+  }
+});
+
 // After `npm run build`: every hashed file Vite emits is under islands/c/,
 // and only the unhashed entry (loader.js) sits directly in islands/.
 test('dist/islands holds only loader.js; hashed chunks are in islands/c/', (t) => {
