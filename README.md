@@ -22,20 +22,25 @@ Shopee/Lazada) datang dari JSON dalam repo di bawah `data/`.
 |------|------|
 | `index.html` | Semua 7 view dalam satu halaman |
 | `theme.js` | Resolusi tema (light/dark) sebelum paint pertama. Mesti dimuat sinkron dalam `<head>` |
+| `i18n.js` | Bahasa laman (BM atau EN) sebelum paint pertama: hantar ke `/en/` bila pelawat pilih English, `I18n.t()` untuk teks yang dibina dalam pelayar. Juga sinkron dalam `<head>` |
+| `i18n/` | Kamus `ms.json` dan `en.json`, dan `config.json` (`englishLive`). Lihat Bahasa Inggeris di bawah |
 | `app.js` | Objek `app` global: state, routing, render, handler |
 | `advisor.js` | AI advisor: kotak Tanya, jawapan dan kad laptop. Dimuat selepas `app.js` |
 | `hero.js` | Hero Utama: kotak Tanya, chip contoh, borang kursus + bajet (desktop), hero padat, menu Komuniti |
 | `review-strip.js` | Jalur ulasan bergerak di bawah hero, bila cukup ulasan sebenar |
 | `motion.js` | Pembantu animasi kongsi (`Motion`): ikut `prefers-reduced-motion`, berhenti bila di luar skrin |
+| `privasi.html`, `404.html` | Dasar privasi, dan halaman "tidak dijumpai" |
 | `seedData.js` | 6 tips pelajar baharu dan 8 `courseRequirements` (fallback bila API tak dapat dihubungi) |
 | `styles.css` | Minimalis flat: kertas putih hangat, garis 1px, aksen marigold |
 | `src/islands/` | Pulau React: `podium` (Leaderboard), `toaster` (notifikasi), `dock` (aktiviti langsung di telefon), `hero-floaters`, `hero-mascot` (maskot hero dan gelembung kata), `avatar` (maskot kecil di kepala jawapan "SiswaSpecs AI"), `tips` (kad bercahaya Tip Pelajar Baharu), `probe` (ujian pemasangan) |
 | `data/shops.json` | 84 kedai (5 kurasi + 79 OSM), dijana oleh `siswaspec-orchestra/shops/fetch_shops.py` — dijalankan manual, tiada cron |
-| `data/models.json` | Listing Teroka dari Shopee dan Lazada. Baris Lazada (`shop: "lazada"`) direfresh workflow `.github/workflows/lazada-fetch.yml` (22:43 UTC harian); baris Shopee oleh job refresh Shopee luaran. Kontrak format: `data/README.md` |
+| `data/models.json` | Listing Teroka dari Shopee dan Lazada. Baris Shopee ditulis workflow `.github/workflows/shopee-prices.yml` (00:17 UTC harian) dan baris Lazada (`shop: "lazada"`) oleh `.github/workflows/lazada-fetch.yml` (22:43 UTC harian). Kontrak format: `data/README.md` |
+| `data/shopee-picks.json`, `data/shopee-links.json` | Senarai foto Shopee yang diluluskan (tangan, melalui PR sahaja) dan pautan `invl.me` setiap laptop Shopee (ditulis job harga Shopee) |
 | `data/model-specs.json` | Spesifikasi (RAM, storan, CPU, GPU, OS) yang diekstrak AI daripada tajuk `models.json`, untuk AI advisor. Dijana workflow `.github/workflows/extract-specs.yml`; jangan sunting dengan tangan |
 | `assets/brand/` | Logo rasmi: fail asal pemilik (`siswaspecs-logo-original.jpg`) dan lukisan semula SVG (`logo-mark.svg`). Maskot: `siswa-mascot-still.webp` (imej pegun dalam HTML), `siswa-mascot.webp` (helaian animasi kecil, telefon dan jawapan) dan `siswa-mascot-hd.webp` (helaian penuh 384px, bingkai pemilik dibesarkan dengan AI, desktop sahaja) |
 | `assets/og-card.jpg` | Kad kongsi 1200x630 (og:image), karya pemilik (2026-12-10) |
 | `assets/favicon.svg` | Favicon SVG: logo atas bulatan arang |
+| `GLOSSARY.md` | Istilah domain (Senior, Review, Listing, Hero, Ask box, Compact hero…) yang dipakai dalam kod, ujian dan spec |
 | `assets/apple-touch-icon.png` | Ikon 180x180 opaque (iOS abai SVG dan isi hitam pada transparency), dijana `node scripts/make-brand-images.mjs` |
 
 ## View
@@ -65,6 +70,18 @@ Spesifikasi: `docs/specs/ai-advisor.md`. Servis: repo `siswaspec-advisor`.
 - **Protokol:** AG-UI. `POST /agent` dengan perbualan (teks pengguna dan AI sahaja, paling banyak 80 item), balasan SSE.
 - **Keselamatan:** semua teks AI dipapar dengan `textContent`. Kad dibina daripada data listing melalui `safeShopeeUrl` dan `modelImageUrl` yang sama dengan Teroka. Perbualan disimpan dalam `sessionStorage` sahaja.
 - **Bandingkan:** "+ Bandingkan" pada kad menambah listing ke tab Bandingkan (id `shopee:<itemid>`). Pautan kongsi shortlist hanya bawa submission komuniti.
+
+## Bahasa Inggeris
+
+`index.html` ialah sumber Bahasa Melayu. Teks statiknya bertanda
+`data-i18n="kunci"`; `scripts/build-i18n.mjs` (sebahagian `npm run build`)
+menulis `dist/en/index.html` dengan `i18n/en.json`, dan kamus pelayar
+`dist/i18n/ms.js` / `en.js`. Build gagal bila kunci English tiada.
+Spec: `docs/specs/english-support.md`.
+
+- Bahasa Melayu lalai dan tidak pernah diteka: hanya pilihan suis **BM | EN** diingat (`siswaSpecs_lang`).
+- `i18n/config.json` `englishLive`: `true` sekarang (suis kelihatan, `/en/` diindeks). `false` sembunyikan suis, tiada lencongan, dan `/en/` dapat `noindex`; `?lang-preview=1` hidupkan untuk pelayar itu sahaja.
+- Teks baharu dalam JS: guna `tr('kunci')` dan tambah kunci ke kedua-dua `ms.json` dan `en.json` (`tests/browser/i18n.cjs` menyemaknya).
 
 ## Deploy
 
@@ -112,6 +129,24 @@ npm run check:csp && npm run build && npm run test:unit && npm run test:scripts 
 Kod baharu: `src/islands/<nama>/` (pulau), `src/components/ui/` (komponen
 21st.dev/shadcn), `src/lib/` (bridge, hook, `cn()`). Lesen: `THIRD_PARTY.md`.
 CI (`.github/workflows/ci.yml`) menjalankan semuanya sekali bagi setiap PR yang sedia untuk semakan (bukan draf; ADR 0018).
+
+## Listing Shopee
+
+Workflow `Shopee prices` (`.github/workflows/shopee-prices.yml`) berjalan setiap
+hari 00:17 UTC (08:17 MYT) atau secara manual. Ia membaca seluruh feed Shopee
+Involve Asia (tidak disimpan), menyenaraikan setiap laptop yang lulus peraturan
+feed, membuat pautan `invl.me` untuk yang baharu (`data/shopee-links.json`,
+sehingga 600 satu larian) dan menggantikan baris Shopee dalam `data/models.json`
+(baris Lazada dikekalkan), lalu mencetuskan ekstrak spesifikasi. Ia berhenti
+tanpa mengubah `models.json` bila feed kosong atau tak boleh dibaca, bila
+senarai mengecil bawah separuh larian lepas, atau bila hasil gagal kontrak.
+Harga yang tidak disemak 48 jam disembunyikan sendiri. Perlukan secret
+`INVOLVE_SHOPEE_FEED_URL` (tidak pernah dicetak), `INVOLVE_API_KEY` dan
+`INVOLVE_API_SECRET`. Spec: `docs/specs/shopee-picks.md`.
+
+`Shopee deeplinks` (manual) membuat pautan untuk foto pilihan yang belum ada
+pautan, ke cawangan `bot/shopee-deeplinks-<run id>` untuk dibuka sebagai PR.
+`Shopee probe` dan `Lazada API probe` (manual) hanya untuk menyemak API.
 
 ## Listing Lazada
 
