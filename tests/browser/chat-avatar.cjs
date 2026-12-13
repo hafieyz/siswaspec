@@ -66,6 +66,44 @@ const ready = (t) => t.p.waitForSelector('.ai-avatar canvas[data-avatar-ready]:n
     await t.ctx.close();
   }
 
+  // ---- Sample every simulated refresh across a full loop. The original
+  // player held each sprite for 50ms and snapped back at the three-second mark.
+  {
+    const t = await page(browser, { before: (p) => p.clock.install({ time: new Date('2026-01-01T00:00:00Z') }) });
+    await askAndWait(t, 'Kejuruteraan RM3000');
+    check(await ready(t), 'animation timing: mascot loaded');
+    await t.p.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
+    await t.p.clock.runFor(200);
+    for (const mood of ['idle', 'thinking', 'replying']) {
+      await t.p.evaluate((mood) => {
+        advisor.tellAvatar(mood);
+        const c = document.querySelector('.ai-avatar canvas');
+        const ctx = c.getContext('2d');
+        const read = () => ctx.getImageData(0, 0, c.width, c.height).data;
+        let prev = read();
+        window.__changes = [];
+        function measure() {
+          const next = read();
+          let change = 0;
+          // Compare visible colour, ignoring RGB noise in transparent pixels.
+          for (let i = 0; i < next.length; i += 4) {
+            for (let j = i; j < i + 3; j++) change += Math.abs(next[j] * next[i + 3] - prev[j] * prev[i + 3]);
+          }
+          window.__changes.push(change);
+          prev = next;
+          if (window.__changes.length < 200) requestAnimationFrame(measure);
+        }
+        requestAnimationFrame(measure);
+      }, mood);
+      await t.p.clock.runFor(3300);
+      const changes = await t.p.evaluate(() => window.__changes);
+      const mean = changes.reduce((sum, d) => sum + d, 0) / changes.length;
+      check(changes.length === 200 && changes.filter(d => d === 0).length < 3, `${mood}: smooth between source frames`);
+      check(Math.max(...changes) < mean * 4, `${mood}: no sudden jump at the mood change or loop boundary`);
+    }
+    await t.ctx.close();
+  }
+
   // ---- Reduced motion: one still pose
   {
     const t = await page(browser, { reduced: true, bodies: [run(say('Okay.'))] });
