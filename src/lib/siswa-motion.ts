@@ -6,7 +6,8 @@
 // - the sheet is the site's own smaller copy (assets/brand/siswa-mascot.webp,
 //   192px frames, shared by the hero and the chat header), or the full
 //   384px sheet (siswa-mascot-hd.webp, the owner's frames AI-upscaled) for
-//   the big desktop hero; the
+//   the big desktop hero. Both are smoothed, each frame together with its
+//   neighbours, so the fur doesn't shimmer (owner, 2026-12-13); the
 //   frame size is read from whichever loads;
 // - the canvas draws at its shown size times the screen's pixel ratio;
 // - it only animates while it is on screen and the tab is visible;
