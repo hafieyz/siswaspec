@@ -405,7 +405,7 @@
   // and at 60 characters.
   function tidyName(raw) {
     if (typeof raw !== 'string') return '';
-    const plain = raw.replace(/[\p{Emoji_Presentation}‍️]/gu, ' ').replace(/\s+/g, ' ').trim();
+    const plain = raw.replace(/[\p{Emoji_Presentation}\u200D\uFE0F]/gu, ' ').replace(/\s+/g, ' ').trim();
     return plain.split('|')[0].trim().slice(0, 60).trim();
   }
 
