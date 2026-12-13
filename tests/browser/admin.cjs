@@ -7,6 +7,8 @@ const path = require('path');
 const { chromium } = require('playwright');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const CSP = fs.readFileSync(path.join(__dirname, '../../_headers'), 'utf8').match(/Content-Security-Policy:\s*(.+)/)[1].trim();
+// The Overview's own states are covered by admin-overview.cjs; here it is healthy.
+const OVERVIEW = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/admin-overview.json'), 'utf8')).healthy.body;
 const failures = [];
 const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
 
@@ -46,6 +48,7 @@ function fakeApi(opts = {}) {
       return json(route, 200, api.lists[url.searchParams.get('list')]);
     }
     if (p === 'log') return json(route, 200, api.log);
+    if (p === 'overview') return json(route, 200, OVERVIEW);
     const m = p.match(/^posts\/(\w+)\/(\w+)\/(hide|unhide)$/);
     if (m && req.method() === 'POST') {
       api.writes.push({ path: url.pathname, method: req.method(), headers: req.headers() });
@@ -107,7 +110,9 @@ const settle = (p) => p.waitForFunction(() => !document.querySelector('#dashboar
   const html = res.ok ? await res.text() : '';
   check(/<meta name="robots" content="noindex, nofollow">/.test(html), 'the page asks search engines to stay away (noindex, nofollow)');
   check(!/<script(?![^>]*\bsrc=)[^>]*>/.test(html) && !/<style/.test(html) && !/\sstyle="/.test(html), 'no inline script, style block or style attribute');
-  check(!/https?:\/\//.test(html.replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '')), 'no outside hosts in the page');
+  // The Overview's two outside links open in a new tab; nothing is loaded from them.
+  const links = /href="https:\/\/(app\.involve\.asia|dash\.cloudflare\.com)\/"/g;
+  check(!/https?:\/\//.test(html.replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '').replace(links, '')), 'no outside hosts in the page (apart from the two Overview links)');
 
   const browser = await chromium.launch();
 
