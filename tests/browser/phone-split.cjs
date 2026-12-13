@@ -59,8 +59,6 @@ async function page(browser, width) {
 
   // Desktop: hero chip and chat say phone=false
   const desk = await page(browser, 1366);
-  // Desktop opens on the course + budget form; the chips are in Tanya AI mode.
-  await desk.p.evaluate(() => hero.setEntry('ask'));
   await desk.p.click('.hero-chip >> nth=0');
   await desk.p.waitForTimeout(600);
   const dHero = desk.sent.events.find((e) => e.name === 'hero_prompt');

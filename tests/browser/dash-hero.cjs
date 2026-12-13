@@ -287,9 +287,8 @@ async function noOverlap(t, tag) {
     await p.waitForTimeout(1500);
     const t = { p };
     check(await visible(t, '#hero h1') && !(await visible(t, '#hero-ask')) && !(await visible(t, '.hero-chips')), 'advisor down: the Headline stays, the Ask box and chips go');
-    // Desktop keeps the course + budget form (it opens Quick Match itself, see
-    // hero-finder.cjs); the big button is for phones.
-    check(await visible(t, '#hero-finder') && !(await visible(t, '.hero-fallback')), 'advisor down, desktop: the course + budget form stays, no big button');
+    // Desktop, like phones, shows "Cuba Quick Match" (hero-entry.cjs).
+    check(await visible(t, '.hero-fallback [data-arg="quickmatch"]'), 'advisor down, desktop: a big "Cuba Quick Match" button');
     check(await p.$$eval('[data-floater]', (e) => e.length) > 0, 'advisor down: the Floaters stay');
     await p.setViewportSize({ width: 390, height: 800 });
     await p.waitForTimeout(300);

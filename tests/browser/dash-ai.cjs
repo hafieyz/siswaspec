@@ -266,7 +266,7 @@ const cards3 = () => tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('
       ok(!(await shown(t, '#hero-ask')) && !(await shown(t, '.hero-chip')), 'advisor down on a fresh visit: box and chips hidden');
     } else {
       // Out of messages on a fresh visit (owner, 2026-12-12): like down, with
-      // one line saying why under "Cuba Quick Match" (hero-finder.cjs).
+      // one line saying why under "Cuba Quick Match" (hero-entry.cjs).
       ok(!(await shown(t, '#hero-ask')) && await shown(t, '.hero-fallback-btn') && /Had harian AI telah dicapai/.test(await t.p.textContent('.hero-fallback-note')), 'capped on a fresh visit: Quick Match, with the capped line under it');
     }
     await t.ctx.close();

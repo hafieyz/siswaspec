@@ -21,9 +21,6 @@ async function load(browser, width, height, scheme) {
   const errors = [];
   p.on('pageerror', (e) => errors.push(String(e)));
   await p.goto(SITE + '/index.html'); await p.waitForTimeout(1500);
-  // The Ask box checks below: on desktop it sits behind "Tanya AI" (the full
-  // hero opens on the course + budget form, Choice 2 mockup, 2026-12-12).
-  await p.evaluate(() => hero.setEntry('ask'));
   return { ctx, p, errors };
 }
 

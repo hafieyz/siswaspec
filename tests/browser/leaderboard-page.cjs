@@ -34,11 +34,6 @@ const within = (t, sel, view) => t.p.evaluate(([s, v]) => { const e = document.q
     });
     check(fill.bottom <= fill.limit && fill.limit - fill.bottom <= 40, `${tag}: the hero fills the screen (ends ${fill.limit - fill.bottom}px above the bottom)`);
     check(fill.scroll <= 2, `${tag}: Utama does not scroll (${fill.scroll}px)`);
-    // page() puts the desktop hero in Tanya AI mode; the course + budget form
-    // (what a visitor sees first) must fit too.
-    const formScroll = await t.p.evaluate(() => { hero.setEntry('finder'); return document.documentElement.scrollHeight - innerHeight; });
-    check(formScroll <= 2, `${tag}: Utama does not scroll on the course + budget form either (${formScroll}px)`);
-    await t.p.evaluate(() => hero.setEntry('ask'));
 
     // Navigation: Leaderboard, no "Tanya AI".
     if (width > 640) {

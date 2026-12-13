@@ -128,10 +128,6 @@ const advisor = {
         this._source = source || null;
         if (typeof app !== 'undefined' && app._openSheet) app.closeSheet();
         if (typeof app !== 'undefined' && app.state.activeTab !== 'dashboard') app.switchTab('dashboard');
-        // The full hero may be showing the course + budget form ("Pilih
-        // kursus", or the advisor was down): a "Tanya AI" button means the
-        // Ask box (hero.js, Tanya AI mode).
-        if (typeof hero !== 'undefined') hero.setEntry('ask');
         const go = () => {
             const box = document.getElementById('hero-ask');
             const input = document.getElementById('hero-input');
@@ -356,10 +352,10 @@ const advisor = {
         const input = document.getElementById('hero-input');
         if (!input || input.disabled || input.offsetParent === null) return;
         const active = document.activeElement;
-        // The chip or "Cari laptop" that sent the question goes when the hero
+        // The chip that sent the question goes when the hero
         // turns Compact: focus on it (or on anything hidden) is not a place
         // the student chose, and would leave a keyboard user nowhere.
-        const sender = active && active.closest && (active.closest('.hero-chips, .hero-finder') || active.offsetParent === null);
+        const sender = active && active.closest && (active.closest('.hero-chips') || active.offsetParent === null);
         if (active && active !== document.body && active !== input && !sender && !(active.closest && active.closest('#ai-answer'))) return;
         // Quiet: the mascot keeps its line (bridge.ts onHeroAsk).
         input.dataset.quietFocus = '1';
@@ -759,7 +755,6 @@ const advisor = {
         const closed = ['limited', 'capped', 'unavailable'].includes(status);
         if (input) input.disabled = closed;
         if (sendBtn) sendBtn.disabled = closed;
-        if (typeof hero !== 'undefined' && hero.setAiClosed) hero.setAiClosed(closed);
         const box = document.getElementById('ai-answer');
         if (box) box.setAttribute('aria-busy', status === 'streaming' ? 'true' : 'false');
         this.renderStatus();

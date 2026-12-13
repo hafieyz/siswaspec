@@ -3838,26 +3838,6 @@ const app = {
         // otherwise be lost the same way.
         this.focusQmStep(first);
     },
-    // Utama's desktop course + budget form with the advisor down (hero.js,
-    // owner's Choice 2 mockup, 2026-12-12): Quick Match opens with both filled
-    // in, on its last step (Keutamaan), since the results need a priority. No
-    // course ("Lain-lain"): it starts at the course step with the budget set.
-    qmStartWith: function(cat, budget) {
-        this.switchTab('quickmatch');
-        this.qmReset();
-        this.qmUpdateBudget(budget, { instant: true });
-        if (!cat) return;
-        this.state.qmData.category = cat;
-        this.qmPress(document.getElementById('qm-cat-cards'), cat);
-        const first = document.getElementById('qm-step-1');
-        const last = document.getElementById('qm-step-3');
-        if (!first || !last) return;
-        first.classList.add('hidden');
-        last.classList.remove('hidden');
-        this.state.quickMatchStep = 3;
-        this.updateQmIndicator();
-        this.focusQmStep(last);
-    },
     // Returns the score plus the components that actually fired, so the UI can
     // show its working instead of an unexplained percentage.
     qmScore: function(s, category, reqs, minStorage, priority) {

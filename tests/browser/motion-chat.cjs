@@ -21,7 +21,7 @@ const say = (t) => [
   { type: 'TEXT_MESSAGE_END', messageId: 'm' + t.length }];
 const run = (...parts) => sse({ type: 'RUN_STARTED' }, ...parts.flat(), { type: 'RUN_FINISHED' });
 
-async function page(browser, { width = 1366, bodies = [], reduced = false, storage = null, before = null, submissions, path = '/index.html', entry = 'ask', scale = 1 } = {}) {
+async function page(browser, { width = 1366, bodies = [], reduced = false, storage = null, before = null, submissions, path = '/index.html', scale = 1 } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: scale, reducedMotion: reduced ? 'reduce' : 'no-preference' });
   const sent = { events: [], agent: [] };
   const queue = [...bodies];
@@ -37,13 +37,6 @@ async function page(browser, { width = 1366, bodies = [], reduced = false, stora
     return r.abort();
   });
   await ctx.route(/shopee\.com|susercontent/, (r) => r.abort());
-  // Desktop's full hero opens on Tanya AI, like phones (owner, 2026-12-12).
-  // A test that wants the course + budget form (entry: 'finder') gets it on
-  // load, as if the student clicked "Pilih kursus".
-  if (entry === 'finder') await ctx.addInitScript(() => {
-    // hero is a top-level const in hero.js: a global binding, not window.hero.
-    document.addEventListener('DOMContentLoaded', () => setTimeout(() => { try { hero.setEntry('finder'); } catch (_) { /* not on this page */ } }, 0));
-  });
   if (storage) await ctx.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, storage);
   await serveFixtureApi(ctx, submissions === undefined ? {} : { submissions }); // reviews and Q&A come from the API only
   const p = await ctx.newPage();
@@ -59,15 +52,8 @@ async function page(browser, { width = 1366, bodies = [], reduced = false, stora
   return { ctx, p, sent, errors };
 }
 
-// Desktop's full hero opens on Tanya AI, but a test may have opened the
-// course + budget form first: make sure the Ask box these tests type into shows.
-async function askMode(p) {
-  await p.evaluate(() => { if (typeof hero !== 'undefined') hero.setEntry('ask'); });
-}
-
 async function askAndWait(t, text) {
   await t.p.evaluate(() => { if (app.state.activeTab !== 'dashboard') app.switchTab('dashboard'); });
-  await askMode(t.p);
   await t.p.fill('#hero-input', text);
   await t.p.press('#hero-input', 'Enter');
   await t.p.waitForFunction(() => advisor.state.status !== 'streaming', null, { timeout: 15000 }).catch(() => {});
@@ -79,7 +65,7 @@ async function askAndWait(t, text) {
 }
 const chipLabels = (t) => t.p.$$eval('.ai-followups .ai-chip', (els) => els.map((e) => e.textContent.trim()));
 
-module.exports = { sse, L, tool, say, run, page, askAndWait, askMode, chipLabels, check, failures };
+module.exports = { sse, L, tool, say, run, page, askAndWait, chipLabels, check, failures };
 
 // The toast showing now, whichever shows it: Sonner (the toaster island) or
 // the fallback #toast, used until the island has mounted (toaster.cjs).

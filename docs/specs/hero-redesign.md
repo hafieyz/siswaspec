@@ -470,3 +470,11 @@ Owner's Choice 2 mockup, agreed in a grilling session the same day. Phones
   inside the hero card, so it waits. The page putting the cursor back in the
   Ask box (after an answer, "Mula semula") doesn't make the mascot ask the
   budget; only the student's own tap or click does.
+- **Form removed (owner, 2026-12-13):** the course + budget form, its intro
+  line and the "Pilih kursus" / "Tanya AI" switches are gone; this replaces
+  the form, Tanya AI and desktop-extras bullets above. Desktop keeps the two
+  columns with the Ask box and chips on the left. With the advisor down or
+  out of messages, desktop shows "Cuba Quick Match" where the Ask box was,
+  like phones, lined up with the Headline, with the same one-line note.
+  Clicking the mascot on desktop puts the cursor in the Ask box. Tests:
+  `tests/browser/hero-entry.cjs` (replaces hero-finder.cjs).
