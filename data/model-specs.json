@@ -1,12 +1,12 @@
 {
- "generatedAt": "2026-12-16T10:14:10.610Z",
+ "generatedAt": "2026-12-16T12:00:17.075Z",
  "model": "deepseek-v4-flash",
- "sourceGeneratedAt": "2026-12-15T19:44:39.891Z",
+ "sourceGeneratedAt": "2026-12-16T09:58:19.738Z",
  "note": "Specs extracted by AI from Shopee titles. Multi-variant listings report the lowest configuration. Verify on Shopee before buying.",
  "counts": {
-  "listings": 706,
-  "withSpecs": 706,
-  "usable": 513
+  "listings": 600,
+  "withSpecs": 600,
+  "usable": 437
  },
  "specs": {
   "lz-1015290807": {
@@ -3221,63 +3221,8 @@
    "confidence": "low",
    "displayName": "MSI Cyborg 15 C13WEO-269MY"
   },
-  "m-1001281342:26796065382": {
-   "titleHash": "d0a4c394cc536e77",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": "Ryzen AI MAX+ 392",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "Lenovo Legion R9000X 2026"
-  },
-  "m-1002262963:18989546257": {
-   "titleHash": "6070b06a32542bef",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i7-8665U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Dell Latitude 5400"
-  },
-  "m-1002262963:25484791557": {
-   "titleHash": "2942bdf96ebafcaa",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Ryzen 5",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "HP Pavilion Aero 13"
-  },
-  "m-1002262963:40855991319": {
-   "titleHash": "67030868eb4d1aa5",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "Intel Ultra 5",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP ProBook 440 G11"
-  },
-  "m-1002262963:43656787775": {
-   "titleHash": "ef9c4aa800e0f280",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "HP DragonFly G4"
-  },
-  "m-1002262963:47864446742": {
-   "titleHash": "a53da932806568ae",
+  "m-1002262963:42531805629": {
+   "titleHash": "31f5fe2a9e72101a",
    "ramGb": null,
    "storageGb": null,
    "cpu": null,
@@ -3285,164 +3230,142 @@
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "HP EliteBook X360 1030 G7"
+   "displayName": "Lenovo ThinkPad T14s Gen 2"
   },
-  "m-1015115584:24411893668": {
-   "titleHash": "a1544e064643d2fa",
+  "m-1015115584:21889695165": {
+   "titleHash": "3e86be6c0bedf848",
    "ramGb": 16,
-   "storageGb": 1024,
-   "cpu": "i7-13650HX",
-   "gpu": "RTX 4060 8GB",
+   "storageGb": 512,
+   "cpu": "Ryzen 7-7445HS",
+   "gpu": "RTX 4050",
    "os": "windows",
    "multiVariant": true,
    "confidence": "low",
-   "displayName": "ASUS TUF Gaming F16 FX607J"
+   "displayName": "ASUS TUF A16 FA607N-UGRL068W"
   },
-  "m-1015115584:27636942104": {
-   "titleHash": "af4d0c8c9e388274",
-   "ramGb": 8,
+  "m-1015115584:21892384342": {
+   "titleHash": "dc1f312840abed54",
+   "ramGb": 16,
    "storageGb": 512,
    "cpu": "i5-13420H",
-   "gpu": "RTX 3050",
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "ASUS K16 K3605V"
-  },
-  "m-1015115584:49459383108": {
-   "titleHash": "1c702497a9c3f2d3",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "Core 5-120U",
    "gpu": null,
    "os": "windows",
    "multiVariant": true,
    "confidence": "high",
-   "displayName": "ASUS VivoBook 15 A1504V"
+   "displayName": "ASUS VivoBook 16 A1605V"
   },
-  "m-1016413937:18583474652": {
-   "titleHash": "aa9d3246662ef34e",
-   "ramGb": 16,
+  "m-1015115584:25003384279": {
+   "titleHash": "7f2610b49b40ef4e",
+   "ramGb": 8,
    "storageGb": 512,
-   "cpu": "i5-120H",
-   "gpu": "RTX 5060",
+   "cpu": "Celeron N4500",
+   "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "ASUS Gaming V16 V3607V"
+   "displayName": "ASUS Vivobook Go 15 E510K"
   },
-  "m-1016413937:27933914288": {
-   "titleHash": "9668a87fd1a02ec9",
+  "m-1015115584:40579445450": {
+   "titleHash": "8919083f1acf35d9",
    "ramGb": 32,
-   "storageGb": 2048,
-   "cpu": "CU9-285H",
+   "storageGb": 1024,
+   "cpu": "Ryzen AI 9 465",
    "gpu": null,
    "os": "windows",
-   "multiVariant": false,
+   "multiVariant": true,
    "confidence": "high",
-   "displayName": "ASUS Zenbook Duo 14 OLED UX8406C-APZ052WS"
+   "displayName": "ASUS Zenbook S16 UM5606G"
   },
-  "m-1016413937:29163757831": {
-   "titleHash": "3b460f8e1d477f0d",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "Core i3-N305",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS VivoBook GO 14 E1404G"
-  },
-  "m-1016413937:29804199233": {
-   "titleHash": "bc20266b35c73fb0",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "Ryzen 7 7435HS",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS TUF Gaming A15 FA506N-FRHN666W"
-  },
-  "m-1016413937:42908156549": {
-   "titleHash": "93eb9200b358269d",
+  "m-1015115584:48809157258": {
+   "titleHash": "dd4277a30598b857",
    "ramGb": 16,
    "storageGb": 512,
-   "cpu": "i5-13420H",
+   "cpu": "i7-13620H",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": true,
+   "confidence": "high",
+   "displayName": "ASUS ExpertBook P3405CVA-LY0247X"
+  },
+  "m-1015115584:55164625052": {
+   "titleHash": "2a6babea0c58d054",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "i7-13620H",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "ASUS VivoBook 14 A1405V"
+   "displayName": "ASUS ExpertBook P1403CVA-S61104X"
   },
-  "m-1016413937:46857286303": {
-   "titleHash": "6c2834aceedce2d2",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "R7-170",
-   "gpu": "RTX 3050",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS TUF A15 FA506N-CQHN666WS"
-  },
-  "m-1017291373:53910338207": {
-   "titleHash": "520d513627032ee8",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "R7-170",
-   "gpu": "RTX 3050 4GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS TUF Gaming A15 FA506N"
-  },
-  "m-104108337:40860341513": {
-   "titleHash": "b96ab95e8a5a0db1",
+  "m-1016301328:26880626326": {
+   "titleHash": "8c6b916453d67014",
    "ramGb": 8,
-   "storageGb": 128,
+   "storageGb": 256,
+   "cpu": "Celeron N4000",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": true,
+   "confidence": "high",
+   "displayName": null
+  },
+  "m-104568373:21363757614": {
+   "titleHash": "76e2270b4795e50b",
+   "ramGb": null,
+   "storageGb": null,
    "cpu": "Intel Pentium",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "Dell Latitude 3190"
+   "displayName": "Acer Aspire A315-34"
   },
-  "m-104568373:22743041991": {
-   "titleHash": "7d8c550e16f8a0f2",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": "Celeron",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "AVITA NS14A6"
-  },
-  "m-104568373:26416622627": {
-   "titleHash": "4049e15a4eea18e6",
+  "m-104568373:29061280094": {
+   "titleHash": "38b11c03e511eb3a",
    "ramGb": null,
    "storageGb": null,
    "cpu": "i5",
-   "gpu": "NVIDIA (unspecified)",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": null
-  },
-  "m-104568373:41411169205": {
-   "titleHash": "35ab9f588fac7c59",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "HP Presario V3000"
+   "displayName": "Dell 3470"
   },
-  "m-10969068:1283563770": {
-   "titleHash": "f38aab4c29535366",
+  "m-10934806:15449964153": {
+   "titleHash": "8cf72e353c8821d7",
+   "ramGb": 8,
+   "storageGb": 240,
+   "cpu": "i5-4200U",
+   "gpu": "GF 720M",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "ASUS X550L"
+  },
+  "m-1148068578:26409117252": {
+   "titleHash": "a24c231f60d85d11",
+   "ramGb": 8,
+   "storageGb": 256,
+   "cpu": "i5 8th Gen",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "Dell Latitude 7290"
+  },
+  "m-11578329:24779692448": {
+   "titleHash": "9dbc7a3b690372e8",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "Ryzen 3 7320U",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "ASUS VivoBook Go 15 E1504F-ANJ871WS"
+  },
+  "m-1162999:3700256": {
+   "titleHash": "ab225532d6eb9692",
    "ramGb": null,
    "storageGb": null,
    "cpu": "i7",
@@ -3450,95 +3373,18 @@
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "HP EliteBook 840"
+   "displayName": null
   },
-  "m-1148068578:27571003150": {
-   "titleHash": "5512c2f2b2b89429",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "low",
-   "displayName": "HP EliteBook 745 G6"
-  },
-  "m-1162999:11414074086": {
-   "titleHash": "bbef811b19ee4fbb",
-   "ramGb": null,
-   "storageGb": null,
+  "m-1210993478:27352564994": {
+   "titleHash": "318d62dfc1e3e302",
+   "ramGb": 16,
+   "storageGb": 512,
    "cpu": "Ryzen 5",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": null
-  },
-  "m-116524356:28267690422": {
-   "titleHash": "535af70a85840cb2",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "low",
-   "displayName": "Dell Inspiron 3593"
-  },
-  "m-116524356:43300502565": {
-   "titleHash": "b6e253ee35ea8039",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i5-1235U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Dell Latitude 5330"
-  },
-  "m-117744547:46312042034": {
-   "titleHash": "9610529fec013523",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": "Ultra 5 226V",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "low",
-   "displayName": "Lenovo XIAOXIN Air 14 2026"
-  },
-  "m-1198205478:45915781209": {
-   "titleHash": "d22df70fbb3a1b1e",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": "Ryzen AI 9 H 465",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "low",
-   "displayName": "ASUS Zenbook 16 Air"
-  },
-  "m-1198205478:53566191633": {
-   "titleHash": "aa16891f4db96f9d",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": "Ultra 5-336H",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "low",
-   "displayName": "HONOR MagicBook"
-  },
-  "m-1198205478:55665748567": {
-   "titleHash": "32cc909281c86659",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": "Ultra 9 386H",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "low",
-   "displayName": "ASUS ROG Zephyrus G14 Air"
+   "displayName": "Lenovo ThinkPad T14 Gen 1"
   },
   "m-1224025674:45017759638": {
    "titleHash": "76576aae613166a0",
@@ -3551,115 +3397,71 @@
    "confidence": "high",
    "displayName": "Lenovo IdeaPad 5"
   },
-  "m-1224025674:45667754699": {
-   "titleHash": "d139dda67dfcaa8c",
+  "m-1224025674:53367005188": {
+   "titleHash": "7bf3969d6e3f0eeb",
    "ramGb": 16,
    "storageGb": 1024,
-   "cpu": "Snapdragon",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "Microsoft Surface Laptop 7"
-  },
-  "m-1224025674:50568843312": {
-   "titleHash": "593fd1e04382ec34",
-   "ramGb": 16,
-   "storageGb": 1024,
-   "cpu": "i5 13th Gen",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "Lenovo ThinkPad X13 Yoga"
-  },
-  "m-122694472:56607244655": {
-   "titleHash": "e8086d7948b93f9c",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Ryzen 5 5600",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP x360 435 G8"
-  },
-  "m-1249338388:29707750307": {
-   "titleHash": "9db3ab2a008e1e55",
-   "ramGb": null,
-   "storageGb": null,
    "cpu": null,
    "gpu": null,
    "os": "windows",
-   "multiVariant": false,
+   "multiVariant": true,
    "confidence": "low",
-   "displayName": null
+   "displayName": "Surface Pro 11"
   },
-  "m-1249870402:53712298163": {
-   "titleHash": "eb6f01b18b4962ce",
-   "ramGb": 32,
-   "storageGb": 1024,
-   "cpu": "Ultra 5",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "Lenovo ThinkPad L14 Gen 6"
-  },
-  "m-12506399:12848411116": {
-   "titleHash": "f8a4caf58025d0bf",
+  "m-12506399:11538244254": {
+   "titleHash": "b8ea44ac8594f968",
    "ramGb": 8,
    "storageGb": 512,
-   "cpu": "i5-10210U",
-   "gpu": null,
+   "cpu": "i5-1135G7",
+   "gpu": "MX450 2GB",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "MSI Modern 14 B10MW-664MY"
+   "displayName": "MSI Prestige 15 A11SB-449"
   },
-  "m-12506399:8977037533": {
-   "titleHash": "54eca6ade3caeb4a",
-   "ramGb": 8,
-   "storageGb": 256,
-   "cpu": "i5-10500H",
-   "gpu": "GTX1650 Max-Q 4GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "MSI GF63 Thin 10SC-251"
-  },
-  "m-12506399:9377036310": {
-   "titleHash": "6ce4ff658442b104",
+  "m-12506399:13640713454": {
+   "titleHash": "73053142465bb045",
    "ramGb": 8,
    "storageGb": 512,
-   "cpu": "Ryzen 5 4500U",
+   "cpu": "Ryzen 7 5700U",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "MSI Modern 15 A4M"
+   "displayName": "Lenovo IdeaPad 5 14ALC05"
   },
-  "m-126522475:13710535490": {
-   "titleHash": "02b3fdbaf401c032",
+  "m-12506399:6496518480": {
+   "titleHash": "5b7954ae035ae371",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "i7-10750H",
+   "gpu": "RTX 3060 6GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "MSI GF65 Thin 10UE-201"
+  },
+  "m-126522475:3773852793": {
+   "titleHash": "07eeadfabdb1249f",
    "ramGb": null,
    "storageGb": null,
-   "cpu": "Athlon Gold 3150U",
-   "gpu": null,
+   "cpu": "i7-1165G7",
+   "gpu": "MX350",
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "Lenovo IdeaPad 3"
+   "displayName": "Dell Inspiron 15 3511"
   },
-  "m-1274995289:50521400134": {
-   "titleHash": "43f370f4905f98f7",
-   "ramGb": 32,
-   "storageGb": 1024,
-   "cpu": "Core i5 12th Gen",
-   "gpu": null,
+  "m-126522475:8534990927": {
+   "titleHash": "34a6cc3b511e4804",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": "i5-1035G1",
+   "gpu": "MX230",
    "os": "windows",
    "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo ThinkPad T16"
+   "confidence": "low",
+   "displayName": "Dell Inspiron 15 3593"
   },
   "m-129191244:3131557484": {
    "titleHash": "6c73722ae156905c",
@@ -3672,126 +3474,93 @@
    "confidence": "high",
    "displayName": "HP Spectre X360 13-AW0224TU"
   },
-  "m-1332316536:26331433400": {
-   "titleHash": "22bb2f72518158c0",
-   "ramGb": 8,
+  "m-129191244:5622740331": {
+   "titleHash": "5f362937260f84e3",
+   "ramGb": 4,
    "storageGb": 128,
-   "cpu": "Celeron N4020",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": null
-  },
-  "m-13383692:23635510599": {
-   "titleHash": "ec6242c4274f2943",
-   "ramGb": 8,
-   "storageGb": 256,
-   "cpu": "i3-1315U",
+   "cpu": "A4-9125",
    "gpu": null,
    "os": "windows",
    "multiVariant": true,
    "confidence": "high",
-   "displayName": "Infinix Xbook 14 Neo"
+   "displayName": "ASUS M409B"
   },
-  "m-134661064:2077386804": {
-   "titleHash": "386384d5e2701f96",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "ASUS Vivobook X505B-ABR370T"
-  },
-  "m-134661064:2080184771": {
-   "titleHash": "d6f57f766829b310",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "ASUS Vivobook A411U-FEB143T"
-  },
-  "m-134661064:2080184775": {
-   "titleHash": "afd299d017217284",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "ASUS Vivobook A411U"
-  },
-  "m-134661064:2080184790": {
-   "titleHash": "f76ae7cbc831ff1e",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "ASUS Vivobook A542U-FDM150T"
-  },
-  "m-134661064:2083122059": {
-   "titleHash": "1e783b99b6c2bf1f",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "ASUS VivoBook S13 S330F"
-  },
-  "m-134661064:2085640594": {
-   "titleHash": "a17c3eec27fb85af",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "ASUS TUF Gaming FX505G-EBQ242T"
-  },
-  "m-134661064:2086636454": {
-   "titleHash": "8bb0d74d4f20dd7d",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "ASUS ROG Strix Scar II GL504G-MES193T"
-  },
-  "m-134661064:2110498971": {
-   "titleHash": "82cd98668d9ef025",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "Acer Nitro 5 AN515-52-73LN"
-  },
-  "m-134661064:2118476929": {
-   "titleHash": "7179281de7765c89",
+  "m-1332316536:26059179510": {
+   "titleHash": "5b688158c00b2298",
    "ramGb": 4,
-   "storageGb": 1152,
-   "cpu": "i7-8550U",
+   "storageGb": 32,
+   "cpu": null,
    "gpu": null,
+   "os": "chromeos",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "Dell Chromebook 5190"
+  },
+  "m-134661064:2080184780": {
+   "titleHash": "7c02d5b9a4cd171b",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": null,
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "ASUS Vivobook A510U-NEJ353T"
+  },
+  "m-134661064:2082907504": {
+   "titleHash": "37b7515d441de56a",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": null,
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "ASUS TUF FX505A-BQ038T"
+  },
+  "m-134661064:2082907510": {
+   "titleHash": "b010b423d10b9be1",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": null,
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "ASUS Vivobook A507U-FEJ252T"
+  },
+  "m-134661064:2086636458": {
+   "titleHash": "4d0fe399024377d0",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": null,
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "ASUS ROG Strix Scar II GL504G"
+  },
+  "m-134661064:2088334244": {
+   "titleHash": "98bfaddaa0059f88",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": null,
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "Acer Aspire 3 A314-33"
+  },
+  "m-134661064:2118476748": {
+   "titleHash": "f0ecc5faedb6a027",
+   "ramGb": 4,
+   "storageGb": 1024,
+   "cpu": "i7-8565U",
+   "gpu": "Radeon 530",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "HP Pavilion 14-ce0084TX"
+   "displayName": "HP 14s-cf1027TX"
   },
   "m-134661064:2118477536": {
    "titleHash": "d77101991a4d5371",
@@ -3804,19 +3573,8 @@
    "confidence": "high",
    "displayName": "HP OMEN 15-dc0094TX"
   },
-  "m-134661064:2118477735": {
-   "titleHash": "1740f5fb4ca7d9fb",
-   "ramGb": 4,
-   "storageGb": 1024,
-   "cpu": "i3-7020U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP 14-ck0099TU"
-  },
-  "m-134661064:2124445408": {
-   "titleHash": "e3a98f356454ffe4",
+  "m-134661064:2121030509": {
+   "titleHash": "8cae3b0b0c150cff",
    "ramGb": null,
    "storageGb": null,
    "cpu": null,
@@ -3826,8 +3584,8 @@
    "confidence": "low",
    "displayName": "Lenovo IdeaPad 330-15ARR"
   },
-  "m-134661064:2127736125": {
-   "titleHash": "83d4caf585224637",
+  "m-134661064:2130606996": {
+   "titleHash": "4e2cb4249863fb70",
    "ramGb": null,
    "storageGb": null,
    "cpu": null,
@@ -3835,98 +3593,120 @@
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "Lenovo Legion Y530-15ICH"
+   "displayName": "ASUS Vivobook A407U-ABV569T"
   },
-  "m-134661064:2130799103": {
-   "titleHash": "d891dce6cd4dba75",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
+  "m-134661064:2130654985": {
+   "titleHash": "2dd85d54af536309",
+   "ramGb": 8,
+   "storageGb": 256,
+   "cpu": "i5-8265U",
    "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "Lenovo IdeaPad 330s-14IKB"
-  },
-  "m-134661064:2143070113": {
-   "titleHash": "2c216c1275506852",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": "GTX 1050 Ti",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "Dell G5 15 5590"
-  },
-  "m-134661064:2143643374": {
-   "titleHash": "2b34d00b1a4380d6",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "Dell Alienware 15 R4"
-  },
-  "m-134661064:2252730041": {
-   "titleHash": "306b46228aa50b36",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "Acer Predator 17 G9-793-721B"
-  },
-  "m-134661064:2252730046": {
-   "titleHash": "5fd4cb2d0a04acfd",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "Acer Predator 15 G9-593"
-  },
-  "m-142176071:3260129530": {
-   "titleHash": "1e11c70cf32962f0",
-   "ramGb": 20,
-   "storageGb": null,
-   "cpu": "i5",
-   "gpu": "GTX 1050",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "Lenovo Legion Y520"
-  },
-  "m-142358734:18042404515": {
-   "titleHash": "1c0c69c297f47dd8",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i7-1255U",
-   "gpu": "RTX 2050 4GB",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "HP Pavilion Plus 14"
+   "displayName": "Acer Swift 3 SF314-55G-547H"
   },
-  "m-142358734:18309397938": {
-   "titleHash": "6f8f51563d34aaa2",
+  "m-134661064:2143643365": {
+   "titleHash": "7de43078a5c42af8",
+   "ramGb": 8,
+   "storageGb": 256,
+   "cpu": "i5-8300H",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Dell XPS 15 83824G-W10"
+  },
+  "m-134661064:2257328826": {
+   "titleHash": "8291f2582f6ebd88",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": null,
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "MSI Raider GE75 9SE-632"
+  },
+  "m-136348867:26763655799": {
+   "titleHash": "2e8c0b5393d51c59",
+   "ramGb": 20,
+   "storageGb": null,
+   "cpu": "Core i5",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "ASUS Laptop"
+  },
+  "m-1379841501:26037107104": {
+   "titleHash": "b911e7b609525a29",
+   "ramGb": 4,
+   "storageGb": 32,
+   "cpu": null,
+   "gpu": null,
+   "os": "chromeos",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "Acer Chromebook C738T"
+  },
+  "m-139655587:25982776699": {
+   "titleHash": "86186578262dc803",
+   "ramGb": 8,
+   "storageGb": 128,
+   "cpu": "Pentium Gold 4415Y",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Microsoft Surface Go"
+  },
+  "m-142358734:13399480666": {
+   "titleHash": "175d91721746b3b0",
    "ramGb": 8,
    "storageGb": 512,
-   "cpu": "i7-1255U",
+   "cpu": "i7-1355U",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "HP Laptop 14-ep0039TU"
+  },
+  "m-142358734:20115009199": {
+   "titleHash": "55cf8972fdff6ab4",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "i3-1115G4",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "HP 15s-fq2669TU"
+  },
+  "m-142358734:24377761625": {
+   "titleHash": "0c2137ba5310d933",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "Core Ultra 5 125H",
    "gpu": null,
    "os": "windows",
    "multiVariant": true,
    "confidence": "high",
-   "displayName": "HP Pavilion 14"
+   "displayName": "HP Laptop 15-FD"
   },
-  "m-142358734:24813687183": {
-   "titleHash": "a0262caf27ad09bc",
+  "m-142358734:24923078383": {
+   "titleHash": "db9bdef27bfe6fd2",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "Ryzen 5 8640HS",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "HP ENVY X360 14-fa0058AU"
+  },
+  "m-142358734:29820249308": {
+   "titleHash": "b8eee04ecc9cfb4f",
    "ramGb": 8,
    "storageGb": 512,
    "cpu": "Core 5 120U",
@@ -3934,205 +3714,117 @@
    "os": "windows",
    "multiVariant": true,
    "confidence": "high",
+   "displayName": "HP Laptop 15-fd"
+  },
+  "m-142358734:4179761064": {
+   "titleHash": "541ee494fd1ca72b",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "Ryzen 5 4500U",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "HP 15S-EQ1181AU"
+  },
+  "m-142358734:42163131975": {
+   "titleHash": "75cadb4c62b9637e",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "Core i7 13th Gen",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": true,
+   "confidence": "high",
    "displayName": "HP Laptop 15"
   },
-  "m-142358734:4028514366": {
-   "titleHash": "8cc00810145a24de",
+  "m-142358734:45916823127": {
+   "titleHash": "d83c52e08ae0ae73",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "Ryzen 3",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": true,
+   "confidence": "low",
+   "displayName": "HP 14-em"
+  },
+  "m-142358734:50616812097": {
+   "titleHash": "fcae69bd6c3c581e",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "AMD Athlon",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "HP 14-em0298AU"
+  },
+  "m-147485745:6493116833": {
+   "titleHash": "0d74376084cb2df3",
    "ramGb": 4,
-   "storageGb": 256,
-   "cpu": "i3-1005G1",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP 14s"
-  },
-  "m-142358734:40829002377": {
-   "titleHash": "2c6da85af075577b",
-   "ramGb": 24,
    "storageGb": 512,
-   "cpu": "Core Ultra 7 255H",
-   "gpu": "RTX 5050",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP OMEN 16-am0371TX"
-  },
-  "m-142358734:47318977314": {
-   "titleHash": "c148bc2d15fb47ac",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Ryzen AI 5",
+   "cpu": "i3-1115G4",
    "gpu": null,
    "os": "windows",
    "multiVariant": true,
    "confidence": "high",
-   "displayName": "HP OmniBook 5"
+   "displayName": "Lenovo IdeaPad 3 14ITL6"
   },
-  "m-142358734:4928943813": {
-   "titleHash": "70e90ef549a08ca9",
-   "ramGb": 16,
-   "storageGb": 1024,
-   "cpu": "i7-1165G7",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "HP Spectre X360 13"
-  },
-  "m-14983490:1881474870": {
-   "titleHash": "99b0de9e24147bb6",
+  "m-153887698:18903885806": {
+   "titleHash": "54f5d71b99a4cd07",
    "ramGb": null,
    "storageGb": null,
-   "cpu": null,
+   "cpu": "i7 5th Gen",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": null
+   "displayName": "Lenovo G50-80"
   },
-  "m-157405:14416020769": {
-   "titleHash": "23f6323baf5df78c",
+  "m-157405:10833951227": {
+   "titleHash": "e6c9afe54273ef0f",
    "ramGb": 8,
    "storageGb": 256,
-   "cpu": "i5-11320H",
+   "cpu": "Ryzen 3 3250U",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Dell Inspiron 15 5510"
+   "displayName": "Dell Inspiron 15 3515"
   },
-  "m-157405:14416319456": {
-   "titleHash": "8fae0db448f21262",
-   "ramGb": 8,
+  "m-157405:28316985216": {
+   "titleHash": "94765d673ac93113",
+   "ramGb": 32,
    "storageGb": 1024,
-   "cpu": "i7-6500U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Dell Inspiron 15 7568T"
-  },
-  "m-157405:1544735362": {
-   "titleHash": "e5343a839d7b527c",
-   "ramGb": 4,
-   "storageGb": 128,
-   "cpu": "i3-7130U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Dell Inspiron 13 5370"
-  },
-  "m-157405:25290487073": {
-   "titleHash": "c251320b59667dc6",
-   "ramGb": 16,
-   "storageGb": 256,
-   "cpu": "i5-1335U",
-   "gpu": "RTX A500 4GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP ZBook Firefly G10 9D8A7PT"
-  },
-  "m-157405:28483620090": {
-   "titleHash": "a053ac34410a3a5f",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Core Ultra 5 226V",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Acer Aspire 14 AI A14-52M"
-  },
-  "m-157405:28736194456": {
-   "titleHash": "4077221431196ccd",
-   "ramGb": 16,
-   "storageGb": 1024,
-   "cpu": "C7-150U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS VivoBook 17 A1704V-AAU012WMS"
-  },
-  "m-157405:29736201127": {
-   "titleHash": "4ff3826397dcf397",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "Celeron N4500",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS VivoBook Go 15 E510K"
-  },
-  "m-157405:40371349428": {
-   "titleHash": "c14f70dfe4758d26",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "CU7-225U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP ProBook 4"
-  },
-  "m-157405:4115144860": {
-   "titleHash": "6439c35b4b50a8d4",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i7-1065G7",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Microsoft Surface Pro 7"
-  },
-  "m-157405:41371489676": {
-   "titleHash": "a3952c57a9c8db71",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Core Ultra 7 255U",
+   "cpu": "Core Ultra 7 258V",
    "gpu": null,
    "os": "windows",
    "multiVariant": true,
    "confidence": "high",
-   "displayName": "HP OmniBook 7 AI 14"
+   "displayName": "ASUS ZenBook 14S UX5406S"
   },
-  "m-157405:42621353883": {
-   "titleHash": "3c45fe2af3667cac",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i3-N305",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "HP 15-fd0669TU"
-  },
-  "m-157405:44014948803": {
-   "titleHash": "4ddc4d55bf8b14df",
-   "ramGb": 16,
+  "m-157405:29117693376": {
+   "titleHash": "c6107a7e05576aa2",
+   "ramGb": 32,
    "storageGb": 1024,
-   "cpu": "Core Ultra 7 255HX",
-   "gpu": "RTX 5060 8GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo Legion Pro 5 16IAX10"
-  },
-  "m-157405:44271360414": {
-   "titleHash": "ca0748619c1ef464",
-   "ramGb": 12,
-   "storageGb": 512,
-   "cpu": "R7-7730U",
+   "cpu": "Core Ultra 7 155H",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "HP 15-fc0380AU"
+   "displayName": "HP Pavilion Plus 16-AB1025TU"
+  },
+  "m-157405:41150160123": {
+   "titleHash": "d24ab6958dc3348e",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "i5-1135G7",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "HP ProBook 450 G8"
   },
   "m-157521700:5036996675": {
    "titleHash": "8e87c1f58d450ac0",
@@ -4145,28 +3837,6 @@
    "confidence": "high",
    "displayName": "Lenovo IdeaPad 3 15IIL05"
   },
-  "m-158163506:15403913430": {
-   "titleHash": "2d0aee2b9d673160",
-   "ramGb": null,
-   "storageGb": 128,
-   "cpu": "i5 4th Gen",
-   "gpu": "AMD HD 8600M",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "Dell Laptop"
-  },
-  "m-159958412:25889172803": {
-   "titleHash": "ae95da377893e5c6",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": "Core i7 7th Gen",
-   "gpu": "GTX 1060",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "MSI MS-16JB"
-  },
   "m-159958412:43902943843": {
    "titleHash": "54916b603e53505b",
    "ramGb": 16,
@@ -4178,269 +3848,159 @@
    "confidence": "high",
    "displayName": "Dell Precision 7740"
   },
-  "m-160054506:22710522717": {
-   "titleHash": "5ace6d767ab073fe",
-   "ramGb": 8,
-   "storageGb": 128,
-   "cpu": "Intel M3",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo ThinkPad Yoga 11e"
-  },
-  "m-1610143165:45459592768": {
-   "titleHash": "4b5e2759e90da82e",
-   "ramGb": 16,
+  "m-1610143165:56558251861": {
+   "titleHash": "2bf2843271485638",
+   "ramGb": null,
    "storageGb": null,
-   "cpu": "i5",
+   "cpu": "Ryzen 5",
    "gpu": null,
    "os": "windows",
    "multiVariant": true,
    "confidence": "low",
-   "displayName": "Lenovo ThinkPad T14"
+   "displayName": null
   },
-  "m-1619649053:47759848506": {
-   "titleHash": "97b696e9052f5dd3",
-   "ramGb": 32,
+  "m-1622267300:24947818894": {
+   "titleHash": "e27ddbaeb8cc004b",
+   "ramGb": 16,
    "storageGb": 1024,
+   "cpu": "i5 12th Gen",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "HP EliteBook 830 G9 x360"
+  },
+  "m-1682070090:51352599547": {
+   "titleHash": "538aa64854057378",
+   "ramGb": null,
+   "storageGb": null,
    "cpu": "i7 11th Gen",
    "gpu": null,
    "os": "windows",
-   "multiVariant": false,
+   "multiVariant": true,
    "confidence": "low",
-   "displayName": "Dell Latitude 7420"
+   "displayName": "Lenovo X1 Carbon"
   },
-  "m-1619649053:51761827828": {
-   "titleHash": "c9efe4a85eb1272f",
-   "ramGb": 32,
-   "storageGb": 1024,
-   "cpu": "Core i7 10th Gen",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "HP EliteBook 850 G7"
-  },
-  "m-1619649053:56310001102": {
-   "titleHash": "2510d9419a53a6cc",
-   "ramGb": 32,
-   "storageGb": 1024,
-   "cpu": "Ultra 7 15th Gen",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": null
-  },
-  "m-1642696080:54118539908": {
-   "titleHash": "aa39b1bc7c23d194",
-   "ramGb": 8,
-   "storageGb": 256,
-   "cpu": "Ryzen 5",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Dell Latitude 3535"
-  },
-  "m-1645918809:53250736292": {
-   "titleHash": "e9fbb436bb827d7f",
-   "ramGb": 12,
-   "storageGb": 256,
-   "cpu": "i5-8265U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": null
-  },
-  "m-1682070090:44802800531": {
-   "titleHash": "d7270cc7eaad17e9",
+  "m-1682070090:53457291700": {
+   "titleHash": "197e638cf8416269",
    "ramGb": 16,
-   "storageGb": 1024,
+   "storageGb": 512,
    "cpu": "Core i5 11th Gen",
    "gpu": null,
    "os": "windows",
    "multiVariant": true,
    "confidence": "low",
-   "displayName": "Lenovo ThinkPad T15"
+   "displayName": "Dell Latitude"
   },
-  "m-170129635:13895655717": {
-   "titleHash": "ea2d6f72fe4ca704",
+  "m-1710400011:51204896297": {
+   "titleHash": "5a1ffd1ae83c7054",
    "ramGb": null,
    "storageGb": null,
-   "cpu": null,
-   "gpu": "NVIDIA (unspecified)",
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "low",
-   "displayName": "Dell Precision"
-  },
-  "m-1710400011:52054886596": {
-   "titleHash": "39f327826c47afb6",
-   "ramGb": 12,
-   "storageGb": 256,
-   "cpu": "i7",
+   "cpu": "Ryzen 5",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "HP Notebook 14s"
+   "displayName": "Lenovo ThinkPad A485"
   },
-  "m-1711500006:45358454266": {
-   "titleHash": "c72180bc5cf60701",
-   "ramGb": 32,
-   "storageGb": 1024,
-   "cpu": "Core Ultra 7",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "Lenovo IdeaPad 5"
-  },
-  "m-1711500006:49510467857": {
-   "titleHash": "a3387fbb4a75ebd5",
-   "ramGb": 16,
-   "storageGb": 1024,
-   "cpu": "i7 10th Gen",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "Lenovo ThinkPad X13 Yoga"
-  },
-  "m-176048646:21295049036": {
-   "titleHash": "8de4d701f455de65",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "Ryzen 5 5600H",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS VivoBook 14X M1403Q"
-  },
-  "m-176048646:26804418393": {
-   "titleHash": "381789594fa09122",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i5-1235",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": null
-  },
-  "m-1763754330:29494307553": {
-   "titleHash": "991e1a51cefbe733",
+  "m-1710400011:51808120255": {
+   "titleHash": "36fa5f0018d4abb8",
    "ramGb": null,
    "storageGb": null,
-   "cpu": "i5-8265",
+   "cpu": "i5-8300H",
+   "gpu": "GTX 1050",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "ASUS TUF FX504GD"
+  },
+  "m-1710400011:55453945629": {
+   "titleHash": "56c3f30893168734",
+   "ramGb": 4,
+   "storageGb": 128,
+   "cpu": "i5-5gen",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "HP ProBook 440 G5"
+   "displayName": "Dell Latitude"
   },
-  "m-1768281714:27745282237": {
-   "titleHash": "892219bcdcfaf52d",
-   "ramGb": 32,
-   "storageGb": 512,
-   "cpu": "Core Ultra 9 386H",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "ASUS Zenbook S14 OLED UX5406A"
-  },
-  "m-1768281714:27795296377": {
-   "titleHash": "81c1000f3f08bd76",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Core Ultra 5 325",
-   "gpu": null,
+  "m-1711500006:51916293170": {
+   "titleHash": "95456b1155ccb42b",
+   "ramGb": 64,
+   "storageGb": 2048,
+   "cpu": "i7-12850HX",
+   "gpu": "RTX A3000 12GB",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "HP OmniBook 7 AI 14"
+   "displayName": "HP ZBook Fury G9"
   },
-  "m-1768281714:40536441425": {
-   "titleHash": "4696fd628b79e342",
+  "m-1768281714:29295240331": {
+   "titleHash": "edbdb043a4f58bed",
    "ramGb": 16,
    "storageGb": 512,
-   "cpu": "AI 5 330",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "Lenovo IdeaPad 5 14AKP10"
-  },
-  "m-1768281714:45169904252": {
-   "titleHash": "2a86205f3223a2e4",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "C5-320",
-   "gpu": null,
+   "cpu": "R7-260",
+   "gpu": "RTX 5060",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Acer Swift Air 14 SFA14-I31-58LP"
+   "displayName": "ASUS TUF Gaming A14 FA401U"
   },
-  "m-1768281714:47414305155": {
-   "titleHash": "5e78c3a138611700",
+  "m-1768281714:41732336861": {
+   "titleHash": "8f3515a2e98a8fe5",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "R5 6600H",
+   "gpu": "RTX 3050 6GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Acer Nitro V 15 ANV15-41-R0DZ"
+  },
+  "m-1768281714:42932323678": {
+   "titleHash": "3ad17e343e705e9a",
    "ramGb": 32,
    "storageGb": 1024,
-   "cpu": "CU7 355",
-   "gpu": null,
+   "cpu": "CU9 290HX",
+   "gpu": "RTX 5080 16GB",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "MSI Prestige 14 AI+ D3MG-225"
+   "displayName": "Acer Predator Helios 18 AI PH18"
   },
-  "m-1768281714:48214055888": {
-   "titleHash": "cf57e4727a8c26f8",
+  "m-1768281714:46463986882": {
+   "titleHash": "e611ed2a675df6d4",
    "ramGb": 16,
    "storageGb": 512,
-   "cpu": "R5 240",
+   "cpu": "R5 40",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "HP OmniBook 7 AI 14-kk0007AU"
+   "displayName": "ASUS VivoBook Go 15 E1504F"
   },
-  "m-1768281714:50768723564": {
-   "titleHash": "44e32bac9698ddbd",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "Core 3 304",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "ASUS Vivobook 15 A1504M"
-  },
-  "m-1768281714:51921001386": {
-   "titleHash": "63548b6968b1cd49",
+  "m-1768281714:46867782124": {
+   "titleHash": "9d5d864ba4fa887a",
    "ramGb": 16,
    "storageGb": 512,
-   "cpu": "Ryzen AI 5 330",
+   "cpu": "CU5-322",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "HP OmniBook 5 NGAI 16"
+   "displayName": "Lenovo IdeaPad Slim 3 15IPH11"
   },
-  "m-1768281714:52564118883": {
-   "titleHash": "f79b7cd524bf7460",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Core Ultra 7 255U",
-   "gpu": null,
+  "m-1768281714:51013531263": {
+   "titleHash": "9fcfecfd21d885b0",
+   "ramGb": 32,
+   "storageGb": 1024,
+   "cpu": "CU9-290HX+",
+   "gpu": "RTX5070Ti 12GB",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Dell 14 Pro PC14250"
+   "displayName": "ASUS ROG Strix G18 G815L-RTT362WP"
   },
   "m-1768281714:52921754042": {
    "titleHash": "d31c8e5d8515882f",
@@ -4453,27 +4013,16 @@
    "confidence": "low",
    "displayName": "ASUS ProArt P14 H7407B-ASU020WS"
   },
-  "m-1768281714:54013664035": {
-   "titleHash": "e7ffefdf601ee313",
+  "m-1768281714:56371031107": {
+   "titleHash": "8f91d9dabec8657d",
    "ramGb": 16,
-   "storageGb": 1024,
-   "cpu": "i5-13450HX",
-   "gpu": "RTX 5050 8GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS ROG Strix G16 G615J-HN3046W"
-  },
-  "m-1768281714:56820973508": {
-   "titleHash": "f6227954c18fa9ac",
-   "ramGb": 32,
-   "storageGb": 1024,
-   "cpu": "Core Ultra 9 275HX",
+   "storageGb": 512,
+   "cpu": "i7-14650HX",
    "gpu": "RTX 5060 8GB",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "HP OMEN 16-am2194TX"
+   "displayName": "HP OMEN 15-ga0066TX"
   },
   "m-1768281714:57371793236": {
    "titleHash": "d15cbe1c44596717",
@@ -4486,8 +4035,8 @@
    "confidence": "high",
    "displayName": "Lenovo ThinkPad P16s Gen 5"
   },
-  "m-179583311:10718623420": {
-   "titleHash": "69ae248e0b79bae8",
+  "m-179583311:10127631349": {
+   "titleHash": "02505ed54b7e33bc",
    "ramGb": null,
    "storageGb": null,
    "cpu": null,
@@ -4495,10 +4044,10 @@
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "ASUS A416E-AEB244TS"
+   "displayName": "Dell Latitude L3420"
   },
-  "m-179583311:10915985746": {
-   "titleHash": "c9760552fc892c56",
+  "m-179583311:10833921003": {
+   "titleHash": "b9cc8fc5818a2d7b",
    "ramGb": null,
    "storageGb": null,
    "cpu": null,
@@ -4506,10 +4055,10 @@
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "Acer Aspire 3 A314-35-P9D3"
+   "displayName": "ASUS E410M-AEK002TS"
   },
-  "m-179583311:11806238620": {
-   "titleHash": "0b715ff9890ad546",
+  "m-179583311:10836643122": {
+   "titleHash": "c2176f4d582748b5",
    "ramGb": null,
    "storageGb": null,
    "cpu": null,
@@ -4517,10 +4066,10 @@
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "Lenovo ThinkPad L15 Gen 1 20U7S09B00"
+   "displayName": "Lenovo IdeaPad 5 14ITL05 82FE00D7MJ"
   },
-  "m-179583311:11833597634": {
-   "titleHash": "7f6a2ab2241f150b",
+  "m-179583311:11033539221": {
+   "titleHash": "67e5036cf2c07b5a",
    "ramGb": null,
    "storageGb": null,
    "cpu": null,
@@ -4528,10 +4077,10 @@
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "Dell Inspiron 15 3511"
+   "displayName": "HP Pavilion Aero 13-Be0048AU"
   },
-  "m-179583311:13021262489": {
-   "titleHash": "30f87b0e4f325999",
+  "m-179583311:11233496678": {
+   "titleHash": "a7bb06cc6a9fa68f",
    "ramGb": null,
    "storageGb": null,
    "cpu": null,
@@ -4539,10 +4088,21 @@
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "ASUS 15 A516E"
+   "displayName": "HP ProBook 440 G8 460W7PA"
   },
-  "m-179583311:3272684130": {
-   "titleHash": "b823a3640e1a96ee",
+  "m-179583311:11333651398": {
+   "titleHash": "c2036f573498c23f",
+   "ramGb": 8,
+   "storageGb": 256,
+   "cpu": "i5",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "Dell Latitude L3520"
+  },
+  "m-179583311:2959964785": {
+   "titleHash": "acb4da4d308df23c",
    "ramGb": null,
    "storageGb": null,
    "cpu": null,
@@ -4550,10 +4110,10 @@
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "Lenovo Legion 5P 15IMH05H"
+   "displayName": "Lenovo Yoga Duet 7 13ITL6 82MA000TMJ"
   },
-  "m-179583311:3284327269": {
-   "titleHash": "90ee35fd7df45aaf",
+  "m-179583311:3372842704": {
+   "titleHash": "2d2728518723eb38",
    "ramGb": null,
    "storageGb": null,
    "cpu": null,
@@ -4561,10 +4121,10 @@
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "Acer Aspire 5 A515-56-54AW"
+   "displayName": "Dell Inspiron 15 3505"
   },
-  "m-179583311:5837065135": {
-   "titleHash": "5372e946fac3f1f4",
+  "m-179583311:5377663788": {
+   "titleHash": "e3f8432aada816ab",
    "ramGb": null,
    "storageGb": null,
    "cpu": null,
@@ -4572,10 +4132,10 @@
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "Lenovo ThinkPad E14 20RAS01600"
+   "displayName": "ACER Swift 3 SF314-59-70M2"
   },
-  "m-179583311:6951063533": {
-   "titleHash": "d291e8c35eb50af9",
+  "m-179583311:7288607423": {
+   "titleHash": "d6d81f54234d8fe7",
    "ramGb": null,
    "storageGb": null,
    "cpu": null,
@@ -4583,10 +4143,10 @@
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "Lenovo Yoga C940-14IIL"
+   "displayName": "ASUS VivoBook 14 M413U-AEB073TS"
   },
-  "m-179583311:7580230442": {
-   "titleHash": "aaf251ccf73789cf",
+  "m-179583311:7592956567": {
+   "titleHash": "5310279d2a8adf87",
    "ramGb": null,
    "storageGb": null,
    "cpu": null,
@@ -4594,10 +4154,10 @@
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "ASUS Zephyrus G14 GA401I-VHE341T"
+   "displayName": "MSI Modern 14 B11MOL-461"
   },
-  "m-179583311:8235063154": {
-   "titleHash": "0c4a77aefb76cc77",
+  "m-179583311:7863343437": {
+   "titleHash": "face3a5e311f8407",
    "ramGb": null,
    "storageGb": null,
    "cpu": null,
@@ -4605,10 +4165,10 @@
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "Acer Aspire 3 A315-57G-541R"
+   "displayName": "Lenovo Yoga Duet 7 13IML05"
   },
-  "m-179583311:8505928153": {
-   "titleHash": "34ffacebec416432",
+  "m-179583311:8145096542": {
+   "titleHash": "552451b50d4dd773",
    "ramGb": null,
    "storageGb": null,
    "cpu": null,
@@ -4616,10 +4176,10 @@
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "Acer Aspire 5 A515-56-703F"
+   "displayName": "HP Pavilion X360 14-Dy0018TU"
   },
-  "m-179583311:8616636455": {
-   "titleHash": "651c64cd884c94f9",
+  "m-179583311:8161678712": {
+   "titleHash": "821d5fcf3645b02d",
    "ramGb": null,
    "storageGb": null,
    "cpu": null,
@@ -4627,10 +4187,10 @@
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "HP ENVY 13-Ba1011TX"
+   "displayName": "Acer Swift 1 SF114-34-P3QF"
   },
-  "m-179583311:9063289568": {
-   "titleHash": "177694ba49e83d51",
+  "m-179583311:8508867160": {
+   "titleHash": "5f8c453796b241a2",
    "ramGb": null,
    "storageGb": null,
    "cpu": null,
@@ -4638,10 +4198,10 @@
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "Acer Swift 3 SF314-43-R9GU"
+   "displayName": "ASUS ROG Strix Scar 15 G532L"
   },
-  "m-179583311:9486433016": {
-   "titleHash": "30960f7efd26102e",
+  "m-179583311:8586013873": {
+   "titleHash": "d036c2bce712d3fd",
    "ramGb": null,
    "storageGb": null,
    "cpu": null,
@@ -4649,10 +4209,10 @@
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "HP Pavilion Gaming 15-DK2024TX"
+   "displayName": "Dell Alienware M17 R3"
   },
-  "m-179583311:9749355072": {
-   "titleHash": "dd345bbafc857a62",
+  "m-179583311:8801322725": {
+   "titleHash": "42dbe66cd358473d",
    "ramGb": null,
    "storageGb": null,
    "cpu": null,
@@ -4660,153 +4220,120 @@
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "Acer Aspire 3 A315-35-C1YQ"
+   "displayName": "Acer Swift 3X SF314-510G-761J"
   },
-  "m-1802813494:45472011047": {
-   "titleHash": "8c749f60b13c5ea8",
-   "ramGb": 16,
+  "m-179583311:9654343130": {
+   "titleHash": "9504e468f951fcff",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": null,
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "ASUS ROG Strix G15 G513Q-MHN173T"
+  },
+  "m-179583311:9960840737": {
+   "titleHash": "8bf0707f37e16b8d",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": null,
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "MSI Thin GF63 10SC-251"
+  },
+  "m-1810780:20814934102": {
+   "titleHash": "e08935ba7acd792b",
+   "ramGb": 8,
    "storageGb": 512,
-   "cpu": "Core Ultra 5 322",
+   "cpu": "i5-1235U",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Lenovo IdeaPad Slim 3 83UQ0021MJ"
+   "displayName": "Acer Aspire 5 A515-57-55TM"
   },
-  "m-1802813494:46172003662": {
-   "titleHash": "76bad6feaeee8576",
+  "m-1810780:24196603990": {
+   "titleHash": "eeb85d6c7e8e6166",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "Core Ultra 5 115U",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Acer Swift Lite 14 SFL14-54M-56QN"
+  },
+  "m-183810162:46357054459": {
+   "titleHash": "3d071d0b0f636a4d",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "i5-10210U",
+   "gpu": "MX130 2GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "HP 15s-du1xxx"
+  },
+  "m-18457018:3431891009": {
+   "titleHash": "aec92e3f4b8afab5",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": null,
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": null
+  },
+  "m-1846481569:26195517789": {
+   "titleHash": "762a3c17988b6040",
+   "ramGb": 32,
+   "storageGb": 512,
+   "cpu": "Core i7 11th Gen",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "HP EliteBook 840 G8"
+  },
+  "m-1846481569:47065121109": {
+   "titleHash": "83848e277d5dfc5d",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "Core i5 10th Gen",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "Acer TravelMate P214"
+  },
+  "m-1848561516:46566598142": {
+   "titleHash": "d2087b3c88011374",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": null,
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "Acer Aspire Lite 15 AL15-46P-R77X"
+  },
+  "m-1856786251:40881644767": {
+   "titleHash": "797142b8a2c4702f",
    "ramGb": 32,
    "storageGb": 1024,
-   "cpu": "Core Ultra 7 355",
-   "gpu": null,
+   "cpu": "Core Ultra 7",
+   "gpu": "RTX 5080",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Lenovo Yoga Slim 7i Aura Edition"
+   "displayName": "HP OMEN MAX 16 16-AH0139TX"
   },
-  "m-1810780:18990524145": {
-   "titleHash": "deb3fa5e55af0811",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i7-12700H",
-   "gpu": "RTX 4050 6GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS TUF F15 FX507Z"
-  },
-  "m-1810780:27172827667": {
-   "titleHash": "1021fed292fd7f98",
-   "ramGb": 16,
-   "storageGb": 1024,
-   "cpu": "i5-14500HX",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Acer Predator Helios Neo 16 PHN16-72-55D9"
-  },
-  "m-1810780:41368027758": {
-   "titleHash": "2ec044a7eb7c9911",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Core Ultra 7 256V",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP OmniBook X Flip 14-fm0107TU"
-  },
-  "m-1810780:42153398067": {
-   "titleHash": "a81c23eb23c8c2da",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Core 7 240H",
-   "gpu": "RTX 4050 6GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Acer Nitro V 15 ANV15-52-7287"
-  },
-  "m-1848561516:47269361224": {
-   "titleHash": "f5bcfdf2832eb6f9",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "MSI Cyborg 15 B2RWFKG-058TH"
-  },
-  "m-19277910:9415307748": {
-   "titleHash": "c7f6bb84703d386f",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i7-1165G7",
-   "gpu": "MX330",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Dell Inspiron 14 5402"
-  },
-  "m-1938243328:52921566927": {
-   "titleHash": "49fc88a97694e446",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": "M5",
-   "gpu": null,
-   "os": "macos",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "MacBook Pro 14 M5"
-  },
-  "m-195327468:11826588885": {
-   "titleHash": "10d0fad5216cb66d",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "HP 14s-dq2513TU"
-  },
-  "m-195327468:13190423818": {
-   "titleHash": "2664b026bed24f45",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "HP 15s-eq2190AU"
-  },
-  "m-195327468:14580350874": {
-   "titleHash": "13feffdea3f863d5",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "HP 14s-dq2617TU"
-  },
-  "m-195327468:18515089238": {
-   "titleHash": "eb15f55211e20fa8",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "HP Victus 16-d1069TX"
-  },
-  "m-195327468:19810418035": {
-   "titleHash": "6923c28380af3fb1",
+  "m-1856786251:51662083053": {
+   "titleHash": "72e6f0ffac9fdf20",
    "ramGb": null,
    "storageGb": null,
    "cpu": null,
@@ -4814,65 +4341,43 @@
    "os": "windows",
    "multiVariant": true,
    "confidence": "low",
-   "displayName": "HP Laptop 15-fd"
+   "displayName": "Acer Swift 3 SF314-511"
   },
-  "m-195327468:19971928691": {
-   "titleHash": "57adb448aabbc5c5",
-   "ramGb": 8,
+  "m-1856786251:55862083111": {
+   "titleHash": "ae85d7e4f24564eb",
+   "ramGb": 16,
    "storageGb": 512,
-   "cpu": "Ryzen 3",
-   "gpu": null,
+   "cpu": "Core 5 210H",
+   "gpu": "RTX 4050 6GB",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "HP 15-fc0584AU"
+   "displayName": "ASUS Gaming V3607V-URP205WS"
   },
-  "m-195327468:20510409500": {
-   "titleHash": "0d3a9e77f2a537d5",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "HP 14s-dq5048TU"
-  },
-  "m-195327468:21182144229": {
-   "titleHash": "f77c4f9f9a4a9292",
+  "m-18704435:41571014814": {
+   "titleHash": "c1a9e0c5fff96b2c",
    "ramGb": 16,
    "storageGb": 512,
-   "cpu": "i5-13500HX",
-   "gpu": "RTX 3050 6GB",
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "HP Victus 16"
-  },
-  "m-195327468:22920390339": {
-   "titleHash": "8ad9bd5bf8f83738",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Ryzen 7",
+   "cpu": "Core 5",
    "gpu": "RTX 4050",
    "os": "windows",
    "multiVariant": true,
    "confidence": "low",
-   "displayName": "HP Victus 15"
+   "displayName": "Acer Nitro V 15 ANV15-52"
   },
-  "m-195327468:23069820164": {
-   "titleHash": "56fa90f423f05b86",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i5-1335U",
+  "m-195327468:10087234832": {
+   "titleHash": "987b88c8b0eee9ad",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": null,
    "gpu": null,
    "os": "windows",
    "multiVariant": true,
-   "confidence": "high",
-   "displayName": "HP Pavilion x360 14-ek1038TU"
+   "confidence": "low",
+   "displayName": "HP 15s-fq"
   },
-  "m-195327468:24377130448": {
-   "titleHash": "8e740cb4c8a32c9e",
+  "m-195327468:17874242141": {
+   "titleHash": "a586253fbacb9760",
    "ramGb": null,
    "storageGb": null,
    "cpu": null,
@@ -4880,293 +4385,370 @@
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "HP Pavilion Plus 14-ey0027AU"
+   "displayName": "HP Victus 16-E1044AX"
   },
-  "m-195327468:25538585377": {
-   "titleHash": "a81efde0421a3553",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "HP OmniBook X 14-fe1013QU"
-  },
-  "m-198840235:55421611839": {
-   "titleHash": "357f88b5dcce6f05",
-   "ramGb": 8,
+  "m-195327468:20282138708": {
+   "titleHash": "cb82f8e00b05bf33",
+   "ramGb": 16,
    "storageGb": 512,
-   "cpu": "Athlon Silver 7120U",
-   "gpu": null,
+   "cpu": "Ryzen 5 7640HS",
+   "gpu": "RTX 4050 6GB",
    "os": "windows",
    "multiVariant": true,
-   "confidence": "high",
-   "displayName": "HP 15-fc"
+   "confidence": "low",
+   "displayName": "HP Victus 16"
   },
-  "m-210776046:26915031232": {
-   "titleHash": "7070f3a5b8595a9f",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "Core 5-120U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP 15-FD1105TU"
-  },
-  "m-213243429:55511282684": {
-   "titleHash": "e5a59988bb07992a",
+  "m-198840235:47265757455": {
+   "titleHash": "06349ab5288ea757",
    "ramGb": 16,
    "storageGb": 1024,
-   "cpu": "i7-14650HX",
-   "gpu": "RTX 5060 8GB",
+   "cpu": "Core Ultra 7 255HX",
+   "gpu": "RTX 5070",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Acer Predator Helios Neo 16 PHN16-I31-73TC"
+   "displayName": "Acer Predator Helios Neo 16S PHN16S-71"
   },
-  "m-213243429:56408384142": {
-   "titleHash": "69cc3984e26b45cd",
-   "ramGb": 32,
-   "storageGb": 1024,
-   "cpu": "Core Ultra 7 355",
+  "m-210776046:14820489098": {
+   "titleHash": "8353b4fc7fab68d4",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "i5-1135G7",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Acer Swift Edge 14 SFE14-I51-737C"
+   "displayName": "Acer SF514-55TA-537X"
   },
-  "m-213243429:7017715978": {
-   "titleHash": "507671bfae63e534",
-   "ramGb": 4,
+  "m-210776046:15220467918": {
+   "titleHash": "d7db04d8b19a38f2",
+   "ramGb": 8,
    "storageGb": 512,
-   "cpu": "i5-9300H",
+   "cpu": "i5-1135G7",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Acer SF314-511-504D"
+  },
+  "m-210776046:15597066229": {
+   "titleHash": "677d5afa17a19ff5",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "i5-1240P",
    "gpu": "GTX 1650 4GB",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Acer Predator Triton 300 PT315-51-52PZ"
+   "displayName": "Acer A715-51G-56FY"
   },
-  "m-213243429:7942962096": {
-   "titleHash": "55b241b10ea02149",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i7-9750H",
-   "gpu": "Quadro T1000 4GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Acer ConceptD 3 Pro CN315-71P"
-  },
-  "m-216988285:15469333596": {
-   "titleHash": "efcc7e93d4e0a635",
+  "m-210776046:20516703395": {
+   "titleHash": "87a9331b4731db8b",
    "ramGb": 4,
-   "storageGb": 128,
-   "cpu": "i3",
-   "gpu": "GeForce 920MX",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "ASUS X441U"
-  },
-  "m-224631283:43573109580": {
-   "titleHash": "2ae256ec34a9ed82",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": "Ryzen 3",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "HP 15S-EQ2196AU"
-  },
-  "m-225948590:9274925534": {
-   "titleHash": "07089f84c31ae60c",
-   "ramGb": 8,
-   "storageGb": 256,
-   "cpu": "i5-6th Gen",
+   "storageGb": 512,
+   "cpu": "i3-1125G4",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Microsoft Surface Pro 4"
+   "displayName": "ASUS K513E AL13125WS"
   },
-  "m-227270493:20242129345": {
-   "titleHash": "5a785f3741f938c8",
+  "m-210776046:21722112076": {
+   "titleHash": "ca4c0447e1a5afc0",
    "ramGb": 16,
-   "storageGb": 1024,
-   "cpu": "i7-12700H",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS TUF Gaming F15"
-  },
-  "m-228653785:24315867939": {
-   "titleHash": "083bc848543cc651",
-   "ramGb": 8,
-   "storageGb": 256,
-   "cpu": "i5 6th Gen",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Dell Latitude E5470"
-  },
-  "m-240491978:14999662194": {
-   "titleHash": "f65c9ad8288e5249",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "Athlon 7120U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "HP 15-FC"
-  },
-  "m-240491978:17824668018": {
-   "titleHash": "49cd397c9cb4b209",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "Ryzen 3 5300U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP 14S-FQ1044AU"
-  },
-  "m-240491978:20982436990": {
-   "titleHash": "09aa90d2ddacad56",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i5-12500H",
-   "gpu": "RTX 3050 4GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "GIGABYTE G7 GE"
-  },
-  "m-240491978:21094053693": {
-   "titleHash": "862790c24fd4b030",
-   "ramGb": 8,
    "storageGb": 512,
    "cpu": "i7-12700H",
    "gpu": "RTX 3050 4GB",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "MSI Katana GF66-12UC-487MY"
+   "displayName": "Acer AN515-58-72JZ"
   },
-  "m-240491978:23758204576": {
-   "titleHash": "71e4c08ae64add73",
-   "ramGb": 4,
+  "m-210776046:23235574195": {
+   "titleHash": "e6cefba2a45c67fb",
+   "ramGb": 8,
    "storageGb": 512,
-   "cpu": "i3-1005G1",
+   "cpu": "i5-11400H",
+   "gpu": "GTX 1650 4GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "HP Victus 16-D0324TX"
+  },
+  "m-210776046:23518138829": {
+   "titleHash": "8448d63c06a37482",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "i5-1235U",
+   "gpu": "MX550 2GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "HP 15-EG2009TX"
+  },
+  "m-213243429:50868817654": {
+   "titleHash": "b0fd07d20a11c4da",
+   "ramGb": 12,
+   "storageGb": 512,
+   "cpu": "C5-320",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Acer Swift Air 14 SFA14-I31"
+  },
+  "m-213243429:55268812592": {
+   "titleHash": "42fc1df73d1ee96c",
+   "ramGb": 12,
+   "storageGb": 512,
+   "cpu": "C7-350",
    "gpu": null,
    "os": "windows",
    "multiVariant": true,
    "confidence": "high",
-   "displayName": "ASUS A516J"
+   "displayName": "Acer Swift Air 14 SFA14-I31"
   },
-  "m-240491978:29627707351": {
-   "titleHash": "7d4a7c0645941ce4",
-   "ramGb": 4,
-   "storageGb": 256,
-   "cpu": "Celeron N4020",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo 81WH0092MJ"
-  },
-  "m-251057373:5537665130": {
-   "titleHash": "b6078a81337e2cb6",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": "i3-1005G1",
+  "m-215014281:21171917632": {
+   "titleHash": "11108a55921a02fa",
+   "ramGb": 32,
+   "storageGb": 512,
+   "cpu": "i7",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "ASUS VivoBook A409J"
+   "displayName": "Lenovo ThinkPad T14s Gen 1"
   },
-  "m-25465441:19025367088": {
-   "titleHash": "0b8464e1402071ff",
+  "m-215014281:23427930641": {
+   "titleHash": "c29d6c3e8de06ec4",
+   "ramGb": 24,
+   "storageGb": 512,
+   "cpu": "i7",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "Lenovo ThinkPad T14 Gen 1"
+  },
+  "m-215858870:21126422716": {
+   "titleHash": "f6a4f239cc9b84b6",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": "i5-1155G7",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "Acer TravelMate Vero V15-51-541Y"
+  },
+  "m-217159340:6817262834": {
+   "titleHash": "5e0229c09bc861ae",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": "Core i5",
+   "gpu": "NVIDIA (unspecified)",
+   "os": "windows",
+   "multiVariant": true,
+   "confidence": "low",
+   "displayName": "ASUS A509F"
+  },
+  "m-227270493:21615683862": {
+   "titleHash": "1a4d18a6621e0493",
+   "ramGb": 12,
+   "storageGb": 512,
+   "cpu": "i7-10510U",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Samsung Galaxy Book Flex A"
+  },
+  "m-228653785:25265855723": {
+   "titleHash": "3f848a19a68ce651",
+   "ramGb": 16,
+   "storageGb": 256,
+   "cpu": "i5 7th Gen",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "HP EliteBook 840 G4"
+  },
+  "m-228653785:53106469915": {
+   "titleHash": "843c43a5c993393b",
    "ramGb": 16,
    "storageGb": 512,
+   "cpu": "Core i7 11th Gen",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "HP ZBook Firefly 14 G8"
+  },
+  "m-228653785:57618915700": {
+   "titleHash": "c54a1aecba8facd4",
+   "ramGb": 16,
+   "storageGb": 256,
+   "cpu": "Core i5 11th Gen",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": true,
+   "confidence": "low",
+   "displayName": "HP ProBook 430 G8"
+  },
+  "m-240491978:19285365946": {
+   "titleHash": "4054f29023dfef18",
+   "ramGb": 4,
+   "storageGb": 256,
+   "cpu": "Athlon 3150U",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Lenovo IP3-14 81W000RWMJ"
+  },
+  "m-240491978:22557976614": {
+   "titleHash": "760acddbf01b9544",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "R7-7840HS",
+   "gpu": "RTX 4060 8GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "HP Victus 16-S0029AX"
+  },
+  "m-240491978:22683256726": {
+   "titleHash": "aa2aa3c2d8d3f6d0",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "Ryzen 9 7940HS",
+   "gpu": "RTX 4050 6GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "ASUS TUF Gaming A15 FA507X"
+  },
+  "m-240491978:23157506468": {
+   "titleHash": "fa264a8009bba453",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "i7-10750H",
+   "gpu": "RTX 3060 6GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "MSI Thin GF65-10UE-422MY"
+  },
+  "m-242956703:10127884961": {
+   "titleHash": "07a6860ed0e3f680",
+   "ramGb": null,
+   "storageGb": null,
    "cpu": null,
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "Lenovo Yoga Slim 7 Pro"
+   "displayName": "Honor MagicBook Pro"
   },
-  "m-268863847:3936410006": {
-   "titleHash": "ce0852efdd1d9d6d",
+  "m-251057373:4461159224": {
+   "titleHash": "9f727c430ef0e2aa",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": "i5-1135G7",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "ASUS Zenbook 14 UX425"
+  },
+  "m-252949354:25037220523": {
+   "titleHash": "07e208a0daa4ba8b",
    "ramGb": 8,
+   "storageGb": 256,
+   "cpu": "i5 8th Gen",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "ASUS Zenbook 14 UX433F"
+  },
+  "m-253099873:7340034374": {
+   "titleHash": "2f854eb0191258c4",
+   "ramGb": 16,
+   "storageGb": 1024,
+   "cpu": "Ryzen 7 4800H",
+   "gpu": "GTX 1660 Ti 6GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "ASUS ROG Zephyrus G15 GA502I-UHN095T"
+  },
+  "m-25465441:1980097838": {
+   "titleHash": "e5bf1b930b130191",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": null,
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "HP Notebook 14-ck0096TU"
+  },
+  "m-268863847:4051939673": {
+   "titleHash": "572516a5f7a665d9",
+   "ramGb": 4,
+   "storageGb": 512,
+   "cpu": "Pentium N5030",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "ASUS E410M-AEK664TS"
+  },
+  "m-268863847:7941184639": {
+   "titleHash": "be3437800b8f597f",
+   "ramGb": 4,
    "storageGb": 512,
    "cpu": "i5-1035G1",
-   "gpu": "MX250 2GB",
+   "gpu": "MX330",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "HP Pav 14-ce3078tx"
+   "displayName": "ASUS A409J-PEK049TS"
   },
-  "m-268863847:4936712087": {
-   "titleHash": "ce24ba4312568405",
+  "m-26944699:15646422616": {
+   "titleHash": "55d273fbfbc98d9a",
    "ramGb": 4,
    "storageGb": 256,
-   "cpu": "Celeron N4000",
+   "cpu": null,
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Acer Aspire 3 A314-32-C087"
+   "confidence": "low",
+   "displayName": null
   },
-  "m-268863847:7741532212": {
-   "titleHash": "3b2f81cffd741dcb",
-   "ramGb": 4,
-   "storageGb": 256,
-   "cpu": "i3-1005G1",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS A509J-ABR361TS"
-  },
-  "m-268863847:8136602636": {
-   "titleHash": "e3ee096d255ae823",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i7-1165G7",
-   "gpu": "MX330 2GB",
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "Dell Inspiron 15 5502"
-  },
-  "m-2750520:26978076459": {
-   "titleHash": "33f59735b47b5869",
+  "m-2750520:18693371138": {
+   "titleHash": "28c73561bbcaecd7",
    "ramGb": 16,
    "storageGb": 512,
-   "cpu": "Ryzen 7 7735HS",
+   "cpu": "i5-14450HX",
    "gpu": "RTX 4050 6GB",
    "os": "windows",
    "multiVariant": true,
    "confidence": "high",
-   "displayName": "MSI Thin A15 B7VE-673"
+   "displayName": "MSI Sword 16 HX B14VEKG-621"
   },
-  "m-2750520:27273661544": {
-   "titleHash": "ac8bcb9ab1474b91",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Ryzen 5 7430U",
+  "m-2750520:27830565496": {
+   "titleHash": "00db9e037adb7869",
+   "ramGb": 32,
+   "storageGb": 1024,
+   "cpu": "Core Ultra 7 258V",
    "gpu": null,
    "os": "windows",
-   "multiVariant": true,
+   "multiVariant": false,
    "confidence": "high",
-   "displayName": "HP 15"
+   "displayName": "Lenovo Yoga Slim 7 14ILL10"
   },
   "m-2750520:28550084609": {
    "titleHash": "40ffde2b7db1a231",
@@ -5179,236 +4761,181 @@
    "confidence": "high",
    "displayName": "Acer Predator Helios Neo 16 PHN16"
   },
-  "m-2750520:3035177730": {
-   "titleHash": "08184d837db76213",
+  "m-2750520:40234366094": {
+   "titleHash": "cdc92a4172b3dd23",
    "ramGb": 16,
    "storageGb": 512,
-   "cpu": "i7-13620H",
-   "gpu": "RTX 5050",
+   "cpu": "i7-14650HX",
+   "gpu": "RTX 5060",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "HP Omen 15-ga0066TX"
+  },
+  "m-2750520:40278607455": {
+   "titleHash": "1cdb84be8048e1ed",
+   "ramGb": 32,
+   "storageGb": 1024,
+   "cpu": "Core Ultra 9 275HX",
+   "gpu": "RTX5070",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Lenovo Legion 7 161AX10 83KY005KMJ"
+  },
+  "m-2750520:42067443569": {
+   "titleHash": "047b116347031e72",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "i7-13650HX",
+   "gpu": "RTX 4050",
    "os": "windows",
    "multiVariant": true,
    "confidence": "high",
-   "displayName": "Acer Nitro V15 ANV15-52"
+   "displayName": "Lenovo LOQ 15IRX9"
   },
-  "m-2750520:40258454573": {
-   "titleHash": "74fe464ae43c0771",
+  "m-2750520:42759654636": {
+   "titleHash": "b500b9facd803abe",
+   "ramGb": 16,
+   "storageGb": 1024,
+   "cpu": "Core Ultra 7 255HX",
+   "gpu": "RTX 5070",
+   "os": "windows",
+   "multiVariant": true,
+   "confidence": "low",
+   "displayName": "Acer Predator Helios Neo 16s PHN16S-71-799J"
+  },
+  "m-2750520:44114521811": {
+   "titleHash": "c97834513ec12028",
    "ramGb": 16,
    "storageGb": 512,
    "cpu": "Core Ultra 7 155U",
    "gpu": null,
    "os": "windows",
    "multiVariant": true,
-   "confidence": "high",
-   "displayName": "Dell Latitude L3450"
+   "confidence": "low",
+   "displayName": "Dell Latitude L3550"
   },
-  "m-2750520:42354589364": {
-   "titleHash": "3b67a2a9f97439cf",
-   "ramGb": 16,
-   "storageGb": 1024,
-   "cpu": "i5-13420H",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "ASUS VivoBook S16"
-  },
-  "m-2750520:45304447161": {
-   "titleHash": "d7246bad6f938de8",
+  "m-2750520:44418695912": {
+   "titleHash": "38f2365e9075e51d",
    "ramGb": 16,
    "storageGb": 512,
-   "cpu": "i7-13620H",
+   "cpu": "i5-13420H",
+   "gpu": "RTX 3050",
+   "os": "windows",
+   "multiVariant": true,
+   "confidence": "low",
+   "displayName": "Acer Aspire 7 A715-59G"
+  },
+  "m-2750520:45168795747": {
+   "titleHash": "a5e7b835a0747181",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "Core Ultra 5 226V",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "ASUS Vivobook S14 S5406S"
+  },
+  "m-2750520:48119355259": {
+   "titleHash": "ec83f88d517cac47",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "Core 5 205H",
+   "gpu": "RTX 3050",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "HP Victus 15-fa3017TX"
+  },
+  "m-2750520:52704431703": {
+   "titleHash": "b8b6115e5b2508d9",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "i5-13420H",
    "gpu": "RTX3050",
    "os": "windows",
    "multiVariant": true,
    "confidence": "high",
-   "displayName": "MSI Cyborg 15 A13UC-2216"
+   "displayName": "MSI Cyborg 15 A13UC-2090"
   },
-  "m-2750520:46666960272": {
-   "titleHash": "a4ba98c7cb3fbbbe",
+  "m-2750520:54723044244": {
+   "titleHash": "c49e4dff5355d050",
    "ramGb": 16,
    "storageGb": 512,
-   "cpu": "Core 5 120U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP 15-fd1626TU"
-  },
-  "m-2750520:46755747547": {
-   "titleHash": "05e3ccb38bedb2d6",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Core 7-150U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "low",
-   "displayName": "Dell Pro 16 PC16250"
-  },
-  "m-2750520:47414549910": {
-   "titleHash": "599312e63c265d06",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Core Ultra 7 355",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS Vivobook S16 S3607A-ASH032WSP"
-  },
-  "m-2750520:48210976063": {
-   "titleHash": "acca6281db89f21d",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Core 5-210H",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "ASUS ExpertBook P1503CVA-S72874WS"
-  },
-  "m-2750520:48359152495": {
-   "titleHash": "b99e20a27ab9a61a",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Core 7-150U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "low",
-   "displayName": "ASUS ExpertBook B1403CVA-S61753X"
-  },
-  "m-2750520:50866330979": {
-   "titleHash": "48852d5847e692a0",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i5-13420H",
-   "gpu": "RTX 5060 8GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "MSI Cyborg 15 C13WFO-419"
-  },
-  "m-2750520:51210612652": {
-   "titleHash": "bb467982d6e02d41",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Core 5 320",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "Lenovo IdeaPad 3 14IWC11"
-  },
-  "m-2750520:52818765659": {
-   "titleHash": "4dd4bf369967043e",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Ryzen 7 260",
+   "cpu": "i7-14650HX",
    "gpu": "RTX 5060",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "ASUS TUF Gaming A16 FA608U"
+   "displayName": "ASUS TUF Gaming 16 FX610J"
   },
-  "m-2750520:54519329029": {
-   "titleHash": "351031482eb9e075",
+  "m-2750520:56314917010": {
+   "titleHash": "c6a5cdcce38dba30",
    "ramGb": 16,
    "storageGb": 1024,
-   "cpu": "i7-13620H",
-   "gpu": "RTX 5070 8GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "MSI Cyborg 15 Max C13WG-096"
-  },
-  "m-2750520:55656124152": {
-   "titleHash": "5084ddb3768f3a11",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "Core 3 100U",
+   "cpu": "Core Ultra 7 355",
    "gpu": null,
    "os": "windows",
    "multiVariant": true,
    "confidence": "high",
-   "displayName": "HP 15"
+   "displayName": "HP OmniBook X 14"
   },
-  "m-2750520:55667397310": {
-   "titleHash": "03690f90544ab157",
-   "ramGb": 16,
+  "m-2750520:56904516538": {
+   "titleHash": "dc367f1c8650db73",
+   "ramGb": 12,
    "storageGb": 512,
-   "cpu": "Core 5 320",
+   "cpu": "Ryzen 7 5825U",
    "gpu": null,
    "os": "windows",
-   "multiVariant": false,
+   "multiVariant": true,
    "confidence": "high",
-   "displayName": "HP OmniBook 3 16-bu0349TU"
+   "displayName": "HP 15-fc0444AU"
   },
-  "m-2750520:58067410820": {
-   "titleHash": "d1837e57bc31e3ea",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Core 5 210H",
-   "gpu": "RTX 5050",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Acer Nitro V15 ANV15-52"
-  },
-  "m-278795359:8220086508": {
-   "titleHash": "f54231c853cf5e88",
+  "m-2750520:9028892797": {
+   "titleHash": "24f0bca092cd3559",
    "ramGb": 8,
    "storageGb": 512,
-   "cpu": "i5-10210U",
+   "cpu": "Ryzen 5 3501U",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Huawei MateBook D14"
+   "displayName": "ASUS VivoBook 16 M1652D-AMB350WS"
   },
-  "m-28255545:10470299409": {
-   "titleHash": "e13cd4e88cc4d895",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Ryzen 5 5600H",
-   "gpu": "GTX1650 4GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo IdeaPad 5 Pro 82L500J2MJ"
-  },
-  "m-28255545:10910479325": {
-   "titleHash": "ee7873b55fd7d184",
+  "m-28255545:11277102086": {
+   "titleHash": "ea0af708402df61c",
    "ramGb": 8,
    "storageGb": 512,
-   "cpu": "i5-1135G7",
+   "cpu": "i3-10110U",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Acer Swift 3 SF314-511"
+   "displayName": "HP 15S-DU1510TU"
   },
-  "m-28255545:10957083959": {
-   "titleHash": "ff80cbf652c7ab6f",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "Ryzen 5 5500",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP 14S-FQ1048AU"
-  },
-  "m-28255545:12559288938": {
-   "titleHash": "544b339ee043ac2d",
+  "m-28255545:11677077754": {
+   "titleHash": "28110b8ff73333a6",
    "ramGb": 4,
-   "storageGb": 512,
-   "cpu": "i3-1115G4",
+   "storageGb": 256,
+   "cpu": "Ryzen 3 3250U",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "ASUS 14 A416E-AEK507TS"
+   "displayName": "ASUS M415D-AEB828TS"
+  },
+  "m-28255545:11921914087": {
+   "titleHash": "77d37b39a34e48d9",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "Ryzen 5 5500U",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Acer Swift 3 SF314-43-R6WW"
   },
   "m-28255545:16772504076": {
    "titleHash": "0563f5566b778b1e",
@@ -5421,60 +4948,82 @@
    "confidence": "high",
    "displayName": "Lenovo IdeaPad 3 15ALC6 82KU01HXMJ"
   },
-  "m-28255545:17148318204": {
-   "titleHash": "7b1b78db2421ba5d",
+  "m-28255545:17248278305": {
+   "titleHash": "10f6a73004e18a20",
+   "ramGb": 16,
+   "storageGb": 1024,
+   "cpu": "Ryzen 7 5800H",
+   "gpu": "RTX 3060 6GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Lenovo Legion 5 Pro 16ACH6H"
+  },
+  "m-28255545:17747755742": {
+   "titleHash": "f997742421558b79",
    "ramGb": 8,
    "storageGb": 512,
-   "cpu": "Ryzen 7 5700U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "Lenovo IdeaPad 5 15ALC05"
-  },
-  "m-28255545:19007819962": {
-   "titleHash": "bb72614a7dd698b2",
-   "ramGb": 4,
-   "storageGb": 256,
-   "cpu": "Celeron N4020",
+   "cpu": "i7-1165",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "ASUS E410M-ABV1252WS"
+   "displayName": "HP 15s-fq2507TU"
   },
-  "m-28255545:20024154630": {
-   "titleHash": "4d922e14c8b75dd1",
+  "m-28255545:19476242430": {
+   "titleHash": "83beb47f28f5b2a5",
    "ramGb": 8,
    "storageGb": 512,
-   "cpu": "Ryzen 5 5500U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP 15s-eq2072AU"
-  },
-  "m-28255545:20439709066": {
-   "titleHash": "3a39c6cca4928ed9",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i5-1235U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo ThinkBook 14 Gen 4 IAP"
-  },
-  "m-28255545:21707834660": {
-   "titleHash": "5e8127d39b8c9b86",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i5-11400H",
+   "cpu": "Ryzen 5 6600H",
    "gpu": "RTX 3050 4GB",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "ASUS TUF F15 FX506H-CHN345W"
+   "displayName": "HP Victus Gaming 16-E1044AX"
+  },
+  "m-28255545:21320894777": {
+   "titleHash": "554e9dd3f1635262",
+   "ramGb": 4,
+   "storageGb": 512,
+   "cpu": "i5-1135G7",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Acer Extensa 15 EX215-54"
+  },
+  "m-28255545:3579054221": {
+   "titleHash": "41b11dbcbb0c633f",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "Ryzen 7 4800H",
+   "gpu": "GTX1650Ti 4GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "ASUS TUF A17 FA706I"
+  },
+  "m-28255545:4781068775": {
+   "titleHash": "6d2a6970efc90005",
+   "ramGb": 4,
+   "storageGb": 256,
+   "cpu": "Pentium N6000",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Acer Aspire 3 A315-35-P5F8"
+  },
+  "m-28255545:7374268610": {
+   "titleHash": "75c3f7f0fb61ea5a",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "i5-1135G7",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "ASUS ZenBook UX425E-ABM067TS"
   },
   "m-28255545:8022384002": {
    "titleHash": "662e379275edf11c",
@@ -5487,107 +5036,74 @@
    "confidence": "high",
    "displayName": "Acer Aspire 5 A514-54-50A4"
   },
-  "m-28255545:9413577068": {
-   "titleHash": "d7bd320534f65801",
+  "m-28255545:8513786793": {
+   "titleHash": "1c5227ecc49a10a5",
    "ramGb": 8,
    "storageGb": 512,
    "cpu": "i5-10300H",
-   "gpu": "GTX 1650 Ti 4GB",
+   "gpu": "GTX 1650 4GB",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "ASUS TUF F15 FX506L-IHN157T"
+   "displayName": "Lenovo Legion 5 15ARH05"
   },
-  "m-28255545:9414500474": {
-   "titleHash": "ebe2ec70a2c59b2b",
+  "m-28255545:9145672313": {
+   "titleHash": "201896e7a74a6936",
    "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "Ryzen 5 4500U",
+   "storageGb": 256,
+   "cpu": "i3-1115G4",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Acer Swift 3 SF314-42"
+   "displayName": "Lenovo IdeaPad Flex 5 14ITL05"
   },
-  "m-287103429:12068801337": {
-   "titleHash": "596b0a6df12fd130",
+  "m-2830631:9085935905": {
+   "titleHash": "49585be39ded6bbe",
+   "ramGb": 4,
+   "storageGb": 256,
+   "cpu": "Celeron N4020",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": true,
+   "confidence": "low",
+   "displayName": "ASUS Laptop 15 A516M"
+  },
+  "m-287103429:11633311289": {
+   "titleHash": "dac28c48eed7d352",
    "ramGb": 16,
    "storageGb": 1024,
-   "cpu": "Ryzen 7 5800U",
-   "gpu": "MX450",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo IdeaPad 5 Pro 14ACN6"
-  },
-  "m-287103429:20407732180": {
-   "titleHash": "bc7845b7f2038599",
-   "ramGb": 16,
-   "storageGb": 512,
    "cpu": "Ryzen 7 5800H",
-   "gpu": "RTX3060",
+   "gpu": "RTX 3060",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
    "displayName": "Lenovo Legion 5 15ACH6H"
   },
-  "m-287103429:23145987866": {
-   "titleHash": "acb05e2d98d69c30",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i7-1255U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo Duet 5 12IAU7 82TQ003WMJ"
-  },
-  "m-287103429:23867390361": {
-   "titleHash": "85095c06aac97d17",
+  "m-287103429:23558784379": {
+   "titleHash": "60790be3289b633c",
    "ramGb": 8,
    "storageGb": 512,
-   "cpu": "Ryzen 7 6800H",
-   "gpu": "RTX3050",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo Legion 5 15ARH7 82RE006YMJ"
-  },
-  "m-287103429:24115945960": {
-   "titleHash": "3f89e35e4fb3fd1a",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i5-1240HX",
-   "gpu": "RTX2050",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo LOQ 15IAX9 83GS000WMJ"
-  },
-  "m-287103429:26709596451": {
-   "titleHash": "031ec404c025bc6d",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Ryzen 7 8845HS",
+   "cpu": "Ryzen 5 7640HS",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Lenovo IdeaPad 5 14AHP9"
+   "displayName": "Lenovo LOQ 15APH8"
   },
-  "m-287103429:27401030063": {
-   "titleHash": "bd97235fbe79fdd5",
-   "ramGb": 16,
-   "storageGb": 1024,
-   "cpu": "i7-14650HX",
-   "gpu": "RTX4060",
+  "m-287103429:24871487728": {
+   "titleHash": "4b47eb1c81516f47",
+   "ramGb": 12,
+   "storageGb": 512,
+   "cpu": "i5-12450HX",
+   "gpu": "RTX 3050",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Lenovo Legion 5 16IRX9 83DG008QMJ"
+   "displayName": "Lenovo LOQ 83GS005RMJ"
   },
-  "m-287103429:27772766252": {
-   "titleHash": "d1095c927b583802",
+  "m-287103429:29711144188": {
+   "titleHash": "6d03a21a7a32f0af",
    "ramGb": 16,
    "storageGb": 512,
    "cpu": "Core Ultra 7 155U",
@@ -5595,208 +5111,87 @@
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Lenovo ThinkPad E16 Gen2 21MA003CMY"
+   "displayName": "Lenovo ThinkPad X1 Carbon G12"
   },
-  "m-287103429:40315702802": {
-   "titleHash": "7cb5b871e13feadd",
+  "m-287103429:48165004888": {
+   "titleHash": "dbfee696a6b678f2",
    "ramGb": 16,
    "storageGb": 512,
-   "cpu": "Ryzen 7 250",
-   "gpu": "RTX5060",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo LOQ 15AHP10"
-  },
-  "m-287103429:41722213322": {
-   "titleHash": "21c9761704eab522",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i7-13650HX",
+   "cpu": "Ryzen 5",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo LOQ 15IRX9"
+   "confidence": "low",
+   "displayName": "Lenovo IdeaPad Slim 3 15AMN8"
   },
-  "m-287103429:54161087506": {
-   "titleHash": "07f8cf119fa212e6",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Ryzen 7 250",
-   "gpu": "RTX 5060",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo Legion 5 15AHP11"
-  },
-  "m-287103429:56322267847": {
-   "titleHash": "db3e1791dc939343",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "Core 5 205H",
-   "gpu": "RTX 3050",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo LOQ 15IRH11E"
-  },
-  "m-28867819:1787707444": {
-   "titleHash": "1b3d56e313ec7234",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i7-8565U",
-   "gpu": "MX150 2GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP ENVY 13-AH1033TX"
-  },
-  "m-28867819:1871991108": {
-   "titleHash": "faaa05f082cd2437",
-   "ramGb": 8,
-   "storageGb": 1024,
-   "cpu": "i7-8550",
-   "gpu": "Radeon RX550 2GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo ThinkPad E580"
-  },
-  "m-28867819:51965798984": {
-   "titleHash": "0a5d4a5f2a96d50f",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Core Ultra 7 255U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP OmniBook 7 AI 14-FR0072TU"
-  },
-  "m-28867819:8226706788": {
-   "titleHash": "b8b00f09f1c1a645",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "Ryzen 5 4500U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo Flex 5 14ARE05"
-  },
-  "m-28867819:9460383335": {
-   "titleHash": "addfaec289588a60",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i5-10500H",
-   "gpu": "RTX 3060 6GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP OMEN 15-EK1016TX"
-  },
-  "m-288913292:28316291155": {
-   "titleHash": "8760d4669e0c162e",
+  "m-288913292:25470461406": {
+   "titleHash": "282cf09acbaf2295",
    "ramGb": 32,
    "storageGb": 2048,
+   "cpu": "i7-1185G7",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": null
+  },
+  "m-290204377:54466577015": {
+   "titleHash": "80a1cf6233057884",
+   "ramGb": 8,
+   "storageGb": 256,
+   "cpu": "i5",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "Dell Latitude E5540"
+  },
+  "m-293211265:13093998799": {
+   "titleHash": "14e5036c435cab81",
+   "ramGb": 8,
+   "storageGb": 256,
+   "cpu": "Core i3",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "Lenovo IdeaPad Flex 5 14ITL05"
+  },
+  "m-302974130:10770758724": {
+   "titleHash": "1dcfa72ee6311ac0",
+   "ramGb": null,
+   "storageGb": 256,
    "cpu": null,
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": null
+   "displayName": "Huawei MateBook D15"
   },
-  "m-288949227:6061625639": {
-   "titleHash": "8a34b7aadbbf815c",
-   "ramGb": 8,
-   "storageGb": 128,
-   "cpu": "Apollo Lake",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": null
-  },
-  "m-288949227:8109939721": {
-   "titleHash": "e958ea02140c360e",
-   "ramGb": 8,
-   "storageGb": 128,
-   "cpu": "Intel Apollo Lake",
+  "m-308986689:8653856851": {
+   "titleHash": "f6f117ab738e132d",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "Intel i5",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": null
+   "displayName": "ASUS Vivobook 16 A1605"
   },
-  "m-290204377:45522368808": {
-   "titleHash": "0a61baf53290d814",
-   "ramGb": 16,
-   "storageGb": 256,
-   "cpu": "i5 10th Gen",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Dell Latitude 5411"
-  },
-  "m-290204377:46622366483": {
-   "titleHash": "2c202aa9390068ca",
-   "ramGb": 16,
-   "storageGb": 256,
-   "cpu": "i7 8th Gen",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Dell Latitude 5400"
-  },
-  "m-293211265:18111510699": {
-   "titleHash": "c7756161905eada3",
+  "m-310390977:22806101507": {
+   "titleHash": "8dba76e6a2430b21",
    "ramGb": 8,
    "storageGb": 512,
-   "cpu": "Ryzen 7-5700U",
+   "cpu": "i7-1255U",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Lenovo IdeaPad 5 14ALC05"
+   "displayName": "HP 15s-fq5114TU"
   },
-  "m-293211265:22323155672": {
-   "titleHash": "f022a16d7f84b441",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Ryzen 7",
-   "gpu": "RTX 3060",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "Lenovo Legion 5 15ARH7H"
-  },
-  "m-310390977:17389905289": {
-   "titleHash": "6884939fdd6c392c",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i5-1155G7",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "HP Pavilion 14-dv1027TU"
-  },
-  "m-310390977:21763153996": {
-   "titleHash": "824f2f4efd2a0bd6",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i5-1240P",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP Pavilion 15-EG2014TU"
-  },
-  "m-310390977:8575712995": {
-   "titleHash": "110340573d212570",
+  "m-31798507:23765613058": {
+   "titleHash": "6394a8678db72e8e",
    "ramGb": null,
    "storageGb": null,
    "cpu": null,
@@ -5804,51 +5199,62 @@
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "HP 15s-eq1018AU"
+   "displayName": "ASUS ROG G15"
   },
-  "m-319933964:41509401007": {
-   "titleHash": "c60c306c1a94db7e",
+  "m-31798507:23841769008": {
+   "titleHash": "8e92e60cb42c3f55",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": null,
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "Acer Nitro 5"
+  },
+  "m-3210911:19324685318": {
+   "titleHash": "cc530aa0d39586a0",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "i7-1195G7",
+   "gpu": "MX450 2GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Lenovo IdeaPad 5i Pro 14"
+  },
+  "m-32615421:14713719053": {
+   "titleHash": "f1dd821036552b41",
    "ramGb": 8,
-   "storageGb": 256,
-   "cpu": "i5 9th Gen",
+   "storageGb": 512,
+   "cpu": "Ryzen 7 5800H",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": null
+   "displayName": "Acer Nitro 5 AN515-45"
   },
-  "m-3210911:15133221460": {
-   "titleHash": "c1776edf55588a37",
+  "m-32615421:18174830149": {
+   "titleHash": "7ff08e973243c5cd",
    "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Ryzen 7 5800U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo Yoga 7 14ACN16"
-  },
-  "m-3210911:9466884566": {
-   "titleHash": "04a390b55001f37c",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Ryzen 5 6600HS",
-   "gpu": "RTX 3050",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo IdeaPad 5 Pro 16ARH7"
-  },
-  "m-32615421:27836463112": {
-   "titleHash": "7dea341367d969c0",
-   "ramGb": 32,
    "storageGb": 1024,
-   "cpu": "Core Ultra 9 288V",
-   "gpu": null,
+   "cpu": "Ryzen 9 6900HX",
+   "gpu": "RTX 3070 Ti 8GB",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "HP OmniBook Ultra Flip 14"
+   "displayName": "HP Omen 16-N0035AX"
+  },
+  "m-32615421:29434210439": {
+   "titleHash": "3f3090476394a2fe",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "i9-13900HX",
+   "gpu": "RTX 4060 8GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "HP OMEN 16-wf0099TX"
   },
   "m-32615421:29846151127": {
    "titleHash": "0e36d4e89697738d",
@@ -5861,357 +5267,225 @@
    "confidence": "low",
    "displayName": "ASUS VivoBook Go E1504F"
   },
-  "m-32615421:40523346909": {
-   "titleHash": "544edd6b023b3b75",
+  "m-32615421:40000439799": {
+   "titleHash": "3224974945025ce6",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "Ultra 5",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": true,
+   "confidence": "low",
+   "displayName": "HP Pavilion Plus 14-ew"
+  },
+  "m-32615421:41252426866": {
+   "titleHash": "7eb64145efe5de00",
    "ramGb": 12,
    "storageGb": 512,
-   "cpu": "Ryzen 5 7235HS",
+   "cpu": "Ryzen 7",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": true,
+   "confidence": "low",
+   "displayName": "HP 15"
+  },
+  "m-32615421:42911974648": {
+   "titleHash": "8d658ee3aed6c9de",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "i9-14900HX",
+   "gpu": "RTX 5060",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "HP OMEN 16-am0230TX"
+  },
+  "m-32615421:46257274512": {
+   "titleHash": "fac27249b93bb1e9",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "Intel Ultra 5",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": true,
+   "confidence": "low",
+   "displayName": "HP OmniBook 7 AI 14-FR0020TU"
+  },
+  "m-32615421:46307850859": {
+   "titleHash": "7a37ad892bac1797",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "i5-13420H",
    "gpu": "RTX 4050 6GB",
    "os": "windows",
-   "multiVariant": false,
+   "multiVariant": true,
    "confidence": "high",
-   "displayName": "Lenovo LOQ 83JC00LEMJ"
+   "displayName": "HP Victus 15"
   },
-  "m-32615421:48464634987": {
-   "titleHash": "23279aa13e9479c7",
-   "ramGb": 16,
+  "m-329116441:18472456039": {
+   "titleHash": "ec36d744a88078a1",
+   "ramGb": 4,
    "storageGb": 512,
-   "cpu": "Core 5",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "low",
-   "displayName": "HP OmniBook 5 14"
-  },
-  "m-32615421:52464830363": {
-   "titleHash": "df05aab221748658",
-   "ramGb": 16,
-   "storageGb": 1024,
-   "cpu": "Core Ultra 7 355U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "HP OmniBook X Flip 14"
-  },
-  "m-32615421:53822710748": {
-   "titleHash": "b069390dbd378fc4",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Ryzen 5 7530U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "HP 15-fc0878AU"
-  },
-  "m-327613945:5391912303": {
-   "titleHash": "56635dcec17d2156",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": "Core i5 5th Gen",
+   "cpu": "i3-1125G4",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
-   "confidence": "low",
-   "displayName": "Dell Latitude 3450"
+   "confidence": "high",
+   "displayName": "ASUS VivoBook 15 OLED K513E"
   },
-  "m-329116441:11702361848": {
-   "titleHash": "4f48ac4f24d2c73b",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": null
-  },
-  "m-329116441:22021592781": {
-   "titleHash": "9fe839a871966e55",
+  "m-329116441:8219951656": {
+   "titleHash": "a8b6912e268cfa7f",
    "ramGb": 4,
    "storageGb": 256,
-   "cpu": "Celeron N4500",
+   "cpu": "Intel N4020",
    "gpu": null,
    "os": "windows",
-   "multiVariant": false,
+   "multiVariant": true,
    "confidence": "high",
-   "displayName": "Acer Aspire 3 A315-35-C2EV"
+   "displayName": "ASUS E410M"
   },
-  "m-329368670:43580955931": {
-   "titleHash": "5198b7e5801f805e",
-   "ramGb": 24,
-   "storageGb": 512,
-   "cpu": "i7",
-   "gpu": "RTX 3060",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": null
-  },
-  "m-346529005:10515930918": {
-   "titleHash": "8ac87043fddf452b",
-   "ramGb": 4,
-   "storageGb": 256,
-   "cpu": "i5-10300H",
-   "gpu": "GTX 1650 Max-Q 4GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "MSI GF63 Thin 10SCXR-1637MY"
-  },
-  "m-346529005:11311544560": {
-   "titleHash": "0b7d4c7ffa3fbbfd",
+  "m-339741137:8942957062": {
+   "titleHash": "5919051536fa148c",
    "ramGb": 8,
    "storageGb": 512,
-   "cpu": "R7-5800H",
+   "cpu": "Ryzen 5 4500U",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Acer Swift 3 SF314-42-R8A9"
+  },
+  "m-346529005:12558209034": {
+   "titleHash": "bbe5c2865d33081d",
+   "ramGb": 4,
+   "storageGb": 512,
+   "cpu": "i5-1135G7",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Acer Enduro Urban N3 EUN314-51W-58TL"
+  },
+  "m-346529005:20830055653": {
+   "titleHash": "be1dd4e43323340a",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "i5-1135G7",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "ASUS VivoBook 15 OLED K513E"
+  },
+  "m-346529005:23731146080": {
+   "titleHash": "f0a2d8cf7551e295",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "R5-6600H",
    "gpu": "RTX 3050 4GB",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "ASUS ROG Strix G15 G513Q-CHN096T"
+   "displayName": "Acer Nitro 5 AN515-46-R5DM"
   },
-  "m-346529005:13826264060": {
-   "titleHash": "5cd078372ccd2dda",
+  "m-357840944:10094858061": {
+   "titleHash": "13647581001c50fa",
    "ramGb": 8,
    "storageGb": 512,
-   "cpu": "i5-11400H",
-   "gpu": "RTX3050 4GB",
+   "cpu": "Ryzen 5500U",
+   "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "ASUS TUF Gaming F15 FX506H-CBHN164T"
+   "displayName": "Lenovo IdeaPad 3 15ALC6 82KU01J0MJ"
   },
-  "m-346529005:18311527428": {
-   "titleHash": "4740429955fa71b3",
+  "m-357840944:13277408170": {
+   "titleHash": "68c7fb0207c7b84a",
    "ramGb": 8,
-   "storageGb": 256,
+   "storageGb": 512,
+   "cpu": "Ryzen 5 5500U",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Lenovo IdeaPad 3 15ALC6"
+  },
+  "m-357840944:14415650530": {
+   "titleHash": "62425b040eedcc2a",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "i7-1195G7",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "MSI Modern 15 A11MU-838MY"
+  },
+  "m-357840944:15419804555": {
+   "titleHash": "2761e12c33027a2d",
+   "ramGb": 4,
+   "storageGb": 512,
    "cpu": "i3-1115G4",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Lenovo IdeaPad 3 15ITL6"
+   "displayName": "MSI Modern 14 B11MOU-869MY"
   },
-  "m-346529005:26957612565": {
-   "titleHash": "f8297dcc8cb04fe5",
+  "m-357840944:17618622774": {
+   "titleHash": "1beae8bb25793fef",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "Ryzen 7-6800H",
+   "gpu": "RTX3050Ti 4GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "ASUS TUF Gaming FA507R-EHN039W"
+  },
+  "m-357840944:18702302377": {
+   "titleHash": "a11c9fc0efc00ab5",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "Ryzen 5 5500U",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "ASUS ZenBook UM325U-AKG136WS"
+  },
+  "m-357840944:24134508547": {
+   "titleHash": "b6a1559a4dd56e7d",
    "ramGb": 16,
    "storageGb": 1024,
-   "cpu": "i7-13700HX",
-   "gpu": "RTX 4060 8GB",
+   "cpu": "R9-HX370",
+   "gpu": "RTX 4060",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Acer Predator Helios Neo 16 PHN16-71"
+   "displayName": "ASUS TUF Gaming A14 FA401W"
   },
-  "m-346529005:4095872723": {
-   "titleHash": "1f48a06e85f9ceb0",
-   "ramGb": 32,
+  "m-357840944:24410782130": {
+   "titleHash": "947a341f87fd2e07",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "i5-11400H",
+   "gpu": "RTX 3050",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "ASUS TUF Gaming 15 FX506H"
+  },
+  "m-357840944:24708698677": {
+   "titleHash": "7bacd84e092c77ae",
+   "ramGb": 8,
    "storageGb": 1024,
-   "cpu": "R9 5900HX",
-   "gpu": "RTX 3080",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS ROG Strix Scar G533Q-SHF060T"
-  },
-  "m-346529005:6193603994": {
-   "titleHash": "b4555e70b2b6fda3",
-   "ramGb": 32,
-   "storageGb": 1024,
-   "cpu": "i7-1185G7",
+   "cpu": "Ryzen 7 7730U",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "MSI Summit E13 Flip A11MT"
-  },
-  "m-346529005:8389669091": {
-   "titleHash": "5518b5dfd52a13d3",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "R5-5500U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS Zenbook 13 OLED UM325U-AKG136WS"
-  },
-  "m-347213604:16626659490": {
-   "titleHash": "b75e5af0fecbd78f",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "R7-6800H",
-   "gpu": "RTX 3060 6GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ROG Strix G15 G513R-MHF049W"
-  },
-  "m-347213604:51555329300": {
-   "titleHash": "245fab4426aa68bc",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "Ryzen 7",
-   "gpu": "RTX 4050 6GB",
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "low",
-   "displayName": "HP Victus 15"
-  },
-  "m-357840944:11181714116": {
-   "titleHash": "c4aedb24a54c26f1",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i7-10750H",
-   "gpu": "RTX3050Ti Max Q 4GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "MSI GF63 Thin 10UD-814MY"
-  },
-  "m-357840944:11787875448": {
-   "titleHash": "e5e07fe59b38fa95",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i5-1155G7",
-   "gpu": "MX450",
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "HP Pavilion 14-dv1006TX"
-  },
-  "m-357840944:11866252559": {
-   "titleHash": "81e2e76772b60c2f",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i5-10500H",
-   "gpu": "RTX 3060 Max-Q 6GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "MSI GF65 Thin 10UE-423MY"
-  },
-  "m-357840944:14909971080": {
-   "titleHash": "a021ed372a688685",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i5-1135G7",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS ZenBook Duo UX482E"
-  },
-  "m-357840944:16423273374": {
-   "titleHash": "8e2993cca3ded7a3",
-   "ramGb": 16,
-   "storageGb": 1024,
-   "cpu": "i7-11800H",
-   "gpu": "RTX 3060",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "MSI GE66 Raider 11UE-632MY"
-  },
-  "m-357840944:17364172525": {
-   "titleHash": "ce9ecf423e737716",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i5-1135G7",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "Acer Aspire 5 A514-54"
-  },
-  "m-357840944:21901382270": {
-   "titleHash": "4c72a553beca6209",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "Ryzen 5 5600H",
-   "gpu": "GTX 1650 4GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo IdeaPad Gaming 3 15ACH6"
-  },
-  "m-357840944:24060703599": {
-   "titleHash": "bf9e7198260013df",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i7-1355U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Acer Aspire 5 A514-56M-70EB"
-  },
-  "m-357840944:24079557498": {
-   "titleHash": "2251a70a3cac083e",
-   "ramGb": 32,
-   "storageGb": 1024,
-   "cpu": "U7-155H",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "MSI Prestige 16 AI Evo B1MG"
-  },
-  "m-357840944:24130769041": {
-   "titleHash": "96fba49bfad5884c",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "U5-125H",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "Acer Swift Go 14 SFG14-73"
-  },
-  "m-357840944:24308884405": {
-   "titleHash": "38cbd61c60b1f754",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "R5-5500U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo IdeaPad 1 15ALC7-82R400EUMJ"
-  },
-  "m-357840944:24359823159": {
-   "titleHash": "fb5d9bd18bb5f0c8",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "R7-7840HS",
-   "gpu": "RTX 4050",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP OMEN 16 XF0029AX"
-  },
-  "m-357840944:24360260657": {
-   "titleHash": "9cf53930030bc670",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i5-11300H",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Acer Swift 3 SF316-51-56QK"
-  },
-  "m-357840944:24408723536": {
-   "titleHash": "37d9e5761cc0b49d",
-   "ramGb": 8,
-   "storageGb": 256,
-   "cpu": "i3-1215U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo IdeaPad 3 15IAU7"
+   "displayName": "Lenovo IdeaPad Slim 3 15ABR8"
   },
   "m-357840944:24779915714": {
    "titleHash": "9e1ee3f097728cb6",
@@ -6224,82 +5498,115 @@
    "confidence": "high",
    "displayName": "HP OMEN 16 WF0120TX"
   },
-  "m-357840944:25259915101": {
-   "titleHash": "57526e27c86d8d10",
+  "m-357840944:25158897027": {
+   "titleHash": "74f927496e1e427e",
    "ramGb": 8,
    "storageGb": 512,
-   "cpu": "R7-5700U",
+   "cpu": "R7-6800H",
+   "gpu": "RTX 3050 Ti 4GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Lenovo IdeaPad Gaming 3 16ARH7"
+  },
+  "m-357840944:25410585405": {
+   "titleHash": "c08ad8823af4553e",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "i7-1355U",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Acer Aspire 3 A315-43-R4QU"
+   "displayName": "HP 15-FD0054TU"
   },
-  "m-357840944:25779562206": {
-   "titleHash": "74b7f9fd73824bea",
-   "ramGb": 16,
+  "m-357840944:25910586716": {
+   "titleHash": "0964182b8de850e3",
+   "ramGb": 8,
    "storageGb": 512,
-   "cpu": "i7-13650HX",
-   "gpu": "RTX 4060 6GB",
+   "cpu": "i5-12500H",
+   "gpu": "RTX 4060",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Lenovo LOQ 15IRX9 83DV003MMJ"
+   "displayName": "Gigabyte Aorus 15 E3MY583SH"
   },
-  "m-357840944:25858680432": {
-   "titleHash": "3fda5be175649dd2",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i5-12450H",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo IdeaPad Slim 5 16IAH8"
-  },
-  "m-357840944:27507475857": {
-   "titleHash": "7c3e73818870d80b",
+  "m-357840944:26403852588": {
+   "titleHash": "be34e5446cb8506c",
    "ramGb": 32,
-   "storageGb": 512,
-   "cpu": "U5-125H",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "Lenovo IdeaPad Slim 5 16IMH9"
-  },
-  "m-357840944:28855733735": {
-   "titleHash": "c0888d00021c5863",
-   "ramGb": 64,
-   "storageGb": 2048,
-   "cpu": "U9-185H",
-   "gpu": "RTX 4080",
+   "storageGb": 1024,
+   "cpu": "i9-14900HX",
+   "gpu": "RTX 4060",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "MSI Stealth 18 Mercedes AMG A1VHG"
+   "displayName": "ASUS ROG Strix G18 G814J"
   },
-  "m-357840944:29303862613": {
-   "titleHash": "cbc71b1983424f09",
+  "m-357840944:26903566376": {
+   "titleHash": "02cc82c14554667c",
+   "ramGb": 12,
+   "storageGb": 512,
+   "cpu": "i5-12450HX",
+   "gpu": "RTX 3050 6GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Lenovo LOQ 15IAX9 83GS005RMJ"
+  },
+  "m-357840944:27353155080": {
+   "titleHash": "758004abb20e03fe",
+   "ramGb": 32,
+   "storageGb": 1024,
+   "cpu": "Core Ultra 9 185H",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "ASUS Zenbook 14 UX3405M"
+  },
+  "m-357840944:28553206697": {
+   "titleHash": "6039dac990ff701d",
    "ramGb": 16,
    "storageGb": 512,
-   "cpu": "i5-12450H",
+   "cpu": "i7-13620H",
+   "gpu": "RTX 4060",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "MSI Cyborg 15 A13VFK"
+  },
+  "m-357840944:28940395156": {
+   "titleHash": "35427bd03f1ebefa",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "C5-210H",
    "gpu": "RTX4050",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "MSI Cyborg 15 A12VE 682"
+   "displayName": "ASUS Gaming V16 V3607V-URP205WS"
   },
-  "m-357840944:29656002508": {
-   "titleHash": "895d5300addcdee5",
-   "ramGb": 16,
+  "m-357840944:29852523825": {
+   "titleHash": "49f1c4ed752a1ac9",
+   "ramGb": 8,
    "storageGb": 512,
-   "cpu": "Core Ultra 5 125H",
+   "cpu": "i5-13420H",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "ASUS Zenbook 14 OLED UX3405M"
+   "displayName": "Lenovo ThinkPad E14 Gen 5"
+  },
+  "m-357840944:43422420371": {
+   "titleHash": "7e54c8b34b1ca723",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "i3-N305",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": true,
+   "confidence": "high",
+   "displayName": "Lenovo IdeaPad Slim 3 15IAN8"
   },
   "m-357840944:43469242474": {
    "titleHash": "96a414907112951f",
@@ -6312,1163 +5619,85 @@
    "confidence": "high",
    "displayName": "Acer Aspire Lite 15 AL15-71P-592F"
   },
-  "m-357840944:43767597770": {
-   "titleHash": "dda4ce5e95d6eae0",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i5-13420H",
-   "gpu": "RTX4050",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "GIGABYTE Gaming A16 CMHH2-MY893SH"
-  },
-  "m-361813992:12039364913": {
-   "titleHash": "15eb8c89d1fdb2c8",
-   "ramGb": 16,
-   "storageGb": null,
-   "cpu": "Core i7",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": null
-  },
-  "m-361967950:42224110087": {
-   "titleHash": "6587bbf1e295fb8b",
+  "m-361967950:41201989853": {
+   "titleHash": "99a517b1fb5467e6",
    "ramGb": 8,
    "storageGb": 256,
-   "cpu": "i5-11",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP ProBook 640 G8"
-  },
-  "m-361967950:47106065592": {
-   "titleHash": "7c9e25eefef77bee",
-   "ramGb": 8,
-   "storageGb": 256,
-   "cpu": "i7 10th Gen",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "HP EliteBook 840 G7"
-  },
-  "m-36344906:8062421595": {
-   "titleHash": "c6acb535addbb12d",
-   "ramGb": 4,
-   "storageGb": 512,
-   "cpu": "i5-1035G1",
-   "gpu": "MX330 2GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Acer Aspire 3 A315-57G-57L2"
-  },
-  "m-36472234:12544257632": {
-   "titleHash": "879ba367a4b8b37c",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "low",
-   "displayName": "Huawei MateBook 14s"
-  },
-  "m-371741340:9733603541": {
-   "titleHash": "7da14fa6c6ebbc28",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "N200",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Acer Aspire 3 A315-510P"
-  },
-  "m-37647057:6508958526": {
-   "titleHash": "98c8fc7b87b09e82",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": "i5",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "Acer Aspire E15 E5-576G-58RV"
-  },
-  "m-40176073:3182400173": {
-   "titleHash": "afb88a541d07543f",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "Alienware m15"
-  },
-  "m-412653302:55558923427": {
-   "titleHash": "7dcbc16e8f4c6df6",
-   "ramGb": 16,
-   "storageGb": 256,
-   "cpu": "i7-7th",
-   "gpu": "AMD R5",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "HP 348 G4"
-  },
-  "m-412653302:55562160693": {
-   "titleHash": "00975ef056050eac",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": "i5 11th Gen",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "HP Elite Dragonfly G2"
-  },
-  "m-419250982:25159311210": {
-   "titleHash": "29087f651efd1f54",
-   "ramGb": 16,
-   "storageGb": 1024,
-   "cpu": "i7-13700H",
-   "gpu": "RTX4070 8GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Gigabyte AORUS 17 BSF-73MY654SH"
-  },
-  "m-435895618:15004751280": {
-   "titleHash": "7591ef3135befa2e",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "AMD A9",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP Notebook 15"
-  },
-  "m-435895618:44052950944": {
-   "titleHash": "c396e1474f645b1e",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": "Celeron",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "HP ProBook x360 11 G7"
-  },
-  "m-43818808:46421046570": {
-   "titleHash": "38235b11079bb18d",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": "Ryzen 5 7520U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "low",
-   "displayName": "Lenovo IdeaPad Slim 3 14AMN8"
-  },
-  "m-43818808:48921161445": {
-   "titleHash": "bc8fc70634aba8de",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": "Core Ultra 7 258V",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "ASUS Vivobook 16 Flip TP3607S"
-  },
-  "m-43829688:29795414810": {
-   "titleHash": "8d1dc62f8b9d6a94",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Core Ultra 7-255H",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS ExpertBook P3 G1"
-  },
-  "m-45565051:7965881783": {
-   "titleHash": "c8ba3c5978c54e4b",
-   "ramGb": 4,
-   "storageGb": 256,
-   "cpu": "i3-1005G1",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "ASUS A516J"
-  },
-  "m-46937728:25282525185": {
-   "titleHash": "395811c081c7fd0c",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": "i7-9th",
-   "gpu": "GTX 1660 Ti",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "HP Pavilion Gaming 15-DK0139TX"
-  },
-  "m-46937728:42386934291": {
-   "titleHash": "a483fc27250fc09e",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": "i7 9th Gen",
-   "gpu": "RTX 2060 6GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "HP OMEN DC1068TX"
-  },
-  "m-489275431:42782225661": {
-   "titleHash": "e6f239908904d42f",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Ultra 5 225H",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS ExpertBook P3 P3406CCAP-LY5150WS"
-  },
-  "m-489275431:45509308860": {
-   "titleHash": "a889566b7613b03a",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Ryzen AI 7 350",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS ExpertBook PM3406CKA"
-  },
-  "m-489275431:47813335502": {
-   "titleHash": "9ef1863aaed8c54e",
-   "ramGb": 32,
-   "storageGb": 1024,
-   "cpu": "Ryzen AI 9",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "ASUS ExpertBook P5 G2 PM5606CGA"
-  },
-  "m-4943533:22838200953": {
-   "titleHash": "4357532bbb70aa04",
-   "ramGb": 8,
-   "storageGb": 128,
-   "cpu": "i5",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "low",
-   "displayName": "Microsoft Surface Pro 6"
-  },
-  "m-49541789:10685955641": {
-   "titleHash": "011d345eb3c45c37",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": null
-  },
-  "m-502145232:20129387160": {
-   "titleHash": "bb56488bd26c87a7",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "Core 3 310",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo IdeaPad Slim 3 15IWC11"
-  },
-  "m-502145232:22358378480": {
-   "titleHash": "6040ec09d2265ed7",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i5-13420H",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "Lenovo ThinkBook 14 Gen 6"
-  },
-  "m-502145232:24671321553": {
-   "titleHash": "98c7908bc1bd31e0",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Ryzen 7 8845HS",
-   "gpu": "RTX 3050",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo IdeaPad Pro 5 14AHP9"
-  },
-  "m-502145232:28771089832": {
-   "titleHash": "0423d5fbb093a303",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Ryzen 7 8840HS",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo Yoga 7 2-in-1 14AHP9"
-  },
-  "m-502145232:45760634103": {
-   "titleHash": "e7d1ab4e6419d090",
-   "ramGb": 32,
-   "storageGb": 1024,
-   "cpu": "Core Ultra 7 255U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo ThinkPad T14 Gen 6 21QC000TMA"
-  },
-  "m-503755239:26344990462": {
-   "titleHash": "89a738902cac61a4",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "C5-210H",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS ExpertBook P1 P1403CVA-S61506X"
-  },
-  "m-503755239:43232893898": {
-   "titleHash": "eea5707aef1388c3",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Ryzen AI 7 445",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "HP OmniBook X Flip"
-  },
-  "m-503755239:44082944060": {
-   "titleHash": "af9e9660198dc4b2",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "R7-260",
-   "gpu": "RTX 5050 8GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS TUF A16 FA608U-HITU066WP"
-  },
-  "m-503755239:47512216613": {
-   "titleHash": "eba453ca3821fb16",
-   "ramGb": 16,
-   "storageGb": 1024,
-   "cpu": "i7-14650HX",
-   "gpu": "RTX 5060 8GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Acer Predator Helios Neo PHN16-I31-73TC"
-  },
-  "m-503755239:47665567074": {
-   "titleHash": "04c9676dca41d773",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "R7 260",
-   "gpu": "RTX 5070 8GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS TUF A16 FA608U"
-  },
-  "m-503755239:47814563085": {
-   "titleHash": "b47b2a5b189d1613",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Core Ultra 5 325",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP OmniBook 3 16-bs0048TU"
-  },
-  "m-503755239:49611356763": {
-   "titleHash": "bd7ac3a53b8ec078",
-   "ramGb": 16,
-   "storageGb": 256,
-   "cpu": "R5-40",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS VivoBook Go 14 E1404F-AEB060WS"
-  },
-  "m-503755239:52811794890": {
-   "titleHash": "81189cc626cec5f3",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Ryzen 7 7735HS",
-   "gpu": "RTX 4050 6GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "MSI Thin A15 B7VE-657"
-  },
-  "m-503755239:56114533818": {
-   "titleHash": "af2e8f9d5f553d23",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i5-13420H",
-   "gpu": "RTX5060 8GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "MSI Cyborg 15 C13WFO-419"
-  },
-  "m-503755239:57412792536": {
-   "titleHash": "dad3f953507ebe47",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Core 5 320",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo IdeaPad Slim 3 15IWC11"
-  },
-  "m-503755239:57464534052": {
-   "titleHash": "0a15449eb37e7d0b",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Core 7 240H",
-   "gpu": "RTX 5070 8GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "MSI Cyborg 15 Max C2WG-249"
-  },
-  "m-503755239:57557570046": {
-   "titleHash": "33c9bfe1ead05155",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Ryzen AI 7 445",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS VivoBook S 16 M3607G-ASH646WS"
-  },
-  "m-51121673:10485541140": {
-   "titleHash": "6968d1a64ab78b8b",
-   "ramGb": 8,
-   "storageGb": 128,
-   "cpu": "i3-10100Y",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Microsoft Surface Go 3"
-  },
-  "m-51121673:11075175307": {
-   "titleHash": "63093c821bc70308",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i7-11370H",
-   "gpu": "RTX3060 6GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS TUF Gaming Dash FX516P-MHN074T"
-  },
-  "m-51121673:14311667660": {
-   "titleHash": "7d3eb34183fcbd27",
-   "ramGb": 4,
-   "storageGb": 512,
-   "cpu": "i5-1135G7",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS Vivobook 15 A513E-PBQ081TS"
-  },
-  "m-51121673:14645947320": {
-   "titleHash": "86590e3dc497fbad",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i5-1135G7",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Acer Spin 3 SP313-51N-50QS"
-  },
-  "m-51121673:15288290690": {
-   "titleHash": "1e2c78c085293f2e",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i5-1135G7",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS ZenBook Flip UX363E"
-  },
-  "m-51121673:16388326330": {
-   "titleHash": "c0564c0dd4418117",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i5-12500H",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS VivoBook S14 Flip TP3402Z-AKN109WS"
-  },
-  "m-51121673:19254680819": {
-   "titleHash": "7a408dc2e10032c8",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "R7-4800H",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS VivoBook 15 M1502I-AE8163WS"
-  },
-  "m-51121673:23900710433": {
-   "titleHash": "5c34512a1dcb5d63",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "R5-5500U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP 15s"
-  },
-  "m-56048950:29359335480": {
-   "titleHash": "1c88ac6f57f04e49",
-   "ramGb": 16,
-   "storageGb": null,
-   "cpu": "i5 8th Gen",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "Dell Latitude 5300"
-  },
-  "m-56048950:29744095727": {
-   "titleHash": "0bcea2d0101ec756",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": null
-  },
-  "m-563803:3505236658": {
-   "titleHash": "f8a3097edca636b1",
-   "ramGb": 4,
-   "storageGb": 512,
-   "cpu": "i5-8265U",
-   "gpu": "MX250",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS Vivobook A412F"
-  },
-  "m-563803:6291741845": {
-   "titleHash": "e9403841fa838503",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i5-10300H",
-   "gpu": "RTX 3060 6GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Acer Nitro 5 AN515-55"
-  },
-  "m-566897367:17240247572": {
-   "titleHash": "3181d3957ea7d9c4",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": "i7 8th Gen",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "low",
-   "displayName": "Lenovo IdeaPad Flex 6"
-  },
-  "m-566897367:28307860659": {
-   "titleHash": "8cec589695703a9d",
-   "ramGb": 8,
-   "storageGb": 512,
    "cpu": "Core i5",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "HP Spectre 13-4105DX"
+   "displayName": "Lenovo X1 Carbon 6th"
   },
-  "m-566897367:55866725911": {
-   "titleHash": "ded979fe7e2f6cc0",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": "Ryzen 5 7530U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "Dell 15 DC15255"
-  },
-  "m-566897367:57816737960": {
-   "titleHash": "56b4749bd5928b86",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": "i5-1335U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "Dell Latitude 3450"
-  },
-  "m-57100507:25172132859": {
-   "titleHash": "dd4ea0ad7cb51b84",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "MSI Bravo 15 C7UDXK"
-  },
-  "m-57100507:40072421422": {
-   "titleHash": "45a0db053e594bb6",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "ASUS VivoBook A1605V"
-  },
-  "m-57100507:41127098555": {
-   "titleHash": "e18c9ff74aa6fb60",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "Acer Aspire Go 14 AG14-72P"
-  },
-  "m-57100507:41911983146": {
-   "titleHash": "ceee57ac6c3b150a",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "ASUS Vivobook A1407Q-ALY078WS"
-  },
-  "m-58751622:24790612858": {
-   "titleHash": "c5129216620ed7a9",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "ASUS VivoBook Go 15 E1504F-ANJ467WS"
-  },
-  "m-58751622:9788325671": {
-   "titleHash": "fb6abe8f4c4d7756",
-   "ramGb": 4,
-   "storageGb": 128,
-   "cpu": "i3-1115G4",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP ProBook 440 G8"
-  },
-  "m-59122629:40330577622": {
-   "titleHash": "363d4149b5d0a334",
-   "ramGb": 16,
-   "storageGb": 1024,
-   "cpu": "i7-13620H",
-   "gpu": "RTX5060 8GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "MSI Cyborg 15 B13WFKG-680"
-  },
-  "m-59122629:40930588272": {
-   "titleHash": "27767116cf579c22",
+  "m-371741340:11017856887": {
+   "titleHash": "b9c71c9fb0749687",
    "ramGb": 16,
    "storageGb": 512,
-   "cpu": "R7 250",
-   "gpu": "RTX 5060 8GB",
+   "cpu": "C5 210H",
+   "gpu": "RTX 5050",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Lenovo Legion 5 15AHP11 83Q7002UMJ"
+   "displayName": "Acer Nitro V 15 ANV15-52-505D"
   },
-  "m-59122629:48659913558": {
-   "titleHash": "054198501704fcbd",
+  "m-371741340:13338973063": {
+   "titleHash": "a4019d92a83daf86",
    "ramGb": 16,
-   "storageGb": 1024,
-   "cpu": "i7-14700HX",
-   "gpu": "RTX 5050 8GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "MSI Katana 15 HX B14WEK"
-  },
-  "m-592106:3161050288": {
-   "titleHash": "21e2eed02a77a64b",
-   "ramGb": 4,
-   "storageGb": 256,
-   "cpu": "Celeron N4020",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Acer Aspire 3 A315-34-C45W"
-  },
-  "m-60181330:47120384023": {
-   "titleHash": "022bdaee5e8da00a",
-   "ramGb": 8,
-   "storageGb": 256,
-   "cpu": "i3-1315U",
+   "storageGb": 512,
+   "cpu": "Ultra 5",
    "gpu": null,
    "os": "windows",
    "multiVariant": true,
    "confidence": "low",
-   "displayName": "Infinix XBOOK 14 Neo"
+   "displayName": "Acer Aspire Go 14 AG14-I71M"
   },
-  "m-633105465:23126117631": {
-   "titleHash": "6b203e909227ac05",
-   "ramGb": 4,
-   "storageGb": 128,
-   "cpu": "i5",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "low",
-   "displayName": null
-  },
-  "m-64237867:5290915635": {
-   "titleHash": "680d17040ebbb030",
-   "ramGb": 4,
-   "storageGb": 256,
-   "cpu": "Celeron N4020",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS A516M-ABR296T"
-  },
-  "m-64728735:23057077827": {
-   "titleHash": "47a4f550da52c566",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "Dell Inspiron 7430"
-  },
-  "m-648621081:16578322762": {
-   "titleHash": "41f53bf88cc6e5de",
+  "m-371741340:4484404303": {
+   "titleHash": "709ce72a869dd114",
    "ramGb": 8,
    "storageGb": 512,
-   "cpu": "i5-1235U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "MSI Modern 15 B12M"
-  },
-  "m-648621081:21825324400": {
-   "titleHash": "3264f2d80e3f01dd",
-   "ramGb": 64,
-   "storageGb": 2048,
-   "cpu": "i9-12900H",
-   "gpu": "RTX 3080 Ti 16GB",
+   "cpu": "R5-7535H",
+   "gpu": "RTX3050 4GB",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "MSI Stealth GS77 12UHS-221"
+   "displayName": "Acer Nitro 5 AN515-47-R02X"
   },
-  "m-648621081:23077238125": {
-   "titleHash": "7cb9bd5f8bbd4186",
-   "ramGb": 32,
-   "storageGb": 2048,
-   "cpu": "i9-13980HX",
-   "gpu": "RTX 4090 16GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "MSI Raider GE78HX 13VI-420"
-  },
-  "m-65419653:20767903782": {
-   "titleHash": "d45601186abc94ac",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": "Ryzen 5",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "low",
-   "displayName": "Honor MagicBook X15"
-  },
-  "m-6783697:9676355238": {
-   "titleHash": "d3ba1eda760befe8",
-   "ramGb": 4,
-   "storageGb": 32,
-   "cpu": "Celeron N4020",
-   "gpu": null,
-   "os": "chromeos",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP Chromebook x360 11 G3 EE"
-  },
-  "m-69068685:20349091923": {
-   "titleHash": "fb32b5151461e199",
-   "ramGb": 8,
-   "storageGb": 120,
-   "cpu": "i5 6th Gen",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "low",
-   "displayName": "Lenovo T460"
-  },
-  "m-69068685:42258988520": {
-   "titleHash": "d4425733aadfd95e",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": "Celeron",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "low",
-   "displayName": null
-  },
-  "m-69068685:5602958773": {
-   "titleHash": "ab1e6051a00ec6d3",
-   "ramGb": null,
-   "storageGb": null,
-   "cpu": "i5 8th Gen",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "low",
-   "displayName": "Lenovo IdeaPad 330-15IKB"
-  },
-  "m-7124212:15483339123": {
-   "titleHash": "a3750ca117c3678b",
+  "m-371741340:4588484308": {
+   "titleHash": "d1710a524fbb493d",
    "ramGb": 8,
    "storageGb": 512,
-   "cpu": "i3-1115G4",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP 14s-dq2617TU"
-  },
-  "m-7124212:4280075885": {
-   "titleHash": "582f9f0d3734675b",
-   "ramGb": 4,
-   "storageGb": 128,
-   "cpu": "Celeron N4020",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "AVITA Essential 14"
-  },
-  "m-7124212:8120515745": {
-   "titleHash": "a15a12e2c3e7600f",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i3-1005G1",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP 15s-du2131TU"
-  },
-  "m-75308352:57400738427": {
-   "titleHash": "a604043a798396ff",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i5-13420H",
-   "gpu": "RTX 3050 6GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Acer Aspire 7 A715-59G-50YE"
-  },
-  "m-75860327:23075896581": {
-   "titleHash": "57a412ae01f67ea6",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i5-1335U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "HP Pavilion x360 14-ek1038"
-  },
-  "m-770083640:19988592453": {
-   "titleHash": "6987a2330d7eff13",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i5-10210U",
-   "gpu": "Radeon 530S",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP 14s-CF2000TX"
-  },
-  "m-770083640:25598444171": {
-   "titleHash": "95be7633d66eccc4",
-   "ramGb": 16,
-   "storageGb": 500,
-   "cpu": "i7-1165G7",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS ExpertBook B1400C-EAEEK5390X"
-  },
-  "m-77705671:22066803495": {
-   "titleHash": "7ba7ce0ef1a9c270",
-   "ramGb": 8,
-   "storageGb": 256,
-   "cpu": "i5 8th Gen",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo ThinkPad L380"
-  },
-  "m-7856122:56466957429": {
-   "titleHash": "e2c6ce8f9067b125",
-   "ramGb": 8,
-   "storageGb": 256,
-   "cpu": "Ryzen 5 7520U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo IdeaPad Slim 3 14AMN8"
-  },
-  "m-80771953:17696652015": {
-   "titleHash": "d5261201bdf9d6bb",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i5-12450H",
+   "cpu": "Ryzen 5 7535HS",
    "gpu": "RTX 2050 4GB",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "HP Victus 15"
+   "displayName": "Acer Nitro V 15 ANV15-41-R2ZT"
   },
-  "m-80771953:21708483360": {
-   "titleHash": "7789fa7a3253bf6f",
+  "m-371741340:8060595284": {
+   "titleHash": "24e068236907aa10",
    "ramGb": 8,
    "storageGb": 512,
-   "cpu": "i3-1115G4",
+   "cpu": "Ryzen 5 5500U",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "HP 15s-fq2658TU"
+   "displayName": "Acer Swift 3 SF314-43-R3R9"
   },
-  "m-80771953:3642638705": {
-   "titleHash": "69aa0ee809fdd2aa",
-   "ramGb": 4,
-   "storageGb": 512,
-   "cpu": "i5-1035G1",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "HP 15s"
-  },
-  "m-80899146:16773829096": {
-   "titleHash": "99e75b8218102866",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "Ryzen 7 6800H",
-   "gpu": "RTX 3050 Ti",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP Victus 16-e1040AX"
-  },
-  "m-80899146:19950088869": {
-   "titleHash": "e12f277038460179",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i5-12500H",
-   "gpu": "RTX3060",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP Victus 16-d1171TX"
-  },
-  "m-80899146:20932476871": {
-   "titleHash": "d8e2d632b0daf863",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i5-12500H",
-   "gpu": "RTX3050",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP Victus 16-d1070TX 6J9D9PA"
-  },
-  "m-80899146:21627416165": {
-   "titleHash": "ac7fcf06d9047958",
-   "ramGb": 16,
-   "storageGb": 1024,
-   "cpu": "i7-12700H",
-   "gpu": "A370M",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP Envy 16-H0006TX"
-  },
-  "m-80899146:27320254556": {
-   "titleHash": "4ba67839324ae645",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i5-1334U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "HP 15"
-  },
-  "m-80899146:42522369544": {
-   "titleHash": "1960623144a57a67",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "Ryzen 7 7445HS",
-   "gpu": "RTX 3050",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP Victus 15-fb3080AX"
-  },
-  "m-80899146:50222520231": {
-   "titleHash": "80351b06c9696908",
-   "ramGb": 32,
-   "storageGb": 512,
-   "cpu": "Core Ultra 5 325",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "HP EliteBook 8 G2i"
-  },
-  "m-80899146:52358997940": {
-   "titleHash": "3f5561a707f99e8c",
+  "m-371741340:9133599929": {
+   "titleHash": "4f1edbfa233aaf77",
    "ramGb": 16,
    "storageGb": 512,
-   "cpu": "Ryzen 5 7530U",
+   "cpu": "R5-7430U",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "HP 15"
+   "displayName": "Acer Swift 3 Go SFG14-41-R6UE"
   },
-  "m-80899146:52768010000": {
-   "titleHash": "33bedf95df0aa404",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "Ryzen 3 7320U",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "HP 14-em"
-  },
-  "m-817931207:27957068720": {
-   "titleHash": "0cdd943841a87512",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "Ryzen 7 7840H",
-   "gpu": "RTX 4050",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo Legion Slim 5 16APH8"
-  },
-  "m-817931207:29063177958": {
-   "titleHash": "0abb9c3e4538348c",
-   "ramGb": 8,
-   "storageGb": 512,
-   "cpu": "i3-N305",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "high",
-   "displayName": "Lenovo IdeaPad Slim 3 15IAN8"
-  },
-  "m-817931207:29541996009": {
-   "titleHash": "474d39b1108db4ac",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "C5-210H",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo IdeaPad Slim 3 16IRH10R"
-  },
-  "m-817931207:46409187464": {
-   "titleHash": "66415f24081096ac",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "C5-210H",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo IdeaPad Slim 3 83K5000WMJ"
-  },
-  "m-817931207:49509178794": {
-   "titleHash": "659eeabe6d53808e",
+  "m-412653302:10088280041": {
+   "titleHash": "e21554b37cb979f2",
    "ramGb": null,
    "storageGb": null,
    "cpu": null,
@@ -7476,164 +5705,769 @@
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "Lenovo ThinkPad E14 Gen7 21SXS00600"
+   "displayName": null
   },
-  "m-817931207:55709159029": {
-   "titleHash": "cc58fb964ea2b2ad",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "R5-5625U",
+  "m-412653302:15569454424": {
+   "titleHash": "0a51e85494de3cd9",
+   "ramGb": 4,
+   "storageGb": 128,
+   "cpu": "Intel Celeron",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Lenovo IdeaPad Flex 5 82XX00HSMJ"
+   "displayName": null
   },
-  "m-82204238:13516295592": {
-   "titleHash": "1a120f4fe1f01cc5",
+  "m-41430310:23260832886": {
+   "titleHash": "bdd2a553309d1090",
    "ramGb": null,
    "storageGb": null,
-   "cpu": "i5",
-   "gpu": "RTX 3050 Ti",
+   "cpu": null,
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": null
+  },
+  "m-43829688:29473381538": {
+   "titleHash": "86be538f64c35540",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "i7-13620H",
+   "gpu": "RTX 4050 6GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "MSI Cyborg 15 A13VEO-2494MY"
+  },
+  "m-46937728:25567818732": {
+   "titleHash": "10a337183a67783a",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": null,
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": null
+  },
+  "m-475306177:17381414444": {
+   "titleHash": "b74fe25e6090b452",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "R5-5600H",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "ASUS Vivobook 15X OLED M1503Q-AMA161WS"
+  },
+  "m-48786946:22311575824": {
+   "titleHash": "f4f0433ef9681c45",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "i5-12500H",
+   "gpu": "RTX 3050 4GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Dell G15"
+  },
+  "m-490462080:22376165888": {
+   "titleHash": "0195ebd50b403e8f",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "Ryzen 5 7530U",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "HP 15-Fc0083AU"
+  },
+  "m-502145232:16380819187": {
+   "titleHash": "2527506303d6035a",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "i7-13620H",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": true,
+   "confidence": "high",
+   "displayName": "Lenovo IdeaPad Slim 3 15IRH10"
+  },
+  "m-502145232:17896836132": {
+   "titleHash": "c9ee7662f8fb9fc1",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "Ryzen 7 7730U",
+   "gpu": null,
    "os": "windows",
    "multiVariant": true,
    "confidence": "low",
-   "displayName": "Acer Nitro 5 Nitro V"
+   "displayName": "Lenovo ThinkPad E16 Gen 1"
   },
-  "m-863196022:21946461653": {
-   "titleHash": "6619c9deedcc15be",
-   "ramGb": 8,
+  "m-502145232:25814851215": {
+   "titleHash": "df5bcbe642988736",
+   "ramGb": 16,
+   "storageGb": 1024,
+   "cpu": "Ryzen 7 8845HS",
+   "gpu": "RTX 3050",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Lenovo Yoga 7 Pro 14AHP9"
+  },
+  "m-502145232:29861006685": {
+   "titleHash": "c329c1046f473dcc",
+   "ramGb": 32,
+   "storageGb": 1024,
+   "cpu": "Ryzen AI 9 365",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Lenovo Yoga Pro 7 14ASP9 83HN0015MJ"
+  },
+  "m-503755239:41456721408": {
+   "titleHash": "bd64c5d7652fd54c",
+   "ramGb": 32,
+   "storageGb": 1024,
+   "cpu": "Core Ultra 7 258V",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Lenovo Yoga Slim 9 14ILL10"
+  },
+  "m-503755239:45512830300": {
+   "titleHash": "2cac16727e4f70f4",
+   "ramGb": 16,
    "storageGb": 512,
-   "cpu": "Ryzen 5-5500U",
+   "cpu": "Core Ultra 7 355",
    "gpu": null,
    "os": "windows",
    "multiVariant": true,
    "confidence": "high",
-   "displayName": "Acer Swift 3 SF314-43"
+   "displayName": "HP OmniBook X Flip 14"
   },
-  "m-863196022:24236559184": {
-   "titleHash": "bfeeb438c28789d5",
-   "ramGb": 8,
-   "storageGb": 120,
-   "cpu": "i5-7200U",
+  "m-503755239:51909429513": {
+   "titleHash": "c5f51ccf4643e3bb",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "CU5-322",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Acer TravelMate TMX349-G2"
+   "displayName": "Lenovo IdeaPad Slim 3 15IPH11"
   },
-  "m-863196022:25591251056": {
-   "titleHash": "58bc139737c327e9",
-   "ramGb": 4,
+  "m-51121673:13647561062": {
+   "titleHash": "470ebce7a2aa1387",
+   "ramGb": 16,
    "storageGb": 256,
-   "cpu": "i5-7200U",
-   "gpu": null,
+   "cpu": "Core i7",
+   "gpu": "GTX 1650",
    "os": "windows",
    "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Huawei MateBook X"
+   "confidence": "low",
+   "displayName": "Microsoft Surface Book 3"
   },
-  "m-863196022:26232915761": {
-   "titleHash": "04e6f6024daa9399",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i9-11900H",
-   "gpu": "RTX 3060 6GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Acer Predator Helios PH315-55"
-  },
-  "m-863196022:26525400528": {
-   "titleHash": "b5cf619deb755096",
-   "ramGb": 16,
-   "storageGb": 1024,
-   "cpu": "Ryzen 9-8940HX",
-   "gpu": "RTX 5060 8GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "ASUS TUF FA608P"
-  },
-  "m-863196022:27456945086": {
-   "titleHash": "b6b05dacbf6349d9",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i7-13650HX",
-   "gpu": "RTX 4060 8GB",
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Lenovo LOQ 15IRX9"
-  },
-  "m-863196022:27730274634": {
-   "titleHash": "83bc81c2e992e7a9",
-   "ramGb": 16,
+  "m-51121673:17575581332": {
+   "titleHash": "17cbbadd4da16801",
+   "ramGb": 8,
    "storageGb": 512,
    "cpu": "i5-1135G7",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "ASUS ZenBook U3700EA"
+   "displayName": "ASUS 15 A516E-ABQ1845WS"
   },
-  "m-863196022:28223297917": {
-   "titleHash": "c0d6def8ce2ceeb9",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i9-11900H",
-   "gpu": "RTX3070 8GB",
+  "m-51121673:17983214788": {
+   "titleHash": "eada90fb6dd702b4",
+   "ramGb": 4,
+   "storageGb": 256,
+   "cpu": "Celeron N4020",
+   "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Acer Predator Helios PH317"
+   "displayName": "ASUS VivoBook E410M"
   },
-  "m-863196022:28875695736": {
-   "titleHash": "0b6622ecb4ac4c97",
+  "m-51121673:18454968255": {
+   "titleHash": "d07532f1fec7c111",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "i5-1240P",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Acer Swift 3 SF314-512-54ES"
+  },
+  "m-527322007:27951276035": {
+   "titleHash": "24583c362caee720",
+   "ramGb": 8,
+   "storageGb": 256,
+   "cpu": "Core i5 5th Gen",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "Lenovo ThinkPad T450"
+  },
+  "m-527322007:41451550389": {
+   "titleHash": "205bc5e5deb18a7a",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": "Core i7 13th Gen",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": true,
+   "confidence": "low",
+   "displayName": "HP EliteBook"
+  },
+  "m-53571774:21378641348": {
+   "titleHash": "bc06bb8de3cf419d",
+   "ramGb": 4,
+   "storageGb": 256,
+   "cpu": "i3",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "ASUS ExpertBook P2451F-ABV3183T"
+  },
+  "m-56048950:1528143300": {
+   "titleHash": "49e243361d120dbf",
+   "ramGb": 4,
+   "storageGb": null,
+   "cpu": "Core i3",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": null
+  },
+  "m-563803:15333447010": {
+   "titleHash": "a88e08b13af4c845",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "i5-10300H",
+   "gpu": "GTX 1650",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "ASUS TUF Gaming FX506"
+  },
+  "m-57100507:43463798303": {
+   "titleHash": "f45c0699b08db7a0",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": null,
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": true,
+   "confidence": "low",
+   "displayName": "Acer Swift Lite 14"
+  },
+  "m-57100507:45206445358": {
+   "titleHash": "773e4a45381fbb9d",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": null,
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "Acer Aspire Go 14 AG14-71M"
+  },
+  "m-59122629:44180573913": {
+   "titleHash": "6379c086d6e84dd8",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "i5-13420H",
+   "gpu": "RTX3050 4GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "MSI Thin 15 B13UC-3441"
+  },
+  "m-64269989:12853055253": {
+   "titleHash": "82be27a6b5275675",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": "i7-11800H",
+   "gpu": "RTX 3070",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "Lenovo Legion 5 Pro"
+  },
+  "m-648621081:19451948300": {
+   "titleHash": "dc9aefaa9ddb09d2",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "i7-12700H",
+   "gpu": "RTX 3050 Ti 4GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "MSI GF76 12UD0-224"
+  },
+  "m-648621081:20383197612": {
+   "titleHash": "63017b52203482cf",
+   "ramGb": 16,
+   "storageGb": 1024,
+   "cpu": "i7-1280P",
+   "gpu": "RTX 3060 Max-Q 6GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "MSI Stealth 15M B12UE-073"
+  },
+  "m-648621081:20401880657": {
+   "titleHash": "bbd4368dfecbbbc7",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "i3-1115G4",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "HP 14s-DQ2617TU"
+  },
+  "m-648621081:21501478071": {
+   "titleHash": "af3529acb28b7355",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "Ryzen 7-3700U",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": true,
+   "confidence": "high",
+   "displayName": null
+  },
+  "m-648621081:22001771326": {
+   "titleHash": "ed852aaf7cd199bd",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "i7-12700H",
+   "gpu": "RTX3060 6GB",
+   "os": "windows",
+   "multiVariant": true,
+   "confidence": "high",
+   "displayName": "HP Victus 16-D1169"
+  },
+  "m-66652356:12351653285": {
+   "titleHash": "ec709652eda7e4ee",
+   "ramGb": 4,
+   "storageGb": 256,
+   "cpu": "i3-10110U",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "MSI Modern 14 B10MW-442"
+  },
+  "m-69068685:2337795867": {
+   "titleHash": "7d2baeaec701047d",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "i7-4610M",
+   "gpu": "Quadro K2100M",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Dell Precision M4800"
+  },
+  "m-7124212:10216854408": {
+   "titleHash": "65ad9ee2fe017eb1",
+   "ramGb": 4,
+   "storageGb": 512,
+   "cpu": "i5-1135G7",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "ASUS A416E"
+  },
+  "m-7124212:10332549276": {
+   "titleHash": "b995fe553c897edc",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": null,
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "ASUS 15 A516E-ABQ1300TS"
+  },
+  "m-7124212:11511503037": {
+   "titleHash": "f0a45396f687902b",
+   "ramGb": 4,
+   "storageGb": 256,
+   "cpu": "AMD 3020e",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "HP 14s-fq0058AU"
+  },
+  "m-7124212:22008186150": {
+   "titleHash": "9699e905f09de951",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "Ryzen 5",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "HP 15S-EQ3061AU"
+  },
+  "m-75860327:19727771949": {
+   "titleHash": "d606f6d4dcea62ca",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "Core i5 12th Gen",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "HP 15S-FQ5115TU"
+  },
+  "m-75860327:27322970028": {
+   "titleHash": "ea7684e0bd956e32",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "Core i5",
+   "gpu": "RTX 3050",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "ASUS TUF Gaming F15 FX507Z-C4HN284W"
+  },
+  "m-770083640:18667947062": {
+   "titleHash": "6403ea87076d6dbe",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "i5-1135G7",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Acer Swift 3 SF314-511"
+  },
+  "m-80899146:21409092825": {
+   "titleHash": "7cc7bd3e0bc3c5f4",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "i5-1235U",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "HP 15s-fq5115TU"
+  },
+  "m-80899146:54902002895": {
+   "titleHash": "9f870260d983325d",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "Ryzen 5 7530U",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": true,
+   "confidence": "high",
+   "displayName": "HP 15-fc"
+  },
+  "m-8110087:12918114925": {
+   "titleHash": "e4531d02e66269fa",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": null,
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": null
+  },
+  "m-8110087:18627774346": {
+   "titleHash": "c0ac7f750bd1fe39",
+   "ramGb": 4,
+   "storageGb": 128,
+   "cpu": "AMD A4-9125",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "HP Laptop"
+  },
+  "m-817931207:23061515019": {
+   "titleHash": "358baa8ae4343d08",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "Ryzen 7 7730U",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Lenovo IdeaPad Flex 5 14ABR8"
+  },
+  "m-817931207:44080108234": {
+   "titleHash": "19f369b55179d23a",
+   "ramGb": 16,
+   "storageGb": 1024,
+   "cpu": "Ryzen 7 8845HS",
+   "gpu": "RTX 3050",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Lenovo Yoga Pro 7"
+  },
+  "m-84652112:12062381522": {
+   "titleHash": "79f0f1e6a3279810",
+   "ramGb": 4,
+   "storageGb": 256,
+   "cpu": "Celeron",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": true,
+   "confidence": "low",
+   "displayName": "Dell Inspiron 15 3511"
+  },
+  "m-863196022:13096621902": {
+   "titleHash": "a8acd6604b187013",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "i7-1065G7",
+   "gpu": "MX330 2GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Acer Aspire 3 A315-57G-74X7"
+  },
+  "m-863196022:18192937929": {
+   "titleHash": "240d554b16d5a6e4",
+   "ramGb": 8,
+   "storageGb": 256,
+   "cpu": "6th Core i5",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Dell Latitude E7470"
+  },
+  "m-863196022:20157129096": {
+   "titleHash": "c60d197d5c9a7462",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "Core i7",
+   "gpu": "RTX 3050",
+   "os": "windows",
+   "multiVariant": true,
+   "confidence": "low",
+   "displayName": "Acer Nitro 5 AN515-57"
+  },
+  "m-863196022:21777533892": {
+   "titleHash": "e9a94235631363b2",
+   "ramGb": 8,
+   "storageGb": 512,
+   "cpu": "i5-11400H",
+   "gpu": "RTX 3060 6GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "ASUS TUF F15 FX506H"
+  },
+  "m-863196022:22183899287": {
+   "titleHash": "c609dd20dd14dd71",
+   "ramGb": 8,
+   "storageGb": 1152,
+   "cpu": "i7 6th Gen",
+   "gpu": "GTX 970",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "ASUS ROG R5V"
+  },
+  "m-863196022:22658515745": {
+   "titleHash": "ef41588ed9e493d8",
    "ramGb": 8,
    "storageGb": 240,
-   "cpu": "i7-8550U",
-   "gpu": "MX150 4GB",
+   "cpu": "i7 5th Gen",
+   "gpu": "AMD Radeon R5",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "ASUS FL8000U"
+   "displayName": null
   },
-  "m-863196022:29887900539": {
-   "titleHash": "4acb837bd5d5626d",
+  "m-863196022:24061117684": {
+   "titleHash": "e2e4a9828b60b6b2",
+   "ramGb": 12,
+   "storageGb": 512,
+   "cpu": "i5-8250U",
+   "gpu": "MX130",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "ASUS X411UF"
+  },
+  "m-863196022:24420825386": {
+   "titleHash": "8383d1bd390b9000",
+   "ramGb": 4,
+   "storageGb": 500,
+   "cpu": "i5-4210U",
+   "gpu": "GeForce 820M",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Acer E5-471G"
+  },
+  "m-863196022:25132832509": {
+   "titleHash": "af9c510495d4a42d",
    "ramGb": 16,
    "storageGb": 512,
-   "cpu": "i9-12900H",
-   "gpu": null,
+   "cpu": "Ryzen 9 7945HX",
+   "gpu": "RTX 4060 8GB",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Lenovo Pro 16"
+   "displayName": "Lenovo Legion R9000P"
   },
-  "m-863196022:40901002372": {
-   "titleHash": "974f90ece1fa0624",
+  "m-863196022:25228622692": {
+   "titleHash": "7b03ebf82c2e6fbe",
    "ramGb": 8,
    "storageGb": 512,
-   "cpu": "i3-N355",
+   "cpu": "Intel N100",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Acer Aspire Lite 14 AL14-32P"
+   "displayName": "Acer Aspire Lite 14 AL14-31P-C0QH"
   },
-  "m-863196022:51922840338": {
-   "titleHash": "9ce447c1b3fca5da",
+  "m-863196022:25256065582": {
+   "titleHash": "e5f31c6a9b5ba603",
+   "ramGb": 8,
+   "storageGb": 256,
+   "cpu": "i5-5200U",
+   "gpu": "GeForce 940M",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Acer E5"
+  },
+  "m-863196022:25261112497": {
+   "titleHash": "4ee3a69667ccce0a",
+   "ramGb": 8,
+   "storageGb": 256,
+   "cpu": "Ryzen 5",
+   "gpu": "GTX 1050 4GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "ASUS YX570Z"
+  },
+  "m-863196022:25511404405": {
+   "titleHash": "4cad646f9cc992f0",
+   "ramGb": 4,
+   "storageGb": 500,
+   "cpu": "i5-5200U",
+   "gpu": "GeForce 820M",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "HP 14-R216TX"
+  },
+  "m-863196022:25911132341": {
+   "titleHash": "1a9f1420e23f134b",
+   "ramGb": 8,
+   "storageGb": 256,
+   "cpu": "i7-6700HQ",
+   "gpu": "GTX 970M 6GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "ASUS ROG F5V"
+  },
+  "m-863196022:25984314955": {
+   "titleHash": "f784341c4a7e99ca",
+   "ramGb": 12,
+   "storageGb": 512,
+   "cpu": "Ryzen 7 250",
+   "gpu": "RTX 5060 8GB",
+   "os": "windows",
+   "multiVariant": true,
+   "confidence": "high",
+   "displayName": "Lenovo LOQ 15AHP10"
+  },
+  "m-863196022:26101240499": {
+   "titleHash": "f2099d36b677fde7",
+   "ramGb": 8,
+   "storageGb": 628,
+   "cpu": "i5-7200U",
+   "gpu": "GT940 2GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Acer F5-573G"
+  },
+  "m-863196022:26280267376": {
+   "titleHash": "c155e20259831fae",
    "ramGb": 16,
    "storageGb": 512,
-   "cpu": "i5-11300H",
+   "cpu": "i7-1260P",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "ASUS VivoBook X3400PA"
+   "displayName": "ASUS Zenbook UX3402ZA"
   },
-  "m-863196022:54022856747": {
-   "titleHash": "7cd574249d4ce11b",
+  "m-863196022:27619356168": {
+   "titleHash": "922d4b8600e3f072",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "i7-1165G7",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Lenovo ThinkPad X13"
+  },
+  "m-863196022:28625678435": {
+   "titleHash": "40a81c0851ae9d54",
+   "ramGb": 32,
+   "storageGb": 1024,
+   "cpu": "i9-13900HX",
+   "gpu": "RTX 4060 8GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "HP OMEN"
+  },
+  "m-863196022:29219346738": {
+   "titleHash": "da5e345b0de5a340",
+   "ramGb": 8,
+   "storageGb": 256,
+   "cpu": "i7-6567U",
+   "gpu": "Radeon M530",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Lenovo E42-80"
+  },
+  "m-863196022:41005630445": {
+   "titleHash": "3eea498f93338d20",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "i7-10510U",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Lenovo Yoga C740"
+  },
+  "m-863196022:41411274351": {
+   "titleHash": "e4a98dd1c808bb89",
    "ramGb": 16,
    "storageGb": 512,
    "cpu": "i5-11300H",
@@ -7643,137 +6477,137 @@
    "confidence": "high",
    "displayName": "ASUS Vivobook X3400PA"
   },
-  "m-863196022:56372867859": {
-   "titleHash": "492fb4dc12926ea2",
+  "m-863196022:41614132071": {
+   "titleHash": "03d0dfc0330fd653",
    "ramGb": 16,
    "storageGb": 512,
-   "cpu": "i7-1260P",
-   "gpu": null,
+   "cpu": "i7-12650H",
+   "gpu": "RTX 4060 6GB",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "ASUS ZenBook UX3402ZA"
+   "displayName": "Acer Nitro AN515-58"
   },
-  "m-863196022:57518560357": {
-   "titleHash": "ba397977ef29ed4e",
-   "ramGb": 8,
+  "m-863196022:41714322219": {
+   "titleHash": "353b1000fa6682a0",
+   "ramGb": 16,
    "storageGb": 512,
-   "cpu": "Celeron N150",
-   "gpu": null,
+   "cpu": "i9-12900H",
+   "gpu": "RTX 3060 6GB",
    "os": "windows",
    "multiVariant": false,
    "confidence": "high",
-   "displayName": "Acer Aspire Lite AL14-32P-C6WR"
+   "displayName": "Lenovo Legion Y9000P"
   },
-  "m-87713008:3646642076": {
-   "titleHash": "93b0f0539e1c8a29",
+  "m-863196022:42927073260": {
+   "titleHash": "312b13745610ea9b",
+   "ramGb": 16,
+   "storageGb": 512,
+   "cpu": "Ryzen 7 3750H",
+   "gpu": "GTX 1650",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "ASUS TUF FX95D"
+  },
+  "m-886315402:43355133710": {
+   "titleHash": "80fea3b094c86baa",
+   "ramGb": 16,
+   "storageGb": 1024,
+   "cpu": "Core Ultra 9 275HX",
+   "gpu": "RTX 5070 8GB",
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "MSI Crosshair 18 HX AI A2XWGKG-030"
+  },
+  "m-935924967:24616363214": {
+   "titleHash": "e87090d42ff945c6",
    "ramGb": null,
    "storageGb": null,
-   "cpu": "i3",
+   "cpu": "Intel Celeron",
+   "gpu": null,
+   "os": "chromeos",
+   "multiVariant": true,
+   "confidence": "low",
+   "displayName": null
+  },
+  "m-967404114:16393511354": {
+   "titleHash": "f1f7e7acc9012e5b",
+   "ramGb": 16,
+   "storageGb": 1024,
+   "cpu": "i5-1235U",
    "gpu": null,
    "os": "windows",
-   "multiVariant": true,
-   "confidence": "low",
-   "displayName": null
+   "multiVariant": false,
+   "confidence": "high",
+   "displayName": "Dell Latitude 5330"
   },
-  "m-91478005:15380167135": {
-   "titleHash": "edcbee8b85629fc6",
-   "ramGb": 16,
-   "storageGb": 480,
-   "cpu": "i5-12500H",
-   "gpu": "RTX 3050",
+  "m-967404114:28584754809": {
+   "titleHash": "7e455fc2ee8290ee",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": "Core i7 9th Gen",
+   "gpu": "NVIDIA (unspecified)",
    "os": "windows",
    "multiVariant": true,
    "confidence": "low",
-   "displayName": null
+   "displayName": "MSI Stealth GS65"
   },
-  "m-967404114:13299668822": {
-   "titleHash": "d4c4c880f1de8879",
+  "m-967404114:28684440177": {
+   "titleHash": "ba1515c134931864",
    "ramGb": 32,
    "storageGb": 512,
-   "cpu": "i7-8650U",
-   "gpu": null,
+   "cpu": "Core i7 7th Gen",
+   "gpu": "NVIDIA (unspecified)",
    "os": "windows",
-   "multiVariant": true,
+   "multiVariant": false,
    "confidence": "high",
-   "displayName": "Dell Latitude"
+   "displayName": "Lenovo ThinkPad P51s"
   },
-  "m-967404114:22131510955": {
-   "titleHash": "c2c353994906d802",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": null,
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "low",
-   "displayName": "Lenovo ThinkPad"
-  },
-  "m-967404114:26734597415": {
-   "titleHash": "aefde219fd024fee",
+  "m-967404114:28934663485": {
+   "titleHash": "f9bb0ab51cf0ef62",
    "ramGb": null,
    "storageGb": null,
-   "cpu": "Core i3",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "low",
-   "displayName": "HP ProBook 5320M"
-  },
-  "m-967404114:27184674325": {
-   "titleHash": "b0a1aaa4391ce61f",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i7 11th Gen",
+   "cpu": "Core i7 8th Gen",
    "gpu": "NVIDIA (unspecified)",
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "HP Spectre 17"
+   "displayName": "HP ENVY M6-N113DX"
   },
-  "m-967404114:42668031134": {
-   "titleHash": "b54023cf5b48b811",
-   "ramGb": 16,
-   "storageGb": 512,
-   "cpu": "i5",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": true,
-   "confidence": "low",
-   "displayName": "Dell Latitude"
-  },
-  "m-967404114:53366906768": {
-   "titleHash": "94eb79c726cc4e40",
+  "m-971234815:23566822804": {
+   "titleHash": "b64ecd4e690e86cb",
    "ramGb": null,
    "storageGb": null,
-   "cpu": "i3-1215U",
+   "cpu": "i5-6300U",
    "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "Dell Latitude 5530"
+   "displayName": "HP EliteBook 840 G3"
   },
-  "m-97180826:11236252500": {
-   "titleHash": "1dac304b99b0015d",
-   "ramGb": 4,
-   "storageGb": 256,
-   "cpu": "i3-1115G4",
-   "gpu": null,
-   "os": "windows",
-   "multiVariant": false,
-   "confidence": "high",
-   "displayName": "Dell Inspiron 15 3511"
-  },
-  "m-991073744:26916234898": {
-   "titleHash": "884da0c07f440d33",
+  "m-971234815:23742632881": {
+   "titleHash": "f3c471c00365f09d",
    "ramGb": null,
    "storageGb": null,
-   "cpu": "i7-6700HQ",
-   "gpu": "GTX 950M 2GB",
+   "cpu": "i7-6600U",
+   "gpu": null,
    "os": "windows",
    "multiVariant": false,
    "confidence": "low",
-   "displayName": "Samsung ATIV Pro 9"
+   "displayName": "HP EliteBook 840 G3"
+  },
+  "m-971234815:26821808705": {
+   "titleHash": "d0080948e42670d6",
+   "ramGb": null,
+   "storageGb": null,
+   "cpu": "i7-7600U",
+   "gpu": null,
+   "os": "windows",
+   "multiVariant": false,
+   "confidence": "low",
+   "displayName": "Lenovo ThinkPad T470s"
   }
  }
 }
