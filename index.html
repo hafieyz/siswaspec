@@ -571,8 +571,13 @@
                                 <p class="field-error" id="err-share-brand" hidden></p>
                             </div>
                             <div class="form-group">
-                                <label for="share-model" data-i18n="html.share-form.model">Model</label>
-                                <input type="text" id="share-model" required maxlength="100" placeholder="Cth: ROG Zephyrus G14" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:html.share-form.cth-rog-zephyrus">
+                                <label for="share-model" id="share-model-label" data-i18n="html.share-form.model">Model</label>
+                                <!-- Suggestions from data/macbooks.json and data/model-specs.json
+                                     (docs/specs/kongsi-laptop-step.md, Phase 2); app.js fills the list. -->
+                                <div class="uni-combo">
+                                    <input type="text" id="share-model" required maxlength="100" placeholder="Cth: ROG Zephyrus G14" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="share-model-list" data-i18n-attr="placeholder:html.share-form.cth-rog-zephyrus">
+                                    <div id="share-model-list" class="uni-list" role="listbox" aria-labelledby="share-model-label" hidden></div>
+                                </div>
                                 <p class="field-error" id="err-share-model" hidden></p>
                             </div>
                             <div class="form-group">
@@ -978,6 +983,7 @@
     <script defer src="seedData.js"></script>
     <script defer src="motion.js"></script>
     <script defer src="universities.js"></script>
+    <script defer src="spec-suggest.js"></script>
     <script defer src="app.js"></script>
     <script defer src="advisor.js"></script>
     <script defer src="review-strip.js"></script>
