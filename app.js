@@ -57,6 +57,10 @@ const app = {
         ['Health-Medicine', tr('cat.health-medicine')],
         ['Business-Humanities', tr('cat.business-humanities')]
     ],
+    // "Lain-lain" (owner 2026-12-18): a course that fits none of the 8. It is
+    // offered on Kongsi, the Teroka filter and the Q&A tag, but has no laptop
+    // needs, so it is not a Quick Match card and not in COURSE_CATEGORIES.
+    OTHER_CATEGORY: ['Other', tr('cat.other')],
 
     // Course names as students type them, cleaned so variants match
     // ("Science in Culinary Arts Management" = "Culinary Arts Management").
@@ -93,7 +97,7 @@ const app = {
     },
 
     categoryLabel: function(key) {
-        const hit = this.COURSE_CATEGORIES.find(c => c[0] === key);
+        const hit = this.COURSE_CATEGORIES.concat([this.OTHER_CATEGORY]).find(c => c[0] === key);
         return hit ? hit[1] : key;
     },
 
@@ -148,7 +152,7 @@ const app = {
             if (!sel) return;
             const keep = sel.options[0];
             sel.replaceChildren(keep);
-            this.COURSE_CATEGORIES.forEach(([value, label]) => sel.appendChild(new Option(label, value)));
+            this.COURSE_CATEGORIES.concat([this.OTHER_CATEGORY]).forEach(([value, label]) => sel.appendChild(new Option(label, value)));
         });
     },
 

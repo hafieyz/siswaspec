@@ -351,6 +351,13 @@ PR.
   site's `courseRequirements` fallback already defines all 8.
 - The API already accepts these categories. Confirm that review submission
   validation accepts all 8.
+- **Lain-lain (owner 2026-12-18):** Kongsi, the Teroka filter and the Q&A tag
+  end with a 9th option, "Lain-lain" ("Other" on the English page), stored as
+  `Other`, for a course that fits none of the 8. There is no extra text box: the
+  course name already says what it is. Other has no laptop needs, so it is not
+  a Quick Match card, has no `courseRequirements` entry, and the advisor never
+  counts these reviews as peers for any of the 8. The API accepts it from
+  siswaspec-api PR 13 plus its migration; the site change ships after that.
 
 #### 3c. Teroka on phone
 
