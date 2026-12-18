@@ -1,0 +1,923 @@
+{
+ "note": "Universities students pick in the share form (docs/specs/university-list.md). Built from the Malaysian Qualifications Register (MQA, www2.mqa.gov.my/mqr), data as of 16 Dec 2026: public universities, private universities and private university colleges, one entry per institution (campuses merged). name is saved with each post and must never change once used; aliases are other spellings and former names that search and typed-name matching accept.",
+ "source": "MQA Malaysian Qualifications Register, 2026-12-16",
+ "universities": [
+  {
+   "name": "Universiti Malaya",
+   "short": "UM",
+   "type": "awam",
+   "aliases": [
+    "University of Malaya"
+   ]
+  },
+  {
+   "name": "Universiti Sains Malaysia",
+   "short": "USM",
+   "type": "awam",
+   "aliases": []
+  },
+  {
+   "name": "Universiti Kebangsaan Malaysia",
+   "short": "UKM",
+   "type": "awam",
+   "aliases": [
+    "National University of Malaysia"
+   ]
+  },
+  {
+   "name": "Universiti Putra Malaysia",
+   "short": "UPM",
+   "type": "awam",
+   "aliases": []
+  },
+  {
+   "name": "Universiti Teknologi Malaysia",
+   "short": "UTM",
+   "type": "awam",
+   "aliases": []
+  },
+  {
+   "name": "Universiti Teknologi MARA",
+   "short": "UiTM",
+   "type": "awam",
+   "aliases": [
+    "Universiti Teknologi Mara",
+    "ITM"
+   ]
+  },
+  {
+   "name": "Universiti Utara Malaysia",
+   "short": "UUM",
+   "type": "awam",
+   "aliases": []
+  },
+  {
+   "name": "Universiti Malaysia Sabah",
+   "short": "UMS",
+   "type": "awam",
+   "aliases": []
+  },
+  {
+   "name": "Universiti Malaysia Sarawak",
+   "short": "UNIMAS",
+   "type": "awam",
+   "aliases": []
+  },
+  {
+   "name": "Universiti Pendidikan Sultan Idris",
+   "short": "UPSI",
+   "type": "awam",
+   "aliases": [
+    "Sultan Idris Education University"
+   ]
+  },
+  {
+   "name": "Universiti Islam Antarabangsa Malaysia",
+   "short": "UIAM",
+   "type": "awam",
+   "aliases": [
+    "International Islamic University Malaysia",
+    "IIUM",
+    "UIA"
+   ]
+  },
+  {
+   "name": "Universiti Malaysia Perlis",
+   "short": "UniMAP",
+   "type": "awam",
+   "aliases": [
+    "Kolej Universiti Kejuruteraan Utara Malaysia",
+    "KUKUM"
+   ]
+  },
+  {
+   "name": "Universiti Teknikal Malaysia Melaka",
+   "short": "UTeM",
+   "type": "awam",
+   "aliases": [
+    "Kolej Universiti Teknikal Kebangsaan Malaysia",
+    "KUTKM"
+   ]
+  },
+  {
+   "name": "Universiti Sains Islam Malaysia",
+   "short": "USIM",
+   "type": "awam",
+   "aliases": [
+    "Kolej Universiti Islam Malaysia"
+   ]
+  },
+  {
+   "name": "Universiti Malaysia Terengganu",
+   "short": "UMT",
+   "type": "awam",
+   "aliases": [
+    "KUSTEM"
+   ]
+  },
+  {
+   "name": "Universiti Tun Hussein Onn Malaysia",
+   "short": "UTHM",
+   "type": "awam",
+   "aliases": [
+    "KUiTTHO"
+   ]
+  },
+  {
+   "name": "Universiti Malaysia Pahang Al-Sultan Abdullah",
+   "short": "UMPSA",
+   "type": "awam",
+   "aliases": [
+    "Universiti Malaysia Pahang",
+    "UMP"
+   ]
+  },
+  {
+   "name": "Universiti Sultan Zainal Abidin",
+   "short": "UniSZA",
+   "type": "awam",
+   "aliases": [
+    "Universiti Darul Iman Malaysia",
+    "UDM"
+   ]
+  },
+  {
+   "name": "Universiti Malaysia Kelantan",
+   "short": "UMK",
+   "type": "awam",
+   "aliases": []
+  },
+  {
+   "name": "Universiti Pertahanan Nasional Malaysia",
+   "short": "UPNM",
+   "type": "awam",
+   "aliases": [
+    "National Defence University of Malaysia"
+   ]
+  },
+  {
+   "name": "AIMST University",
+   "short": "AIMST",
+   "type": "swasta",
+   "aliases": [
+    "Asian Institute of Medicine, Science & Technology"
+   ]
+  },
+  {
+   "name": "Albukhary International University",
+   "short": "AIU",
+   "type": "swasta",
+   "aliases": [
+    "Universiti Antarabangsa Albukhary"
+   ]
+  },
+  {
+   "name": "Al-Madinah International University",
+   "short": "MEDIU",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Al-Sultan Abdullah Ahmad Shah Quranic University of Pahang",
+   "short": "",
+   "type": "swasta",
+   "aliases": [
+    "Universiti Islam Pahang Sultan Ahmad Shah",
+    "UniPSAS"
+   ]
+  },
+  {
+   "name": "Asia e University",
+   "short": "AeU",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Asia Metropolitan University",
+   "short": "AMU",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Asia Pacific University of Technology and Innovation",
+   "short": "APU",
+   "type": "swasta",
+   "aliases": [
+    "Asia Pacific University",
+    "APIIT"
+   ]
+  },
+  {
+   "name": "Asia School of Business",
+   "short": "ASB",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Binary University of Management & Entrepreneurship",
+   "short": "BUME",
+   "type": "swasta",
+   "aliases": [
+    "Binary University"
+   ]
+  },
+  {
+   "name": "City University",
+   "short": "",
+   "type": "swasta",
+   "aliases": [
+    "City University Malaysia",
+    "City University College of Science & Technology"
+   ]
+  },
+  {
+   "name": "Curtin University, Malaysia",
+   "short": "",
+   "type": "swasta",
+   "aliases": [
+    "Curtin Malaysia",
+    "Curtin Sarawak"
+   ]
+  },
+  {
+   "name": "DRB-HICOM University of Automotive Malaysia",
+   "short": "DHU",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "GlobalNxt University",
+   "short": "",
+   "type": "swasta",
+   "aliases": [
+    "Manipal GlobalNxt University"
+   ]
+  },
+  {
+   "name": "Heriot-Watt University Malaysia",
+   "short": "",
+   "type": "swasta",
+   "aliases": [
+    "Heriot-Watt"
+   ]
+  },
+  {
+   "name": "IMU University",
+   "short": "IMU",
+   "type": "swasta",
+   "aliases": [
+    "International Medical University"
+   ]
+  },
+  {
+   "name": "INCEIF University",
+   "short": "INCEIF",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "INTI International University",
+   "short": "INTI",
+   "type": "swasta",
+   "aliases": [
+    "INTI University College"
+   ]
+  },
+  {
+   "name": "KPJ Healthcare University",
+   "short": "KPJU",
+   "type": "swasta",
+   "aliases": [
+    "KPJ Healthcare University College"
+   ]
+  },
+  {
+   "name": "Kuala Lumpur University of Science and Technology",
+   "short": "KLUST",
+   "type": "swasta",
+   "aliases": [
+    "Infrastructure University Kuala Lumpur",
+    "IUKL"
+   ]
+  },
+  {
+   "name": "Limkokwing University of Creative Technology",
+   "short": "LUCT",
+   "type": "swasta",
+   "aliases": [
+    "Limkokwing"
+   ]
+  },
+  {
+   "name": "MAHSA University",
+   "short": "MAHSA",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Malaysia University of Science and Technology",
+   "short": "MUST",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Malaysian Cooperative Entrepreneurship University",
+   "short": "",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Malaysian Institute for Supply Chain Innovation",
+   "short": "MISI",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Management and Science University",
+   "short": "MSU",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Meritus University",
+   "short": "",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "MILA University",
+   "short": "",
+   "type": "swasta",
+   "aliases": [
+    "Manipal International University",
+    "MIU"
+   ]
+  },
+  {
+   "name": "Monash University Malaysia",
+   "short": "",
+   "type": "swasta",
+   "aliases": [
+    "Monash"
+   ]
+  },
+  {
+   "name": "Multimedia University",
+   "short": "MMU",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Newcastle University Medicine Malaysia",
+   "short": "NUMed",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Nilai University",
+   "short": "",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Open University Malaysia",
+   "short": "OUM",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Perdana University",
+   "short": "",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Putra Business School",
+   "short": "PBS",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Quest International University",
+   "short": "QIU",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Raffles University",
+   "short": "",
+   "type": "swasta",
+   "aliases": [
+    "Raffles University Iskandar"
+   ]
+  },
+  {
+   "name": "Royal College of Surgeons in Ireland and University College Dublin Malaysia Campus",
+   "short": "RUMC",
+   "type": "swasta",
+   "aliases": [
+    "RCSI & UCD Malaysia Campus",
+    "Penang Medical College"
+   ]
+  },
+  {
+   "name": "SEGi University",
+   "short": "SEGi",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Sunway University",
+   "short": "",
+   "type": "swasta",
+   "aliases": [
+    "Sunway"
+   ]
+  },
+  {
+   "name": "Swinburne University of Technology Sarawak Campus",
+   "short": "",
+   "type": "swasta",
+   "aliases": [
+    "Swinburne Sarawak"
+   ]
+  },
+  {
+   "name": "Taylor's University",
+   "short": "",
+   "type": "swasta",
+   "aliases": [
+    "Taylors University",
+    "Taylor's"
+   ]
+  },
+  {
+   "name": "Tunku Abdul Rahman University of Management and Technology",
+   "short": "TAR UMT",
+   "type": "swasta",
+   "aliases": [
+    "Tunku Abdul Rahman University College",
+    "TAR UC",
+    "TARC",
+    "Kolej Tunku Abdul Rahman",
+    "Universiti Pengurusan dan Teknologi Tunku Abdul Rahman"
+   ]
+  },
+  {
+   "name": "UCSI University",
+   "short": "UCSI",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "UCYP University",
+   "short": "UCYP",
+   "type": "swasta",
+   "aliases": [
+    "University College of Yayasan Pahang"
+   ]
+  },
+  {
+   "name": "UNITAR International University",
+   "short": "UNITAR",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Universiti HELP",
+   "short": "HELP",
+   "type": "swasta",
+   "aliases": [
+    "HELP University"
+   ]
+  },
+  {
+   "name": "Universiti Islam Antarabangsa Sultan Abdul Halim Mu'adzam Shah",
+   "short": "UniSHAMS",
+   "type": "swasta",
+   "aliases": [
+    "INSANIAH University College",
+    "KUIN"
+   ]
+  },
+  {
+   "name": "Universiti Islam Antarabangsa Tuanku Syed Sirajuddin",
+   "short": "UniSIRAJ",
+   "type": "swasta",
+   "aliases": [
+    "Kolej Universiti Islam Perlis",
+    "KUIPs"
+   ]
+  },
+  {
+   "name": "Universiti Islam Malaysia",
+   "short": "UIM",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Universiti Islam Melaka",
+   "short": "UNIMEL",
+   "type": "swasta",
+   "aliases": [
+    "University Islam Melaka",
+    "Universiti of Melaka",
+    "Kolej Universiti Islam Melaka"
+   ]
+  },
+  {
+   "name": "Universiti Islam Selangor",
+   "short": "UIS",
+   "type": "swasta",
+   "aliases": [
+    "Kolej Universiti Islam Antarabangsa Selangor",
+    "KUIS"
+   ]
+  },
+  {
+   "name": "Universiti Kuala Lumpur",
+   "short": "UniKL",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Universiti Malaya-Wales",
+   "short": "UM-Wales",
+   "type": "swasta",
+   "aliases": [
+    "International University of Malaya-Wales",
+    "IUMW"
+   ]
+  },
+  {
+   "name": "Universiti Poly-Tech Malaysia",
+   "short": "UPTM",
+   "type": "swasta",
+   "aliases": [
+    "Kolej Universiti Poly-Tech MARA",
+    "Poly-Tech MARA",
+    "KUPTM",
+    "KPTM",
+    "University Poly-Tech Malaysia"
+   ]
+  },
+  {
+   "name": "Universiti Selangor",
+   "short": "UNISEL",
+   "type": "swasta",
+   "aliases": [
+    "Universiti Industri Selangor"
+   ]
+  },
+  {
+   "name": "Universiti Sultan Azlan Shah",
+   "short": "USAS",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Universiti Teknologi PETRONAS",
+   "short": "UTP",
+   "type": "swasta",
+   "aliases": [
+    "Universiti Teknologi Petronas"
+   ]
+  },
+  {
+   "name": "Universiti Teknologi Sarawak",
+   "short": "UTS",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Universiti Tenaga Nasional",
+   "short": "UNITEN",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Universiti Tun Abdul Razak",
+   "short": "UNIRAZAK",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Universiti Tunku Abdul Rahman",
+   "short": "UTAR",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "University Malaysia of Computer Science and Engineering",
+   "short": "UNIMY",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "University of Cyberjaya",
+   "short": "UoC",
+   "type": "swasta",
+   "aliases": [
+    "Cyberjaya University College of Medical Sciences",
+    "CUCMS"
+   ]
+  },
+  {
+   "name": "University of Geomatika Malaysia",
+   "short": "",
+   "type": "swasta",
+   "aliases": [
+    "Geomatika University College",
+    "Universiti Geomatika Malaysia"
+   ]
+  },
+  {
+   "name": "University of Nottingham Malaysia",
+   "short": "UNM",
+   "type": "swasta",
+   "aliases": [
+    "Nottingham Malaysia",
+    "UNMC"
+   ]
+  },
+  {
+   "name": "University of Reading Malaysia",
+   "short": "",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "University of Southampton Malaysia",
+   "short": "UoSM",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "University of Wollongong Malaysia",
+   "short": "UOW Malaysia",
+   "type": "swasta",
+   "aliases": [
+    "UOW Malaysia KDU University College",
+    "KDU University College"
+   ]
+  },
+  {
+   "name": "Wawasan Open University",
+   "short": "WOU",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Xiamen University Malaysia",
+   "short": "XMUM",
+   "type": "swasta",
+   "aliases": [
+    "Universiti Xiamen Malaysia"
+   ]
+  },
+  {
+   "name": "Alfa University College",
+   "short": "AUC",
+   "type": "swasta",
+   "aliases": [
+    "ALFA College"
+   ]
+  },
+  {
+   "name": "Allianze University College of Medical Sciences",
+   "short": "AUCMS",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "AMC University College",
+   "short": "",
+   "type": "swasta",
+   "aliases": [
+    "AMC College"
+   ]
+  },
+  {
+   "name": "BERJAYA University College",
+   "short": "",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "First City University College",
+   "short": "",
+   "type": "swasta",
+   "aliases": [
+    "KBU International College"
+   ]
+  },
+  {
+   "name": "Genovasi University College",
+   "short": "",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Han Chiang University College of Communication",
+   "short": "",
+   "type": "swasta",
+   "aliases": [
+    "Han Chiang College"
+   ]
+  },
+  {
+   "name": "i-CATS University College",
+   "short": "i-CATS",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Innovative University College",
+   "short": "",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "International University College of Arts and Science",
+   "short": "I-UCAS",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "International University College of Technology Twintech",
+   "short": "IUCTT",
+   "type": "swasta",
+   "aliases": [
+    "Twintech International University College of Technology",
+    "Twintech"
+   ]
+  },
+  {
+   "name": "Jesselton University College",
+   "short": "",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Kings University College",
+   "short": "",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Kolej Universiti Fairview",
+   "short": "",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Kolej Universiti IJN",
+   "short": "",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Kolej Universiti Saito",
+   "short": "",
+   "type": "swasta",
+   "aliases": [
+    "Saito College"
+   ]
+  },
+  {
+   "name": "Kolej Universiti Vision",
+   "short": "",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Lincoln University College",
+   "short": "LUC",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Linton University College",
+   "short": "",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Manipal University College Malaysia",
+   "short": "MUCM",
+   "type": "swasta",
+   "aliases": [
+    "Melaka-Manipal Medical College"
+   ]
+  },
+  {
+   "name": "Netherlands Maritime University College",
+   "short": "NMUC",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "New Era University College",
+   "short": "",
+   "type": "swasta",
+   "aliases": [
+    "New Era College"
+   ]
+  },
+  {
+   "name": "North Borneo University College",
+   "short": "NBUC",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Southern University College",
+   "short": "",
+   "type": "swasta",
+   "aliases": [
+    "Southern College"
+   ]
+  },
+  {
+   "name": "Spectrum International University College",
+   "short": "",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Sultan Ismail Petra International Islamic University College",
+   "short": "",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "UNITAR University College Kuala Lumpur",
+   "short": "",
+   "type": "swasta",
+   "aliases": [
+    "Kuala Lumpur Metropolitan University College",
+    "KLMUC"
+   ]
+  },
+  {
+   "name": "University College Bestari",
+   "short": "",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "University College of Agroscience Malaysia",
+   "short": "UCAM",
+   "type": "swasta",
+   "aliases": [
+    "Kolej RISDA"
+   ]
+  },
+  {
+   "name": "University College of Aviation Malaysia",
+   "short": "UniCAM",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "University College of MAIWP International",
+   "short": "UCMI",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "University College Sabah Foundation",
+   "short": "UCSF",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "University College TATI",
+   "short": "UC TATI",
+   "type": "swasta",
+   "aliases": [
+    "TATI"
+   ]
+  },
+  {
+   "name": "UOW Malaysia KDU Penang University College",
+   "short": "",
+   "type": "swasta",
+   "aliases": [
+    "KDU Penang"
+   ]
+  },
+  {
+   "name": "Veritas University College",
+   "short": "",
+   "type": "swasta",
+   "aliases": []
+  },
+  {
+   "name": "Widad University College",
+   "short": "",
+   "type": "swasta",
+   "aliases": []
+  }
+ ]
+}

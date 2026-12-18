@@ -3,7 +3,7 @@
 // checks every local file index.html references is there.
 import { cpSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { minifyCss, minifyJs } from './minify-static.mjs';
+import { minifyCss, minifyJs, stripHtmlComments } from './minify-static.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const DIST = join(ROOT, 'dist');
@@ -18,7 +18,11 @@ for (const f of [...FILES, ...rootFiles]) {
   cpSync(join(ROOT, f), join(DIST, f));
 }
 
-// index.html stays as written; the scripts and the stylesheet are minified.
+// The pages keep their markup but lose their comments (notes for us, not for
+// View Source: audit 2026-12-18); the scripts and the stylesheet are minified.
+for (const f of rootFiles.filter((f) => f.endsWith('.html'))) {
+  writeFileSync(join(DIST, f), stripHtmlComments(readFileSync(join(ROOT, f), 'utf8')));
+}
 let before = 0, after = 0;
 for (const f of rootFiles.filter((f) => /\.(js|css)$/.test(f))) {
   const src = readFileSync(join(ROOT, f), 'utf8');

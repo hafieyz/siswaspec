@@ -63,6 +63,7 @@
   "cat.architecture": "Senibina",
   "cat.art-design": "Seni & Reka Bentuk",
   "cat.business-humanities": "Perniagaan & Kemanusiaan",
+  "cat.other": "Lain-lain",
   "cat.cs": "Sains Komputer",
   "cat.data-science-ai": "Sains Data & AI",
   "cat.engineering": "Kejuruteraan",
@@ -257,6 +258,9 @@
   "share.err-summary": "Sila betulkan {n} ruangan di bawah.",
   "share.err-uni": "Pilih universiti anda.",
   "share.err-uni-custom": "Tulis nama penuh universiti anda.",
+  "share.uni-awam": "Universiti Awam",
+  "share.uni-swasta": "Universiti & Kolej Universiti Swasta",
+  "share.uni-not-found": "Tak jumpa? Taip nama penuh",
   "share.offline": "Tiada sambungan. Spesifikasi anda tidak dihantar, sila cuba lagi.",
   "share.step-about": "Tentang anda",
   "share.step-experience": "Pengalaman",
@@ -356,5 +360,13 @@
   "ai.min-ram": "RAM {ram}GB (minimum {min}GB)",
   "ai.min-storage": "Storan {size} (minimum {min})",
   "ai.min-cpu": "Pemproses cukup laju",
-  "ai.min-os": "{os} boleh jalankan perisian kursus"
+  "ai.min-os": "{os} boleh jalankan perisian kursus",
+  "mascot.hello": "Hai, saya SiswaSpecs!",
+  "mascot.budget": "Bajet anda berapa?",
+  "mascot.listening": "Saya dengar…",
+  "mascot.checking": "Sekejap, saya semak…",
+  "mascot.course": "Anda ambil kursus apa?",
+  "html.hero-invite.senior": "Senior?",
+  "html.hero-invite.kongsi": "Kongsi spec laptop anda",
+  "hero.capped-note": "Had harian AI telah dicapai. Cuba lagi esok."
 }

@@ -2,11 +2,20 @@
 // (`node --require`), so no test touches the internet:
 // - The fonts are the site's own (vendor/fonts/, ADR 0016), so they load from
 //   the local test server like any other file.
-// - Any request that is not to the local test server is aborted, unless
+// - Chromium resolves no host but the local server (HERMETIC_ARGS), and
+//   any request that is not to the local test server is aborted, unless
 //   the test routes that host itself: a test's own ctx.route() calls are
 //   registered later, so Playwright tries them first.
 const pw = require('playwright');
 const { chromiumExecutable } = require('./chromium.cjs');
+
+// Context routes miss the first load of a noopener popup (a shop or WhatsApp
+// link opened in a new tab), so the browser also resolves no host but the
+// local server and ignores any system proxy (audit 2026-12-18).
+const HERMETIC_ARGS = [
+  '--no-proxy-server',
+  '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1',
+];
 
 const LOCAL = /^(https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/|data:|blob:|about:)/;
 
@@ -59,5 +68,8 @@ const launch = pw.chromium.launch.bind(pw.chromium);
 // when Playwright's own isn't installed (scripts/chromium.cjs).
 pw.chromium.launch = async (opts = {}, ...rest) => {
   const executablePath = opts.executablePath || chromiumExecutable();
-  return wrapBrowser(await launch(executablePath ? { ...opts, executablePath } : opts, ...rest));
+  const args = [...(opts.args || []), ...HERMETIC_ARGS];
+  return wrapBrowser(await launch({ ...opts, args, ...(executablePath ? { executablePath } : {}) }, ...rest));
 };
+
+module.exports = { HERMETIC_ARGS };

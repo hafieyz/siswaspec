@@ -66,6 +66,49 @@ const ready = (t) => t.p.waitForSelector('.ai-avatar canvas[data-avatar-ready]:n
     await t.ctx.close();
   }
 
+  // ---- Sample every simulated refresh across a full loop. The original
+  // player held each sprite for 50ms and snapped back at the three-second mark.
+  {
+    const t = await page(browser, { before: (p) => p.clock.install({ time: new Date('2026-01-01T00:00:00Z') }) });
+    await askAndWait(t, 'Kejuruteraan RM3000');
+    check(await ready(t), 'animation timing: mascot loaded');
+    await t.p.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
+    await t.p.clock.runFor(200);
+    for (const mood of ['idle', 'thinking', 'replying']) {
+      await t.p.evaluate((mood) => {
+        advisor.tellAvatar(mood);
+        const c = document.querySelector('.ai-avatar canvas');
+        const ctx = c.getContext('2d');
+        const read = () => ctx.getImageData(0, 0, c.width, c.height).data;
+        let prev = read();
+        window.__changes = [];
+        function measure() {
+          const next = read();
+          let change = 0;
+          // Compare visible colour, ignoring RGB noise in transparent pixels.
+          for (let i = 0; i < next.length; i += 4) {
+            for (let j = i; j < i + 3; j++) change += Math.abs(next[j] * next[i + 3] - prev[j] * prev[i + 3]);
+          }
+          window.__changes.push(change);
+          prev = next;
+          if (window.__changes.length < 200) requestAnimationFrame(measure);
+        }
+        requestAnimationFrame(measure);
+      }, mood);
+      await t.p.clock.runFor(3300);
+      const all = await t.p.evaluate(() => window.__changes);
+      // It draws at most 30 times a second (speed audit 2026-12-18), so on a
+      // 60 Hz screen every other display frame repeats the last drawing:
+      // never two repeats in a row, and the drawn frames stay smooth.
+      const twice = all.some((d, i) => i > 0 && d === 0 && all[i - 1] === 0);
+      const changes = all.filter((d) => d > 0);
+      const mean = changes.reduce((sum, d) => sum + d, 0) / changes.length;
+      check(all.length === 200 && !twice && changes.length >= 90, `${mood}: smooth between source frames (${changes.length} of 200 display frames drawn)`);
+      check(Math.max(...changes) < mean * 4, `${mood}: no sudden jump at the mood change or loop boundary`);
+    }
+    await t.ctx.close();
+  }
+
   // ---- Reduced motion: one still pose
   {
     const t = await page(browser, { reduced: true, bodies: [run(say('Okay.'))] });
@@ -79,7 +122,7 @@ const ready = (t) => t.p.waitForSelector('.ai-avatar canvas[data-avatar-ready]:n
 
   // ---- The sheet fails to load: the sparkle stays
   {
-    const t = await page(browser, { before: (p) => p.route(/siswa-avatar\.webp/, (r) => r.fulfill({ status: 404 })), bodies: [run(say('Okay.'))] });
+    const t = await page(browser, { before: (p) => p.route(/siswa-mascot\.webp/, (r) => r.fulfill({ status: 404 })), bodies: [run(say('Okay.'))] });
     await askAndWait(t, 'Kejuruteraan RM3000');
     await t.p.waitForTimeout(800);
     const s = await t.p.evaluate(() => ({ sparkle: !!document.querySelector('.ai-avatar svg'), canvas: getComputedStyle(document.querySelector('.ai-avatar canvas') || document.body).display }));

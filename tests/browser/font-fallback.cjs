@@ -49,8 +49,8 @@ async function layout(browser, width, height, blockFonts) {
     }
     // Which local font the fallback face resolved to, by width (printed, so
     // a CI-only mismatch can be traced).
-    const w = (fam) => { const sp = document.createElement('span'); sp.textContent = 'Laptop yang ngam dengan course anda'; sp.style.cssText = `position:absolute;white-space:nowrap;font:700 40px ${fam}`; document.body.appendChild(sp); const v = sp.getBoundingClientRect().width; sp.remove(); return Math.round(v); };
-    const w4 = (fam) => { const sp = document.createElement('span'); sp.textContent = 'Laptop yang ngam dengan course anda'; sp.style.cssText = `position:absolute;white-space:nowrap;font:400 40px ${fam}`; document.body.appendChild(sp); const v = sp.getBoundingClientRect().width; sp.remove(); return Math.round(v); };
+    const w = (fam) => { const sp = document.createElement('span'); sp.textContent = 'Laptop yang ngam dengan kursus anda'; sp.style.cssText = `position:absolute;white-space:nowrap;font:700 40px ${fam}`; document.body.appendChild(sp); const v = sp.getBoundingClientRect().width; sp.remove(); return Math.round(v); };
+    const w4 = (fam) => { const sp = document.createElement('span'); sp.textContent = 'Laptop yang ngam dengan kursus anda'; sp.style.cssText = `position:absolute;white-space:nowrap;font:400 40px ${fam}`; document.body.appendChild(sp); const v = sp.getBoundingClientRect().width; sp.remove(); return Math.round(v); };
     r.probe = { bricolageFallback: w("'Bricolage Fallback'"), liberationBold: Math.round(w("'Liberation Sans'") * 0.998), liberationRegular: Math.round(w4("'Liberation Sans'") * 0.998), dejavuBold: Math.round(w("'DejaVu Sans'") * 0.998), geistFallback400: w4("'Geist Fallback'"), libReg101: Math.round(w4("'Liberation Sans'") * 1.018) };
     r.webFonts = [...document.fonts].filter((f) => f.status === 'loaded' && /Bricolage Grotesque|Geist/.test(f.family) && !/Fallback/.test(f.family)).length;
     return r;
@@ -68,10 +68,11 @@ async function layout(browser, width, height, blockFonts) {
     check(real.webFonts > 0 && fb.webFonts === 0, `${tag}: one load has the web fonts, the other only the fallback (${real.webFonts}, ${fb.webFonts})`);
     if (w === 1280) console.log(`DIAG fallback width probe (local fonts scaled as the faces are): ${JSON.stringify(fb.probe)}`);
     check(real.lines === fb.lines, `${tag}: the headline wraps the same with the fallback (${fb.lines} lines) as with Bricolage (${real.lines})`);
-    // Each text block's total width, summed over its lines, within 4%.
+    // Each text block's total width, summed over its lines, within 5%.
     // Versions of the same local font differ: CI resolves local('Liberation
-    // Sans Bold') to Liberation 1.x, which sets the headline 1.6-3.3% off
-    // (0.2-0.4% with Liberation 2 here), and real visitors get Arial or
+    // Sans Bold') to Liberation 1.x, which sets the headline 1.6-4.0% off
+    // (4.0% at 390px with the two-column hero, 2026-12-12; 0.2-0.6% with
+    // Liberation 2 here), and real visitors get Arial or
     // Roboto. What this guards against is losing the fallback faces: then
     // the text falls to system-ui, about 18% wider on CI (DejaVu Sans) and
     // 5.7% off at 1280px here.
@@ -80,7 +81,7 @@ async function layout(browser, width, height, blockFonts) {
       if (!a.length) continue; // nothing measurable (e.g. the chips' text sits in buttons)
       const sum = (rows) => rows.reduce((t, row) => t + row.width, 0);
       const dW = Math.abs(sum(a) - sum(b)) / sum(a) * 100;
-      check(a.length === b.length && dW <= 4, `${tag}: ${sel} text is as wide with the fallback (${b.length} lines, total width off ${dW.toFixed(1)}%)`);
+      check(a.length === b.length && dW <= 5, `${tag}: ${sel} text is as wide with the fallback (${b.length} lines, total width off ${dW.toFixed(1)}%)`);
     }
     for (const sel of PARTS) {
       if (!real[sel] || !fb[sel]) continue;

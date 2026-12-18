@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin · SiswaSpecs</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="stylesheet" href="/admin.css">
+  <script src="/admin.js" defer></script>
+</head>
+<body>
+  <!-- The laptop drawing, shared by the sign-in card and the top bar. It lives
+       outside both sections so it still renders while either is hidden. -->
+  <svg class="defs" aria-hidden="true" focusable="false">
+    <defs>
+      <g id="laptop" stroke="#35291e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="39" y="22" width="102" height="67" rx="6" fill="#f4b945"/>
+        <path d="M43 84V29q0-3 4-3h87" fill="none" stroke="#ffe3a2" stroke-width="2"/>
+        <rect x="46" y="29" width="88" height="54" rx="2" fill="#fff1ce" stroke-width="2"/>
+        <path fill="#fffbf1" stroke="none" d="M48 79 83 30.5h16L62 82H48zm21 3 37-51.5h6L75 82z"/>
+        <path fill="#ffcf65" d="M29 87h122l-3 5q-2 4-8 4H40q-6 0-8-4z"/>
+        <path d="M78 87l2.5 4h19l2.5-4" fill="#fff1ce" stroke-width="2"/>
+        <path d="M81 55v-7a9 9 0 0 1 18 0v7" fill="none" stroke-width="4"/>
+        <rect x="75" y="51" width="30" height="22" rx="4" fill="#f8b532"/>
+        <path d="M79 58v-3h22" fill="none" stroke="#ffdc80" stroke-width="2"/>
+        <circle cx="90" cy="61" r="2.8" fill="#35291e" stroke="none"/>
+        <path d="M90 61v4"/>
+        <g transform="rotate(-19 47 22)">
+          <path d="M30 21v13q16 10 34 0V21" fill="#53483e"/>
+          <path d="M18 20 47 9l29 11-29 11z" fill="#41382f"/>
+          <path d="M47 20 26 22v14" stroke="#f6b535" stroke-width="2" fill="none"/>
+          <path d="M23 42q0-8 3-8t3 8z" fill="#ffc34a" stroke-width="1.8"/>
+        </g>
+      </g>
+    </defs>
+  </svg>
+  <main>
+    <p id="loading" role="status">Loading…</p>
+    <section id="login" class="card" aria-labelledby="login-title" hidden>
+      <header>
+        <svg class="illustration" viewBox="0 0 180 106" aria-hidden="true">
+          <path class="ground" d="M15 96h5m5 0h130m5 0h5"/>
+          <use href="#laptop"/>
+          <g stroke="#35291e" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m141 4 2.6 7.4L151 14l-7.4 2.6L141 24l-2.6-7.4L131 14l7.4-2.6Z" fill="#ffbd38" stroke-width="1.8"/>
+            <path d="m18 58 1.9 5.1L25 65l-5.1 1.9L18 72l-1.9-5.1L11 65l5.1-1.9Z" fill="#ffbd38" stroke-width="1.6"/>
+            <path d="m153 45 6-4m-5 13h10m-11 9 5 3" stroke="#e6a429" fill="none" stroke-width="3"/>
+          </g>
+        </svg>
+        <h1 id="login-title">SiswaSpecs admin</h1>
+      </header>
+      <form id="credentials" method="post">
+        <label for="password">Password</label>
+        <div class="password">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4.5" y="10" width="15" height="11" rx="2.5"/>
+            <path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v1.5"/>
+          </svg>
+          <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+          <button type="button" id="reveal" aria-label="Show password">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+              <circle cx="12" cy="12" r="3"/>
+              <path class="slash" d="M3 3l18 18"/>
+            </svg>
+          </button>
+        </div>
+
+        <label id="code-label" for="code">Authenticator code</label>
+        <div class="otp" id="code-wrap">
+          <div class="slots" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code"
+                 maxlength="6" placeholder=" " pattern="[0-9]{6}" autocapitalize="none" spellcheck="false" required>
+        </div>
+
+        <button class="primary" type="submit">
+          <span>Sign in</span>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+        </button>
+        <p id="message" aria-live="polite"></p>
+        <button class="link" type="button" id="switch-code">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14 14a6 6 0 1 0-4-4L2.5 17.5v4h4v-3h3v-2h2z"/>
+            <circle cx="16.5" cy="7.5" r=".9"/>
+          </svg>
+          <span>Use a recovery code instead</span>
+        </button>
+      </form>
+    </section>
+
+    <section id="dashboard" aria-labelledby="admin-title" hidden>
+      <header class="bar">
+        <h1 id="admin-title">
+          <svg viewBox="12 0 142 101" aria-hidden="true"><use href="#laptop"/></svg>
+          SiswaSpecs admin
+        </h1>
+        <span id="expiry"></span>
+        <button id="logout" class="outline" type="button">Sign out</button>
+      </header>
+
+      <section id="overview" aria-labelledby="overview-title">
+        <header class="overview-head">
+          <h2 id="overview-title">Overview</h2>
+          <span id="updated" aria-live="polite"></span>
+          <button type="button" id="refresh" class="outline">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg>
+            <span>Refresh</span>
+          </button>
+        </header>
+        <div id="panels" hidden>
+          <section class="card" id="advisor">
+            <header>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4q1 9 8 9-7 1-8 9-1-8-8-9 7 0 8-9ZM19 2v6m-3-3h6"/></svg>
+              <h3>AI advisor</h3>
+              <span id="health" hidden></span>
+            </header>
+            <div class="body"></div>
+          </section>
+          <section class="card" id="clicks">
+            <header>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l2 14H3zM9 10V6a3 3 0 0 1 6 0v4"/></svg>
+              <h3>Shop clicks</h3>
+              <small>Approximate</small>
+            </header>
+            <div class="body"></div>
+            <a class="destination" target="_blank" rel="noopener noreferrer" href="https://app.involve.asia/">Open Involve Asia <span class="sr-only">↗</span><svg class="icon" aria-hidden="true" viewBox="0 0 20 20"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
+          </section>
+          <section class="card" id="listings">
+            <header>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 9h18M8 9v11m4-5 2 2 4-5"/></svg>
+              <h3>Listings health</h3>
+            </header>
+            <div class="body"></div>
+            <small>Prices over 48 h old are hidden from students.</small>
+          </section>
+          <section class="card" id="unlisted">
+            <header>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v5q6 4 12 0v-5"/></svg>
+              <h3>Nama universiti belum dalam senarai</h3>
+            </header>
+            <div class="body"></div>
+            <small>Names students typed that are not on the university list. Add one to the list, or merge it with SQL.</small>
+          </section>
+          <div class="shortcuts">
+            <section class="card" id="moderation">
+              <header>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 22V4q4-3 8 0t7 0v11q-4 3-8 0t-7 0"/></svg>
+                <h3>Moderation</h3>
+              </header>
+              <div class="body"></div>
+              <a href="#tab-reported" class="destination">View reported →</a>
+            </section>
+            <section class="card" id="traffic">
+              <header>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m5 7H2"/></svg>
+                <h3>Traffic</h3>
+              </header>
+              <a class="destination" target="_blank" rel="noopener noreferrer" href="https://dash.cloudflare.com/">Open Cloudflare analytics <span class="sr-only">↗</span><svg class="icon" aria-hidden="true" viewBox="0 0 20 20"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <div class="tabs" role="tablist" aria-label="Posts">
+        <button id="tab-reported" role="tab" aria-selected="true" aria-controls="reported">Reported <span></span></button>
+        <button id="tab-hidden" role="tab" aria-selected="false" aria-controls="hidden" tabindex="-1">Hidden <span></span></button>
+        <button id="tab-latest" role="tab" aria-selected="false" aria-controls="latest" tabindex="-1">Latest 50</button>
+      </div>
+      <p id="status" aria-live="polite"></p>
+      <div id="reported" role="tabpanel" aria-labelledby="tab-reported" tabindex="0"></div>
+      <div id="hidden" role="tabpanel" aria-labelledby="tab-hidden" tabindex="0" hidden></div>
+      <div id="latest" role="tabpanel" aria-labelledby="tab-latest" tabindex="0" hidden></div>
+
+      <section aria-labelledby="log-title">
+        <h2 id="log-title">Admin log</h2>
+        <div class="card" id="log"></div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

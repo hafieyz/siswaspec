@@ -67,9 +67,11 @@ async function page(browser, width) {
     'desktop: first chat message has forwardedProps.phone=false');
   check(desk.errors.length === 0, 'desktop: no page errors ' + JSON.stringify(desk.errors));
 
-  // Every event body has exactly the two expected fields
+  // Every event body has exactly the two expected fields; a shop tap also
+  // carries the laptop id (docs/specs/admin-dashboard-v2.md, "3. Site").
   const all = [...phone.sent.events, ...desk.sent.events];
-  check(all.every((e) => Object.keys(e).sort().join() === 'name,phone'), 'events carry only name and phone');
+  const fields = (e) => (/_click$/.test(e.name) && typeof e.laptop === 'string' ? 'laptop,name,phone' : 'name,phone');
+  check(all.every((e) => Object.keys(e).sort().join() === fields(e)), 'events carry only name and phone (and a shop tap its laptop id) ' + JSON.stringify(all.map((e) => Object.keys(e).sort().join())));
 
   await browser.close();
   if (failures.length) { console.log(`\n${failures.length} failed`); process.exit(1); }

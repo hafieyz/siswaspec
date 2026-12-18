@@ -17,6 +17,11 @@
  *   stops once the visitor types, pauses while the tab is hidden, and never
  *   runs with reduced motion or in the Compact hero.
  * - Advisor down: the Headline stays and "Cuba Quick Match" replaces the box.
+ * - Desktop: from 900px wide the full hero is two columns, the Headline,
+ *   Ask box and chips on the left and the mascot on the right. The course +
+ *   budget form that sat behind "Pilih kursus" was removed (owner,
+ *   2026-12-13); desktop, like phones, shows "Cuba Quick Match" when the
+ *   advisor is down or out of messages.
  * - The Komuniti menu is a disclosure: click/Enter/Space toggles it, Escape
  *   and an outside click close it.
  */
@@ -179,15 +184,20 @@ const hero = {
         change();
         const after = { box: el.getBoundingClientRect(), ask: ask.getBoundingClientRect() };
         if (typeof el.animate !== 'function') return;
+        // From the desktop form the Ask box was not on screen: nothing to
+        // slide from, so it just appears in place while the box resizes.
+        const fromNowhere = !before.ask.width || !after.ask.width;
         const timing = { duration: this.SLIDE_MS, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' };
         el.classList.add('is-moving');
         const dx = before.ask.left - after.ask.left;
         const dy = before.ask.top - after.ask.top;
         const height = el.animate([{ height: before.box.height + 'px' }, { height: after.box.height + 'px' }], timing);
-        const move = ask.animate([
-            { transform: `translate(${dx}px, ${dy}px)`, width: before.ask.width + 'px' },
-            { transform: 'none', width: after.ask.width + 'px' }
-        ], timing);
+        const move = fromNowhere
+            ? ask.animate([{ opacity: 0 }, { opacity: 1 }], { ...timing, delay: 120, fill: 'backwards' })
+            : ask.animate([
+                { transform: `translate(${dx}px, ${dy}px)`, width: before.ask.width + 'px' },
+                { transform: 'none', width: after.ask.width + 'px' }
+            ], timing);
         const answer = document.getElementById('ai-answer');
         const anims = [height, move];
         if (answer && answer.offsetParent !== null) {
@@ -210,11 +220,14 @@ const hero = {
     },
 
     // The advisor is off or down before any question: show Quick Match.
-    setDown: function(on) {
+    // note: one line under "Cuba Quick Match" saying why (out of messages).
+    setDown: function(on, note) {
         const el = document.getElementById('hero');
         if (el) el.classList.toggle('is-ai-down', on);
         const fb = document.querySelector('.hero-fallback');
         if (fb) fb.classList.toggle('hidden', !on);
+        const line = document.querySelector('.hero-fallback-note');
+        if (line) { line.textContent = on && note ? note : ''; line.hidden = !(on && note); }
     },
 
     // The Review invite (docs/specs/hero-redesign.md): hidden on a device
@@ -338,7 +351,7 @@ const hero = {
         Motion.onVisible(box, (visible) => box.classList.toggle('is-paused', !visible));
     },
 
-    // "Meh tanya." ripples once (styles.css "Headline wave"), about 3 s after
+    // "kursus anda." ripples once (styles.css "Headline wave"), about 3 s after
     // opening and only once the page and its fonts have loaded, so it never
     // runs while the layout settles or the font swaps. Reduced motion: never.
     initWave: function() {

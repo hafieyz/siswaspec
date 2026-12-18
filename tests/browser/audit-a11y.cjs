@@ -65,7 +65,10 @@ const axeOn = (p, include) => p.evaluate(async ([inc, rules]) =>
       const card = { id: 'lz-3', shop: 'lazada', name: 'Lenovo IdeaPad Slim 3', priceRm: 2300, url: 'https://s.lazada.com.my/s.AAA', score: 80, scoreParts: { headroom: 30, value: 20, shopee: 10, reviews: 20 } };
       document.getElementById('ai-answer').append(advisor.buildCards({ listings: [card], pricesAsOf: '2026-12-08T01:00:00Z', pricesAsOfByShop: { lazada: '2026-12-08T01:00:00Z' } }));
     });
+    // Desktop opens on the Ask box, so the answer screen fades in from it:
+    // let the fade end before measuring contrast.
     await p.waitForTimeout(300);
+    await p.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getComputedTiming().iterations === Infinity), null, { timeout: 5000 });
     const head = await p.evaluate(() => {
       const t = document.querySelector('.ai-card-title > :first-child');
       const s = getComputedStyle(t);

@@ -60,15 +60,28 @@ const reviewStrip = {
         return b;
     },
 
+    // The invite's second sentence is the link's accent part (hero mockup,
+    // 2026-12-12): "Senior? **Kongsi spec laptop anda**", "15 senior dah
+    // kongsi. **Anda?**". Built from text nodes, never HTML.
     setInvite: function(count) {
         const t = document.querySelector('#hero-invite .hero-invite-text');
-        if (t) t.textContent = count ? tr('strip.invite-count', { count }) : this.INVITE_FIRST;
+        if (!t) return;
+        const text = count ? tr('strip.invite-count', { count }) : this.INVITE_FIRST;
+        const m = /^(.*?[.?!])\s+(.+)$/.exec(text);
+        const lead = document.createElement('span'), ask = document.createElement('b');
+        lead.textContent = m ? m[1] : '';
+        ask.textContent = m ? m[2] : text;
+        t.replaceChildren(lead, document.createTextNode(m ? ' ' : ''), ask);
     },
 
     render: function(state) {
         const strip = document.getElementById('review-strip');
         const track = strip && strip.querySelector('.review-strip-track');
         if (!track) return;
+        // Still loading: the page starts laid out for the strip (index.html,
+        // is-pending), so leave it until the Reviews decide.
+        if (!state || state.reviewsStatus === 'loading') return;
+        strip.classList.remove('is-pending');
         const all = state && state.reviewsStatus === 'ok' ? this.withText(state.allSubmissions) : [];
         const on = all.length >= this.MIN;
         const picked = on ? all.slice(0, this.MAX) : [];

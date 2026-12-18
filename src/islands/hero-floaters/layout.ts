@@ -1,8 +1,8 @@
 // Where the Floaters sit (spec: docs/specs/hero-redesign.md). Positions are
-// the Floater's centre, as a share of the hero box. Desktop keeps them in the
-// side margins (the content column is at most 58% wide, centred); phones put
-// five in a band above the Headline and five in a mirrored band below the
-// chips (owner's request, 2026-12-05). tests/browser/dash-hero.cjs checks
+// the Floater's centre, as a share of the hero box. Desktop puts four around
+// the mascot in the right column; phones put
+// four beside the mascot, as in the owner's hero mockup (2026-12-12; the
+// bands above the Headline and below the chips are gone). tests/browser/dash-hero.cjs checks
 // that none covers the Headline, the Ask box or the chips.
 //
 // The pictures are Microsoft Fluent Emoji 3D (MIT, assets/floaters/LICENSE.txt).
@@ -26,31 +26,24 @@ export interface Floater {
 }
 
 export const DESKTOP: Floater[] = [
-  { id: 'laptop', kind: 'laptop', x: 8, y: 16, size: 84, depth: 0.9, dur: 13 },
-  { id: 'keyboard', kind: 'keyboard', x: 16, y: 40, size: 70, depth: 0.6, dur: 11 },
-  { id: 'gear', kind: 'gear', x: 5, y: 54, size: 52, depth: 0.4, dur: 15 },
-  { id: 'label', kind: 'label', x: 12, y: 72, size: 64, depth: 0.7, dur: 12 },
-  { id: 'cap', kind: 'graduation-cap', x: 5, y: 89, size: 62, depth: 0.5, dur: 14 },
-  { id: 'desktop', kind: 'desktop-computer', x: 90, y: 16, size: 76, depth: 0.8, dur: 12 },
-  { id: 'ruler', kind: 'triangular-ruler', x: 96, y: 36, size: 54, depth: 0.4, dur: 16 },
-  { id: 'bags', kind: 'shopping-bags', x: 86, y: 50, size: 66, depth: 0.7, dur: 13 },
-  { id: 'mouse', kind: 'computer-mouse', x: 94, y: 68, size: 52, depth: 0.6, dur: 11 },
-  { id: 'microscope', kind: 'microscope', x: 86, y: 87, size: 62, depth: 0.9, dur: 14 },
+  // Two columns from 900px (owner's Choice 2 mockup, 2026-12-12): the text
+  // and the form fill the left 52%, so the four Floaters sit around the
+  // mascot in the right column, clear of the left one and of the mascot.
+  { id: 'laptop', kind: 'laptop', x: 59, y: 36, size: 64, depth: 0.9, dur: 13 },
+  { id: 'ruler', kind: 'triangular-ruler', x: 92, y: 42, size: 46, depth: 0.5, dur: 15 },
+  { id: 'gear', kind: 'gear', x: 90, y: 70, size: 50, depth: 0.6, dur: 14 },
+  { id: 'label', kind: 'label', x: 60, y: 75, size: 54, depth: 0.7, dur: 12 },
 ];
 
 export const PHONE: Floater[] = [
   // Kept at least 20px inside the hero's border, drift included (owner,
   // 2026-12-05: "give the image some space"). Shorter loops than desktop so
   // the movement is visible on a small screen.
-  { id: 'laptop', kind: 'laptop', x: 16, y: 58, size: 40, depth: 0, dur: 7 },
-  { id: 'label', kind: 'label', x: 33, y: 52, size: 34, depth: 0, dur: 6 },
-  { id: 'cap', kind: 'graduation-cap', x: 50, y: 56, size: 34, depth: 0, dur: 8 },
-  { id: 'bags', kind: 'shopping-bags', x: 67, y: 52, size: 34, depth: 0, dur: 7 },
-  { id: 'mouse', kind: 'computer-mouse', x: 84, y: 58, size: 30, depth: 0, dur: 6 },
-  // The bottom band mirrors the top one.
-  { id: 'keyboard', kind: 'keyboard', x: 16, y: 58, size: 40, depth: 0, dur: 6, fromBottom: true },
-  { id: 'gear', kind: 'gear', x: 33, y: 52, size: 32, depth: 0, dur: 8, fromBottom: true },
-  { id: 'desktop', kind: 'desktop-computer', x: 50, y: 56, size: 36, depth: 0, dur: 7, fromBottom: true },
-  { id: 'ruler', kind: 'triangular-ruler', x: 67, y: 52, size: 32, depth: 0, dur: 8, fromBottom: true },
-  { id: 'microscope', kind: 'microscope', x: 84, y: 58, size: 34, depth: 0, dur: 6, fromBottom: true },
+  // Beside the mascot (hero mockup, 2026-12-12): the scene is the top 200px,
+  // the mascot in its middle third, so these keep to the outer sixths. The
+  // graduation cap is left out on phones: the mascot already wears one.
+  { id: 'laptop', kind: 'laptop', x: 15, y: 62, size: 40, depth: 0, dur: 7 },
+  { id: 'label', kind: 'label', x: 85, y: 58, size: 34, depth: 0, dur: 6 },
+  { id: 'bags', kind: 'shopping-bags', x: 85, y: 160, size: 34, depth: 0, dur: 7 },
+  { id: 'mouse', kind: 'computer-mouse', x: 15, y: 164, size: 30, depth: 0, dur: 6 },
 ];

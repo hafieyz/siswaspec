@@ -63,8 +63,8 @@ async function noOverlap(t, tag) {
     await t.p.waitForTimeout(600);
 
     const h1 = await t.p.$eval('#hero h1', (e) => ({ text: e.textContent.replace(/\s+/g, ' ').trim(), accent: e.querySelector('.hero-accent')?.textContent, c1: getComputedStyle(e).color, c2: getComputedStyle(e.querySelector('.hero-accent') || e).color }));
-    check(h1.text === 'Laptop yang ngam dengan course anda. Meh tanya.', `${tag}: Headline reads "${h1.text}"`);
-    check(h1.accent === 'Meh tanya.' && h1.c1 !== h1.c2, `${tag}: "Meh tanya." is in the accent colour`);
+    check(h1.text === 'Laptop yang ngam dengan kursus anda.', `${tag}: Headline reads "${h1.text}"`);
+    check(h1.accent === 'kursus anda.' && h1.c1 !== h1.c2, `${tag}: "kursus anda." is in the accent colour`);
     check(await t.p.$$eval('.hero-lede, .hero-alt, #hero-visual', (e) => e.length) === 0, `${tag}: no lede, no Quick Match link, no laptop picture (the Review invite is not a lede)`);
 
     const ask = await t.p.$eval('#hero-input', (e) => ({ tag: e.tagName, ph: e.getAttribute('placeholder') }));
@@ -72,7 +72,8 @@ async function noOverlap(t, tag) {
     check((await t.p.textContent('#hero-ask .hero-ask-send')).trim() === 'Tanya', `${tag}: the button says Tanya`);
     const chips = await t.p.$$eval('.hero-chip', (els) => els.map((e) => [e.textContent.trim(), e.dataset.prompt, Math.round(e.getBoundingClientRect().top)]));
     check(JSON.stringify(chips.map((c) => [c[0], c[1]])) === JSON.stringify(CHIPS), `${tag}: the three Example chips and their questions`);
-    check(new Set(chips.map((c) => c[2])).size === 1, `${tag}: chips sit on one line`);
+    // Two columns (Choice 2): the chips wrap in the left column, two rows at most.
+    check(new Set(chips.map((c) => c[2])).size <= 2, `${tag}: chips sit on two rows at most`);
     // Audit 2026-12-12 (Hallmark 39b): Example chips stand 44px, a full touch target.
     const chipH = await t.p.$$eval('.hero-chip', (els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
     check(chipH.length === 3 && chipH.every((h) => h >= 44), `${tag}: Example chips are at least 44px tall (${chipH.join(', ')})`);
@@ -92,10 +93,10 @@ async function noOverlap(t, tag) {
         drifting: [...document.querySelectorAll('[data-floater]')].some((f) => f.getAnimations({ subtree: true }).some((a) => a.playState === 'running')) };
     });
     check(fl.hidden === 'true' && fl.pe === 'none' && fl.focusable === 0, `${tag}: Floaters are aria-hidden, not clickable, not focusable`);
-    check(fl.n === 10, `${tag}: 10 Floaters on desktop (${fl.n})`);
+    check(fl.n === 4, `${tag}: 4 Floaters around the mascot on desktop (${fl.n})`);
     check(fl.drifting, `${tag}: Floaters drift`);
     const imgs = await t.p.$$eval('[data-floater] img', (els) => els.map((e) => ({ src: e.getAttribute('src'), ok: e.complete && e.naturalWidth > 0, alt: e.getAttribute('alt') })));
-    check(imgs.length === 10 && imgs.every((i) => /^\/assets\/floaters\/[a-z-]+\.webp$/.test(i.src) && i.ok && i.alt === ''), `${tag}: every Floater is a loaded 3D image with empty alt`);
+    check(imgs.length === 4 && imgs.every((i) => /^\/assets\/floaters\/[a-z-]+\.webp$/.test(i.src) && i.ok && i.alt === ''), `${tag}: every Floater is a loaded 3D image with empty alt`);
     check(!(await requestsOf(t)).some((u) => /three-0\.170\.0/.test(u)), `${tag}: no three.js`);
     check(!(await requestsOf(t)).some((u) => /hero3d\.js|hero-laptop-/.test(u)), `${tag}: the old 3D laptop and pictures are gone`);
     await noOverlap(t, tag);
@@ -175,7 +176,7 @@ async function noOverlap(t, tag) {
     check(seen.slide, 'then the Ask box slides to the bottom (animated)');
     check(!seen.gathered, 'the Floaters no longer gather into the Ask box');
     check(!(await visible(t, '#hero h1')) && !(await visible(t, '.hero-floaters')) && !(await visible(t, '.hero-chips')), 'Compact: the Headline, Floaters and chips go');
-    check(await t.p.$eval('#hero h1', (e) => e.textContent.includes('Laptop yang ngam dengan course anda')), 'Compact: the Headline is still there for screen readers');
+    check(await t.p.$eval('#hero h1', (e) => e.textContent.includes('Laptop yang ngam dengan kursus anda')), 'Compact: the Headline is still there for screen readers');
     check(await visible(t, '#hero-ask') && await visible(t, '#ai-answer'), 'Compact: the Ask box stays and the Answer shows');
     const box = await t.p.evaluate(() => {
       const h = document.getElementById('hero'), cs = getComputedStyle(h), a = document.getElementById('hero-ask');
@@ -208,7 +209,7 @@ async function noOverlap(t, tag) {
     await t.p.waitForTimeout(1000);
     seen = await t.p.evaluate(() => window.__motion);
     check(seen.slide, '"Mula semula" plays the motion in reverse');
-    check(!(await t.p.$eval('#hero', (e) => e.classList.contains('is-compact'))) && await visible(t, '#hero h1') && await visible(t, '.hero-floaters') && await visible(t, '.hero-chips'), '"Mula semula" restores the full hero');
+    check(!(await t.p.$eval('#hero', (e) => e.classList.contains('is-compact'))) && await visible(t, '#hero h1') && await visible(t, '.hero-floaters') && await visible(t, '.hero-chips'), '"Mula semula" restores the full hero, on Tanya AI');
     check(await t.p.$eval('#hero-input', (e) => e.getAttribute('placeholder')) === 'Kursus apa, bajet berapa?', '"Mula semula" puts the first placeholder back');
     check(t.errors.length === 0, `compact: no page errors ${t.errors.join(' | ')}`);
     await t.ctx.close();
@@ -220,7 +221,7 @@ async function noOverlap(t, tag) {
     await mounted(t); await t.p.waitForTimeout(400);
     const moving = await t.p.evaluate(() => [...document.querySelectorAll('[data-floater]')].some((f) => f.getAnimations({ subtree: true }).some((a) => a.playState === 'running')));
     check(!moving, 'reduced: the Floaters stand still');
-    check(await t.p.$$eval('[data-floater]', (e) => e.length) === 10, 'reduced: the Floaters are still there');
+    check(await t.p.$$eval('[data-floater]', (e) => e.length) === 4, 'reduced: the Floaters are still there');
     await watchMotion(t);
     await t.p.click('.hero-chip >> nth=1');
     await t.p.waitForTimeout(100);
@@ -231,30 +232,26 @@ async function noOverlap(t, tag) {
     await t.ctx.close();
   }
 
-  // ---- Phones: 10 Floaters in two bands (5 above the Headline, 5 below the
-  // chips, mirrored), no three.js, everything on the first screen
-  // Without a Review strip (fewer than 6 Reviews with text): the strip takes
-  // the bottom band's place once it shows (review-strip.cjs).
+  // ---- Phones: 4 Floaters beside the mascot, above the Headline (owner's
+  // hero mockup, 2026-12-12; the band below the chips is gone), no three.js,
+  // everything on the first screen. Without a Review strip (fewer than 6
+  // Reviews with text; review-strip.cjs covers it).
   for (const [width, height] of [[360, 740], [390, 780], [390, 844]]) {
     const tag = `${width}x${height}`;
     const t = await open(browser, { width, submissions: FIXTURE.submissions.slice(0, 5) });
     await t.p.setViewportSize({ width, height });
     await mounted(t); await t.p.waitForTimeout(500);
-    check(await t.p.$$eval('[data-floater]', (e) => e.length) === 10, `${tag}: 10 Floaters on phones`);
+    check(await t.p.$$eval('[data-floater]', (e) => e.length) === 4, `${tag}: 4 Floaters on phones`);
     check(!(await requestsOf(t)).some((u) => /three-0\.170\.0|hero3d\.js|hero-laptop-/.test(u)), `${tag}: no three.js or old hero pictures downloaded`);
-    check(new Set((await requestsOf(t)).filter((u) => /assets\/floaters\//.test(u))).size === 10, `${tag}: the 10 Floater images are downloaded`);
-    const bands = await t.p.evaluate(() => {
-      const hero = document.getElementById('hero').getBoundingClientRect();
+    check(new Set((await requestsOf(t)).filter((u) => /assets\/floaters\//.test(u))).size === 4, `${tag}: only the 4 Floater images are downloaded`);
+    const beside = await t.p.evaluate(() => {
       const h1 = document.querySelector('#hero h1').getBoundingClientRect();
-      const chips = document.querySelector('.hero-chips').getBoundingClientRect();
+      const m = document.querySelector('.hero-mascot').getBoundingClientRect();
+      const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
       const rs = [...document.querySelectorAll('[data-floater]')].map((f) => f.getBoundingClientRect());
-      const top = rs.filter((r) => r.bottom <= h1.top), bottom = rs.filter((r) => r.top >= chips.bottom);
-      return { top: top.length, bottom: bottom.length,
-        topGap: top.length ? Math.min(...top.map((r) => r.top)) - hero.top : -1,
-        bottomGap: bottom.length ? hero.bottom - Math.max(...bottom.map((r) => r.bottom)) : -1 };
+      return { above: rs.filter((r) => r.bottom <= h1.top).length, onMascot: rs.filter((r) => hit(r, m)).length };
     });
-    check(bands.top === 5 && bands.bottom === 5, `${tag}: 5 Floaters above the Headline and 5 below the chips (${bands.top} + ${bands.bottom})`);
-    check(bands.bottomGap >= 0 && Math.abs(bands.topGap - bands.bottomGap) <= 16, `${tag}: the bottom band mirrors the top band (gaps ${Math.round(bands.topGap)} / ${Math.round(bands.bottomGap)}px)`);
+    check(beside.above === 4 && beside.onMascot === 0, `${tag}: the 4 Floaters sit beside the mascot, above the Headline (${beside.above} above, ${beside.onMascot} on the mascot)`);
     const edge = await t.p.evaluate(() => {
       const h = document.getElementById('hero').getBoundingClientRect();
       return Math.min(...[...document.querySelectorAll('[data-floater] img')].map((i) => { const r = i.getBoundingClientRect(); return Math.min(r.left - h.left, h.right - r.right, r.top - h.top, h.bottom - r.bottom); }));
@@ -262,11 +259,11 @@ async function noOverlap(t, tag) {
     check(edge >= 20, `${tag}: every Floater keeps at least 20px from the hero's border (closest ${Math.round(edge)}px)`);
     const pos = () => t.p.$$eval('[data-floater] img', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top]; }));
     const running = await t.p.$$eval('[data-floater]', (els) => els.filter((f) => f.getAnimations({ subtree: true }).some((a) => a.playState === 'running')).length);
-    check(running === 10, `${tag}: every Floater has a running drift animation (${running}/10)`);
+    check(running === 4, `${tag}: every Floater has a running drift animation (${running}/4)`);
     const before = await pos(), far = before.map(() => 0);
     for (let k = 0; k < 4; k++) { await t.p.waitForTimeout(600); (await pos()).forEach((a, i) => { far[i] = Math.max(far[i], Math.hypot(a[0] - before[i][0], a[1] - before[i][1])); }); }
     const moved = far.filter((d) => d >= 4).length;
-    check(moved === 10, `${tag}: every Floater visibly moves on phones (${moved}/10 moved 4px+ within 2.4s)`);
+    check(moved === 4, `${tag}: every Floater visibly moves on phones (${moved}/4 moved 4px+ within 2.4s)`);
     const chipsBottom = (await rect(t, '.hero-chips')).bottom;
     check(chipsBottom < height, `${tag}: Headline, Ask box and chips fit without scrolling (chips end at ${Math.round(chipsBottom)}px)`);
     await noOverlap(t, tag);
@@ -279,7 +276,7 @@ async function noOverlap(t, tag) {
     await t.ctx.close();
   }
 
-  // ---- Advisor down: Headline plus a big "Cuba Quick Match"; Floaters stay
+  // ---- Advisor down: Headline stays; the form on desktop, a big "Cuba Quick Match" on phones; Floaters stay
   {
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 800 } });
     await ctx.route(/railway\.app/, (r) => (r.request().url().endsWith('/health') ? r.fulfill({ status: 503, body: '' }) : r.abort()));
@@ -290,8 +287,12 @@ async function noOverlap(t, tag) {
     await p.waitForTimeout(1500);
     const t = { p };
     check(await visible(t, '#hero h1') && !(await visible(t, '#hero-ask')) && !(await visible(t, '.hero-chips')), 'advisor down: the Headline stays, the Ask box and chips go');
-    check(await visible(t, '.hero-fallback [data-arg="quickmatch"]') && (await p.textContent('.hero-fallback [data-arg="quickmatch"]')).trim() === 'Cuba Quick Match', 'advisor down: a big "Cuba Quick Match" button');
+    // Desktop, like phones, shows "Cuba Quick Match" (hero-entry.cjs).
+    check(await visible(t, '.hero-fallback [data-arg="quickmatch"]'), 'advisor down, desktop: a big "Cuba Quick Match" button');
     check(await p.$$eval('[data-floater]', (e) => e.length) > 0, 'advisor down: the Floaters stay');
+    await p.setViewportSize({ width: 390, height: 800 });
+    await p.waitForTimeout(300);
+    check(await visible(t, '.hero-fallback [data-arg="quickmatch"]') && (await p.textContent('.hero-fallback [data-arg="quickmatch"]')).trim() === 'Cuba Quick Match', 'advisor down, phone: a big "Cuba Quick Match" button');
     await p.click('.hero-fallback [data-arg="quickmatch"]');
     await p.waitForTimeout(600);
     check(await p.evaluate(() => app.state.activeTab === 'quickmatch'), 'advisor down: the button opens Quick Match');

@@ -163,6 +163,9 @@ const advisor = {
         this.setStatus('ready');
         this.save();
         this.renderLog();
+        // "Mula semula" itself goes with the Compact hero: the cursor goes to
+        // the Ask box (desktop), not lost on the page.
+        this.refocusAsk();
         this._undo = snap;
         if (snap && typeof app !== 'undefined') {
             app.showToast(this.UNDO_TEXT, { label: this.UNDO_LABEL, onClick: () => this.undoNewChat(snap) });
@@ -209,7 +212,7 @@ const advisor = {
         fetch(ADVISOR_BASE + '/health', { cache: 'no-store' })
             .then(r => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
             .then(h => {
-                if (h && h.capped) this.setStatus('capped');
+                if (h && h.capped) this.cappedOnLoad();
                 else if (!h || !h.ok) this.unavailableOnLoad();
             })
             .catch(() => this.unavailableOnLoad());
@@ -225,6 +228,17 @@ const advisor = {
         if (typeof hero !== 'undefined') hero.setDown(true);
     },
 
+    // Out of messages before the student has asked anything (owner,
+    // 2026-12-12): like down, the AI entry points go and Quick Match takes
+    // the Ask box's place, with one line saying why. With a conversation on
+    // screen, say so in the answer area instead.
+    cappedOnLoad: function() {
+        if (this.state.items.some(it => it.kind === 'user')) { this.setStatus('capped'); return; }
+        this.state.status = 'capped';
+        document.querySelectorAll('.ai-only').forEach(el => el.classList.add('hidden'));
+        if (typeof hero !== 'undefined') hero.setDown(true, tr('hero.capped-note'));
+    },
+
     // -------------------------------------------------------------- send --
     // True when the window is phone-width (the site's 640px phone layout).
     // It's the viewport, not the device: a narrowed desktop window counts as
@@ -238,9 +252,15 @@ const advisor = {
     // delays the page and survives navigation to Shopee. The advisor keeps only
     // a daily total per name and device. Failures are ignored: counting must
     // never affect the student.
-    track: function(name) {
+    // laptop (optional) is the listing id of a shop tap, so the advisor can count
+    // taps per laptop per day; it is sent only as a 1 to 60 character string.
+    track: function(name, laptop) {
         if (!ADVISOR_BASE || !navigator.sendBeacon) return;
-        try { navigator.sendBeacon(ADVISOR_BASE + '/event', JSON.stringify({ name: name, phone: this.isPhone() })); } catch (e) { /* ignore */ }
+        try {
+            const body = { name: name, phone: this.isPhone() };
+            if (typeof laptop === 'string' && laptop.length >= 1 && laptop.length <= 60) body.laptop = laptop;
+            navigator.sendBeacon(ADVISOR_BASE + '/event', JSON.stringify(body));
+        } catch (e) { /* ignore */ }
     },
 
     // The one way a question is sent. origin: 'hero' (typed in the hero box,
@@ -338,8 +358,15 @@ const advisor = {
         const input = document.getElementById('hero-input');
         if (!input || input.disabled || input.offsetParent === null) return;
         const active = document.activeElement;
-        if (active && active !== document.body && active !== input && !(active.closest && active.closest('#ai-answer'))) return;
+        // The chip that sent the question goes when the hero
+        // turns Compact: focus on it (or on anything hidden) is not a place
+        // the student chose, and would leave a keyboard user nowhere.
+        const sender = active && active.closest && (active.closest('.hero-chips') || active.offsetParent === null);
+        if (active && active !== document.body && active !== input && !sender && !(active.closest && active.closest('#ai-answer'))) return;
+        // Quiet: the mascot keeps its line (bridge.ts onHeroAsk).
+        input.dataset.quietFocus = '1';
         input.focus({ preventScroll: true });
+        delete input.dataset.quietFocus;
     },
 
     retry: function() {
@@ -1017,7 +1044,7 @@ const advisor = {
         });
         if (href) {
             // click covers left click and keyboard; auxclick covers middle click.
-            const counted = () => this.track(`${o.clickSource}_${shop}_click`);
+            const counted = () => this.track(`${o.clickSource}_${shop}_click`, id);
             head.addEventListener('click', counted);
             head.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
         }

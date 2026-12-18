@@ -165,3 +165,28 @@ export function readAvatarMood(doc: Document = document): AvatarMood {
   const m = doc.body?.dataset.avatarMood;
   return AVATAR_MOODS.includes(m as AvatarMood) ? (m as AvatarMood) : 'idle';
 }
+
+/** What the student is doing in the hero's Ask box. */
+export type HeroAskSignal = { kind: 'focus' | 'input'; empty: boolean };
+
+/**
+ * Follows the hero's Ask box (#hero-input): the student's focus, and typing
+ * (whether the box is now empty). Returns the function that stops listening.
+ */
+export function onHeroAsk(cb: (s: HeroAskSignal) => void, doc: Document = document): () => void {
+  const box = doc.getElementById('hero-input') as HTMLTextAreaElement | null;
+  if (!box) return () => {};
+  // data-quiet-focus: the page put the cursor back itself (after an answer,
+  // "Mula semula"); the mascot only reacts to the student's own focus.
+  const focus = () => { if (!box.dataset.quietFocus) cb({ kind: 'focus', empty: !box.value.trim() }); };
+  const input = () => cb({ kind: 'input', empty: !box.value.trim() });
+  box.addEventListener('focus', focus);
+  box.addEventListener('input', input);
+  return () => { box.removeEventListener('focus', focus); box.removeEventListener('input', input); };
+}
+
+/** Puts the cursor in the hero's Ask box without scrolling the page. */
+export function focusHeroAsk(doc: Document = document): void {
+  const box = doc.getElementById('hero-input') as HTMLTextAreaElement | null;
+  if (box && !box.disabled) box.focus({ preventScroll: true });
+}

@@ -149,13 +149,25 @@
                  before it loads. After the first question the hero goes Compact
                  (hero.js): the same box, with the Answer and the Ask box under
                  it at the bottom; the Headline, chips and Floaters go. -->
-            <div class="hero" id="hero">
+            <div class="hero has-strip" id="hero" data-entry="ask">
                 <div class="hero-floaters" data-island="hero-floaters" aria-hidden="true"></div>
-                <a href="#/share" id="hero-invite" class="hero-invite"><span class="hero-invite-text" data-i18n="html.hero-invite.senior-kongsi-spec">Senior? Kongsi spec laptop anda</span></a>
-                <!-- "Meh tanya." waves in once, letter by letter (CSS, styles.css "Headline wave").
+                <!-- The mascot scene (owner's hero mockup, 2026-12-12): faint orbit
+                     lines, a glow, and the mascot with its speech bubble. All
+                     decoration (aria-hidden). The still picture is the first
+                     paint; the hero-mascot island swaps in the animation after
+                     the page has loaded. -->
+                <div class="hero-scene" aria-hidden="true">
+                    <svg class="hero-orbit hero-orbit-split" viewBox="0 0 530 490" fill="none" focusable="false"><g stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"><ellipse cx="263" cy="254" rx="254" ry="133" transform="rotate(-27 263 254)"/><ellipse cx="263" cy="248" rx="245" ry="147" stroke-dasharray="3 7" transform="rotate(29 263 248)"/><ellipse cx="265" cy="430" rx="179" ry="29"/><ellipse cx="265" cy="430" rx="143" ry="20"/></g></svg>
+                    <svg class="hero-orbit hero-orbit-wide" viewBox="0 0 1000 300" preserveAspectRatio="none" fill="none" focusable="false"><g stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"><ellipse cx="500" cy="170" rx="490" ry="105" transform="rotate(-5 500 170)" stroke-dasharray="4 6"/><ellipse cx="500" cy="174" rx="446" ry="91" transform="rotate(6 500 174)"/><ellipse cx="500" cy="262" rx="177" ry="21"/><ellipse cx="500" cy="262" rx="136" ry="14"/></g></svg>
+                    <div class="hero-pool"></div>
+                    <!-- Twinkling sparks around the mascot (owner's Choice 2 mockup, 2026-12-12). -->
+                    <div class="hero-sparks"><span class="hero-spark" style="--x:22%;--y:16%;--size:16px;--delay:0s"></span><span class="hero-spark" style="--x:17%;--y:65%;--size:26px;--delay:-0.8s"></span><span class="hero-spark" style="--x:14%;--y:74%;--size:11px;--delay:-1.6s"></span><span class="hero-spark" style="--x:81%;--y:46%;--size:19px;--delay:-2.4s"></span><span class="hero-spark" style="--x:95%;--y:53%;--size:9px;--delay:-3.2s"></span><span class="hero-spark" style="--x:77%;--y:87%;--size:14px;--delay:-4s"></span><span class="hero-spark" style="--x:3%;--y:46%;--size:10px;--delay:-4.8s"></span><span class="hero-spark" style="--x:37%;--y:93%;--size:9px;--delay:-5.6s"></span><span class="hero-spark" style="--x:38%;--y:4%;--size:8px;--delay:-6.4s"></span></div>
+                    <div class="hero-mascot" data-island="hero-mascot"><div class="hero-mascot-stage"><p class="hero-bubble" data-i18n="mascot.hello">Hai, saya SiswaSpecs!</p><img class="hero-mascot-img" src="assets/brand/siswa-mascot-still.webp" alt="" width="320" height="320" decoding="async"></div></div>
+                </div>
+                <!-- "kursus anda." waves in once, letter by letter (CSS, styles.css "Headline wave").
                      The letters are hidden from screen readers; the aria-label gives them the
                      whole Headline instead of single letters. -->
-                <h1 class="hero-headline" aria-label="Laptop yang ngam dengan course anda. Meh tanya." data-i18n-attr="aria-label:html.hero.laptop-yang-ngam-2"><span data-i18n="html.hero.laptop-yang-ngam">Laptop yang ngam dengan course anda.</span> <span class="hero-accent"><span aria-hidden="true" data-i18n-wave="html.hero.accent"><span class="wave-letter" style="--i:0">M</span><span class="wave-letter" style="--i:1">e</span><span class="wave-letter" style="--i:2">h</span> <span class="wave-letter" style="--i:3">t</span><span class="wave-letter" style="--i:4">a</span><span class="wave-letter" style="--i:5">n</span><span class="wave-letter" style="--i:6">y</span><span class="wave-letter" style="--i:7">a</span><span class="wave-letter" style="--i:8">.</span></span></span></h1>
+                <h1 class="hero-headline" aria-label="Laptop yang ngam dengan kursus anda." data-i18n-attr="aria-label:html.hero.laptop-yang-ngam-2"><span data-i18n="html.hero.laptop-yang-ngam">Laptop yang ngam dengan</span> <span class="hero-accent"><span aria-hidden="true" data-i18n-wave="html.hero.accent"><span class="wave-letter" style="--i:0">k</span><span class="wave-letter" style="--i:1">u</span><span class="wave-letter" style="--i:2">r</span><span class="wave-letter" style="--i:3">s</span><span class="wave-letter" style="--i:4">u</span><span class="wave-letter" style="--i:5">s</span> <span class="wave-letter" style="--i:6">a</span><span class="wave-letter" style="--i:7">n</span><span class="wave-letter" style="--i:8">d</span><span class="wave-letter" style="--i:9">a</span><span class="wave-letter" style="--i:10">.</span></span></span></h1>
                 <!-- Dashboard AI spec, PR B: the Dashboard is where Tanya SiswaSpecs
                      answers. The whole conversation shows as a Chat thread (hero
                      redesign spec, "Chat thread"), oldest turn first, each turn
@@ -203,11 +215,16 @@
                     <!-- Advisor down (or switched off): Quick Match takes the Ask box's place. -->
                     <div class="hero-fallback hidden">
                         <button type="button" class="btn-primary hero-fallback-btn" data-act="tab" data-arg="quickmatch" data-i18n="html.hero.cuba-quick-match">Cuba Quick Match</button>
+                        <p class="hero-fallback-note" hidden></p>
                     </div>
                 </div>
+                <!-- Review invite: a quiet link under the chips (hero mockup, 2026-12-12). -->
+                <a href="#/share" id="hero-invite" class="hero-invite"><svg class="hero-invite-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m2 9 10-5 10 5-10 5zM6 11v6q6 4 12 0v-6M22 9v7"/></svg><span class="hero-invite-text"><span data-i18n="html.hero-invite.senior">Senior?</span> <b data-i18n="html.hero-invite.kongsi">Kongsi spec laptop anda</b></span></a>
                 <!-- Review strip (review-strip.js): short Review cards, shown once
-                     there are enough real Reviews. Full Hero only. -->
-                <section id="review-strip" class="review-strip" aria-label="Ulasan senior" hidden data-i18n-attr="aria-label:html.hero.ulasan-senior">
+                     there are enough real Reviews. Full Hero only. Until the
+                     Reviews load it keeps its space (is-pending, and the hero's
+                     has-strip), so the hero does not jump when they arrive. -->
+                <section id="review-strip" class="review-strip is-pending" aria-label="Ulasan senior" data-i18n-attr="aria-label:html.hero.ulasan-senior">
                     <div class="review-strip-viewport">
                         <div class="review-strip-track"></div>
                     </div>
@@ -503,24 +520,13 @@
                                 <p class="field-error" id="err-share-name" hidden></p>
                             </div>
                             <div class="form-group">
-                                <label for="share-university" data-i18n="html.share-form.universiti">Universiti</label>
-                                <select id="share-university" required data-act="uni-change">
-                                    <option value="" data-i18n="html.share-form.pilih-universiti">Pilih Universiti...</option>
-                                    <option value="Universiti Malaya">Universiti Malaya</option>
-                                    <option value="Universiti Sains Malaysia">Universiti Sains Malaysia</option>
-                                    <option value="Universiti Kebangsaan Malaysia">Universiti Kebangsaan Malaysia</option>
-                                    <option value="Universiti Putra Malaysia">Universiti Putra Malaysia</option>
-                                    <option value="Universiti Teknologi Malaysia">Universiti Teknologi Malaysia</option>
-                                    <option value="Universiti Teknologi MARA">Universiti Teknologi MARA</option>
-                                    <option value="Universiti Utara Malaysia">Universiti Utara Malaysia</option>
-                                    <option value="Universiti Malaysia Sabah">Universiti Malaysia Sabah</option>
-                                    <option value="Universiti Malaysia Sarawak">Universiti Malaysia Sarawak</option>
-                                    <option value="Universiti Pendidikan Sultan Idris">Universiti Pendidikan Sultan Idris</option>
-                                    <option value="Universiti Islam Antarabangsa Malaysia">Universiti Islam Antarabangsa Malaysia</option>
-                                    <option value="Universiti Malaysia Perlis">Universiti Malaysia Perlis</option>
-                                    <option value="Universiti Teknikal Malaysia Melaka">Universiti Teknikal Malaysia Melaka</option>
-                                    <option value="Lain-lain" data-i18n="html.share-form.lain-lain-sila">Lain-lain (Sila Nyatakan)</option>
-                                </select>
+                                <label for="share-university" id="share-university-label" data-i18n="html.share-form.universiti">Universiti</label>
+                                <!-- Search box over data/universities.json (docs/specs/university-list.md):
+                                     a WAI-ARIA combobox; app.js fills the list. -->
+                                <div class="uni-combo">
+                                    <input type="text" id="share-university" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="share-university-list" placeholder="Cari universiti, cth: UiTM, UPTM" maxlength="100" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:html.share-form.cari-universiti">
+                                    <div id="share-university-list" class="uni-list" role="listbox" aria-labelledby="share-university-label" hidden></div>
+                                </div>
                                 <input type="text" id="share-university-custom" class="hidden mt-3" aria-label="Nama penuh universiti anda" placeholder="Nama penuh universiti anda..." maxlength="100" autocomplete="off" spellcheck="false" data-i18n-attr="aria-label:html.share-form.nama-penuh-universiti;placeholder:html.share-form.nama-penuh-universiti-2">
                                 <p class="field-error" id="err-share-university" hidden></p>
                             </div>
@@ -945,6 +951,7 @@
     <script defer src="/i18n/ms.js"></script>
     <script defer src="seedData.js"></script>
     <script defer src="motion.js"></script>
+    <script defer src="universities.js"></script>
     <script defer src="app.js"></script>
     <script defer src="advisor.js"></script>
     <script defer src="review-strip.js"></script>

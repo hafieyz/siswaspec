@@ -580,10 +580,109 @@ strong { font-weight: 600; }
     text-align: center;
 }
 
+/* ---- Mascot scene (owner's hero mockup, 2026-12-12): faint orbit lines,
+   a warm glow and the mascot with its speech bubble, above the Headline.
+   Decoration only (aria-hidden). A fixed height, so nothing moves when the
+   still picture gives way to the animation. The dotted texture behind the
+   whole full hero fades out toward the bottom. ---- */
+.hero:not(.is-compact)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: radial-gradient(color-mix(in srgb, var(--accent-deep) 30%, transparent) 0.9px, transparent 1px);
+    background-size: 22px 22px;
+    mask-image: linear-gradient(#000a, transparent 72%);
+    pointer-events: none;
+}
+.hero-scene {
+    position: relative;
+    z-index: 1;
+    width: min(60rem, 100%);
+    height: clamp(150px, 24svh, 280px);
+    display: grid;
+    place-items: center;
+    margin-bottom: var(--space-sm);
+}
+.hero-orbit {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    color: color-mix(in srgb, var(--accent) 34%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
+    pointer-events: none;
+}
+.hero-pool {
+    position: absolute;
+    bottom: 8%;
+    width: min(100%, 24rem);
+    height: 12%;
+    background: radial-gradient(ellipse, color-mix(in srgb, var(--accent) 30%, transparent), transparent 66%);
+    filter: blur(5px);
+}
+.hero-mascot { position: absolute; bottom: 5%; height: 92%; aspect-ratio: 1; }
+/* With the Review strip under the chips, the scene is shorter and the
+   spacing tighter, so Utama still fits the first screen. */
+.hero.has-strip .hero-scene { height: clamp(80px, 11svh, 170px); margin-bottom: 0; }
+.hero.has-strip .hero-invite { margin-top: 0; }
+.hero-mascot-stage { position: relative; width: 100%; height: 100%; cursor: pointer; }
+.hero-mascot-img, .hero-mascot-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 6px 8px oklch(24.5% 0.020 68 / 0.18));
+    -webkit-user-drag: none;
+    user-select: none;
+}
+.hero-mascot-canvas[hidden] { display: none; }
+.hero-bubble {
+    position: absolute;
+    top: 6%;
+    left: 88%;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    max-width: none;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+    border-radius: 19px 19px 19px 3px;
+    background: var(--card);
+    box-shadow: 0 8px 24px oklch(0% 0 0 / 0.10);
+    color: var(--ink);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    white-space: nowrap;
+    rotate: -3deg;
+    animation: bubble-in 260ms var(--ease-out);
+}
+.hero-bubble::before { content: '\2726'; color: var(--accent-deep); font-size: 1rem; }
+:root[data-theme="dark"] .hero-bubble::before { color: var(--accent); }
+@keyframes bubble-in { from { opacity: 0; scale: 0.92; } }
+@media (prefers-reduced-motion: reduce) { .hero-bubble { animation: none; } }
+/* Sparks around the mascot (owner's Choice 2 mockup, 2026-12-12): nine small
+   four-point stars that twinkle out of step. Decorative (the scene is
+   aria-hidden); smaller on phones, still under reduced motion. */
+.hero-sparks { position: absolute; inset: 0; pointer-events: none; }
+.hero-spark {
+    position: absolute; left: var(--x); top: var(--y);
+    font-size: calc(var(--size) * 0.7); line-height: 1;
+    color: var(--accent-deep); translate: -50% -50%;
+    animation: hero-twinkle 3.6s ease-in-out var(--delay) infinite alternate;
+}
+.hero-spark::before { content: '\2726'; }
+:root[data-theme="dark"] .hero-spark { color: #ffc552; }
+@keyframes hero-twinkle { from { opacity: 0.3; scale: 0.64; } to { opacity: 1; scale: 1; } }
+@media (min-width: 900px) { .hero-spark { font-size: var(--size); } }
+@media (prefers-reduced-motion: reduce) { .hero-spark { animation: none; opacity: 0.8; } }
+
 .hero-headline {
     position: relative;
     z-index: 1;
-    width: min(40rem, 58%);
+    width: min(46rem, 66%);
     text-align: center;
     max-width: none;
     margin-bottom: var(--space-lg);
@@ -592,7 +691,22 @@ strong { font-weight: 600; }
     letter-spacing: -0.02em;
     text-wrap: balance;
 }
-.hero-accent { color: var(--accent-deep); white-space: nowrap; }
+.hero-accent { position: relative; color: var(--accent-deep); white-space: nowrap; }
+/* The hand-drawn swash under "kursus anda." (owner's Choice 2 mockup,
+   2026-12-12): the top edge of a wide, flat, rounded box, tilted a touch.
+   It stays put while the letters wave. */
+.hero-accent::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: -0.16em;
+    width: 101%;
+    height: 0.15em;
+    border-top: 0.056em solid currentColor;
+    border-radius: 55%;
+    rotate: -1.2deg;
+    pointer-events: none;
+}
 :root[data-theme="dark"] .hero-accent { color: var(--accent); }
 /* Headline wave: "Meh tanya." ripples once, letter by letter: each letter
    hops up, tilts and settles back (owner's request, 2026-12-06). The letters
@@ -723,30 +837,33 @@ strong { font-weight: 600; }
 }
 .hero-chip:hover { border-color: var(--accent-deep); color: var(--ink); background: var(--accent-wash); }
 
-/* Review invite (docs/specs/hero-redesign.md): a small pill above the
-   Headline asking Seniors for a Review. Full Hero only. */
+/* Review invite (docs/specs/hero-redesign.md): a quiet link under the chips
+   asking Seniors for a Review (hero mockup, 2026-12-12; it was a pill above
+   the Headline). Full Hero only. 44px tall, a full touch target. */
 .hero-invite {
     position: relative;
     z-index: 1;
     display: inline-flex;
     align-items: center;
-    gap: 0.375rem;
-    min-height: 36px;
-    padding: 0.375rem 0.875rem;
-    margin-bottom: var(--space-md);
-    border: 1px solid var(--control-border);
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0 0.75rem;
+    margin-top: var(--space-md);
     border-radius: var(--radius-pill);
-    background: var(--card);
     color: var(--ink-2);
     font-size: var(--text-sm);
     white-space: nowrap;
     text-decoration: none;
-    transition: border-color var(--dur-fast) var(--ease-out),
-                color var(--dur-fast) var(--ease-out),
+    transition: color var(--dur-fast) var(--ease-out),
                 background var(--dur-fast) var(--ease-out),
                 opacity 200ms var(--ease-out);
 }
-.hero-invite:hover { border-color: var(--accent-deep); color: var(--ink); background: var(--accent-wash); }
+.hero-invite b { font-weight: 600; color: var(--accent-deep); }
+.hero-invite-icon { flex: none; color: var(--accent-deep); }
+:root[data-theme="dark"] .hero-invite b,
+:root[data-theme="dark"] .hero-invite-icon { color: var(--accent); }
+.hero-invite:hover { color: var(--ink); background: var(--accent-wash); }
+.hero-invite:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .hero-invite[hidden] { display: none; }
 
 /* Review strip (review-strip.js; docs/specs/hero-redesign.md): short Review
@@ -760,6 +877,10 @@ strong { font-weight: 600; }
     margin-top: var(--space-lg);
 }
 .review-strip[hidden] { display: none; }
+/* Waiting for the Reviews: keep the cards' height (147px card + 2px focus
+   room each side; 142px from 900px wide) so nothing jumps when they land. */
+.review-strip.is-pending .review-strip-viewport { min-height: 9.4375rem; }
+@media (min-width: 900px) { .review-strip.is-pending .review-strip-viewport { min-height: 9.125rem; } }
 /* With the strip the full Hero has one more row: tighter gaps so it still
    fits a 1280x720 laptop screen without scrolling. */
 .hero.has-strip .hero-headline { margin-bottom: var(--space-md); }
@@ -859,8 +980,12 @@ strong { font-weight: 600; }
     left: 0;
     right: 0;
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-sm);
 }
+/* Out of messages: why, in one line, in the chips' unseen space. */
+.hero-fallback-note { margin: 0; font-size: var(--text-sm); color: var(--ink-2); text-align: center; }
 .hero-fallback-btn {
     min-height: 56px;
     padding: 0.875rem 2rem;
@@ -968,6 +1093,7 @@ html:has(#view-dashboard:not(.hidden) .hero.is-compact) { overflow-anchor: none;
     white-space: nowrap;
 }
 .hero.is-compact .hero-floaters,
+.hero.is-compact .hero-scene,
 .hero.is-compact .hero-invite,
 .hero.is-compact .review-strip,
 .hero.is-compact .hero-chips { display: none; }
@@ -977,7 +1103,7 @@ html:has(#view-dashboard:not(.hidden) .hero.is-compact) { overflow-anchor: none;
 /* The switch (hero.js): the Headline, chips and Floaters fade out before the
    Ask box moves up, and fade back in after it moves down. The Answer waits
    for the new layout. is-moving clips the box while its height animates. */
-.hero-headline, .hero-chips, .hero-floaters { transition: opacity 200ms var(--ease-out); }
+.hero-headline, .hero-chips, .hero-floaters, .hero-scene { transition: opacity 200ms var(--ease-out); }
 .hero.is-leaving .hero-invite,
 .hero.is-entering .hero-invite,
 .hero.is-leaving .review-strip,
@@ -986,9 +1112,11 @@ html:has(#view-dashboard:not(.hidden) .hero.is-compact) { overflow-anchor: none;
 .hero.is-leaving .hero-headline,
 .hero.is-leaving .hero-chips,
 .hero.is-leaving .hero-floaters,
+.hero.is-leaving .hero-scene,
 .hero.is-entering .hero-headline,
 .hero.is-entering .hero-chips,
-.hero.is-entering .hero-floaters { opacity: 0; }
+.hero.is-entering .hero-floaters,
+.hero.is-entering .hero-scene { opacity: 0; }
 .hero.is-leaving .ai-answer { display: none; }
 .hero.is-moving { overflow: hidden; }
 
@@ -996,18 +1124,87 @@ html:has(#view-dashboard:not(.hidden) .hero.is-compact) { overflow-anchor: none;
 body:has(#view-dashboard:not(.hidden)) .site-footer { display: none; }
 body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--space-lg); }
 
-/* Below desktop width the Floaters sit in a band above the Headline. */
+/* The split orbit is for desktop's two-column hero only. */
+.hero-orbit-split { display: none; }
+
+@media (min-width: 900px) {
+    /* Two columns: the Headline, Ask box, chips, Senior link and Review strip
+       on the left; the mascot scene on the right, across every row. */
+    .hero:not(.is-compact) {
+        grid-template-columns: minmax(0, 52fr) minmax(0, 46fr);
+        grid-template-rows: repeat(5, auto);
+        column-gap: 2%;
+        justify-items: start;
+        padding: var(--space-xl) 4.5%;
+        text-align: left;
+    }
+    .hero:not(.is-compact) > :not(.hero-floaters) { grid-column: 1; }
+    .hero:not(.is-compact) > .hero-scene {
+        grid-column: 2;
+        grid-row: 1 / -1;
+        justify-self: center;
+        align-self: center;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1.06;
+        max-height: min(34rem, 70svh);
+        margin: 0;
+    }
+    .hero:not(.is-compact) .hero-orbit-wide { display: none; }
+    .hero:not(.is-compact) .hero-orbit-split { display: block; mask-image: none; }
+    .hero:not(.is-compact) .hero-mascot { height: 75%; bottom: 10%; }
+    .hero:not(.is-compact) .hero-pool { bottom: 8%; width: 75%; }
+    .hero:not(.is-compact) .hero-bubble { top: -9%; left: 50%; rotate: -4deg; font-size: var(--text-base); padding: 0.75rem 1.0625rem; border-radius: 22px 22px 22px 4px; }
+    .hero:not(.is-compact) .hero-headline { width: 100%; text-align: left; margin: 0; }
+    .hero:not(.is-compact) .hero-copy { width: 100%; max-width: 34rem; align-items: stretch; text-align: left; }
+    .hero:not(.is-compact) .hero-chips { justify-content: flex-start; flex-wrap: wrap; }
+    .hero:not(.is-compact) .hero-invite { margin: var(--space-lg) 0 0 -0.75rem; }
+    .hero:not(.is-compact) .review-strip { width: 100%; max-width: 34rem; margin-top: var(--space-md); }
+    .hero.has-strip:not(.is-compact) { padding-block: var(--space-lg); }
+    .hero.has-strip:not(.is-compact) .hero-invite { margin-top: var(--space-md); }
+    .hero:not(.is-compact) .ai-answer { width: 100%; max-width: 34rem; }
+    #hero:not(.is-compact) .hero-copy > .hero-ask { margin-top: var(--space-lg); }
+    /* Advisor down or out of messages: "Cuba Quick Match" sits where the Ask
+       box was (its top margin) and lines up with the Headline. */
+    .hero.is-ai-down:not(.is-compact) .hero-fallback { top: var(--space-lg); align-items: flex-start; }
+    .hero:not(.is-compact) .hero-fallback-note { text-align: left; }
+}
+/* With the Review strip on a short laptop screen (1280x720) the left column
+   is too tall: the gaps tighten, so Utama still fits without scrolling. */
+@media (min-width: 900px) and (max-height: 860px) {
+    .hero.has-strip:not(.is-compact) .hero-invite { margin-top: var(--space-sm); }
+    .hero.has-strip:not(.is-compact) .review-strip { margin-top: var(--space-sm); }
+    /* At 1366x768 the Headline wrapped to three lines; capped by the screen
+       height it keeps to two. */
+    .hero.has-strip:not(.is-compact) .hero-headline { font-size: min(clamp(2rem, 1.1rem + 2.6vw, 3.5rem), 6.6svh); }
+    /* The Ask box and two rows of chips. */
+    #hero.has-strip:not(.is-compact) .hero-copy > .hero-ask { margin-top: var(--space-md); }
+    .hero.is-ai-down.has-strip:not(.is-compact) .hero-fallback { top: var(--space-md); }
+    #hero.has-strip:not(.is-compact) .hero-chips { margin-top: 0.5rem; }
+    #hero.has-strip:not(.is-compact) .hero-invite,
+    #hero.has-strip:not(.is-compact) .review-strip { margin-top: 0.25rem; }
+}
+
+/* Below desktop width the Floaters sit beside the mascot. */
 @media (max-width: 899px) {
-    /* The top padding clears the Floater band above the Headline (phone
-       layout: centres 52 to 58px down, up to 40px tall, plus the drift; about
-       84px). Content taller than the box sits right under it, so less let
-       the Review invite slide under the band on a CI runner whose fonts ran
-       taller (2026-12-06). */
-    .hero { padding: 5.5rem var(--space-md) var(--space-lg); }
+    /* The mascot scene takes the old top Floater band's place; four Floaters
+       sit beside it (layout.ts). */
+    .hero { padding: var(--space-md) var(--space-md) var(--space-lg); }
     .hero-copy, .hero-headline { width: min(40rem, 100%); }
-    /* The strip takes the bottom Floater band's place (spec, Q16). */
+    .hero-scene { height: 200px; }
+    /* With the Review strip: 88px fits 360x740 exactly; taller phones give
+       the spare height to the mascot, so the bubble no longer covers its
+       face (390x844: 170px). */
+    .hero.has-strip .hero-scene { height: clamp(88px, calc(100svh - 652px), 170px); }
+    /* Shorter than ~780px there is no room above the mascot for the bubble
+       inside the hero card: the bubble (decoration) waits. */
+    @media (max-height: 779px) { .hero.has-strip:not(.is-compact) .hero-bubble { display: none; } }
+    /* The shorter scene has room for the top two Floaters only. */
+    .hero.has-strip [data-floater="bags"], .hero.has-strip [data-floater="mouse"] { display: none; }
+    .hero-mascot { height: 80%; bottom: 3%; }
+    /* The bubble sits just above the mascot's box, clear of its cap. */
+    .hero-bubble { top: auto; bottom: calc(100% + 2px); left: 50%; translate: -50% 0; rotate: none; padding: 0.4375rem 0.75rem; font-size: 0.8125rem; border-radius: 16px 16px 16px 3px; }
     .review-strip { width: calc(100% + 2 * var(--space-md)); margin-inline: calc(-1 * var(--space-md)); }
-    .hero.has-strip [data-band="bottom"] { display: none; }
     /* No room beside it: the button sits over the strip's faded right edge. */
     .review-strip-pause { right: var(--space-xs); }
 }
@@ -1022,7 +1219,7 @@ body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--spa
     .hero {
         --hero-above: calc(59px + var(--space-lg));
         min-height: max(24rem, calc(100svh - var(--hero-above) - var(--space-md) - var(--bottom-nav-h) - env(safe-area-inset-bottom, 0px)));
-        padding: 5.5rem var(--space-sm) var(--space-md); /* the Floater band, see above */
+        padding: var(--space-sm) var(--space-sm) var(--space-md);
         border-radius: var(--radius-lg);
     }
     body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--space-md); }
@@ -3513,6 +3710,56 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
 .share-progress-track { height: 4px; border-radius: 2px; background: var(--rule); overflow: hidden; }
 /* Grows by transform (scaleX, set by app.js), not width: no layout work per frame. */
 .share-progress-fill { display: block; height: 100%; width: 100%; transform: scaleX(0.3333); transform-origin: left center; background: var(--accent); transition: transform var(--dur-fast, 160ms) var(--ease-out, ease-out); }
+
+/* University search box in Kongsi (docs/specs/university-list.md): the list
+   opens under the box, about half a screen tall, and scrolls inside itself. */
+.uni-combo { position: relative; }
+.uni-list {
+    position: absolute;
+    z-index: 30;
+    left: 0;
+    right: 0;
+    top: calc(100% + 4px);
+    max-height: min(50vh, 22rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-md);
+    box-shadow: 0 8px 24px oklch(0% 0 0 / 0.18);
+    padding: var(--space-2xs) 0;
+}
+.uni-list[hidden] { display: none; }
+.uni-group-label {
+    position: sticky;
+    top: calc(-1 * var(--space-2xs));
+    background: var(--card);
+    padding: var(--space-xs) var(--space-sm) var(--space-2xs);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.uni-opt {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    min-height: 44px;
+    padding: var(--space-xs) var(--space-sm);
+    cursor: pointer;
+    font-size: var(--text-sm);
+}
+.uni-opt-name { min-width: 0; overflow-wrap: anywhere; }
+.uni-opt-short { flex: none; font-size: var(--text-xs); font-weight: 700; color: var(--muted); }
+.uni-opt:hover, .uni-opt[aria-selected="true"] { background: color-mix(in oklch, var(--accent) 18%, transparent); }
+/* On the highlighted row the short name takes the row's text colour: muted
+   on the accent tint was 4.05:1 in dark mode (audit 2026-12-18). */
+.uni-opt:hover .uni-opt-short, .uni-opt[aria-selected="true"] .uni-opt-short { color: inherit; }
+.uni-opt-none { border-top: 1px solid var(--rule); font-weight: 600; }
+.uni-lb-short { margin-left: var(--space-2xs); font-size: var(--text-xs); font-weight: 700; color: var(--muted); }
+.unranked-list .uni-lb-short { margin-right: auto; }
 
 .field-error { margin: 0.375rem 0 0; font-size: var(--text-sm); color: var(--danger); font-weight: 600; }
 .field-error::before { content: '! '; font-weight: 700; }

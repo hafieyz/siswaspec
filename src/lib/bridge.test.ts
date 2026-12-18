@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { currentTheme, emit, on, readAdvisor, readAvatarMood, readPodium, readTab } from './bridge';
+import { currentTheme, emit, on, readAdvisor, readAvatarMood, readPodium, readTab, onHeroAsk } from './bridge';
 
 describe('bridge events', () => {
   it('delivers a typed detail to a listener', () => {
@@ -82,5 +82,30 @@ describe('readAvatarMood', () => {
     expect(readAvatarMood(doc({ avatarMood: 'auto' }))).toBe('idle');
     expect(readAvatarMood(doc({ avatarMood: 'boom' }))).toBe('idle');
     expect(readAvatarMood(doc({}))).toBe('idle');
+  });
+});
+
+describe('onHeroAsk', () => {
+  // A stand-in Ask box: the tests run without a browser page.
+  const setup = () => {
+    const box = Object.assign(new EventTarget(), { value: '', dataset: {} as Record<string, string> });
+    const doc = { getElementById: (id: string) => (id === 'hero-input' ? box : null) } as unknown as Document;
+    const seen: string[] = [];
+    const off = onHeroAsk((s) => seen.push(`${s.kind}:${s.empty}`), doc);
+    return { box, seen, off };
+  };
+  it('tells the mascot when the student focuses or types in the box', () => {
+    const { box, seen, off } = setup();
+    box.dispatchEvent(new Event('focus'));
+    box.value = 'CS'; box.dispatchEvent(new Event('input'));
+    expect(seen).toEqual(['focus:true', 'input:false']);
+    off();
+  });
+  it('stays quiet when the page itself puts the cursor back (data-quiet-focus)', () => {
+    const { box, seen, off } = setup();
+    box.dataset.quietFocus = '1';
+    box.dispatchEvent(new Event('focus'));
+    expect(seen).toEqual([]);
+    off();
   });
 });
