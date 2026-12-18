@@ -387,7 +387,7 @@
   const heading = text => element('h4', text);
   let overviewRun = 0;
 
-  // The 8 course categories from app.js's COURSE_CATEGORIES, with their
+  // The 8 course categories from app.js's COURSE_CATEGORIES plus OTHER_CATEGORY, with their
   // English labels from i18n/en.json (cat.*). An unknown key is shown as is.
   const COURSE_NAMES = {
     'CS': 'Computer Science',
@@ -397,7 +397,8 @@
     'Art-Design': 'Art & Design',
     'Multimedia-Film': 'Multimedia & Film',
     'Health-Medicine': 'Health & Medicine',
-    'Business-Humanities': 'Business & Humanities'
+    'Business-Humanities': 'Business & Humanities',
+    'Other': 'Other'
   };
   const courseName = key => Object.hasOwn(COURSE_NAMES, key) ? COURSE_NAMES[key] : String(key);
 
