@@ -3754,6 +3754,9 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
 .uni-opt-name { min-width: 0; overflow-wrap: anywhere; }
 .uni-opt-short { flex: none; font-size: var(--text-xs); font-weight: 700; color: var(--muted); }
 .uni-opt:hover, .uni-opt[aria-selected="true"] { background: color-mix(in oklch, var(--accent) 18%, transparent); }
+/* On the highlighted row the short name takes the row's text colour: muted
+   on the accent tint was 4.05:1 in dark mode (audit 2026-12-18). */
+.uni-opt:hover .uni-opt-short, .uni-opt[aria-selected="true"] .uni-opt-short { color: inherit; }
 .uni-opt-none { border-top: 1px solid var(--rule); font-weight: 600; }
 .uni-lb-short { margin-left: var(--space-2xs); font-size: var(--text-xs); font-weight: 700; color: var(--muted); }
 .unranked-list .uni-lb-short { margin-right: auto; }
