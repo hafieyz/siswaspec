@@ -152,7 +152,10 @@ disagree, this section wins:
   seen; the student finds out on Shopee.
 - **Links:** every card links through its own `invl.me` tracking link, kept
   once made, with new ones made daily (up to about 600 a run). A laptop with
-  no tracking link is not shown, never with a plain Shopee link. (Step 1
+  no tracking link is not shown, never with a plain Shopee link. Involve
+  Asia's rate limit (HTTP 429; on 12 Dec it cut in after 600 links in under
+  a day) stops link-making for that run: the rest wait for the next run, and
+  the laptops that have a link are still written. (Step 1
   found the feed's `product_short link` is Shopee's own `shope.ee`, not a
   tracking link, so links are made through the Involve Asia API and kept in
   `data/shopee-links.json`.)
@@ -188,8 +191,9 @@ Rollout:
    next day), `check-models` accepts a Shopee row without `pickId`, Teroka
    shows any fresh Shopee row with "Dari" and "Terpakai". The pick-pilot
    pricing (exact variant, link-only, `shopee_picks`) is retired. If the
-   list shrinks under half of last time (once it has 20 or more rows),
-   nothing is written.
+   feed lists under half as many laptops as there were Shopee rows last time
+   (once there are 20 or more), nothing is written. Laptops still waiting for
+   a link don't count against this.
 
 ## What the probe found (2026-12-11)
 

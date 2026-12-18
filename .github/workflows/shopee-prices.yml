@@ -9,9 +9,10 @@
 # can be run by hand: Actions → Shopee prices → Run workflow.
 #
 # Stops without changing models.json (job fails, summary says why) when the
-# feed is empty or unreadable, when the list shrinks under half of last time,
-# or when the result fails the models.json contract. Links made are still
-# committed. Old prices hide by themselves 48 hours after their last check.
+# feed is empty or unreadable, when it lists under half as many laptops as
+# last time, or when the result fails the models.json contract. Links made
+# are still committed. Involve Asia's rate limit stops link-making for the
+# run; laptops with a link are still written, the rest wait. Old prices hide by themselves 48 hours after their last check.
 # Needs INVOLVE_SHOPEE_FEED_URL (never printed), INVOLVE_API_KEY and
 # INVOLVE_API_SECRET.
 name: Shopee prices

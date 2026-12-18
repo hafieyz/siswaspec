@@ -53,13 +53,16 @@ export async function findLaptopRows(res) {
 
 // make(listing) returns a link, or make is null (no API key). Each link must
 // be https on invl.me. limit counts tries; the rest wait for the next run.
+// Involve Asia's rate limit (HTTP 429) stops the tries: every laptop left
+// waits for the next run instead of failing one by one. On 12 Dec it cut in
+// after 600 links in under a day (414 on one run, 186 on the next).
 export async function addLinks(listings, linksDoc, make, { limit = LINK_LIMIT } = {}) {
     const links = linksDoc.links || (linksDoc.links = {});
-    let made = 0, skipped = 0, tries = 0;
+    let made = 0, skipped = 0, tries = 0, rateLimited = false;
     const failed = [];
     for (const l of listings) {
         if (links[l.key]) continue;
-        if (!make || tries >= limit) { skipped++; continue; }
+        if (!make || tries >= limit || rateLimited) { skipped++; continue; }
         tries++;
         try {
             const link = await make(l);
@@ -67,10 +70,11 @@ export async function addLinks(listings, linksDoc, make, { limit = LINK_LIMIT } 
             links[l.key] = link;
             made++;
         } catch (err) {
+            if (/HTTP 429\b/.test(String(err.message))) { rateLimited = true; skipped++; continue; }
             failed.push({ key: l.key, why: String(err.message).replace(/https?:\/\/\S+/g, '<url>') });
         }
     }
-    return { made, failed, skipped };
+    return { made, failed, skipped, rateLimited };
 }
 
 // The new models.json: Lazada rows kept; every Shopee row replaced by the
@@ -106,12 +110,16 @@ export function applyFeed(oldDoc, listings, links, picks, { now }) {
 
 // stop: why nothing may be written (or null). moves: prices that moved more
 // than 15% since the last check, for a hand check.
-export function safetyCheck(oldDoc, rows, { laptops }) {
+// listed: how many laptops the feed listed today. A broken feed is judged by
+// that count, not by the rows that got a link: when the link limit leaves
+// laptops waiting, the rows that have one are still fresher than last run's
+// (nearly every listing changes from one day's feed to the next).
+export function safetyCheck(oldDoc, rows, { laptops, listed = rows.length }) {
     if (!laptops) return { stop: 'the feed is empty or has no laptops', moves: [] };
     const before = new Map((oldDoc.models || []).filter(m => isShopee(m) && Number(m.priceRm) > 0).map(m => [m.id, m.priceRm]));
     // The 8-pick pilot is too small to judge a collapse by.
-    if (before.size >= 20 && rows.length < before.size / 2) {
-        return { stop: `only ${rows.length} Shopee rows, under half of the ${before.size} last time`, moves: [] };
+    if (before.size >= 20 && listed < before.size / 2) {
+        return { stop: `only ${listed} Shopee laptops listed, under half of the ${before.size} last time`, moves: [] };
     }
     const moves = rows.filter(r => before.has(r.id) && Math.abs(r.priceRm - before.get(r.id)) / before.get(r.id) > 0.15)
         .map(r => ({ id: r.id, name: r.name, from: before.get(r.id), to: r.priceRm }));
@@ -126,6 +134,7 @@ export function summary({ rows, seconds = null, wrote, stop = null, written = 0,
     L.push(wrote ? `Shopee rows written: **${written}**. data/models.json updated.` : `Nothing written to data/models.json${stop ? `: ${stop}` : ''}.`);
     if (links) {
         L.push('', `- Tracking links made: ${links.made}`, `- Failed: ${links.failed.length}`, `- Waiting for the next run (limit or no API key): ${links.skipped}`);
+        if (links.rateLimited) L.push("- Involve Asia's rate limit (HTTP 429) was reached: no more links this run, the rest wait for the next run.");
         for (const f of links.failed.slice(0, 10)) L.push(`  - ${f.key}: ${plain(f.why, 120)}`);
     }
     if (moves.length) {
@@ -165,7 +174,7 @@ export async function run({ feedUrl, picksFile, modelsFile, linksFile, make = nu
     const nowIso = now();
     const doc = applyFeed(oldDoc, feed.shown, linksDoc.links, picks, { now: nowIso });
     const shopeeRows = doc.models.filter(isShopee);
-    let { stop, moves } = safetyCheck(oldDoc, shopeeRows, { laptops: laptops.length });
+    let { stop, moves } = safetyCheck(oldDoc, shopeeRows, { laptops: laptops.length, listed: feed.shown.length });
     if (!stop) {
         const problems = checkModels(doc);
         if (problems.length) stop = `the new models.json fails the contract: ${problems.slice(0, 3).join('; ')}`;

@@ -47,13 +47,27 @@ test('addLinks makes an invl.me link for each listing without one, up to the lim
     const r = await addLinks([listing(), listing({ key: '2:20', shopId: '2', itemId: '20' }), listing({ key: '3:30', shopId: '3', itemId: '30' }),
         listing({ key: '4:40', shopId: '4', itemId: '40' })], links, make, { limit: 2 });
     assert.deepEqual(asked, ['2:20', '3:30'], 'the kept link is not remade; the limit counts tries');
-    assert.deepEqual(r, { made: 1, failed: [{ key: '3:30', why: 'link is not on invl.me' }], skipped: 1 });
+    assert.deepEqual(r, { made: 1, failed: [{ key: '3:30', why: 'link is not on invl.me' }], skipped: 1, rateLimited: false });
     assert.deepEqual(links.links, { '1:10': 'https://invl.me/kept', '2:20': 'https://invl.me/220' });
+});
+
+test('addLinks stops at the rate limit and leaves the rest waiting', async () => {
+    const links = { links: {} };
+    const asked = [];
+    const make = async (l) => {
+        asked.push(l.key);
+        if (l.key === '3:30') throw new Error('/deeplink/generate: HTTP 429, You have exceeded your rate limit.');
+        return `https://invl.me/${l.shopId}${l.itemId}`;
+    };
+    const r = await addLinks(['2:20', '3:30', '4:40', '5:50'].map(k => listing({ key: k, shopId: k[0], itemId: k.slice(2) })), links, make, { limit: 10 });
+    assert.deepEqual(asked, ['2:20', '3:30'], 'no more tries after the 429');
+    assert.deepEqual(r, { made: 1, failed: [], skipped: 3, rateLimited: true });
+    assert.match(summary({ rows: 1, wrote: true, written: 1, links: r }), /rate limit \(HTTP 429\) was reached/);
 });
 
 test('addLinks without a maker leaves every new listing waiting', async () => {
     const r = await addLinks([listing({ key: '2:20' })], { links: {} }, null, { limit: 10 });
-    assert.deepEqual(r, { made: 0, failed: [], skipped: 1 });
+    assert.deepEqual(r, { made: 0, failed: [], skipped: 1, rateLimited: false });
 });
 
 test('applyFeed writes every listed laptop with a link as a Shopee row and keeps Lazada', () => {
@@ -84,6 +98,9 @@ test('safety: nothing is written when the feed is empty or the list collapses', 
     const old = n => ({ models: [OLD.models[0], ...rows(n)] });
     assert.match(safetyCheck(old(100), rows(100), { laptops: 0 }).stop, /empty/);
     assert.match(safetyCheck(old(100), rows(49), { laptops: 400 }).stop, /49.*under half.*100/);
+    assert.equal(safetyCheck(old(100), rows(30), { laptops: 400, listed: 95 }).stop, null,
+        'rows waiting for a link do not count as a broken feed');
+    assert.match(safetyCheck(old(100), rows(30), { laptops: 400, listed: 49 }).stop, /49 Shopee laptops listed, under half.*100/);
     assert.equal(safetyCheck(old(100), rows(50), { laptops: 400 }).stop, null);
     assert.equal(safetyCheck(old(8), rows(0), { laptops: 400 }).stop, null, 'the 8-pick pilot is too small to judge');
 });
@@ -157,6 +174,22 @@ test('run() keeps links it made even when it must stop, so they are not remade',
     assert.equal(r.wrote, false);
     assert.match(r.stop, /under half/);
     assert.deepEqual(Object.keys(JSON.parse(await readFile(f.linksFile, 'utf8')).links).sort(), ['1:10', '5:50']);
+});
+
+test('run() still writes the rows that got a link when the rate limit cuts in', async () => {
+    const big = { ...OLD, models: [OLD.models[0], ...Array.from({ length: 40 }, (_, i) => ({ id: `m-9:${i}`, shop: 'shopee', name: 'x', priceRm: 2000,
+        priceCheckedAt: NOW, url: 'https://invl.me/z' }))] };
+    const f = await files({ models: big });
+    const csv = 'shopid,itemid,title,shop_name,global_category1,global_category2,sale_price\n'
+        + Array.from({ length: 30 }, (_, i) => `8,${i},Laptop model ${i},Kedai,Computers & Accessories,Laptops,2000\n`).join('');
+    let n = 0;
+    const make = async (l) => { if (++n > 5) throw new Error('/deeplink/generate: HTTP 429, You have exceeded your rate limit.'); return `https://invl.me/${l.itemId}`; };
+    const r = await run({ feedUrl: 'https://feed.test/x', ...f, make, fetchImpl: async () => new Response(csv), now: () => NOW });
+    assert.equal(r.wrote, true, r.stop);
+    assert.deepEqual([r.links.made, r.links.skipped, r.links.failed.length, r.links.rateLimited], [5, 25, 0, true]);
+    assert.equal(n, 6, 'no tries after the 429');
+    const doc = JSON.parse(await readFile(f.modelsFile, 'utf8'));
+    assert.equal(doc.models.filter(m => m.shop === 'shopee').length, 5, '30 listed is not a broken feed; the 25 without a link wait');
 });
 
 test('photoFrom takes the photo hash from a Shopee image column only', () => {
