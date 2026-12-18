@@ -110,7 +110,25 @@
       "moderation": {
         "reported": 1,
         "hidden": 3
-      }
+      },
+      "universities": [
+        {
+          "name": "UPTM",
+          "count": 2
+        },
+        {
+          "name": "Universiti Malaya",
+          "count": 1
+        },
+        {
+          "name": "Kolej X",
+          "count": 1
+        },
+        {
+          "name": "<b>Kolej</b> Y",
+          "count": 1
+        }
+      ]
     }
   },
   "low": {
@@ -224,7 +242,13 @@
       "moderation": {
         "reported": 1,
         "hidden": 3
-      }
+      },
+      "universities": [
+        {
+          "name": "UPTM",
+          "count": 2
+        }
+      ]
     }
   },
   "very_low": {
@@ -338,7 +362,13 @@
       "moderation": {
         "reported": 1,
         "hidden": 3
-      }
+      },
+      "universities": [
+        {
+          "name": "UPTM",
+          "count": 2
+        }
+      ]
     }
   },
   "failing": {
@@ -452,7 +482,13 @@
       "moderation": {
         "reported": 1,
         "hidden": 3
-      }
+      },
+      "universities": [
+        {
+          "name": "UPTM",
+          "count": 2
+        }
+      ]
     }
   },
   "failing_never": {
@@ -566,7 +602,13 @@
       "moderation": {
         "reported": 1,
         "hidden": 3
-      }
+      },
+      "universities": [
+        {
+          "name": "UPTM",
+          "count": 2
+        }
+      ]
     }
   },
   "down": {
@@ -680,7 +722,13 @@
       "moderation": {
         "reported": 1,
         "hidden": 3
-      }
+      },
+      "universities": [
+        {
+          "name": "UPTM",
+          "count": 2
+        }
+      ]
     }
   },
   "empty": {
@@ -689,7 +737,8 @@
       "generatedAt": "2026-12-14T06:05:00Z",
       "advisor": null,
       "clicks": null,
-      "moderation": null
+      "moderation": null,
+      "universities": null
     }
   },
   "error": {

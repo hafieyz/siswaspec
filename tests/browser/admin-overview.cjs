@@ -57,10 +57,12 @@ function fakeApi(overview = 'healthy') {
   return api;
 }
 
-async function open(browser, api, { width = 1280, height = 900, scheme = 'light', signedIn = true } = {}) {
+async function open(browser, api, opts = {}) {
+  const { width = 1280, height = 900, scheme = 'light', signedIn = true } = opts;
   const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: scheme });
   await ctx.route('**/admin-api/**', api.handle);
   await ctx.route('**/data/models.json*', api.handleModels);
+  if (opts.universitiesFail) await ctx.route('**/data/universities.json*', (r) => r.fulfill({ status: 500, body: '' }));
   await ctx.route(/\/admin\.html$/, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': CSP } }); });
   const p = await ctx.newPage();
   const errors = [];
@@ -202,6 +204,26 @@ async function scenario(browser, overview, fn, opts) {
       check(await p.$eval('#advisor .alert', (e) => e.classList.contains('critical')), `cap reached with ${base}: the first message is red`);
     });
   }
+
+  // University names not on the list (docs/specs/university-list.md): names
+  // from the overview minus the official names in /data/universities.json.
+  await scenario(browser, 'healthy', async (p) => {
+    const rows = await p.$$eval('#unlisted .body li', (els) => els.map((li) => li.querySelector('span').textContent + ' | ' + li.querySelector('strong').textContent));
+    check(JSON.stringify(rows) === JSON.stringify(['UPTM | 2 siaran', 'Kolej X | 1 siaran', '<b>Kolej</b> Y | 1 siaran']),
+      `unlisted: names not on the list with counts, "Universiti Malaya" left out (${JSON.stringify(rows)})`);
+    check(await p.$$eval('#unlisted .body b', (els) => els.length) === 0, 'unlisted: a name with HTML stays text');
+    check(await text(p, '#unlisted h3') === 'Nama universiti belum dalam senarai', `unlisted: heading ("${await text(p, '#unlisted h3')}")`);
+  });
+  await scenario(browser, (() => { const o = clone(FIXTURES.healthy); o.body.universities = [{ name: 'Universiti Malaya', count: 3 }]; return o; })(), async (p) => {
+    check(await text(p, '#unlisted .body') === 'Semua nama universiti ada dalam senarai.', `unlisted, all on the list: empty state ("${await text(p, '#unlisted .body')}")`);
+  });
+  await scenario(browser, 'empty', async (p) => {
+    check(await text(p, '#unlisted .body') === 'No university data yet.', `unlisted, panel null: "No university data yet." ("${await text(p, '#unlisted .body')}")`);
+  });
+  await scenario(browser, 'healthy', async (p) => {
+    check(await text(p, '#unlisted .body') === "Couldn't read the university list.", `universities.json 500: "Couldn't read the university list." ("${await text(p, '#unlisted .body')}")`);
+    check(await text(p, '#health') === 'Healthy', 'and the other panels still render');
+  }, { universitiesFail: true });
 
   // Empty: every panel null.
   await scenario(browser, 'empty', async (p) => {
