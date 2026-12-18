@@ -122,6 +122,19 @@ owner. UPTM then has 9 posts and joins the ranked leaderboard.
   writes both in a PR, the owner runs the SQL.
 - Each option shows the full name and the short name only (no state).
 
+## Follow-ups (audit small fixes, 2026-12-18)
+
+- The list opens on a click, typing or ArrowDown, not on focus alone, so a
+  "Seterusnya" error that moves focus to the box stays visible.
+- "Seterusnya" with a name typed before the list has loaded waits for the
+  list instead of turning the name down.
+- Drafts keep "Tak jumpa" even with nothing typed yet, and save a typed
+  name as the official name once it resolves.
+- Reopening the list marks the current pick; the group headings are hidden
+  from screen readers (they still name their groups).
+- The open list is no taller than the visible screen below the box (phone
+  keyboard up), and at least about three rows.
+
 ## Order
 
 1. Claude publishes the full list for the owner to check.

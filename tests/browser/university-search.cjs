@@ -12,6 +12,8 @@
 const { chromium } = require('playwright');
 const { page, check, failures } = require('./motion-chat.cjs');
 const { FIXTURE } = require('../fixtures/fixture-api.cjs');
+const fs = require('fs');
+const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 
 const UPTM = 'Universiti Poly-Tech Malaysia';
 const DRAFT_KEY = 'siswaSpecs_shareDraft';
@@ -227,6 +229,91 @@ const listState = (t) => t.p.evaluate(() => {
     check(card === 'UPTM', `a review card for ${UPTM} shows "${card}"`);
     const row = await t.p.evaluate((n) => { const a = [...document.querySelectorAll('td .uni-link[data-uni]')].find((e) => e.dataset.uni === n); return a ? a.parentElement.textContent.replace(/\s+/g, ' ').trim() : null; }, UPTM);
     check(!!row && row.includes(UPTM) && row.includes('UPTM'), `the leaderboard row shows the full name and "UPTM" ("${row}")`);
+    await t.ctx.close();
+  }
+
+  // ---- Audit 2026-12-18 (small fixes): the gaps left from the first round.
+  // a: an empty box and "Seterusnya": the error shows and the list stays shut.
+  {
+    const t = await page(browser);
+    await openShare(t);
+    await t.p.waitForFunction(() => !!app.uniIndex, null, { timeout: 5000 });
+    await t.p.evaluate(() => { document.getElementById('share-name').value = 'Aina'; app.shareGo(1); });
+    // Wait for the end state rather than a fixed pause: on a loaded CI box the
+    // focus move can land after 200 ms.
+    await t.p.waitForFunction(() => document.activeElement && document.activeElement.id === 'share-university', null, { timeout: 3000 }).catch(() => {});
+    const r = await t.p.evaluate(() => ({ err: !document.getElementById('err-share-university').hidden, open: !document.getElementById('share-university-list').hidden, focus: document.activeElement.id }));
+    check(r.err && !r.open && r.focus === 'share-university', `empty box + Seterusnya: error shown, list shut, focus in the box (${JSON.stringify(r)})`);
+    await t.ctx.close();
+  }
+  // b: a short name typed while the list is still loading is not rejected.
+  {
+    const slow = (p) => p.route(/\/data\/universities\.json$/, async (r) => { await new Promise((d) => setTimeout(d, 2500)); return r.fallback(); });
+    const t = await page(browser, { before: slow });
+    await t.p.evaluate(() => app.switchTab('share'));
+    await fillRest(t);
+    await t.p.fill('#share-university', 'uptm');
+    await t.p.evaluate(() => { document.getElementById('share-university').blur(); app.shareGo(1); });
+    const early = await t.p.evaluate(() => ({ err: !document.getElementById('err-share-university').hidden, step: app._shareStep }));
+    await t.p.waitForFunction(() => app._shareStep === 2, null, { timeout: 6000 }).catch(() => {});
+    const late = await t.p.evaluate(() => ({ step: app._shareStep, name: document.getElementById('share-university').value }));
+    check(!early.err && late.step === 2 && late.name === 'Universiti Poly-Tech Malaysia', `slow list: "uptm" waits for the list, then moves on (${JSON.stringify({ early, late })})`);
+    await t.ctx.close();
+  }
+  // c, d: drafts keep "Tak jumpa" with nothing typed yet, and a typed name
+  // that resolved is saved as the official name.
+  {
+    const t = await page(browser);
+    await openShare(t);
+    await t.p.click('#share-university');
+    await t.p.click('#uni-opt-none');
+    await t.p.waitForTimeout(100);
+    await t.p.reload();
+    await openShare(t);
+    const custom = await t.p.evaluate(() => app.uniCustomMode());
+    check(custom, '"Tak jumpa" with nothing typed yet survives a reload');
+    await t.ctx.close();
+  }
+  {
+    const t = await page(browser);
+    await openShare(t);
+    await t.p.fill('#share-university', 'uptm');
+    await t.p.evaluate(() => document.getElementById('share-university').blur());
+    await t.p.waitForTimeout(100);
+    const saved = await t.p.evaluate((k) => JSON.parse(sessionStorage.getItem(k) || '{}')['share-university'], DRAFT_KEY);
+    check(saved === UPTM, `a typed name that resolves is saved as the official name (draft: ${saved})`);
+  // e: reopening the list marks the current pick.
+    await t.p.click('#share-university');
+    const marked = await t.p.evaluate(() => { const o = document.querySelector('#share-university-list [aria-selected="true"]'); return o && o.dataset.name; });
+    check(marked === UPTM, `reopening marks the current pick (${marked})`);
+  // f: the group headings are not read as list items.
+    await t.p.fill('#share-university', '');
+    const heads = await t.p.$$eval('#share-university-list .uni-group-label', (els) => els.map((e) => e.getAttribute('aria-hidden')));
+    check(heads.length === 2 && heads.every((h) => h === 'true'), `group headings are aria-hidden (${heads})`);
+    await t.ctx.close();
+  }
+  // g: with the phone keyboard up (a short screen), the list stays on screen.
+  {
+    const t = await page(browser, { width: 390 });
+    await t.p.setViewportSize({ width: 390, height: 430 });
+    await openShare(t);
+    await t.p.click('#share-university');
+    await t.p.waitForTimeout(200);
+    const r = await t.p.evaluate(() => { const b = document.getElementById('share-university-list').getBoundingClientRect(); return { bottom: Math.round(b.bottom), h: Math.round(b.height), vh: (window.visualViewport || window).height }; });
+    check(r.bottom <= r.vh && r.h >= 120, `short screen: the list ends on screen (${JSON.stringify(r)})`);
+    await t.ctx.close();
+  }
+  // h: dark mode, the highlighted row's short name has enough contrast.
+  {
+    const t = await page(browser);
+    await openShare(t);
+    await t.p.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+    await t.p.click('#share-university');
+    await t.p.fill('#share-university', 'unitar');
+    await t.p.waitForTimeout(200);
+    await t.p.addScriptTag({ content: AXE });
+    const v = await t.p.evaluate(() => axe.run('#share-university-list', { runOnly: ['color-contrast'] }).then((r) => r.violations.flatMap((x) => x.nodes.map((n) => n.any[0] && n.any[0].message))));
+    check(v.length === 0, `dark mode: list text has enough contrast ${JSON.stringify(v)}`);
     await t.ctx.close();
   }
 

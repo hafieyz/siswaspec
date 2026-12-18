@@ -1800,8 +1800,13 @@ const app = {
             && !(typeof Motion !== 'undefined' && Motion.reduced())
             && r.tab !== this.state.activeTab;
         this._routedOnce = true;
-        if (fade) document.startViewTransition(apply);
-        else apply();
+        if (fade) {
+            // A quicker tab change skips this fade: its `ready` then rejects
+            // ("Transition was skipped"), which is expected. `finished` still
+            // reports an error thrown inside apply().
+            const vt = document.startViewTransition(apply);
+            if (vt && vt.ready) vt.ready.catch(() => {});
+        } else apply();
     },
 
     initRouting: function() {
@@ -3184,13 +3189,15 @@ const app = {
         // earlier "Tak jumpa": what the box shows is what gets saved.
         this.uniShowCustom(false);
         this.clearFieldError('share-university');
+        this.saveShareDraft();
     },
 
     initUniversityBox: function() {
         const box = document.getElementById('share-university');
         const list = document.getElementById('share-university-list');
         if (!box || !list) return;
-        box.addEventListener('focus', () => this.uniOpen());
+        // Opens on a click, typing or ArrowDown, not on focus alone: a
+        // "Seterusnya" error moves focus here, and the list would cover it.
         box.addEventListener('click', () => this.uniOpen());
         box.addEventListener('input', () => {
             delete box.dataset.official;
@@ -3233,7 +3240,8 @@ const app = {
         if (!query.trim()) {
             const g = Universities.grouped(this.uniIndex);
             [['awam', tr('share.uni-awam')], ['swasta', tr('share.uni-swasta')]].forEach(([key, label]) => {
-                const head = this.el('div', { class: 'uni-group-label', id: 'uni-group-' + key, role: 'presentation', text: label });
+                // Names the group (aria-labelledby) without being read as a row.
+                const head = this.el('div', { class: 'uni-group-label', id: 'uni-group-' + key, role: 'presentation', 'aria-hidden': 'true', text: label });
                 list.appendChild(this.el('div', { role: 'group', 'aria-labelledby': 'uni-group-' + key },
                     [head, g[key].map(u => this.uniOption(u, i++))]));
             });
@@ -3244,7 +3252,9 @@ const app = {
             [tr('share.uni-not-found')]));
         // While typing, the best match is highlighted so Enter takes it; never
         // the "Tak jumpa" row, so Enter alone never opens the free-text field.
-        this.uniSetActive(query.trim() && i > 0 ? 0 : -1);
+        // With a name already picked, that row is marked.
+        const picked = box.dataset.official ? this.uniOptions().findIndex(o => o.dataset.name === box.dataset.official) : -1;
+        this.uniSetActive(picked >= 0 ? picked : query.trim() && i > 0 ? 0 : -1);
     },
 
     uniOpen: function() {
@@ -3254,6 +3264,22 @@ const app = {
         this.uniRender();
         list.hidden = false;
         box.setAttribute('aria-expanded', 'true');
+        this.uniFit();
+    },
+
+    // Keeps the open list above the phone keyboard: no taller than the
+    // visible screen below the box (at most 22rem, CSS), at least ~3 rows.
+    uniFit: function() {
+        const list = document.getElementById('share-university-list');
+        if (!list || list.hidden) return;
+        const vv = window.visualViewport;
+        const bottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+        const room = Math.floor(bottom - list.getBoundingClientRect().top - 8);
+        list.style.maxHeight = Math.max(120, room) + 'px';
+        if (!this._uniFitBound && vv) {
+            this._uniFitBound = true;
+            vv.addEventListener('resize', () => this.uniFit());
+        }
     },
 
     uniClose: function() {
@@ -3465,6 +3491,16 @@ const app = {
     // Forward checks the current step first; back never checks or clears.
     shareGo: function(dir) {
         const cur = this._shareStep || 1;
+        // Step 1 with a name typed before the list arrived (slow network):
+        // wait for the list, so "uptm" is not turned down meanwhile.
+        const box = document.getElementById('share-university');
+        if (dir > 0 && cur === 1 && !this.uniIndex && this._uniLoad && !this._uniFailed && !this.uniCustomMode() && box.value.trim()) {
+            if (!this._uniWaiting) {
+                this._uniWaiting = true;
+                this._uniLoad.then(() => { this._uniWaiting = false; if ((this._shareStep || 1) === 1) this.shareGo(dir); });
+            }
+            return;
+        }
         if (dir > 0) {
             const errs = this.validateShareStep(cur);
             if (errs.length) { this.showFieldErrors(errs); return; }
@@ -3498,6 +3534,8 @@ const app = {
         try {
             const d = { rating: parseInt(document.getElementById('share-rating').value, 10) || 0 };
             this.SHARE_DRAFT_FIELDS.forEach(id => { d[id] = document.getElementById(id).value; });
+            // "Tak jumpa" picked, even with nothing typed yet.
+            d.uniCustom = !this._uniFailed && this.uniCustomMode();
             sessionStorage.setItem(this.SHARE_DRAFT_KEY, JSON.stringify(d));
         } catch (e) { /* storage blocked: the form still works, just without a draft */ }
     },
@@ -3517,7 +3555,7 @@ const app = {
         // the free text.
         const uni = document.getElementById('share-university');
         const customText = typeof d['share-university-custom'] === 'string' ? d['share-university-custom'].slice(0, 100) : '';
-        if (uni.value === 'Lain-lain' || customText) {
+        if (uni.value === 'Lain-lain' || customText || d.uniCustom === true) {
             if (uni.value === 'Lain-lain') uni.value = '';
             this.uniShowCustom(true);
             document.getElementById('share-university-custom').value = customText;

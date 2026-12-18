@@ -57,3 +57,22 @@ test('dist/ holds minified copies of the site scripts and styles', async (t) => 
     assert.ok(out.length < src.length * 0.75, `${f} is not minified (${out.length} of ${src.length})`);
   }
 });
+
+// Audit 2026-12-18: HTML comments are notes for us, not for visitors' View
+// Source (one mentioned "affiliate-linked prices").
+test('stripHtmlComments drops comments and keeps the markup', async () => {
+  const { stripHtmlComments } = await import('./minify-static.mjs');
+  const out = stripHtmlComments('<p>a</p>\n    <!-- note\n  two lines -->\n<p title="x<!--y">b</p><!---->');
+  assert.equal(out, '<p>a</p>\n<p title="x<!--y">b</p>');
+});
+
+test('dist/ pages carry no HTML comments', async (t) => {
+  const { existsSync, readFileSync } = await import('node:fs');
+  const dist = new URL('../dist/', import.meta.url);
+  if (!existsSync(new URL('index.html', dist))) return t.skip('no dist/ yet: run npm run build');
+  for (const f of ['index.html', 'en/index.html', '404.html', 'privasi.html', 'admin.html']) {
+    const html = readFileSync(new URL(f, dist), 'utf8');
+    assert.ok(!/<!--/.test(html), `${f} still has an HTML comment`);
+    assert.ok(!/affiliat/i.test(html), `${f} mentions affiliates`);
+  }
+});
