@@ -136,6 +136,25 @@ const listState = (t) => t.p.evaluate(() => {
     await t.ctx.close();
   }
 
+  // ---- After "Tak jumpa", a name typed back in the box that is on the list
+  // wins: the free-text field closes and the post carries the box's name.
+  {
+    const posts = [];
+    const t = await page(browser, { before: capturePosts(posts) });
+    await openShare(t);
+    await t.p.click('#share-university');
+    await t.p.keyboard.type('Kolej Y');
+    await t.p.click('#share-university-list [data-none]');
+    await t.p.fill('#share-university', 'uitm');
+    await t.p.press('#share-university', 'Tab');
+    const st = await t.p.evaluate(() => ({ box: document.getElementById('share-university').value, shown: !document.getElementById('share-university-custom').classList.contains('hidden') }));
+    check(st.box === 'Universiti Teknologi MARA' && !st.shown, `"uitm" typed back after "Tak jumpa" resolves and closes the free-text field (${JSON.stringify(st)})`);
+    await fillRest(t);
+    await submit(t);
+    check(posts.length === 1 && posts[0].university === 'Universiti Teknologi MARA', `and the post carries the box's name ("${posts[0] && posts[0].university}")`);
+    await t.ctx.close();
+  }
+
   // ---- 4: the free-text field: official casing / short name / not on the list
   for (const [typed, saved] of [['universiti malaya', 'Universiti Malaya'], ['uptm', UPTM], ['Kolej Komuniti Ampang', 'Kolej Komuniti Ampang']]) {
     const posts = [];

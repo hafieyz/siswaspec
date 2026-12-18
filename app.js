@@ -3177,7 +3177,13 @@ const app = {
         const box = document.getElementById('share-university');
         if (!box || !this.uniIndex || box.dataset.official) return;
         const name = Universities.canonical(this.uniIndex, box.value);
-        if (name) { box.value = name; box.dataset.official = name; }
+        if (!name) return;
+        box.value = name;
+        box.dataset.official = name;
+        // The box now names a university on the list, so it wins over an
+        // earlier "Tak jumpa": what the box shows is what gets saved.
+        this.uniShowCustom(false);
+        this.clearFieldError('share-university');
     },
 
     initUniversityBox: function() {
