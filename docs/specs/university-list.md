@@ -111,6 +111,17 @@ One SQL update renaming the 6 UPTM spellings to "Universiti Poly-Tech
 Malaysia". Claude shows the exact rows first; the owner runs it as the database
 owner. UPTM then has 9 posts and joins the ranked leaderboard.
 
+## Decisions, grilling round 3 (2026-12-18)
+
+- Build: native execution, one fresh whole-branch review at the end.
+- Phone: the list opens as a dropdown under the box, at most about half the
+  screen tall, scrolling inside itself; no full-screen sheet.
+- Admin panel counts every non-seed post, whatever its status.
+- A university rename is a list change (new `name`, old name added to
+  `aliases`) plus one SQL update moving old posts to the new name; Claude
+  writes both in a PR, the owner runs the SQL.
+- Each option shows the full name and the short name only (no state).
+
 ## Order
 
 1. Claude publishes the full list for the owner to check.
