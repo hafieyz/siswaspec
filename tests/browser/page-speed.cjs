@@ -4,6 +4,7 @@
 // page although only Kedai berdekatan uses it. Fix: site scripts are `defer`,
 // Leaflet loads the first time the shop map is shown.
 const { chromium } = require('playwright');
+const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const failures = [];
 const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
@@ -69,6 +70,9 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
     await c.route(/railway\.app|cloudflareinsights/, (r) => r.abort());
     // Registered last, so tried first: the advisor is up.
     if (up) await c.route(/railway\.app\/health/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
+    // The Reviews load (live there are enough for the strip): the hero starts
+    // laid out for the strip, so what moves here is only the advisor's part.
+    await serveFixtureApi(c);
     const pg = await c.newPage();
     await pg.goto(SITE + '/index.html#/dashboard');
     await pg.waitForTimeout(1200);

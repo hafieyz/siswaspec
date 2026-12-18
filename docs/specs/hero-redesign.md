@@ -89,6 +89,11 @@ once real **Reviews** come in.
 - **Fit:** with the strip, the Hero's gaps are a little tighter, so Utama still
   fits a 1280x720 screen without scrolling. On phones it ends above the bottom
   bar (checked at 360x740, 390x780 and 390x844).
+- **Loading (speed audit 2026-12-18):** until the Reviews load, the Hero is
+  laid out for the strip and keeps its space empty, so nothing jumps when the
+  cards arrive (live, the late switch moved the hero up ~97px on phones). The
+  space is given back only if there turns out to be no strip (fewer than 6
+  Reviews with text, or the Reviews failed to load).
 
 ## States
 

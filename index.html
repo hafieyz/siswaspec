@@ -149,7 +149,7 @@
                  before it loads. After the first question the hero goes Compact
                  (hero.js): the same box, with the Answer and the Ask box under
                  it at the bottom; the Headline, chips and Floaters go. -->
-            <div class="hero" id="hero" data-entry="ask">
+            <div class="hero has-strip" id="hero" data-entry="ask">
                 <div class="hero-floaters" data-island="hero-floaters" aria-hidden="true"></div>
                 <!-- The mascot scene (owner's hero mockup, 2026-12-12): faint orbit
                      lines, a glow, and the mascot with its speech bubble. All
@@ -221,8 +221,10 @@
                 <!-- Review invite: a quiet link under the chips (hero mockup, 2026-12-12). -->
                 <a href="#/share" id="hero-invite" class="hero-invite"><svg class="hero-invite-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m2 9 10-5 10 5-10 5zM6 11v6q6 4 12 0v-6M22 9v7"/></svg><span class="hero-invite-text"><span data-i18n="html.hero-invite.senior">Senior?</span> <b data-i18n="html.hero-invite.kongsi">Kongsi spec laptop anda</b></span></a>
                 <!-- Review strip (review-strip.js): short Review cards, shown once
-                     there are enough real Reviews. Full Hero only. -->
-                <section id="review-strip" class="review-strip" aria-label="Ulasan senior" hidden data-i18n-attr="aria-label:html.hero.ulasan-senior">
+                     there are enough real Reviews. Full Hero only. Until the
+                     Reviews load it keeps its space (is-pending, and the hero's
+                     has-strip), so the hero does not jump when they arrive. -->
+                <section id="review-strip" class="review-strip is-pending" aria-label="Ulasan senior" data-i18n-attr="aria-label:html.hero.ulasan-senior">
                     <div class="review-strip-viewport">
                         <div class="review-strip-track"></div>
                     </div>
