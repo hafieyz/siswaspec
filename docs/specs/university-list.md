@@ -98,8 +98,10 @@ Feb 2022). "Poly-Tech MARA", "KUPTM" and "KPTM" are aliases.
 ### 3. API: admin panel "Nama universiti belum dalam senarai"
 
 In the admin Overview: each university name on a post that is not an official
-name in the list, with its post count. The API reads the list from the site's
-`/data/universities.json` (as the advisor already reads site data files).
+name in the list, with its post count. The API returns every name with its
+count; the admin page, which already loads site data files, drops the names
+that are in `/data/universities.json` (plan ruling, 2026-12-18: no outbound
+fetch from the API).
 When the owner sees one, Claude adds it to the list and writes a matching SQL
 fix.
 
