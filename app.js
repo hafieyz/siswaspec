@@ -289,7 +289,6 @@ const app = {
                 case 'sort': this.handleSort(); break;
                 case 'shop-search': this.renderShops(); break;
                 case 'model-search': this.renderModelsFromInput(); break;
-                case 'uni-change': this.handleUniversityChange(el); break;
                 case 'compare': this.toggleCompare(el.getAttribute('data-id'), el.checked); break;
                 default: break;
             }
@@ -2697,19 +2696,11 @@ const app = {
         if (typeof Motion !== 'undefined') Motion.reveal(grid.querySelectorAll('.laptop-card'));
     },
 
-    // The 13 universities the share form offers, by their usual short names.
-    // Anything else (older data, API rows) shows in full and the line ellipsizes.
-    UNI_SHORT: {
-        'Universiti Malaya': 'UM', 'Universiti Sains Malaysia': 'USM',
-        'Universiti Kebangsaan Malaysia': 'UKM', 'Universiti Putra Malaysia': 'UPM',
-        'Universiti Teknologi Malaysia': 'UTM', 'Universiti Teknologi MARA': 'UiTM',
-        'Universiti Utara Malaysia': 'UUM', 'Universiti Malaysia Sabah': 'UMS',
-        'Universiti Malaysia Sarawak': 'UNIMAS', 'Universiti Pendidikan Sultan Idris': 'UPSI',
-        'Universiti Islam Antarabangsa Malaysia': 'UIAM', 'Universiti Malaysia Perlis': 'UniMAP',
-        'Universiti Teknikal Malaysia Melaka': 'UTeM'
-    },
+    // Short name from the university list ("UiTM"); the name itself when the
+    // list has none or has not loaded.
     uniShort: function(name) {
-        return Object.prototype.hasOwnProperty.call(this.UNI_SHORT, name) ? this.UNI_SHORT[name] : String(name || '');
+        const n = String(name || '');
+        return this.uniIndex ? Universities.shortName(this.uniIndex, n) : n;
     },
 
     // ["16GB", "1TB", "Ryzen 7 5800H", "RTX 4060"]: RAM and storage first so a
@@ -3127,16 +3118,222 @@ const app = {
     },
 
     // --- Share Form ---
-    handleUniversityChange: function(selectElement) {
-        const customInput = document.getElementById('share-university-custom');
-        if (selectElement.value === 'Lain-lain') {
-            customInput.classList.remove('hidden');
-            customInput.setAttribute('required', 'true');
+    // University search box (docs/specs/university-list.md). #share-university
+    // is a WAI-ARIA combobox over data/universities.json; the picked official
+    // name lives in its dataset.official. #share-university-custom is the
+    // free-text field for a university not on the list ("Tak jumpa").
+    uniIndex: null,
+    _uniLoad: null,
+
+    // Loads the list once. On failure the free-text field takes over, so a
+    // student can always post.
+    loadUniversities: function() {
+        if (this._uniLoad) return this._uniLoad;
+        this._uniLoad = this.loadJson('/data/universities.json').then(doc => {
+            const index = typeof Universities !== 'undefined' ? Universities.buildIndex(doc) : null;
+            if (!index || !index.list.length) throw new Error('no university list');
+            return index;
+        }).then(index => {
+            this.uniIndex = index;
+            this.uniResolveTyped();
+            // Cards and the leaderboard painted before the list arrived get
+            // their short names now.
+            this.renderAll();
+        }, () => { this.uniListFailed(); });
+        return this._uniLoad;
+    },
+
+    uniListFailed: function() {
+        const box = document.getElementById('share-university');
+        const custom = document.getElementById('share-university-custom');
+        const label = document.getElementById('share-university-label');
+        if (!box || !custom) return;
+        this._uniFailed = true;
+        this.uniClose();
+        if (!custom.value.trim() && box.value.trim() && box.value !== 'Lain-lain') custom.value = box.value.trim().slice(0, 100);
+        box.value = '';
+        delete box.dataset.official;
+        box.closest('.uni-combo').classList.add('hidden');
+        if (label) label.setAttribute('for', 'share-university-custom');
+        this.uniShowCustom(true);
+    },
+
+    uniShowCustom: function(show) {
+        const custom = document.getElementById('share-university-custom');
+        custom.classList.toggle('hidden', !show);
+        custom.required = show;
+        if (!show) custom.value = '';
+    },
+
+    // Not-found mode: the free-text field is open (picked "Tak jumpa", an old
+    // "Lain-lain" draft, or the list failed to load).
+    uniCustomMode: function() {
+        return !document.getElementById('share-university-custom').classList.contains('hidden');
+    },
+
+    // A name in the box that is on the list (any casing, a short name or an
+    // alias) counts as picked, as the official name.
+    uniResolveTyped: function() {
+        const box = document.getElementById('share-university');
+        if (!box || !this.uniIndex || box.dataset.official) return;
+        const name = Universities.canonical(this.uniIndex, box.value);
+        if (name) { box.value = name; box.dataset.official = name; }
+    },
+
+    initUniversityBox: function() {
+        const box = document.getElementById('share-university');
+        const list = document.getElementById('share-university-list');
+        if (!box || !list) return;
+        box.addEventListener('focus', () => this.uniOpen());
+        box.addEventListener('click', () => this.uniOpen());
+        box.addEventListener('input', () => {
+            delete box.dataset.official;
+            this.uniOpen();
+        });
+        box.addEventListener('keydown', (e) => this.uniKeydown(e));
+        box.addEventListener('blur', () => {
+            // A click on a row keeps focus (mousedown is cancelled below), so
+            // a real blur means the student left the box.
+            this.uniClose();
+            this.uniResolveTyped();
+        });
+        // Keep focus in the box while a row is clicked.
+        list.addEventListener('mousedown', (e) => e.preventDefault());
+        list.addEventListener('click', (e) => {
+            const opt = e.target.closest('[role="option"]');
+            if (opt) this.uniChoose(opt);
+        });
+        this.loadUniversities();
+    },
+
+    uniOptions: function() {
+        return [...document.querySelectorAll('#share-university-list [role="option"]')];
+    },
+
+    uniOption: function(u, i) {
+        const kids = [this.el('span', { class: 'uni-opt-name', text: u.name })];
+        if (u.short) kids.push(this.el('span', { class: 'uni-opt-short', text: u.short }));
+        return this.el('div', { role: 'option', id: 'uni-opt-' + i, class: 'uni-opt', 'aria-selected': 'false', 'data-name': u.name }, kids);
+    },
+
+    // Before typing (or with a name already picked): the two headed groups.
+    // While typing: flat results. "Tak jumpa" is always the last row.
+    uniRender: function() {
+        const box = document.getElementById('share-university');
+        const list = document.getElementById('share-university-list');
+        list.textContent = '';
+        let i = 0;
+        const query = box.dataset.official ? '' : box.value;
+        if (!query.trim()) {
+            const g = Universities.grouped(this.uniIndex);
+            [['awam', tr('share.uni-awam')], ['swasta', tr('share.uni-swasta')]].forEach(([key, label]) => {
+                const head = this.el('div', { class: 'uni-group-label', id: 'uni-group-' + key, role: 'presentation', text: label });
+                list.appendChild(this.el('div', { role: 'group', 'aria-labelledby': 'uni-group-' + key },
+                    [head, g[key].map(u => this.uniOption(u, i++))]));
+            });
         } else {
-            customInput.classList.add('hidden');
-            customInput.removeAttribute('required');
-            customInput.value = '';
+            Universities.search(this.uniIndex, query).forEach(u => list.appendChild(this.uniOption(u, i++)));
         }
+        list.appendChild(this.el('div', { role: 'option', id: 'uni-opt-none', class: 'uni-opt uni-opt-none', 'aria-selected': 'false', 'data-none': '' },
+            [tr('share.uni-not-found')]));
+        // While typing, the best match is highlighted so Enter takes it; never
+        // the "Tak jumpa" row, so Enter alone never opens the free-text field.
+        this.uniSetActive(query.trim() && i > 0 ? 0 : -1);
+    },
+
+    uniOpen: function() {
+        if (!this.uniIndex) return;
+        const box = document.getElementById('share-university');
+        const list = document.getElementById('share-university-list');
+        this.uniRender();
+        list.hidden = false;
+        box.setAttribute('aria-expanded', 'true');
+    },
+
+    uniClose: function() {
+        const box = document.getElementById('share-university');
+        const list = document.getElementById('share-university-list');
+        if (!box || !list) return;
+        list.hidden = true;
+        box.setAttribute('aria-expanded', 'false');
+        box.removeAttribute('aria-activedescendant');
+    },
+
+    uniSetActive: function(idx) {
+        const box = document.getElementById('share-university');
+        const opts = this.uniOptions();
+        opts.forEach((o, n) => o.setAttribute('aria-selected', n === idx ? 'true' : 'false'));
+        this._uniActive = idx;
+        if (idx >= 0 && opts[idx]) {
+            box.setAttribute('aria-activedescendant', opts[idx].id);
+            opts[idx].scrollIntoView({ block: 'nearest' });
+        } else {
+            box.removeAttribute('aria-activedescendant');
+        }
+    },
+
+    uniKeydown: function(e) {
+        const list = document.getElementById('share-university-list');
+        const open = !list.hidden;
+        const opts = open ? this.uniOptions() : [];
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (!open) { this.uniOpen(); return; }
+            const cur = this._uniActive == null ? -1 : this._uniActive;
+            const next = e.key === 'ArrowDown' ? Math.min(cur + 1, opts.length - 1) : Math.max(cur - 1, 0);
+            this.uniSetActive(next);
+        } else if (e.key === 'Enter') {
+            // Enter in the box never moves Kongsi to the next step: it picks
+            // the highlighted row, or just closes the list.
+            e.preventDefault();
+            if (open && this._uniActive >= 0 && opts[this._uniActive]) this.uniChoose(opts[this._uniActive]);
+            else { this.uniClose(); this.uniResolveTyped(); }
+        } else if (e.key === 'Escape' && open) {
+            e.preventDefault();
+            e.stopPropagation();
+            this.uniClose();
+        }
+    },
+
+    uniChoose: function(opt) {
+        const box = document.getElementById('share-university');
+        if (opt.hasAttribute('data-none')) {
+            const typed = box.dataset.official ? '' : box.value.trim();
+            delete box.dataset.official;
+            this.uniShowCustom(true);
+            const custom = document.getElementById('share-university-custom');
+            if (!custom.value && typed) custom.value = typed.slice(0, 100);
+            this.uniClose();
+            custom.focus();
+        } else {
+            box.value = opt.dataset.name;
+            box.dataset.official = opt.dataset.name;
+            this.uniShowCustom(false);
+            this.uniClose();
+        }
+        this.clearFieldError('share-university');
+        this.saveShareDraft();
+    },
+
+    // Back to an empty box after a post.
+    resetUniversity: function() {
+        const box = document.getElementById('share-university');
+        box.value = '';
+        delete box.dataset.official;
+        this.uniClose();
+        this.uniShowCustom(!!this._uniFailed);
+    },
+
+    // The university to save: the picked official name, else the free text
+    // (as the official name when it is on the list). '' when neither.
+    shareUniversity: function() {
+        const box = document.getElementById('share-university');
+        if (!this.uniCustomMode()) {
+            this.uniResolveTyped();
+            return box.dataset.official || '';
+        }
+        const typed = this.fieldValue('share-university-custom', 100);
+        return (this.uniIndex && Universities.canonical(this.uniIndex, typed)) || typed;
     },
 
     initShareForm: function() {
@@ -3160,6 +3357,7 @@ const app = {
         };
         form.addEventListener('input', onEdit);
         form.addEventListener('change', onEdit);
+        this.initUniversityBox();
         this.restoreShareDraft();
         this.showShareStep(1, false);
     },
@@ -3189,9 +3387,12 @@ const app = {
         const need = (id, msg) => { if (!v(id)) errs.push({ id, msg }); };
         if (step === 1) {
             need('share-name', tr('share.err-name'));
-            if (!v('share-university')) errs.push({ id: 'share-university', msg: tr('share.err-uni') });
-            else if (v('share-university') === 'Lain-lain' && !v('share-university-custom')) {
-                errs.push({ id: 'share-university', focus: 'share-university-custom', msg: tr('share.err-uni-custom') });
+            if (this.uniCustomMode()) {
+                if (!v('share-university-custom')) {
+                    errs.push({ id: 'share-university', focus: 'share-university-custom', msg: tr('share.err-uni-custom') });
+                }
+            } else if (!this.shareUniversity()) {
+                errs.push({ id: 'share-university', msg: tr('share.err-uni') });
             }
             need('share-course', tr('share.err-course'));
             if (!v('share-category')) errs.push({ id: 'share-category', msg: tr('share.err-category') });
@@ -3305,9 +3506,17 @@ const app = {
             if (el.tagName === 'SELECT' && ![...el.options].some(o => o.value === d[id])) return;
             el.value = d[id].slice(0, 500);
         });
+        // Drafts from before the search box hold an old <select> value: an
+        // official name (resolved once the list loads) or "Lain-lain" with
+        // the free text.
         const uni = document.getElementById('share-university');
-        if (uni.value === 'Lain-lain') this.handleUniversityChange(uni);
-        document.getElementById('share-university-custom').value = typeof d['share-university-custom'] === 'string' ? d['share-university-custom'].slice(0, 100) : '';
+        const customText = typeof d['share-university-custom'] === 'string' ? d['share-university-custom'].slice(0, 100) : '';
+        if (uni.value === 'Lain-lain' || customText) {
+            if (uni.value === 'Lain-lain') uni.value = '';
+            this.uniShowCustom(true);
+            document.getElementById('share-university-custom').value = customText;
+        }
+        this.uniResolveTyped();
         this.setShareRating(d.rating);
         this.updateCharCount(document.getElementById('share-review'));
     },
@@ -3342,10 +3551,7 @@ const app = {
         }
         const rating = document.getElementById('share-rating').value;
 
-        let selectedUniversity = document.getElementById('share-university').value;
-        if (selectedUniversity === 'Lain-lain') {
-            selectedUniversity = this.fieldValue('share-university-custom', 100);
-        }
+        const selectedUniversity = this.shareUniversity();
 
         // Caps mirror the coercion limits in coerceSubmissions exactly, so a
         // value cannot change length between being sent and being read back.
@@ -3426,7 +3632,7 @@ const app = {
 
             e.target.reset();
             this.setShareRating(0);
-            this.handleUniversityChange(document.getElementById('share-university'));
+            this.resetUniversity();
             document.getElementById('char-count').textContent = tr('share.chars', { count: 0 });
             this.clearShareDraft();
             this.clearAllShareErrors();
@@ -3505,6 +3711,11 @@ const app = {
         const uniLink = name => this.el('a', {
             class: 'uni-link', role: 'button', tabindex: '0', 'data-uni': name, text: name
         });
+        // The full name, with the list's short name beside it when there is one.
+        const uniShortTag = name => {
+            const short = this.uniShort(name);
+            return short && short !== name ? this.el('span', { class: 'uni-lb-short', text: short }) : null;
+        };
 
         // The podium island (owner, 2026-12-07) reads the top 3 from its
         // placeholder, so it gets it even if it mounts later; the event tells
@@ -3579,7 +3790,7 @@ const app = {
         ranking.forEach((r, idx) => {
             (idx < this.LEADERBOARD_TOP ? tbody : moreBody).appendChild(this.el('tr', null, [
                 this.el('td', { text: '#' + (idx + 1) }),
-                this.el('td', null, [uniLink(r.name)]),
+                this.el('td', null, [uniLink(r.name), uniShortTag(r.name)]),
                 this.el('td', { text: r.count }),
                 this.el('td', { text: r.helpful }),
                 this.el('td', { text: r.avg }),
@@ -3596,6 +3807,7 @@ const app = {
             const need = min - r.count;
             list.appendChild(this.el('li', null, [
                 uniLink(r.name),
+                uniShortTag(r.name),
                 this.el('span', {
                     class: 'unranked-count',
                     text: tr('lb.need-more', { count: r.count, need })
