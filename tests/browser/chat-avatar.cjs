@@ -96,9 +96,14 @@ const ready = (t) => t.p.waitForSelector('.ai-avatar canvas[data-avatar-ready]:n
         requestAnimationFrame(measure);
       }, mood);
       await t.p.clock.runFor(3300);
-      const changes = await t.p.evaluate(() => window.__changes);
+      const all = await t.p.evaluate(() => window.__changes);
+      // It draws at most 30 times a second (speed audit 2026-12-18), so on a
+      // 60 Hz screen every other display frame repeats the last drawing:
+      // never two repeats in a row, and the drawn frames stay smooth.
+      const twice = all.some((d, i) => i > 0 && d === 0 && all[i - 1] === 0);
+      const changes = all.filter((d) => d > 0);
       const mean = changes.reduce((sum, d) => sum + d, 0) / changes.length;
-      check(changes.length === 200 && changes.filter(d => d === 0).length < 3, `${mood}: smooth between source frames`);
+      check(all.length === 200 && !twice && changes.length >= 90, `${mood}: smooth between source frames (${changes.length} of 200 display frames drawn)`);
       check(Math.max(...changes) < mean * 4, `${mood}: no sudden jump at the mood change or loop boundary`);
     }
     await t.ctx.close();

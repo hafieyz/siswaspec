@@ -11,6 +11,8 @@
 //   frame size is read from whichever loads;
 // - the canvas draws at its shown size times the screen's pixel ratio;
 // - it only animates while it is on screen and the tab is visible;
+// - the sheet is decoded off the main thread (an ImageBitmap) and drawn at
+//   most 30 times a second (speed audit 2026-12-18);
 // - reduced motion: one still pose per mood, no loop, eyes straight ahead,
 //   and the setting is followed live.
 
@@ -22,6 +24,9 @@ const FRAMES_PER_MOOD = 60;
 const FRAME_MS = 50;
 const LOOP_MS = FRAMES_PER_MOOD * FRAME_MS;
 const MOOD_CHANGE_MS = 150;
+// The sheet plays at 20 fps; 30 draws a second keeps the blends smooth and
+// halves the painting a 60 Hz screen would ask for (speed audit 2026-12-18).
+const DRAW_MS = 1000 / 30;
 // Pose coordinates are on a 660 x 660 canvas.
 const SPACE = 660;
 const MOODS: AvatarMood[] = ['auto', 'idle', 'thinking', 'replying'];
@@ -75,12 +80,12 @@ export function sample(mode: number, elapsed: number): Layer[] {
 
 export function mountAvatar(canvas: HTMLCanvasElement, src: string, { reducedQuery = '(prefers-reduced-motion: reduce)', onReady }: AvatarOptions = {}): AvatarPlayer {
   const ctx = canvas.getContext('2d');
-  const atlas = new Image();
+  let atlas: ImageBitmap | HTMLImageElement | null = null;
   const cleanup = new AbortController();
   const signal = cleanup.signal;
   const reduced = window.matchMedia(reducedQuery);
   let mode = 1;            // index in MOODS
-  let elapsed = 0, last = 0, gx = 0, gy = 0, frame = 0;
+  let elapsed = 0, last = 0, gx = 0, gy = 0, frame = 0, drawn = -Infinity;
   let shown: Layer[] = [], outgoing: Layer[] = [];
   let pointer: [number, number] | null = null;
   let onScreen = false, ready = false, cell = 0;
@@ -135,7 +140,7 @@ export function mountAvatar(canvas: HTMLCanvasElement, src: string, { reducedQue
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (const { index: i, weight } of layers) {
-      if (!weight) continue;
+      if (!weight || !atlas) continue;
       ctx.globalAlpha = weight;
       ctx.drawImage(atlas, (i % COLS) * cell, Math.floor(i / COLS) * cell, cell, cell, 0, 0, SPACE, SPACE);
       for (let j = 0; j < pose.length; j++) pose[j] += POSES[i][j] * weight;
@@ -156,6 +161,10 @@ export function mountAvatar(canvas: HTMLCanvasElement, src: string, { reducedQue
 
   function tick(now: number) {
     frame = 0;
+    // Skip display frames until a draw is due; a little slack keeps a 60 Hz
+    // screen on every second frame instead of drifting.
+    if (now - drawn < DRAW_MS - 2) { frame = requestAnimationFrame(tick); return; }
+    drawn = now;
     // Resume from the visible pose after a pause or long main-thread task.
     const dt = Math.min(FRAME_MS, Math.max(0, now - last));
     last = now;
@@ -201,16 +210,37 @@ export function mountAvatar(canvas: HTMLCanvasElement, src: string, { reducedQue
   document.addEventListener('visibilitychange', update, { signal });
   reduced.addEventListener('change', update, { signal });
 
-  atlas.decoding = 'async';
-  atlas.onload = () => {
-    cell = Math.floor(atlas.naturalWidth / COLS);
+  // Decode the sheet off the main thread before the first draw. A canvas
+  // that draws an <img> decodes it again on the main thread, even after
+  // img.decode() (a 430 ms task on a mid phone, speed audit 2026-12-18), so
+  // the sheet becomes an ImageBitmap; old browsers keep the <img> path.
+  function start(sheet: ImageBitmap | HTMLImageElement, width: number) {
+    if (signal.aborted) { if ('close' in sheet) sheet.close(); return; }
+    atlas = sheet;
+    cell = Math.floor(width / COLS);
     if (!cell) return;
     ready = true;
     canvas.dataset.avatarReady = 'true';
     onReady?.();
     update();
-  };
-  atlas.src = src;
+  }
+  function fromImage() {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      const decoded = typeof img.decode === 'function' ? img.decode() : Promise.resolve();
+      decoded.catch(() => {}).then(() => start(img, img.naturalWidth));
+    };
+    signal.addEventListener('abort', () => { img.onload = null; });
+    img.src = src;
+  }
+  if (typeof createImageBitmap === 'function' && typeof fetch === 'function') {
+    fetch(src, { signal })
+      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); })
+      .then((blob) => createImageBitmap(blob))
+      .then((bmp) => start(bmp, bmp.width))
+      .catch(() => { if (!signal.aborted) fromImage(); });
+  } else fromImage();
 
   return {
     setMood(value) {
@@ -226,8 +256,9 @@ export function mountAvatar(canvas: HTMLCanvasElement, src: string, { reducedQue
     destroy() {
       cleanup.abort();
       io?.disconnect();
-      atlas.onload = null;
       stop();
+      if (atlas && 'close' in atlas) atlas.close();
+      atlas = null;
     },
   };
 }

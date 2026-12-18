@@ -12,9 +12,11 @@ const CORS = { 'access-control-allow-origin': '*' };
 
 // opts.submissions / opts.qa: an array to serve instead of the fixture, or a
 // number to answer with that HTTP status, or 'abort' to fail the request.
+// opts.delayMs: answer that much later, like a slow phone network.
 async function serveFixtureApi(ctx, opts = {}) {
-  await ctx.route(/railway\.app\/api\/(submissions|qa)$/, (r) => {
+  await ctx.route(/railway\.app\/api\/(submissions|qa)$/, async (r) => {
     if (r.request().method() !== 'GET') return r.fallback();
+    if (opts.delayMs) await new Promise((done) => setTimeout(done, opts.delayMs));
     const key = /\/qa$/.test(r.request().url()) ? 'qa' : 'submissions';
     const v = key in opts ? opts[key] : FIXTURE[key];
     if (v === 'abort') return r.abort();

@@ -877,6 +877,10 @@ strong { font-weight: 600; }
     margin-top: var(--space-lg);
 }
 .review-strip[hidden] { display: none; }
+/* Waiting for the Reviews: keep the cards' height (147px card + 2px focus
+   room each side; 142px from 900px wide) so nothing jumps when they land. */
+.review-strip.is-pending .review-strip-viewport { min-height: 9.4375rem; }
+@media (min-width: 900px) { .review-strip.is-pending .review-strip-viewport { min-height: 9.125rem; } }
 /* With the strip the full Hero has one more row: tighter gaps so it still
    fits a 1280x720 laptop screen without scrolling. */
 .hero.has-strip .hero-headline { margin-bottom: var(--space-md); }
