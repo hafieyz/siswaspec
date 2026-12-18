@@ -55,9 +55,11 @@ one, and the leaderboard counts each university once.
 
 ### 1. The list: `data/universities.json`
 
-Built from MOHE's official lists of public universities and registered
-private universities and university colleges. The owner reviews the full list
-before anything ships.
+Built from the Malaysian Qualifications Register (MQA, www2.mqa.gov.my/mqr,
+data as of 16 Dec 2026): public universities, private universities and private
+university colleges, campuses merged into one entry. MQA's "Previously known
+as" names become aliases. The owner reviews the full list
+(`university-list-review.md`) before anything ships.
 
 Each entry:
 
