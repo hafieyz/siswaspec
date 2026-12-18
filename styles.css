@@ -1850,6 +1850,28 @@ input[type="range"]::-moz-range-thumb {
     margin-bottom: 0.3125rem;
 }
 
+/* Kongsi step 2 (docs/specs/kongsi-laptop-step.md): the CPU label with its
+   "Cara semak?" guide on the right, and the "Saya tak pasti" checkboxes. The
+   guide opens onto its own full-width line under the label. */
+.label-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-sm); }
+.spec-help { font-size: var(--text-sm); color: var(--ink-2); }
+.spec-help summary {
+    cursor: pointer;
+    color: var(--accent-deep);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    min-height: 24px;
+    list-style: none;
+}
+.spec-help summary::-webkit-details-marker { display: none; }
+.spec-help[open] { flex-basis: 100%; margin-bottom: var(--space-sm); }
+.spec-help ul { margin: var(--space-xs) 0 0; padding-left: 1.125rem; line-height: 1.5; }
+.unsure-check { display: flex; align-items: center; gap: var(--space-xs); margin-top: var(--space-xs); min-height: 44px; }
+.unsure-check input { width: 1.125rem; height: 1.125rem; margin: 0; cursor: pointer; accent-color: var(--accent-deep); }
+.form-group .unsure-check label { margin: 0; cursor: pointer; }
+.form-group input:disabled { opacity: 0.55; cursor: not-allowed; }
+
 /* Negative margin pulls the row back into the form's rhythm: the buttons
    carry 44px tap targets, but the glyphs should still sit flush left and not
    look like they float in a tall empty band. */

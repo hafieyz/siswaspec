@@ -368,5 +368,11 @@
   "mascot.course": "Anda ambil kursus apa?",
   "html.hero-invite.senior": "Senior?",
   "html.hero-invite.kongsi": "Kongsi spec laptop anda",
-  "hero.capped-note": "Had harian AI telah dicapai. Cuba lagi esok."
+  "hero.capped-note": "Had harian AI telah dicapai. Cuba lagi esok.",
+  "share.err-ram": "Pilih saiz RAM.",
+  "share.err-storage": "Pilih saiz storan.",
+  "share.err-model-short": "Tulis nama model laptop (sekurang-kurangnya 2 huruf atau nombor).",
+  "share.err-cpu-unsure": "Tak pasti CPU anda? Tandakan \"Saya tak pasti\" di bawah.",
+  "spec.cpu-unknown": "CPU tidak dinyatakan",
+  "spec.gpu-unknown": "GPU tidak dinyatakan"
 }

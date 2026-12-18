@@ -591,5 +591,19 @@
   "html.hero-invite.senior": "Senior?",
   "html.hero-invite.kongsi": "Share your laptop specs",
   "hero.capped-note": "The AI's daily limit is reached. Try again tomorrow.",
-  "html.share-form.cari-universiti": "Search universities, e.g. UiTM, UPTM"
+  "html.share-form.cari-universiti": "Search universities, e.g. UiTM, UPTM",
+  "html.share-form.cara-semak": "How to check?",
+  "html.share-form.semak-windows": "Settings → System → About (CPU and RAM).",
+  "html.share-form.semak-mac": "Apple menu → About This Mac.",
+  "html.share-form.semak-gpu": "on Windows, press Ctrl+Shift+Esc → Task Manager → Performance.",
+  "html.share-form.saya-tak-pasti": "I'm not sure",
+  "html.share-form.saya-tak-pasti-gpu": "I'm not sure",
+  "html.share-form.pilih-ram": "Choose RAM...",
+  "html.share-form.pilih-storan": "Choose storage...",
+  "share.err-ram": "Choose the RAM size.",
+  "share.err-storage": "Choose the storage size.",
+  "share.err-model-short": "Write the laptop model (at least 2 letters or numbers).",
+  "share.err-cpu-unsure": "Not sure of your CPU? Tick \"I'm not sure\" below.",
+  "spec.cpu-unknown": "CPU not stated",
+  "spec.gpu-unknown": "GPU not stated"
 }

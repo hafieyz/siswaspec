@@ -2667,8 +2667,8 @@ const app = {
                 // Phones show this one line instead of the list below (mobile round PR 5).
                 this.el('p', { class: 'specs-line meta-row is-one-line' }, this.metaParts(this.specsLine(s))),
                 this.el('ul', { class: 'specs-list' }, [
-                    this.el('li', null, [this.el('strong', { text: 'CPU:' }), ' ' + s.cpu]),
-                    this.el('li', null, [this.el('strong', { text: 'GPU:' }), ' ' + (s.gpu || 'Integrated')]),
+                    this.el('li', null, [this.el('strong', { text: 'CPU:' }), ' ' + this.cpuText(s)]),
+                    this.el('li', null, [this.el('strong', { text: 'GPU:' }), ' ' + this.gpuText(s)]),
                     this.el('li', null, [
                         this.el('strong', { text: 'RAM:' }), ' ' + s.ramGb + 'GB | ',
                         this.el('strong', { text: tr('spec.storage-colon') }), ' ' + s.storageGb + 'GB'
@@ -2717,7 +2717,9 @@ const app = {
     specsLine: function(s) {
         const chip = (t) => String(t || '').replace(/\b(AMD|Intel|NVIDIA|GeForce|Core)\b\s*/gi, '').replace(/\s+/g, ' ').trim();
         const storage = s.storageGb >= 1024 && s.storageGb % 1024 === 0 ? (s.storageGb / 1024) + 'TB' : s.storageGb + 'GB';
-        return [s.ramGb + 'GB', storage, chip(s.cpu), s.gpu ? chip(s.gpu) : 'Integrated'];
+        const cpu = this.isUnsureSpec(s.cpu) ? tr('spec.cpu-unknown') : chip(s.cpu);
+        const gpu = this.isUnsureSpec(s.gpu) ? tr('spec.gpu-unknown') : (s.gpu ? chip(s.gpu) : 'Integrated');
+        return [s.ramGb + 'GB', storage, cpu, gpu];
     },
 
     // ---- "Baca lagi" on clamped review quotes (mobile round spec, "Review cards") ----
@@ -3388,6 +3390,7 @@ const app = {
         // Typing in a field clears its error and keeps the draft current.
         const onEdit = (e) => {
             if (!e.target.id || e.target.id === 'share-website') return;
+            if (/^share-(cpu|gpu)-unsure$/.test(e.target.id)) this.syncSpecUnsure();
             this.clearFieldError(e.target.id === 'share-university-custom' ? 'share-university' : e.target.id);
             this.saveShareDraft();
         };
@@ -3416,6 +3419,38 @@ const app = {
     SHARE_DRAFT_FIELDS: ['share-name', 'share-university', 'share-university-custom', 'share-course', 'share-category',
         'share-brand', 'share-model', 'share-cpu', 'share-gpu', 'share-ram', 'share-storage', 'share-price', 'share-review'],
 
+    // "Saya tak pasti" (docs/specs/kongsi-laptop-step.md): the CPU or GPU is
+    // saved as this exact text, in both languages, and shown as "tidak
+    // dinyatakan". It never counts as a graphics card.
+    SPEC_UNSURE: 'Tak pasti',
+    // Typed instead of ticking the box: "tak tahu", "tidak pasti", "x", "none"...
+    UNSURE_WORDS: /^\s*(?:(?:tak|tidak|x)\s*(?:tahu|pasti)|not\s*sure|unknown|none|tiada|x|n\/?a)\s*[.!?]*\s*$/i,
+    specUnsure: function(kind) {
+        const box = document.getElementById('share-' + kind + '-unsure');
+        return !!(box && box.checked);
+    },
+    isUnsureSpec: function(v) {
+        return typeof v === 'string' && v.trim().toLowerCase() === 'tak pasti';
+    },
+    hasGpu: function(s) {
+        return !!(s && s.gpu && !this.isUnsureSpec(s.gpu));
+    },
+    cpuText: function(s) {
+        return this.isUnsureSpec(s.cpu) ? tr('spec.cpu-unknown') : (s.cpu || '—');
+    },
+    gpuText: function(s) {
+        return this.isUnsureSpec(s.gpu) ? tr('spec.gpu-unknown') : (s.gpu || 'Integrated');
+    },
+    // Ticking "Saya tak pasti" greys out its box and clears its error.
+    syncSpecUnsure: function() {
+        ['cpu', 'gpu'].forEach(kind => {
+            const input = document.getElementById('share-' + kind);
+            if (!input) return;
+            input.disabled = this.specUnsure(kind);
+            if (input.disabled) this.clearFieldError('share-' + kind);
+        });
+    },
+
     // Returns [{id, msg}] for the given step; empty when it is complete.
     validateShareStep: function(step) {
         const v = id => (document.getElementById(id).value || '').trim();
@@ -3434,8 +3469,18 @@ const app = {
             if (!v('share-category')) errs.push({ id: 'share-category', msg: tr('share.err-category') });
         } else if (step === 2) {
             if (!v('share-brand')) errs.push({ id: 'share-brand', msg: tr('share.err-brand') });
-            need('share-model', tr('share.err-model'));
-            need('share-cpu', tr('share.err-cpu'));
+            // Model and CPU need 2+ letters or digits: "-" or "?" is not a
+            // laptop, while real short names like "M1" still pass.
+            const real = (t) => (t.match(/[\p{L}\p{N}]/gu) || []).length >= 2;
+            if (!v('share-model')) errs.push({ id: 'share-model', msg: tr('share.err-model') });
+            else if (!real(v('share-model'))) errs.push({ id: 'share-model', msg: tr('share.err-model-short') });
+            if (!this.specUnsure('cpu')) {
+                const cpu = v('share-cpu');
+                if (!cpu) errs.push({ id: 'share-cpu', msg: tr('share.err-cpu') });
+                else if (!real(cpu) || this.UNSURE_WORDS.test(cpu)) errs.push({ id: 'share-cpu', msg: tr('share.err-cpu-unsure') });
+            }
+            if (!v('share-ram')) errs.push({ id: 'share-ram', msg: tr('share.err-ram') });
+            if (!v('share-storage')) errs.push({ id: 'share-storage', msg: tr('share.err-storage') });
             const price = Number(v('share-price'));
             if (!v('share-price')) errs.push({ id: 'share-price', msg: tr('share.err-price') });
             else if (!Number.isInteger(price) || price < 500 || price > 20000) {
@@ -3540,6 +3585,8 @@ const app = {
             this.SHARE_DRAFT_FIELDS.forEach(id => { d[id] = document.getElementById(id).value; });
             // "Tak jumpa" picked, even with nothing typed yet.
             d.uniCustom = !this._uniFailed && this.uniCustomMode();
+            d.cpuUnsure = this.specUnsure('cpu');
+            d.gpuUnsure = this.specUnsure('gpu');
             sessionStorage.setItem(this.SHARE_DRAFT_KEY, JSON.stringify(d));
         } catch (e) { /* storage blocked: the form still works, just without a draft */ }
     },
@@ -3564,6 +3611,9 @@ const app = {
             this.uniShowCustom(true);
             document.getElementById('share-university-custom').value = customText;
         }
+        document.getElementById('share-cpu-unsure').checked = d.cpuUnsure === true;
+        document.getElementById('share-gpu-unsure').checked = d.gpuUnsure === true;
+        this.syncSpecUnsure();
         this.uniResolveTyped();
         this.setShareRating(d.rating);
         this.updateCharCount(document.getElementById('share-review'));
@@ -3611,8 +3661,8 @@ const app = {
             courseCategory: document.getElementById('share-category').value,
             laptopBrand: document.getElementById('share-brand').value,
             laptopModel: this.fieldValue('share-model', 100),
-            cpu: this.fieldValue('share-cpu', 100),
-            gpu: this.fieldValue('share-gpu', 100) || null,
+            cpu: this.specUnsure('cpu') ? this.SPEC_UNSURE : this.fieldValue('share-cpu', 100),
+            gpu: this.specUnsure('gpu') ? this.SPEC_UNSURE : (this.fieldValue('share-gpu', 100) || null),
             ramGb: parseInt(document.getElementById('share-ram').value),
             storageGb: parseInt(document.getElementById('share-storage').value),
             priceRm: parseInt(document.getElementById('share-price').value),
@@ -3679,6 +3729,7 @@ const app = {
             this.showToast(tr('share.done'));
 
             e.target.reset();
+            this.syncSpecUnsure();
             this.setShareRating(0);
             this.resetUniversity();
             document.getElementById('char-count').textContent = tr('share.chars', { count: 0 });
@@ -4126,12 +4177,12 @@ const app = {
             parts.push({ label: tr('qm.part-storage-low', { storage: s.storageGb, min: minStorage }), delta: -10 });
         }
 
-        if (reqs.needsDiscreteGpu && s.gpu) {
+        if (reqs.needsDiscreteGpu && this.hasGpu(s)) {
             score += 10;
             parts.push({ label: tr('qm.part-gpu'), delta: 10 });
         }
 
-        if (priority === 'performance' && s.gpu) {
+        if (priority === 'performance' && this.hasGpu(s)) {
             score += 10;
             parts.push({ label: tr('qm.part-perf'), delta: 10 });
         }
@@ -4483,8 +4534,8 @@ const app = {
         const specs = document.createElement('ul');
         specs.className = 'specs-list';
         [
-            ['CPU', s.cpu || '—'],
-            ['GPU', s.gpu || 'Integrated'],
+            ['CPU', this.cpuText(s)],
+            ['GPU', this.gpuText(s)],
             ['RAM', `${s.ramGb}GB`],
             [tr('spec.storage'), `${s.storageGb}GB`]
         ].forEach(([k, v]) => {
