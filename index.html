@@ -518,24 +518,13 @@
                                 <p class="field-error" id="err-share-name" hidden></p>
                             </div>
                             <div class="form-group">
-                                <label for="share-university" data-i18n="html.share-form.universiti">Universiti</label>
-                                <select id="share-university" required data-act="uni-change">
-                                    <option value="" data-i18n="html.share-form.pilih-universiti">Pilih Universiti...</option>
-                                    <option value="Universiti Malaya">Universiti Malaya</option>
-                                    <option value="Universiti Sains Malaysia">Universiti Sains Malaysia</option>
-                                    <option value="Universiti Kebangsaan Malaysia">Universiti Kebangsaan Malaysia</option>
-                                    <option value="Universiti Putra Malaysia">Universiti Putra Malaysia</option>
-                                    <option value="Universiti Teknologi Malaysia">Universiti Teknologi Malaysia</option>
-                                    <option value="Universiti Teknologi MARA">Universiti Teknologi MARA</option>
-                                    <option value="Universiti Utara Malaysia">Universiti Utara Malaysia</option>
-                                    <option value="Universiti Malaysia Sabah">Universiti Malaysia Sabah</option>
-                                    <option value="Universiti Malaysia Sarawak">Universiti Malaysia Sarawak</option>
-                                    <option value="Universiti Pendidikan Sultan Idris">Universiti Pendidikan Sultan Idris</option>
-                                    <option value="Universiti Islam Antarabangsa Malaysia">Universiti Islam Antarabangsa Malaysia</option>
-                                    <option value="Universiti Malaysia Perlis">Universiti Malaysia Perlis</option>
-                                    <option value="Universiti Teknikal Malaysia Melaka">Universiti Teknikal Malaysia Melaka</option>
-                                    <option value="Lain-lain" data-i18n="html.share-form.lain-lain-sila">Lain-lain (Sila Nyatakan)</option>
-                                </select>
+                                <label for="share-university" id="share-university-label" data-i18n="html.share-form.universiti">Universiti</label>
+                                <!-- Search box over data/universities.json (docs/specs/university-list.md):
+                                     a WAI-ARIA combobox; app.js fills the list. -->
+                                <div class="uni-combo">
+                                    <input type="text" id="share-university" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="share-university-list" placeholder="Cari universiti, cth: UiTM, UPTM" maxlength="100" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:html.share-form.cari-universiti">
+                                    <div id="share-university-list" class="uni-list" role="listbox" aria-labelledby="share-university-label" hidden></div>
+                                </div>
                                 <input type="text" id="share-university-custom" class="hidden mt-3" aria-label="Nama penuh universiti anda" placeholder="Nama penuh universiti anda..." maxlength="100" autocomplete="off" spellcheck="false" data-i18n-attr="aria-label:html.share-form.nama-penuh-universiti;placeholder:html.share-form.nama-penuh-universiti-2">
                                 <p class="field-error" id="err-share-university" hidden></p>
                             </div>
@@ -960,6 +949,7 @@
     <script defer src="/i18n/ms.js"></script>
     <script defer src="seedData.js"></script>
     <script defer src="motion.js"></script>
+    <script defer src="universities.js"></script>
     <script defer src="app.js"></script>
     <script defer src="advisor.js"></script>
     <script defer src="review-strip.js"></script>

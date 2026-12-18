@@ -618,6 +618,31 @@
     panel.append(stale);
   }
 
+  // University names on posts that are not official names on the site's list
+  // (docs/specs/university-list.md). `officialNames` is null when
+  // /data/universities.json could not be read.
+  function renderUnlisted(data, officialNames) {
+    const panel = $('#unlisted .body');
+    panel.replaceChildren();
+    if (!Array.isArray(data)) return panel.append(note('No university data yet.'));
+    if (!officialNames) return panel.append(note("Couldn't read the university list."));
+    const missing = data.filter(row => typeof row?.name === 'string' && !officialNames.has(row.name));
+    if (!missing.length) return panel.append(note('Semua nama universiti ada dalam senarai.'));
+    const list = element('ul', null, 'unlisted');
+    for (const row of missing) {
+      const item = element('li');
+      item.append(element('span', row.name), element('strong', countText(row.count) + ' siaran'));
+      list.append(item);
+    }
+    panel.append(list);
+  }
+
+  function officialNamesFrom(doc) {
+    const list = Array.isArray(doc?.universities) ? doc.universities : [];
+    const names = new Set(list.map(u => u?.name).filter(name => typeof name === 'string'));
+    return names.size ? names : null;
+  }
+
   function renderQueue(data) {
     const panel = $('#moderation .body');
     if (!data) return panel.replaceChildren(note('No moderation data yet.'));
@@ -632,8 +657,9 @@
     }
   }
 
-  // The overview and models.json load in parallel; a models.json failure only
-  // affects the Listings panel and the laptop names.
+  // The overview, models.json and universities.json load in parallel; a
+  // models.json failure only affects the Listings panel and the laptop names,
+  // a universities.json failure only the university names panel.
   function loadOverview() {
     const run = ++overviewRun;
     const version = changes;
@@ -643,8 +669,12 @@
     const models = fetch('/data/models.json', { cache: 'no-store', credentials: 'same-origin', signal: session?.signal })
       .then(response => response.ok ? response.json() : null)
       .catch(() => null);
+    const universities = fetch('/data/universities.json', { cache: 'no-store', credentials: 'same-origin', signal: session?.signal })
+      .then(response => response.ok ? response.json() : null)
+      .catch(() => null);
     authenticated('overview', undefined, async data => {
       const doc = await models;
+      const uniDoc = await universities;
       if (run !== overviewRun) return;
       const now = new Date(data.generatedAt);
       listings = listingsFrom(doc, now);
@@ -653,6 +683,7 @@
       renderClicks(data.clicks, names);
       renderListings(listings, now);
       renderQueue(data.moderation);
+      renderUnlisted(data.universities, officialNamesFrom(uniDoc));
       if (changes !== version) syncQueue();
       panels.hidden = false;
       updatedLine.textContent = 'Updated ' + at(now);

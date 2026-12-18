@@ -359,7 +359,7 @@ td:last-child { font-weight: 700; font-size: 1.1rem; }
   font-size: .9rem;
   font-variant-numeric: tabular-nums;
 }
-.overview-head, #panels header, .destination, .legend, .laptops li {
+.overview-head, #panels header, .destination, .legend, .laptops li, .unlisted li {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -471,9 +471,9 @@ td:last-child { font-weight: 700; font-size: 1.1rem; }
 #overview .strip span:nth-child(4), #overview .legend span:nth-child(4)::before { background: var(--plum); }
 .legend { margin-top: 8px; justify-content: space-between; font-size: .84rem; color: var(--ink-2); }
 .legend strong { color: var(--ink); margin-left: 3px; }
-.laptops li { padding: 7px 0; border-bottom: 1px solid var(--rule); }
-.laptops li:last-child { border: none; }
-.laptops span { flex: 1; min-width: 0; }
+.laptops li, .unlisted li { padding: 7px 0; border-bottom: 1px solid var(--rule); }
+.laptops li:last-child, .unlisted li:last-child { border: none; }
+.laptops span, .unlisted span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .laptops strong { min-width: 2em; text-align: right; }
 .destination {
   min-height: 44px;

@@ -303,7 +303,6 @@
   "html.share-form.kongsi-pengalaman-anda": "Share how this laptop worked for your course...",
   "html.share-form.kongsi-sekarang": "Share Now",
   "html.share-form.lain-lain": "Other",
-  "html.share-form.lain-lain-sila": "Other (Please Specify)",
   "html.share-form.langkah-1-daripada": "Step 1 of 3: About you",
   "html.share-form.langkah-1-tentang": "Step 1: About you",
   "html.share-form.langkah-2-laptop": "Step 2: Laptop",
@@ -318,7 +317,6 @@
   "html.share-form.pengalaman": "Experience",
   "html.share-form.pilih-jenama": "Choose a brand...",
   "html.share-form.pilih-kategori": "Choose a category...",
-  "html.share-form.pilih-universiti": "Choose a university...",
   "html.share-form.ram-gb": "RAM (GB)",
   "html.share-form.rating-kesesuaian-1": "Suitability Rating (1-5)",
   "html.share-form.seterusnya": "Next",
@@ -476,6 +474,9 @@
   "share.err-summary": "Please fix {n} fields below.",
   "share.err-uni": "Choose your university.",
   "share.err-uni-custom": "Write your university's full name.",
+  "share.uni-awam": "Public universities",
+  "share.uni-swasta": "Private universities & university colleges",
+  "share.uni-not-found": "Can't find it? Type the full name",
   "share.offline": "No connection. Your specs weren't sent, please try again.",
   "share.step-about": "About you",
   "share.step-experience": "Experience",
@@ -588,5 +589,6 @@
   "mascot.course": "What's your course?",
   "html.hero-invite.senior": "Senior?",
   "html.hero-invite.kongsi": "Share your laptop specs",
-  "hero.capped-note": "The AI's daily limit is reached. Try again tomorrow."
+  "hero.capped-note": "The AI's daily limit is reached. Try again tomorrow.",
+  "html.share-form.cari-universiti": "Search universities, e.g. UiTM, UPTM"
 }
