@@ -4846,3 +4846,16 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
    list reuses the university box's .uni-combo/.uni-list/.uni-opt look. */
 .autofill-note { margin: 0.375rem 0 0; font-size: var(--text-sm); color: var(--ink-2); }
 .autofill-note::before { content: '✓ '; color: var(--accent-deep); font-weight: 700; }
+
+/* Kongsi soft warnings (docs/specs/kongsi-laptop-step.md, Phase 3): a note to
+   double-check, not an error, so it uses the accent, not the danger colour. */
+.share-warn {
+    margin-top: var(--space-md); padding: 0.75rem 0.875rem;
+    border: 1px solid var(--accent-deep); border-left-width: 4px; border-radius: var(--radius);
+    background: color-mix(in oklch, var(--accent) 10%, transparent);
+    font-size: var(--text-sm); color: var(--ink);
+}
+.share-warn:focus { outline: 2px solid var(--accent-deep); outline-offset: 2px; }
+.share-warn-head { margin: 0 0 var(--space-2xs); font-weight: 700; }
+.share-warn ul { margin: 0; padding-left: 1.125rem; line-height: 1.5; }
+.share-warn-again { margin: var(--space-xs) 0 0; font-weight: 600; }

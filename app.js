@@ -3535,6 +3535,28 @@ const app = {
         field.setAttribute('aria-describedby', [...ids].join(' '));
     },
 
+    // Phase 3 (Q13): specs rare enough to be a typo. The first Seterusnya
+    // shows them and stays; a second press with the same values goes on, and
+    // a changed value is checked again. Never an error, never a block.
+    shareWarn: function() {
+        const box = document.getElementById('share-warn');
+        if (!box || typeof SpecSuggest === 'undefined') return false;
+        const v = id => (document.getElementById(id).value || '').trim();
+        const f = { brand: v('share-brand'), model: v('share-model'), ramGb: Number(v('share-ram')),
+            gpu: this.specUnsure('gpu') ? '' : v('share-gpu'), priceRm: Number(v('share-price')) };
+        const warns = SpecSuggest.softWarnings(f);
+        const key = JSON.stringify(f);
+        if (!warns.length || this._warnAck === key) { box.hidden = true; return false; }
+        this._warnAck = key;
+        box.textContent = '';
+        box.appendChild(this.el('p', { class: 'share-warn-head', text: tr('share.warn-head') }));
+        box.appendChild(this.el('ul', null, warns.map(w => this.el('li', { text: tr('share.warn-' + w.key, { gpu: w.gpu || '' }) }))));
+        box.appendChild(this.el('p', { class: 'share-warn-again', text: tr('share.warn-again') }));
+        box.hidden = false;
+        box.focus();
+        return true;
+    },
+
     clearAutofillNote: function(id) {
         document.querySelectorAll(id ? `.autofill-note[data-for="${id}"]` : '.autofill-note').forEach(n => { n.hidden = true; });
     },
@@ -3691,6 +3713,7 @@ const app = {
         if (dir > 0) {
             const errs = this.validateShareStep(cur);
             if (errs.length) { this.showFieldErrors(errs); return; }
+            if (cur === 2 && this.shareWarn()) return;
         }
         this.clearAllShareErrors();
         this.showShareStep(Math.min(3, Math.max(1, cur + dir)), true);
@@ -3869,6 +3892,8 @@ const app = {
             e.target.reset();
             this.syncSpecUnsure();
             this.clearAutofillNote();
+            this._warnAck = null;
+            document.getElementById('share-warn').hidden = true;
             this.setShareRating(0);
             this.resetUniversity();
             document.getElementById('char-count').textContent = tr('share.chars', { count: 0 });
