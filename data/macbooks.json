@@ -1,0 +1,146 @@
+{
+ "note": "Hand-made table of Apple-chip MacBooks for the Kongsi Model suggestions (docs/specs/kongsi-laptop-step.md, Phase 2). Edit by hand when Apple releases a model; add a row only once it is on sale in Malaysia. RAM and storage are left out on purpose: they differ per unit.",
+ "updated": "2026-12-18",
+ "models": [
+  {
+   "model": "MacBook Air 13 M1",
+   "year": 2020,
+   "cpu": "Apple M1"
+  },
+  {
+   "model": "MacBook Pro 13 M1",
+   "year": 2020,
+   "cpu": "Apple M1"
+  },
+  {
+   "model": "MacBook Pro 14 M1 Pro",
+   "year": 2021,
+   "cpu": "Apple M1 Pro"
+  },
+  {
+   "model": "MacBook Pro 14 M1 Max",
+   "year": 2021,
+   "cpu": "Apple M1 Max"
+  },
+  {
+   "model": "MacBook Pro 16 M1 Pro",
+   "year": 2021,
+   "cpu": "Apple M1 Pro"
+  },
+  {
+   "model": "MacBook Pro 16 M1 Max",
+   "year": 2021,
+   "cpu": "Apple M1 Max"
+  },
+  {
+   "model": "MacBook Air 13 M2",
+   "year": 2022,
+   "cpu": "Apple M2"
+  },
+  {
+   "model": "MacBook Pro 13 M2",
+   "year": 2022,
+   "cpu": "Apple M2"
+  },
+  {
+   "model": "MacBook Air 15 M2",
+   "year": 2023,
+   "cpu": "Apple M2"
+  },
+  {
+   "model": "MacBook Pro 14 M2 Pro",
+   "year": 2023,
+   "cpu": "Apple M2 Pro"
+  },
+  {
+   "model": "MacBook Pro 14 M2 Max",
+   "year": 2023,
+   "cpu": "Apple M2 Max"
+  },
+  {
+   "model": "MacBook Pro 16 M2 Pro",
+   "year": 2023,
+   "cpu": "Apple M2 Pro"
+  },
+  {
+   "model": "MacBook Pro 16 M2 Max",
+   "year": 2023,
+   "cpu": "Apple M2 Max"
+  },
+  {
+   "model": "MacBook Pro 14 M3",
+   "year": 2023,
+   "cpu": "Apple M3"
+  },
+  {
+   "model": "MacBook Pro 14 M3 Pro",
+   "year": 2023,
+   "cpu": "Apple M3 Pro"
+  },
+  {
+   "model": "MacBook Pro 14 M3 Max",
+   "year": 2023,
+   "cpu": "Apple M3 Max"
+  },
+  {
+   "model": "MacBook Pro 16 M3 Pro",
+   "year": 2023,
+   "cpu": "Apple M3 Pro"
+  },
+  {
+   "model": "MacBook Pro 16 M3 Max",
+   "year": 2023,
+   "cpu": "Apple M3 Max"
+  },
+  {
+   "model": "MacBook Air 13 M3",
+   "year": 2024,
+   "cpu": "Apple M3"
+  },
+  {
+   "model": "MacBook Air 15 M3",
+   "year": 2024,
+   "cpu": "Apple M3"
+  },
+  {
+   "model": "MacBook Pro 14 M4",
+   "year": 2024,
+   "cpu": "Apple M4"
+  },
+  {
+   "model": "MacBook Pro 14 M4 Pro",
+   "year": 2024,
+   "cpu": "Apple M4 Pro"
+  },
+  {
+   "model": "MacBook Pro 14 M4 Max",
+   "year": 2024,
+   "cpu": "Apple M4 Max"
+  },
+  {
+   "model": "MacBook Pro 16 M4 Pro",
+   "year": 2024,
+   "cpu": "Apple M4 Pro"
+  },
+  {
+   "model": "MacBook Pro 16 M4 Max",
+   "year": 2024,
+   "cpu": "Apple M4 Max"
+  },
+  {
+   "model": "MacBook Air 13 M4",
+   "year": 2025,
+   "cpu": "Apple M4"
+  },
+  {
+   "model": "MacBook Air 15 M4",
+   "year": 2025,
+   "cpu": "Apple M4"
+  },
+  {
+   "model": "MacBook Pro 14 M5",
+   "year": 2025,
+   "cpu": "Apple M5"
+  }
+ ]
+}

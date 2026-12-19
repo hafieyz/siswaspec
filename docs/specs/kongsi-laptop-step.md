@@ -1,6 +1,6 @@
 # Spec: Kongsi Laptop step (step 2) enhancement
 
-Status: Phase 1 in build · Decided in the grilling session of 2026-12-18 (Q1–Q15)
+Status: Phase 1 live (2026-12-18) · Phase 2 in build · Decided in the grilling session of 2026-12-18 (Q1–Q15)
 
 ## Problem Statement
 
@@ -77,6 +77,40 @@ review specs, it must map `Tak pasti` (any letter case) to "not given".
    - shows "Diisi automatik, sila semak" under the filled fields.
 3. **Analytics** (Q12): a new event `share_spec_suggest`, tagged `mac` or `shop`.
 
+#### Phase 2: how it was built (2026-12-18)
+
+- **MacBook table:** `data/macbooks.json`, 28 rows from the M1 MacBook Air
+  (2020) to the M5 MacBook Pro 14 (2025), one row per size and chip
+  ("MacBook Pro 16 M3 Max"). It is edited by hand; add a row only once a model
+  is on sale in Malaysia. A Mac row fills **model and CPU only**: its graphics
+  are part of the chip (no graphics card, so GPU stays empty), and RAM and
+  storage differ per unit, so filling them would bring back the guessed
+  defaults Phase 1 removed.
+- **Shop list:** built from `data/model-specs.json` at page time. A listing is
+  used only with a display name and confidence other than "low". Its name is
+  split into the form brand and the model, with trailing SKU codes dropped
+  ("Acer Nitro V 15 ANV15-52-5914" becomes Acer / "Nitro V 15"; "OMEN 16-am2163TX"
+  becomes HP / "OMEN 16"). Sub-brands (OMEN, ThinkPad, TUF, ROG, Redmi…) map to
+  their form brand and stay in the model name. A plain code is kept when it is
+  the model's own name ("Legion Y9000P").
+- **One row per brand + model**, merging its listings. A field the listings
+  disagree on is left empty, a multi-variant listing (its specs are the lowest
+  option) never sets RAM or storage, and a GPU is filled only when it names a
+  card (RTX, GTX, RX, Arc, Quadro, MX).
+- **Matching:** every typed word must be in the name, in any order, ignoring
+  case and spaces. Names starting with the typed text come first, then the
+  most-listed.
+- **The list** is the university box's combobox (same look and keys): arrows
+  move, Enter picks (and never moves to step 3 while the list is open), Escape
+  closes. The side text is the year (Mac) or the CPU (shop).
+- **Picking** sets the model, fills only empty fields, and skips CPU or GPU when
+  its "Saya tak pasti" box is ticked. Each filled field shows "Diisi automatik,
+  sila semak" ("Filled in automatically, please check") until the student
+  changes it.
+- **Analytics:** the advisor's event endpoint has no tag field, so the tag is in
+  the name: `share_spec_suggest_mac` and `share_spec_suggest_shop` (advisor PR).
+- If a data file fails to load, that source simply has no suggestions.
+
 ### Phase 3: soft warnings (after Phase 2 is live)
 
 Warnings that never block. They show when Seterusnya is pressed, and a second
@@ -117,6 +151,9 @@ press goes on (Q13):
   checkboxes (disabled box, `Tak pasti` in the payload, `null` for empty GPU),
   the draft restore, the guide, the Teroka labels in Malay and English, and Quick
   Match's GPU check.
+- Phase 2: `scripts/spec-suggest.test.mjs` (names, merging, the MacBook
+  table, matching) and `tests/browser/kongsi-suggest.cjs` (the list, filling,
+  notes, events, a missing shop list, English).
 - Prior art: `tests/browser/other-category.cjs` and
   `tests/browser/university-search.cjs`.
 - No advisor test: the advisor never reads review CPU/GPU (see Phase 1b).

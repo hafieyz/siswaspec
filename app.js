@@ -3391,14 +3391,152 @@ const app = {
         const onEdit = (e) => {
             if (!e.target.id || e.target.id === 'share-website') return;
             if (/^share-(cpu|gpu)-unsure$/.test(e.target.id)) this.syncSpecUnsure();
+            if (e.isTrusted) this.clearAutofillNote(e.target.id);
             this.clearFieldError(e.target.id === 'share-university-custom' ? 'share-university' : e.target.id);
             this.saveShareDraft();
         };
         form.addEventListener('input', onEdit);
         form.addEventListener('change', onEdit);
         this.initUniversityBox();
+        this.initModelSuggest();
         this.restoreShareDraft();
         this.showShareStep(1, false);
+    },
+
+    // ---- Model suggestions (docs/specs/kongsi-laptop-step.md, Phase 2) ----
+    // Once a brand is picked and 2+ letters are typed, up to 6 rows from the
+    // MacBook table (Apple) or the shop list (other brands). Picking one sets
+    // the model and fills only the CPU, GPU, RAM and storage still empty.
+    initModelSuggest: function() {
+        const box = document.getElementById('share-model');
+        const list = document.getElementById('share-model-list');
+        const brandSel = document.getElementById('share-brand');
+        if (!box || !list || !brandSel || typeof SpecSuggest === 'undefined') return;
+        this._suggestMac = [];
+        this._suggestShop = [];
+        const load = () => {
+            if (this._suggestLoading) return;
+            this._suggestLoading = true;
+            this.loadJson('/data/macbooks.json')
+                .then(doc => { this._suggestMac = SpecSuggest.buildMacIndex(doc); })
+                .catch(() => { /* no MacBook rows; typing still works */ });
+            const shop = this.state.modelSpecs ? Promise.resolve({ specs: this.state.modelSpecs }) : this.loadJson('/data/model-specs.json');
+            shop.then(doc => { this._suggestShop = SpecSuggest.buildShopIndex(doc); })
+                .catch(() => { /* no shop rows */ });
+        };
+        box.addEventListener('focus', load);
+        brandSel.addEventListener('change', () => { load(); if (document.activeElement === box) this.suggestOpen(); else this.suggestClose(); });
+        box.addEventListener('input', () => this.suggestOpen());
+        box.addEventListener('keydown', (e) => this.suggestKeydown(e));
+        box.addEventListener('blur', () => this.suggestClose());
+        list.addEventListener('mousedown', (e) => e.preventDefault());
+        list.addEventListener('click', (e) => {
+            const opt = e.target.closest('[role="option"]');
+            if (opt) this.suggestChoose(parseInt(opt.dataset.i, 10));
+        });
+    },
+
+    suggestOpen: function() {
+        const box = document.getElementById('share-model');
+        const list = document.getElementById('share-model-list');
+        const brand = document.getElementById('share-brand').value;
+        const pool = brand === 'Apple' ? this._suggestMac : this._suggestShop;
+        this._suggestRows = brand && brand !== 'Lain-lain' ? SpecSuggest.search(pool || [], brand, box.value) : [];
+        if (!this._suggestRows.length) { this.suggestClose(); return; }
+        list.textContent = '';
+        this._suggestRows.forEach((r, i) => {
+            const side = r.src === 'mac' ? (r.year ? String(r.year) : '') : (r.cpu || '');
+            const kids = [this.el('span', { class: 'uni-opt-name', text: r.model })];
+            if (side) kids.push(this.el('span', { class: 'uni-opt-short', text: side }));
+            list.appendChild(this.el('div', { role: 'option', id: 'model-opt-' + i, class: 'uni-opt', 'aria-selected': 'false', 'data-i': i, 'data-model': r.model }, kids));
+        });
+        list.hidden = false;
+        box.setAttribute('aria-expanded', 'true');
+        this.suggestSetActive(-1);
+    },
+
+    suggestClose: function() {
+        const box = document.getElementById('share-model');
+        const list = document.getElementById('share-model-list');
+        if (!box || !list) return;
+        list.hidden = true;
+        box.setAttribute('aria-expanded', 'false');
+        box.removeAttribute('aria-activedescendant');
+        this._suggestActive = -1;
+    },
+
+    suggestSetActive: function(idx) {
+        const box = document.getElementById('share-model');
+        const opts = [...document.querySelectorAll('#share-model-list [role="option"]')];
+        opts.forEach((o, n) => o.setAttribute('aria-selected', n === idx ? 'true' : 'false'));
+        this._suggestActive = idx;
+        if (idx >= 0 && opts[idx]) { box.setAttribute('aria-activedescendant', opts[idx].id); opts[idx].scrollIntoView({ block: 'nearest' }); }
+        else box.removeAttribute('aria-activedescendant');
+    },
+
+    suggestKeydown: function(e) {
+        const open = !document.getElementById('share-model-list').hidden;
+        const n = open ? (this._suggestRows || []).length : 0;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            if (!open) { if (e.key === 'ArrowDown') { this.suggestOpen(); e.preventDefault(); } return; }
+            e.preventDefault();
+            const cur = this._suggestActive == null ? -1 : this._suggestActive;
+            this.suggestSetActive(e.key === 'ArrowDown' ? Math.min(cur + 1, n - 1) : Math.max(cur - 1, 0));
+        } else if (e.key === 'Enter' && open) {
+            // Enter picks the highlighted row, or just closes the list; it
+            // never moves Kongsi to the next step while the list is open.
+            e.preventDefault();
+            if (this._suggestActive >= 0) this.suggestChoose(this._suggestActive);
+            else this.suggestClose();
+        } else if (e.key === 'Escape' && open) {
+            e.preventDefault();
+            e.stopPropagation();
+            this.suggestClose();
+        }
+    },
+
+    suggestChoose: function(i) {
+        const r = (this._suggestRows || [])[i];
+        if (!r) return;
+        document.getElementById('share-model').value = r.model;
+        this.clearFieldError('share-model');
+        const fill = (id, v, kind) => {
+            const field = document.getElementById(id);
+            if (!field || v == null || field.value.trim() || (kind && this.specUnsure(kind))) return;
+            const val = String(v);
+            if (field.tagName === 'SELECT' && ![...field.options].some(o => o.value === val)) return;
+            field.value = val;
+            this.clearFieldError(id);
+            this.showAutofillNote(id);
+        };
+        fill('share-cpu', r.cpu, 'cpu');
+        fill('share-gpu', r.gpu, 'gpu');
+        fill('share-ram', r.ramGb);
+        fill('share-storage', r.storageGb);
+        this.suggestClose();
+        if (typeof advisor !== 'undefined' && advisor.track) advisor.track(r.src === 'mac' ? 'share_spec_suggest_mac' : 'share_spec_suggest_shop');
+        this.saveShareDraft();
+    },
+
+    // "Diisi automatik, sila semak" under a field filled from a suggestion,
+    // until the student changes that field.
+    showAutofillNote: function(id) {
+        const field = document.getElementById(id);
+        if (!field) return;
+        let note = document.querySelector(`.autofill-note[data-for="${id}"]`);
+        if (!note) {
+            note = this.el('p', { class: 'autofill-note', 'data-for': id, id: 'autofill-' + id });
+            field.insertAdjacentElement('afterend', note);
+        }
+        note.textContent = tr('share.autofilled');
+        note.hidden = false;
+        const ids = new Set((field.getAttribute('aria-describedby') || '').split(' ').filter(Boolean));
+        ids.add(note.id);
+        field.setAttribute('aria-describedby', [...ids].join(' '));
+    },
+
+    clearAutofillNote: function(id) {
+        document.querySelectorAll(id ? `.autofill-note[data-for="${id}"]` : '.autofill-note').forEach(n => { n.hidden = true; });
     },
 
     setShareRating: function(val) {
@@ -3730,6 +3868,7 @@ const app = {
 
             e.target.reset();
             this.syncSpecUnsure();
+            this.clearAutofillNote();
             this.setShareRating(0);
             this.resetUniversity();
             document.getElementById('char-count').textContent = tr('share.chars', { count: 0 });
