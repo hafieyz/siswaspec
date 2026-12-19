@@ -172,6 +172,60 @@ const step = (p) => p.evaluate(() => app._shareStep || 1);
     await ctx.close();
   }
 
+  // 6. Layout polish (Hallmark audit, 2026-12-19): CPU and GPU fields start
+  // level, each error sits right under its own field, the GPU label has no
+  // "- Pilihan" dash, and the GPU and step hints are linked to their field.
+  for (const [url, hint, lead] of [['/', /berasingan/, /Saya tak pasti/], ['/en/', /separate graphics card/, /I'm not sure/]]) {
+    const { ctx, p, errors } = await open(browser, url);
+    await toStep2(p);
+    await p.evaluate(() => { document.getElementById('share-cpu').value = ''; app.shareGo(1); });
+    await p.waitForSelector('#share-gpu', { state: 'visible' });
+    const m = await p.evaluate(() => {
+      const top = (id) => document.getElementById(id).getBoundingClientRect().top;
+      const next = (id) => (document.getElementById(id).nextElementSibling || {}).id;
+      const gpu = document.getElementById('share-gpu');
+      const hintId = (gpu.getAttribute('aria-describedby') || '').split(' ').find((x) => x && !x.startsWith('err-'));
+      return {
+        cpuTop: top('share-cpu'), gpuTop: top('share-gpu'),
+        cpuNext: next('share-cpu'), gpuNext: next('share-gpu'),
+        gpuLabel: document.querySelector('label[for="share-gpu"]').textContent.replace(/\s+/g, ' ').trim(),
+        gpuPh: gpu.placeholder,
+        gpuHint: hintId ? document.getElementById(hintId).textContent : '',
+        lead: (document.getElementById('share-step2-lead') || {}).textContent || ''
+      };
+    });
+    check(m.cpuTop > 0 && Math.abs(m.cpuTop - m.gpuTop) <= 1, `${url} CPU and GPU fields start level (${m.cpuTop} vs ${m.gpuTop})`);
+    check(m.cpuNext === 'err-share-cpu' && m.gpuNext === 'err-share-gpu', `${url} each error sits right under its field (${m.cpuNext}, ${m.gpuNext})`);
+    check(!/ - /.test(m.gpuLabel) && /\((pilihan|optional)\)/i.test(m.gpuLabel), `${url} GPU label has no dash ("${m.gpuLabel}")`);
+    check(!/\(/.test(m.gpuPh), `${url} GPU placeholder is just the example ("${m.gpuPh}")`);
+    check(hint.test(m.gpuHint), `${url} GPU hint is linked to the field ("${m.gpuHint}")`);
+    check(lead.test(m.lead), `${url} step 2 lead line points to the checkbox ("${m.lead}")`);
+    // Field edges reach 3:1 against the card in both themes (WCAG 1.4.11).
+    // Borders animate, so each theme is measured after the transition ends.
+    const edges = {};
+    for (const theme of ['light', 'dark']) {
+      await p.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
+      await p.waitForTimeout(400);
+      edges[theme] = await p.evaluate(() => {
+        const cv = document.createElement('canvas').getContext('2d');
+        const lum = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = c; cv.fillRect(0, 0, 1, 1);
+          const v = [...cv.getImageData(0, 0, 1, 1).data].slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
+          return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+        const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+        const gpu = document.getElementById('share-gpu'); // valid, so not the red error edge
+        let card = 'white'; // the first painted background behind the field
+        for (let e = gpu.parentElement; e; e = e.parentElement) {
+          const c = getComputedStyle(e).backgroundColor;
+          if (c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') { card = c; break; }
+        }
+        return +ratio(getComputedStyle(gpu).borderTopColor, card).toFixed(2);
+      });
+    }
+    check(edges.light >= 3 && edges.dark >= 3, `${url} field edges reach 3:1 on the card (${JSON.stringify(edges)})`);
+    check(errors.length === 0, `${url} no page errors (${errors.join(' | ')})`);
+    await ctx.close();
+  }
+
   await browser.close();
   if (failures.length) { console.log(`\n${failures.length} FAILED`); process.exit(1); }
   console.log('\nall passed');
