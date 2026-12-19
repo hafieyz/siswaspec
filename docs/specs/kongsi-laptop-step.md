@@ -1,6 +1,6 @@
 # Spec: Kongsi Laptop step (step 2) enhancement
 
-Status: Phase 1 live (2026-12-18) · Phase 2 in build · Decided in the grilling session of 2026-12-18 (Q1–Q15)
+Status: Phases 1 and 2 live (2026-12-19) · Phase 3 in build · Decided in the grilling session of 2026-12-18 (Q1–Q15)
 
 ## Problem Statement
 
@@ -120,6 +120,23 @@ press goes on (Q13):
 - an RTX x070 or higher (4070, 5070, 5080, 5090) under RM4,000;
 - any price over RM15,000.
 
+#### Phase 3: how it was built (2026-12-19)
+
+- The checks run only once step 2 has no field errors: errors come first.
+- **RTX x070 or higher** means the RTX 40 and 50 series at 70, 80 or 90
+  (4070, 4080, 4090, 5070, 5080, 5090, Ti included), matched anywhere in the
+  GPU text. A GPU marked "Saya tak pasti" is never checked. "Under RM4,000"
+  is strictly below 4000; "over RM15,000" is strictly above 15000.
+- **A MacBook** is any laptop with brand Apple.
+- The warnings show in one box at the bottom of step 2 ("Semak sekali lagi",
+  one line per warning, then "Jika betul, tekan Seterusnya sekali lagi."). The
+  box takes focus so a screen reader reads it. It uses the accent colour, not
+  the error colour, because nothing is wrong yet.
+- A second Seterusnya with the same brand, model, RAM, GPU and price goes on.
+  If any of those change, they are checked again. Going back to step 2 and on
+  again with the same values does not warn twice.
+- Nothing is counted or sent for a warning.
+
 ### Dropped
 
 - A "detect my GPU" button (WebGL renderer string) (Q14): unreliable and
@@ -154,6 +171,9 @@ press goes on (Q13):
 - Phase 2: `scripts/spec-suggest.test.mjs` (names, merging, the MacBook
   table, matching) and `tests/browser/kongsi-suggest.cjs` (the list, filling,
   notes, events, a missing shop list, English).
+- Phase 3: `softWarnings` in `scripts/spec-suggest.test.mjs` and
+  `tests/browser/kongsi-warnings.cjs` (once, again after a change, errors first,
+  English).
 - Prior art: `tests/browser/other-category.cjs` and
   `tests/browser/university-search.cjs`.
 - No advisor test: the advisor never reads review CPU/GPU (see Phase 1b).

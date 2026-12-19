@@ -136,3 +136,31 @@ test('buildShopIndex only fills a GPU that names a card', () => {
   const gpu = Object.fromEntries(S.buildShopIndex(doc).map((e) => [e.model, e.gpu]));
   assert.deepEqual(plain(gpu), { 'Predator Helios Neo 16S': null, 'LOQ 4UMJ': null, 'Precision 3571': 'Quadro T600 4GB', 'TUF Gaming A16': 'Radeon RX 7700S' });
 });
+
+// ---- Phase 3 (Q13): soft warnings on Seterusnya. They never block.
+test('softWarnings: a MacBook under 8 GB RAM', () => {
+  const keys = (f) => S.softWarnings(f).map((w) => w.key);
+  assert.deepEqual(plain(keys({ brand: 'Apple', model: 'MacBook Air 13 M1', ramGb: 4, priceRm: 3000 })), ['mac-ram']);
+  assert.deepEqual(plain(keys({ brand: 'Apple', model: 'MacBook Air 13 M1', ramGb: 8, priceRm: 3000 })), []);
+  assert.deepEqual(plain(keys({ brand: 'ASUS', model: 'Vivobook 15', ramGb: 4, priceRm: 1500 })), []);
+});
+
+test('softWarnings: an RTX x070 or higher under RM4,000', () => {
+  const keys = (gpu, priceRm) => S.softWarnings({ brand: 'Lenovo', model: 'Legion 9i Pro', ramGb: 32, gpu, priceRm }).map((w) => w.key);
+  for (const g of ['RTX 4070', 'RTX 5070', 'RTX 5080', 'RTX 5090', 'rtx5090 24GB', 'NVIDIA GeForce RTX 4090', 'RTX 5070 Ti']) {
+    assert.deepEqual(plain(keys(g, 3999)), ['gpu-price'], g);
+  }
+  assert.deepEqual(plain(keys('RTX 5090', 4000)), [], 'RM4,000 itself is fine');
+  for (const g of ['RTX 4060', 'RTX 3070', 'RTX 5050', 'Tak pasti', '', null]) assert.deepEqual(plain(keys(g, 3000)), [], String(g));
+  const w = S.softWarnings({ brand: 'Lenovo', model: 'Legion', ramGb: 32, gpu: 'RTX 5090', priceRm: 5000 });
+  assert.deepEqual(plain(w), []);
+  assert.equal(S.softWarnings({ brand: 'Lenovo', model: 'Legion', ramGb: 32, gpu: 'RTX 5090 24GB', priceRm: 3500 })[0].gpu, 'RTX 5090');
+});
+
+test('softWarnings: any price over RM15,000', () => {
+  const keys = (priceRm) => S.softWarnings({ brand: 'MSI', model: 'Titan 18', ramGb: 64, gpu: 'RTX 5090', priceRm }).map((w) => w.key);
+  assert.deepEqual(plain(keys(15001)), ['price-high']);
+  assert.deepEqual(plain(keys(15000)), []);
+  assert.deepEqual(plain(S.softWarnings({ brand: 'Apple', model: 'MacBook Pro 16 M4 Max', ramGb: 4, priceRm: 16000 }).map((w) => w.key)), ['mac-ram', 'price-high']);
+  assert.deepEqual(plain(S.softWarnings({})), []);
+});

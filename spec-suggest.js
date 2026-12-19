@@ -123,5 +123,20 @@
     return hits.slice(0, max || MAX_RESULTS).map((h) => h.e);
   }
 
-  root.SpecSuggest = { fold, cleanName, buildShopIndex, buildMacIndex, search, MAX_RESULTS };
+  // Phase 3 (Q13): specs that are rare enough to be a typo. Shown on
+  // Seterusnya; they never block. A card from the RTX 40 or 50 series at
+  // x070 or higher (4070, 5070, 5080, 5090...) under RM4,000.
+  const BIG_RTX = /\bRTX\s*([45])0([789])0\b/i;
+  function softWarnings(f) {
+    const out = [];
+    const price = Number(f && f.priceRm);
+    const ram = Number(f && f.ramGb);
+    if (f && f.brand === 'Apple' && ram > 0 && ram < 8) out.push({ key: 'mac-ram' });
+    const card = f && typeof f.gpu === 'string' && f.gpu.match(BIG_RTX);
+    if (card && price > 0 && price < 4000) out.push({ key: 'gpu-price', gpu: 'RTX ' + card[1] + '0' + card[2] + '0' });
+    if (price > 15000) out.push({ key: 'price-high' });
+    return out;
+  }
+
+  root.SpecSuggest = { fold, cleanName, buildShopIndex, buildMacIndex, search, softWarnings, MAX_RESULTS };
 })(typeof window !== 'undefined' ? window : globalThis);
