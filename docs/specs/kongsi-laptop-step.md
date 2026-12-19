@@ -1,6 +1,6 @@
 # Spec: Kongsi Laptop step (step 2) enhancement
 
-Status: Phases 1 and 2 live (2026-12-19) · Phase 3 in build · Decided in the grilling session of 2026-12-18 (Q1–Q15)
+Status: Phases 1, 2 and 3 live (2026-12-19) · layout polish in build · Decided in the grilling session of 2026-12-18 (Q1–Q15)
 
 ## Problem Statement
 
@@ -184,3 +184,22 @@ press goes on (Q13):
 - Any outside laptop-specs API.
 - Scraping shop sites.
 - Making GPU required.
+
+## Layout polish (Hallmark audit, 2026-12-19)
+
+Decided with the owner after a Hallmark audit of the live step. Looks and
+wording only; validation, suggestions and warnings are unchanged.
+
+- The GPU label sits in a 44px `.label-row` like the CPU label with its
+  "Cara semak?", so the CPU and GPU fields start level in two columns.
+- Each CPU and GPU error sits right under its field, above "Saya tak pasti".
+- GPU label: "Kad Grafik (GPU)" with a muted "(pilihan)", no dash. The
+  placeholder is just "Cth: NVIDIA RTX 3060"; a hint under the field says
+  "Kosongkan jika tiada kad grafik berasingan." (linked by aria-describedby).
+- Under the step heading: "Isi apa yang anda tahu. Tak pasti? Tandakan
+  'Saya tak pasti'." The three step headings stay as they are.
+- Dark mode `--control-border` goes from 2.2:1 to 3.6:1 on the card
+  (WCAG 1.4.11). The token is shared, so every dark-mode input and chip
+  edge gets the same fix.
+- Left as they are: Harga alone in its row, the Model example, and the
+  accent "Cara semak?".

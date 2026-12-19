@@ -545,9 +545,10 @@
                             </div>
                         </div>
                     </fieldset>
-                    <fieldset class="share-step hidden" id="share-step-2" data-step="2">
+                    <fieldset class="share-step hidden" id="share-step-2" data-step="2" aria-describedby="share-step2-lead">
                         <legend class="sr-only" data-i18n="html.share-form.langkah-2-laptop">Langkah 2: Laptop</legend>
                         <h2 class="share-step-title" tabindex="-1" data-i18n="html.share-form.laptop">Laptop</h2>
+                        <p class="field-hint share-step-lead" id="share-step2-lead" data-i18n="html.share-form.step2-lead">Isi apa yang anda tahu. Tak pasti? Tandakan 'Saya tak pasti'.</p>
                         <div class="form-grid">
                             <div class="form-group">
                                 <label for="share-brand" data-i18n="html.share-form.jenama">Jenama</label>
@@ -593,20 +594,25 @@
                                     </details>
                                 </div>
                                 <input type="text" id="share-cpu" required maxlength="100" placeholder="Cth: AMD Ryzen 7 5800H" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:html.share-form.cth-amd-ryzen">
+                                <p class="field-error" id="err-share-cpu" hidden></p>
                                 <div class="unsure-check">
                                     <input type="checkbox" id="share-cpu-unsure">
                                     <label for="share-cpu-unsure" data-i18n="html.share-form.saya-tak-pasti">Saya tak pasti</label>
                                 </div>
-                                <p class="field-error" id="err-share-cpu" hidden></p>
                             </div>
                             <div class="form-group">
-                                <label for="share-gpu" data-i18n="html.share-form.kad-grafik-gpu">Kad Grafik (GPU) - Pilihan</label>
-                                <input type="text" id="share-gpu" maxlength="100" placeholder="Cth: NVIDIA RTX 3060 (Kosongkan jika tiada)" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:html.share-form.cth-nvidia-rtx">
+                                <!-- Same row height as the CPU label with its 44px "Cara semak?",
+                                     so the CPU and GPU fields start level. -->
+                                <div class="label-row">
+                                    <label for="share-gpu"><span data-i18n="html.share-form.kad-grafik-gpu">Kad Grafik (GPU)</span> <span class="label-optional" data-i18n="html.share-form.pilihan">(pilihan)</span></label>
+                                </div>
+                                <input type="text" id="share-gpu" maxlength="100" placeholder="Cth: NVIDIA RTX 3060" autocomplete="off" spellcheck="false" aria-describedby="share-gpu-hint" data-i18n-attr="placeholder:html.share-form.cth-nvidia-rtx">
+                                <p class="field-error" id="err-share-gpu" hidden></p>
+                                <p class="field-hint" id="share-gpu-hint" data-i18n="html.share-form.gpu-hint">Kosongkan jika tiada kad grafik berasingan.</p>
                                 <div class="unsure-check">
                                     <input type="checkbox" id="share-gpu-unsure">
                                     <label for="share-gpu-unsure" data-i18n="html.share-form.saya-tak-pasti-gpu">Saya tak pasti</label>
                                 </div>
-                                <p class="field-error" id="err-share-gpu" hidden></p>
                             </div>
                             <div class="form-group">
                                 <label for="share-ram" data-i18n="html.share-form.ram-gb">RAM (GB)</label>

@@ -223,7 +223,9 @@
     --rule: oklch(35% 0.012 78);
     --rule-2: oklch(30% 0.010 78);
     --rule-strong: oklch(45% 0.014 78);
-    --control-border: var(--rule-strong); /* dark mode keeps its borders */
+    /* Input and chip edges: 3:1 against card, paper and paper-3 (WCAG 1.4.11);
+       --rule-strong was 2.2:1 on the card. */
+    --control-border: oklch(56% 0.014 78);
 
     /* ---- ink: warm off-white, never pure white ---- */
     --ink: oklch(95% 0.008 78);
@@ -1853,7 +1855,12 @@ input[type="range"]::-moz-range-thumb {
 /* Kongsi step 2 (docs/specs/kongsi-laptop-step.md): the CPU label with its
    "Cara semak?" guide on the right, and the "Saya tak pasti" checkboxes. The
    guide opens onto its own full-width line under the label. */
-.label-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-sm); }
+.label-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-sm); min-height: 44px; margin-bottom: 0.3125rem; }
+.form-group .label-row label { margin-bottom: 0; }
+/* Muted helper text under a field or a step heading, and the "(pilihan)" mark. */
+.field-hint { margin: var(--space-xs) 0 0; font-size: var(--text-sm); line-height: 1.45; color: var(--muted); }
+.share-step-lead { margin: calc(-1 * var(--space-sm)) 0 var(--space-md); }
+.label-optional { color: var(--muted); }
 .spec-help { font-size: var(--text-sm); color: var(--ink-2); }
 .spec-help summary {
     cursor: pointer;
