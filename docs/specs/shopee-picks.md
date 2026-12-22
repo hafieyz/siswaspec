@@ -146,19 +146,26 @@ disagree, this section wins:
   Teroka shows "Terpakai" ("Used") by the price; Tanya leaves them out, so a
   used laptop is never ranked as if it were new.
 - **Sold out:** the feed has no stock, sold-count or rating column, and
-  Shopee pages are never scraped. A laptop shows only while it is in today's
-  feed and is gone the day it drops out; a price still hides 48 hours after
-  its last check. An out-of-stock variant inside a live listing can't be
+  Shopee pages are never scraped. A laptop that drops out of the feed
+  stays until 48 hours after its last check (one gone from the list but still
+  in the feed goes at once), so it may have sold out. An out-of-stock variant inside a live listing can't be
   seen; the student finds out on Shopee.
-- **Links:** every card links through its own `invl.me` tracking link, kept
-  once made, with new ones made daily (up to about 600 a run). A laptop with
-  no tracking link is not shown, never with a plain Shopee link. Involve
-  Asia's rate limit (HTTP 429; on 12 Dec it cut in after 600 links in under
-  a day) stops link-making for that run: the rest wait for the next run, and
-  the laptops that have a link are still written. (Step 1
-  found the feed's `product_short link` is Shopee's own `shope.ee`, not a
-  tracking link, so links are made through the Involve Asia API and kept in
-  `data/shopee-links.json`.)
+- **Links:** every card links through its own `invl.me` tracking link, never a
+  plain Shopee link; a laptop without one is not shown. The feed's
+  `product_short link` is Shopee's own `shope.ee`, not a tracking link, so
+  links are made through the Involve Asia API and kept for good in
+  `.github/data/shopee-links.json`.
+- **Link budget (owner, 2026-12-22):** Involve Asia allows 60 requests a
+  minute and 1,000 new links in any 30 days. We made 3,834 from 11 to 22
+  December, and from 21 December each run stopped at 60. The job now makes at
+  most 30 a day and 950 in any 30 days, so none until about 18 January 2027.
+  First in line: not marked used, RM 2,000 to RM 4,000, RAM named in the
+  title. Never commission.
+- **Reuse:** every link ever made is kept (3,500 restored from git history), so
+  a returning laptop costs nothing. Yesterday's laptops stay on the list with
+  their own check time and hide 48 hours after it.
+- **Alert:** the run fails, after saving the list, when under half as many of
+  the day's laptops reached the site as the run before.
 - **Price:** the lower of `sale_price` and the cheapest variant at RM 500 or
   more, else `price`. Variant prices can be from before a discount (Acer
   Aspire Lite 14: variant RM 3,999, `sale_price` RM 2,793), and variants

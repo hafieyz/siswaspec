@@ -35,7 +35,7 @@ Shopee/Lazada) datang dari JSON dalam repo di bawah `data/`.
 | `src/islands/` | Pulau React: `podium` (Leaderboard), `toaster` (notifikasi), `dock` (aktiviti langsung di telefon), `hero-floaters`, `hero-mascot` (maskot hero dan gelembung kata), `avatar` (maskot kecil di kepala jawapan "SiswaSpecs AI"), `tips` (kad bercahaya Tip Pelajar Baharu), `probe` (ujian pemasangan) |
 | `data/shops.json` | 84 kedai (5 kurasi + 79 OSM), dijana oleh `siswaspec-orchestra/shops/fetch_shops.py` — dijalankan manual, tiada cron |
 | `data/models.json` | Listing Teroka dari Shopee dan Lazada. Baris Shopee ditulis workflow `.github/workflows/shopee-prices.yml` (00:17 UTC harian) dan baris Lazada (`shop: "lazada"`) oleh `.github/workflows/lazada-fetch.yml` (22:43 UTC harian). Kontrak format: `data/README.md` |
-| `data/shopee-picks.json`, `data/shopee-links.json` | Senarai foto Shopee yang diluluskan (tangan, melalui PR sahaja) dan pautan `invl.me` setiap laptop Shopee (ditulis job harga Shopee) |
+| `data/shopee-picks.json`, `.github/data/shopee-links.json` | Senarai foto Shopee yang diluluskan (tangan, melalui PR sahaja) dan pautan `invl.me` setiap laptop Shopee (ditulis job harga Shopee) |
 | `data/model-specs.json` | Spesifikasi (RAM, storan, CPU, GPU, OS) yang diekstrak AI daripada tajuk `models.json`, untuk AI advisor. Dijana workflow `.github/workflows/extract-specs.yml`; jangan sunting dengan tangan |
 | `assets/brand/` | Logo rasmi: fail asal pemilik (`siswaspecs-logo-original.jpg`) dan lukisan semula SVG (`logo-mark.svg`). Maskot: `siswa-mascot-still.webp` (imej pegun dalam HTML), `siswa-mascot.webp` (helaian animasi kecil, telefon dan jawapan) dan `siswa-mascot-hd.webp` (helaian penuh 384px, bingkai pemilik dibesarkan dengan AI, desktop sahaja) |
 | `assets/og-card.jpg` | Kad kongsi 1200x630 (og:image), karya pemilik (2026-12-10) |
@@ -135,7 +135,7 @@ CI (`.github/workflows/ci.yml`) menjalankan semuanya sekali bagi setiap PR yang 
 Workflow `Shopee prices` (`.github/workflows/shopee-prices.yml`) berjalan setiap
 hari 00:17 UTC (08:17 MYT) atau secara manual. Ia membaca seluruh feed Shopee
 Involve Asia (tidak disimpan), menyenaraikan setiap laptop yang lulus peraturan
-feed, membuat pautan `invl.me` untuk yang baharu (`data/shopee-links.json`,
+feed, membuat pautan `invl.me` untuk yang baharu (`.github/data/shopee-links.json`, paling banyak 30 sehari dan 950 dalam 30 hari,
 sehingga 600 satu larian) dan menggantikan baris Shopee dalam `data/models.json`
 (baris Lazada dikekalkan), lalu mencetuskan ekstrak spesifikasi. Ia berhenti
 tanpa mengubah `models.json` bila feed kosong atau tak boleh dibaca, bila

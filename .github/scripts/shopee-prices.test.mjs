@@ -12,7 +12,7 @@ import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import { findLaptopRows, addLinks, applyFeed, safetyCheck, summary, run, photoFrom } from './shopee-prices.mjs';
+import { findLaptopRows, addLinks, applyFeed, linkBudget, linkOrder, safetyCheck, summary, run, photoFrom } from './shopee-prices.mjs';
 
 const NOW = '2026-12-12T00:17:00.000Z';
 const listing = (o = {}) => ({ key: '1:10', shopId: '1', itemId: '10', title: 'Acer Aspire Lite 15 i5 16GB 512GB', shopName: 'Acer Store',
@@ -179,6 +179,7 @@ test('run() keeps links it made even when it must stop, so they are not remade',
 test('run() still writes the rows that got a link when the rate limit cuts in', async () => {
     const big = { ...OLD, models: [OLD.models[0], ...Array.from({ length: 40 }, (_, i) => ({ id: `m-9:${i}`, shop: 'shopee', name: 'x', priceRm: 2000,
         priceCheckedAt: NOW, url: 'https://invl.me/z' }))] };
+    big.models.slice(1).forEach(m => { m.priceCheckedAt = '2026-12-09T00:17:00.000Z'; }); // too old to be kept
     const f = await files({ models: big });
     const csv = 'shopid,itemid,title,shop_name,global_category1,global_category2,sale_price\n'
         + Array.from({ length: 30 }, (_, i) => `8,${i},Laptop model ${i},Kedai,Computers & Accessories,Laptops,2000\n`).join('');
@@ -195,4 +196,66 @@ test('run() still writes the rows that got a link when the rate limit cuts in', 
 test('photoFrom takes the photo hash from a Shopee image column only', () => {
     assert.equal(photoFrom({ image_link: 'https://down-my.img.susercontent.com/file/abcdef123456' }), 'abcdef123456');
     assert.equal(photoFrom({ image_link: 'https://evil.test/file/abcdef123456' }), null);
+});
+
+// ---- Staying inside Involve Asia's 1,000 new links per 30 days
+// (docs/specs/shopee-picks.md, Link budget).
+test('linkBudget: 30 new links a day, and none once 950 were made in 30 days', () => {
+    const now = '2027-01-20T06:00:00.000Z';
+    assert.equal(linkBudget({}, now), 30);
+    assert.equal(linkBudget(undefined, now), 30);
+    assert.equal(linkBudget({ '2027-01-20': 12 }, now), 18, 'a second run the same day shares the 30');
+    assert.equal(linkBudget({ '2027-01-05': 940 }, now), 10);
+    assert.equal(linkBudget({ '2027-01-05': 3000 }, now), 0);
+    assert.equal(linkBudget({ '2026-12-21': 950 }, now), 0, '30 days ago still counts');
+    assert.equal(linkBudget({ '2026-12-20': 3000 }, now), 30, '31 days ago does not');
+});
+
+test('linkOrder: new links go first to unmarked RM2,000 to RM4,000 laptops whose title names the RAM', () => {
+    const l = (key, o) => listing({ key, ...o });
+    const got = linkOrder([
+        l('used', { used: true, fromRm: 2500 }), l('dear', { fromRm: 9000 }), l('no-ram', { fromRm: 2500, title: 'HP 14 Laptop' }),
+        l('best', { fromRm: 2000 }), l('best2', { fromRm: 4000 }),
+    ]).map(x => x.key);
+    assert.deepEqual(got, ['best', 'best2', 'no-ram', 'dear', 'used']);
+});
+
+const row = (n, at, o = {}) => ({ id: `m-9:${n}`, shop: 'shopee', name: `Laptop ${n}`, shopName: 'Kedai', priceRm: 2000, priceCheckedAt: at, url: `https://invl.me/${n}`, ...o });
+
+test('applyFeed keeps yesterday\'s laptops with their own check time, never older ones', () => {
+    const old = { ...OLD, models: [OLD.models[0], row(1, '2026-12-11T00:17:00.000Z'), row(2, '2026-12-10T00:17:00.000Z'),
+        row(3, '2026-12-11T00:17:00.000Z'), row(4, '2026-12-11T00:17:00.000Z', { name: 'ACER  aspire Lite 15 i5 16GB 512GB', shopName: 'Acer Store' })] };
+    const doc = applyFeed(old, [listing()], { '1:10': 'https://invl.me/a' }, [], { now: NOW, seen: new Set(['1:10', '9:3']) });
+    assert.deepEqual(doc.models.filter(m => m.shop === 'shopee').map(m => [m.id, m.priceCheckedAt]),
+        [['m-1:10', NOW], ['m-9:1', '2026-12-11T00:17:00.000Z']],
+        'gone: two days old, in today\'s feed but no longer listed, and the same laptop from the same shop');
+    assert.equal(doc.counts.shopee, 2);
+});
+
+test('run() keeps every link it has, counts new ones by day, and stops at the budget', async () => {
+    const f = await files({ links: { links: { '3:30': 'https://invl.me/old' }, made: { '2026-12-01': 949 } } });
+    const made = [];
+    const r = await run({ feedUrl: 'https://feed.test/x', ...f, make: async (l) => { made.push(l.key); return `https://invl.me/${l.itemId}`; },
+        fetchImpl: async () => new Response(CSV), now: () => NOW });
+    assert.equal(made.length, 1, 'one link left in the 30 days');
+    const doc = JSON.parse(await readFile(f.linksFile, 'utf8'));
+    assert.equal(doc.links['3:30'], 'https://invl.me/old', 'a laptop out of the feed keeps its link for when it returns');
+    assert.deepEqual(doc.made, { '2026-12-01': 949, '2026-12-12': 1 });
+    assert.match(summary(r), /950 of 950 made in the last 30 days/);
+});
+
+test('run() writes the list but raises an alert when today\'s laptops on the site halve', async () => {
+    const at = OLD.shopee_generated_at;
+    const f = await files({ models: { ...OLD, models: [OLD.models[0], ...Array.from({ length: 21 }, (_, i) => row(i, at))] } });
+    const csv = 'shopid,itemid,title,shop_name,global_category1,global_category2,sale_price\n'
+        + Array.from({ length: 30 }, (_, i) => `8,${i},Laptop model ${i},Kedai,Computers & Accessories,Laptops,2000\n`).join('');
+    const links = (n) => ({ links: Object.fromEntries(Array.from({ length: n }, (_, i) => [`8:${i}`, `https://invl.me/${i}`])) });
+    const go = async (n) => { await writeFile(f.linksFile, JSON.stringify(links(n))); return run({ feedUrl: 'https://feed.test/x', ...f, make: null, fetchImpl: async () => new Response(csv), now: () => NOW }); };
+    const models = await readFile(f.modelsFile, 'utf8');
+    const bad = await go(10);
+    assert.equal(bad.wrote, true);
+    assert.match(bad.alert, /10 .*21/);
+    assert.match(summary(bad), /Check this/);
+    await writeFile(f.modelsFile, models);
+    assert.equal((await go(11)).alert, null);
 });
