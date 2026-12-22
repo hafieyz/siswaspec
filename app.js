@@ -1133,9 +1133,20 @@ const app = {
     // Clean names ("Lenovo Legion Y9000P") from spec extraction, fetched the
     // first time the Model tab opens (mobile round PR 5). Until they arrive,
     // or for listings without one, rows show the tidied Shopee title.
+    MODEL_SPECS_WAIT_MS: 3000,
+
     loadModelSpecs: function() {
         if (this._modelSpecsLoading) return;
         this._modelSpecsLoading = true;
+        // The first order needs the specs, so the list waits for them, but
+        // only this long: a slow or failed file must not leave it empty.
+        this._modelSpecsWaiting = true;
+        const stopWaiting = () => {
+            if (!this._modelSpecsWaiting) return;
+            this._modelSpecsWaiting = false;
+            if (this._modelsLoaded) this.renderModels();
+        };
+        setTimeout(stopWaiting, this.MODEL_SPECS_WAIT_MS);
         this.loadJson('/data/model-specs.json').then(data => {
             const specs = (data && data.specs && typeof data.specs === 'object') ? data.specs : {};
             const names = {};
@@ -1144,9 +1155,10 @@ const app = {
                 if (typeof dn === 'string' && dn.trim()) names[id] = dn.trim().slice(0, 120);
             });
             this.state.modelDisplayNames = names;
-            this.state.modelSpecs = specs; // Bandingkan from a Teroka card takes its specs
+            this.state.modelSpecs = specs; // the card's spec line, the order, and Bandingkan
+            this._modelSpecsWaiting = false;
             if (this.state.activeSubtab === 'models') this.renderModels();
-        }).catch(() => { this._modelSpecsLoading = false; /* keep the tidied titles; retry next open */ });
+        }).catch(() => { this._modelSpecsLoading = false; stopWaiting(); /* keep the tidied titles; retry next open */ });
     },
 
     loadModels: function() {
@@ -1433,7 +1445,9 @@ const app = {
         const grid = document.getElementById('model-grid');
         if (!grid) return;
         const q = ((document.getElementById('model-search') || {}).value || '').trim().toLowerCase();
-        const sort = (document.getElementById('model-sort') || {}).value || 'price-asc';
+        const sort = (document.getElementById('model-sort') || {}).value || 'clear';
+        if (sort === 'clear' && this._modelSpecsWaiting && this.state.models.length) return; // still "Memuatkan…"
+        const specs = this.state.modelSpecs; // unset until loaded, or if it failed
 
         const clean = this.state.modelDisplayNames || {};
         let rows = this.state.models.slice();
@@ -1444,6 +1458,10 @@ const app = {
         const shownName = (m) => clean[m.id] || this.tidyModelName(m.name) || m.name;
         rows.sort((a, b) => {
             if (sort === 'name') return shownName(a).localeCompare(shownName(b));
+            if (sort === 'clear' && specs) {
+                const byClear = SpecSuggest.clearFirst(b, specs[b.id]) - SpecSuggest.clearFirst(a, specs[a.id]);
+                if (byClear) return byClear;
+            }
             const pa = a.priceRm === null || a.priceRm === undefined ? Infinity : a.priceRm;
             const pb = b.priceRm === null || b.priceRm === undefined ? Infinity : b.priceRm;
             return sort === 'price-desc' ? pb - pa : pa - pb;
@@ -1555,13 +1573,14 @@ const app = {
             if (m.used === true) price.append(' ', this.el('span', { class: 'model-used', text: tr('models.used') }));
             main.appendChild(price);
 
-            // A clean name already says what the laptop is; the note is for
-            // titles we couldn't name.
-            if (m.specNote && !displayName) {
-                const sp = document.createElement('p');
-                sp.className = 'model-spec meta-row is-one-line';
-                this.append(sp, this.metaParts(this.tidySpecNote(m.specNote)));
-                main.appendChild(sp);
+            // RAM, storage, CPU (and a real GPU), or a plain "check at the
+            // shop" when we don't know (docs/specs/cari-model.md).
+            if (specs) {
+                const spec = SpecSuggest.listingSpec(specs[m.id]);
+                // An old row's own spec note, tidied, stands in when it has one.
+                const parts = spec ? spec.parts : (m.specNote && !displayName ? this.tidySpecNote(m.specNote) : [tr('models.spec-unknown')]);
+                main.appendChild(this.el('p', { class: 'model-spec', text: parts.join(', ') }));
+                if (spec && spec.multi) main.appendChild(this.el('p', { class: 'model-variants', text: tr('models.several-options') }));
             }
 
             // Rating and sales count are the seller's own numbers, shown only

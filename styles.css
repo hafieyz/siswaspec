@@ -3255,7 +3255,8 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
 .model-price { font-weight: 600; color: var(--text-primary); margin: 0; }
 /* A used laptop (docs/specs/shopee-picks.md, Whole feed): a plain word, not a badge. */
 .model-used { margin-left: 0.25em; font-weight: 400; font-size: var(--text-sm); color: var(--text-secondary); }
-.model-spec { font-size: var(--text-sm); color: var(--text-muted); margin: 0; }
+.model-spec { font-size: var(--text-sm); color: var(--text-secondary); margin: 0; overflow-wrap: anywhere; }
+.model-variants { font-size: var(--text-xs); color: var(--text-muted); margin: 0; }
 .model-meta { font-size: var(--text-sm); color: var(--text-secondary); margin: 0; }
 .model-shop {
     font-size: var(--text-xs);
@@ -4252,7 +4253,7 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
     #model-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); }
     .model-card { padding: var(--space-xs); }
     .model-card-link:hover, .model-card-link:focus-visible { transform: none; }
-    .model-thumb { grid-column: 1; grid-row: 1 / span 4; align-self: start; width: 72px; margin-right: calc(var(--space-sm) - 0.3em); }
+    .model-thumb { grid-column: 1; grid-row: 1 / span 5; align-self: start; width: 72px; margin-right: calc(var(--space-sm) - 0.3em); }
     .model-card h2 {
         grid-column: 2 / -1; grid-row: 1;
         font-size: var(--text-sm);
@@ -4262,8 +4263,9 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
     }
     .model-price { grid-column: 2; grid-row: 2; font-size: var(--text-sm); white-space: nowrap; }
     .model-meta { grid-column: 3 / -1; grid-row: 2; margin-left: var(--space-xs); }
-    .model-spec { grid-column: 2 / -1; grid-row: 3; font-size: var(--text-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .model-shop { grid-column: 2 / 4; grid-row: 4; }
+    .model-spec { grid-column: 2 / -1; grid-row: 3; font-size: var(--text-xs); }
+    .model-variants { grid-column: 2 / -1; grid-row: 4; }
+    .model-shop { grid-column: 2 / 4; grid-row: 5; }
     /* The photo, name and price keep the compact row; the three buttons sit in
        one row under it (WhatsApp share spec), each 44px tall. */
     .model-card { display: flex; flex-direction: column; gap: var(--space-xs); }

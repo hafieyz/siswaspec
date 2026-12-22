@@ -148,6 +148,8 @@
   "models.showing": "Memaparkan {shown} daripada {total} model.",
   "models.sold": "{sold} terjual",
   "models.sold-million": "j+",
+  "models.spec-unknown": "Spesifikasi: semak di kedai",
+  "models.several-options": "Ada beberapa pilihan, semak harga di kedai",
   "models.taken": "Harga diambil {when}.",
   "models.taken-both": "Harga Shopee diambil {sp}{spNote}. Harga Lazada diambil {lz}{lzNote}.",
   "models.taken-stale": "Harga diambil {when}, mungkin sudah berubah. Semak di kedai sebelum membuat keputusan.",
