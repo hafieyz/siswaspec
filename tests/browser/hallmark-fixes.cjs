@@ -278,7 +278,7 @@ const EMOJI = /\p{Extended_Pictographic}/u;
         const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
         for (let n; (n = walk.nextNode());) {
           const el = n.parentElement;
-          if (!el || el.closest('script, style, .hidden, .card-review, .qa-question-text, .answer-text, .card-quote')) continue;
+          if (!el || el.closest('script, style, .hidden, .card-review, .qa-question-text, .answer-text, .card-quote, .model-shop')) continue;
           const b = el.getBoundingClientRect(); if (!b.width || !b.height || getComputedStyle(el).visibility === 'hidden') continue;
           const t = n.textContent;
           if (t.includes('·')) dots.push(t.trim().slice(0, 50));
