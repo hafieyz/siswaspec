@@ -1,8 +1,8 @@
 // The daily Shopee job (docs/specs/shopee-picks.md, Whole feed).
 // Streams the official Shopee MY - CPS data feed (Involve Asia) once, keeps
 // every laptop the feed rules list (shopee-feed.mjs), makes an invl.me
-// tracking link for each one that has none yet (kept in
-// data/shopee-links.json), and writes every listed laptop that has a link as
+// tracking link for the ones that have none yet, within the link budget (kept
+// in .github/data/shopee-links.json), and writes every listed laptop that has a link as
 // a Shopee row in data/models.json, with priceCheckedAt; the site and Tanya
 // hide a price 48 hours after its check. Lazada rows are kept as they are.
 // No scraping: the feed is the only source.
@@ -15,7 +15,7 @@
 //
 // Env: INVOLVE_SHOPEE_FEED_URL (never printed); INVOLVE_API_KEY and
 // INVOLVE_API_SECRET for new links (without them, new laptops wait); optional
-// PICKS_FILE, MODELS_FILE, LINKS_FILE, LINK_LIMIT.
+// PICKS_FILE, MODELS_FILE, LINKS_FILE.
 import { readFile, writeFile, appendFile } from 'node:fs/promises';
 
 import { checkModels } from './check-models.mjs';
@@ -25,7 +25,13 @@ import { feedMarkdown, photoFrom, PHOTO_BASE, tallyFeed } from './shopee-feed.mj
 export { photoFrom, PHOTO_BASE };
 
 const LINK_HOST = 'invl.me';
-const LINK_LIMIT = 600;
+// Involve Asia allows 1,000 new links per account in any 30 days. The job
+// stops at 950 (hand-made pick links use the rest) and spreads them out.
+const LINKS_PER_30_DAYS = 950;
+const LINKS_PER_DAY = 30;
+const DAY_MS = 86400000;
+// Yesterday's rows stay; two-day-old ones would hide on the site anyway (48h).
+const KEEP_HOURS = 40;
 const key = (shopId, itemId) => `${String(shopId).trim()}:${String(itemId).trim()}`;
 const rm = n => 'RM ' + Math.round(n).toLocaleString('en-MY');
 const onLinkHost = (link) => { try { const u = new URL(String(link)); return u.protocol === 'https:' && u.hostname === LINK_HOST; } catch { return false; } };
@@ -51,12 +57,35 @@ export async function findLaptopRows(res) {
     return { rows, laptops };
 }
 
+const made30 = (made, now) => {
+    const since = new Date(Date.parse(now) - 30 * DAY_MS).toISOString().slice(0, 10);
+    return Object.entries(made || {}).reduce((n, [day, c]) => (day >= since ? n + c : n), 0);
+};
+
+// How many new links this run may make. made: { 'YYYY-MM-DD' (UTC): count }.
+export function linkBudget(made, now) {
+    const today = (made || {})[now.slice(0, 10)] || 0;
+    return Math.max(0, Math.min(LINKS_PER_DAY - today, LINKS_PER_30_DAYS - made30(made, now)));
+}
+
+// Who gets the few new links first: laptops a student is likely to want, not
+// marked used, RM 2,000 to RM 4,000, whose title names the RAM (so the card
+// can show specs). Never commission.
+export function linkOrder(listings) {
+    const rank = (l) => {
+        if (l.used) return 3;
+        const ram = /\b(?:8|12|16|18|24|32|36|48|64)\s?GB?\b|\b(?:8|16|24|32)GD\d/i.test(l.title);
+        if (l.fromRm < 2000 || l.fromRm > 4000) return 2;
+        return ram ? 0 : 1;
+    };
+    return [...listings].sort((a, b) => rank(a) - rank(b));
+}
+
 // make(listing) returns a link, or make is null (no API key). Each link must
 // be https on invl.me. limit counts tries; the rest wait for the next run.
 // Involve Asia's rate limit (HTTP 429) stops the tries: every laptop left
-// waits for the next run instead of failing one by one. On 12 Dec it cut in
-// after 600 links in under a day (414 on one run, 186 on the next).
-export async function addLinks(listings, linksDoc, make, { limit = LINK_LIMIT } = {}) {
+// waits for the next run instead of failing one by one.
+export async function addLinks(listings, linksDoc, make, { limit = LINKS_PER_DAY } = {}) {
     const links = linksDoc.links || (linksDoc.links = {});
     let made = 0, skipped = 0, tries = 0, rateLimited = false;
     const failed = [];
@@ -78,8 +107,11 @@ export async function addLinks(listings, linksDoc, make, { limit = LINK_LIMIT } 
 }
 
 // The new models.json: Lazada rows kept; every Shopee row replaced by the
-// listed laptops that have a link. Does not change oldDoc.
-export function applyFeed(oldDoc, listings, links, picks, { now }) {
+// listed laptops that have a link, plus yesterday's rows that are not in
+// today's feed, with their own check time (most of the feed changes daily).
+// seen: every laptop key in today's feed; one that is there but no longer
+// listed is gone. Does not change oldDoc.
+export function applyFeed(oldDoc, listings, links, picks, { now, seen = new Set() }) {
     const { shopee_picks: _pilot, ...kept } = oldDoc;
     const lazada = (oldDoc.models || []).filter(m => !isShopee(m));
     const pickBy = new Map((picks || []).map(p => [key(p.shopId, p.itemId), p]));
@@ -95,6 +127,12 @@ export function applyFeed(oldDoc, listings, links, picks, { now }) {
             ...(pick ? { pickId: pick.id } : {}),
         };
     });
+    const same = (m) => `${m.shopName || ''}|${m.name || ''}`.toLowerCase().replace(/\s+/g, ' ');
+    const ids = new Set(shopee.map(m => m.id)), names = new Set(shopee.map(same));
+    const kept48 = (oldDoc.models || []).filter(m => isShopee(m) && onLinkHost(m.url)
+        && Date.parse(now) - Date.parse(m.priceCheckedAt) <= KEEP_HOURS * 3600000
+        && !ids.has(m.id) && !seen.has(String(m.id).replace(/^m-/, '')) && !names.has(same(m)));
+    shopee.push(...kept48);
     // generated_at is the one date quoted for every price: the older shop's.
     const lz = oldDoc.lazada_generated_at;
     const generatedAt = lazada.length && lz && Date.parse(lz) < Date.parse(now) ? lz : now;
@@ -126,14 +164,26 @@ export function safetyCheck(oldDoc, rows, { laptops, listed = rows.length }) {
     return { stop: null, moves };
 }
 
+// The list was written, but far fewer laptops than last run got onto the site
+// (on 21 Dec 2026 it fell from 342 to 69 and the job still looked fine).
+// Counts only rows checked in each run, not the ones kept from the day before.
+export function dropAlert(oldDoc, doc) {
+    const fresh = (d) => (d.models || []).filter(m => isShopee(m) && m.priceCheckedAt === d.shopee_generated_at).length;
+    const before = fresh(oldDoc), after = fresh(doc);
+    return before >= 20 && after < before / 2 ? `${after} Shopee laptops from today's feed reached the site, under half of the ${before} last time` : null;
+}
+
 const plain = (s, n) => String(s || '').replace(/https?:\/\/\S+/gi, '').replace(/[<>[\]()|`*_\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 
-export function summary({ rows, seconds = null, wrote, stop = null, written = 0, links, moves = [], feed = null }) {
+export function summary({ rows, seconds = null, wrote, stop = null, written = 0, links, moves = [], feed = null, alert = null, kept = 0, inWindow = null }) {
     const L = ['## Shopee prices', ''];
     L.push(`Feed rows read: ${rows}${seconds !== null ? ` (in ${seconds}s)` : ''}.`);
     L.push(wrote ? `Shopee rows written: **${written}**. data/models.json updated.` : `Nothing written to data/models.json${stop ? `: ${stop}` : ''}.`);
+    if (kept) L.push(`Kept from yesterday: ${kept}.`);
+    if (alert) L.push('', `**Check this:** ${alert}.`);
     if (links) {
         L.push('', `- Tracking links made: ${links.made}`, `- Failed: ${links.failed.length}`, `- Waiting for the next run (limit or no API key): ${links.skipped}`);
+        if (inWindow !== null) L.push(`- ${inWindow} of ${LINKS_PER_30_DAYS} made in the last 30 days`);
         if (links.rateLimited) L.push("- Involve Asia's rate limit (HTTP 429) was reached: no more links this run, the rest wait for the next run.");
         for (const f of links.failed.slice(0, 10)) L.push(`  - ${f.key}: ${plain(f.why, 120)}`);
     }
@@ -145,7 +195,7 @@ export function summary({ rows, seconds = null, wrote, stop = null, written = 0,
 }
 
 export async function run({ feedUrl, picksFile, modelsFile, linksFile, make = null, fetchImpl = fetch,
-    now = () => new Date().toISOString(), limit = LINK_LIMIT }) {
+    now = () => new Date().toISOString() }) {
     const started = Date.now();
     const picks = JSON.parse(await readFile(picksFile, 'utf8')).picks || [];
     const oldDoc = JSON.parse(await readFile(modelsFile, 'utf8'));
@@ -162,17 +212,18 @@ export async function run({ feedUrl, picksFile, modelsFile, linksFile, make = nu
         const k = key(p.shopId, p.itemId);
         if (!linksDoc.links[k] && onLinkHost(p.deeplink)) linksDoc.links[k] = p.deeplink;
     }
-    const links = await addLinks(feed.shown, linksDoc, make, { limit });
-    // Keep only the links of laptops listed today; one that comes back later
-    // gets a new link.
+    const nowIso = now();
+    linksDoc.made = linksDoc.made || {};
+    const links = await addLinks(linkOrder(feed.shown), linksDoc, make, { limit: linkBudget(linksDoc.made, nowIso) });
+    // Every link is kept: a laptop that returns to the feed reuses its own.
+    if (links.made) linksDoc.made[nowIso.slice(0, 10)] = (linksDoc.made[nowIso.slice(0, 10)] || 0) + links.made;
     if (laptops.length) {
-        const listed = new Set(feed.shown.map(l => l.key));
-        linksDoc.links = Object.fromEntries(Object.entries(linksDoc.links).filter(([k]) => listed.has(k)).sort());
-        await writeFile(linksFile, JSON.stringify(linksDoc, null, 2) + '\n');
+        linksDoc.links = Object.fromEntries(Object.entries(linksDoc.links).sort());
+        await writeFile(linksFile, JSON.stringify(linksDoc, null, 1) + '\n');
     }
 
-    const nowIso = now();
-    const doc = applyFeed(oldDoc, feed.shown, linksDoc.links, picks, { now: nowIso });
+    const seen = new Set(laptops.map(r => key(r.shopid, r.itemid)));
+    const doc = applyFeed(oldDoc, feed.shown, linksDoc.links, picks, { now: nowIso, seen });
     const shopeeRows = doc.models.filter(isShopee);
     let { stop, moves } = safetyCheck(oldDoc, shopeeRows, { laptops: laptops.length, listed: feed.shown.length });
     if (!stop) {
@@ -181,7 +232,9 @@ export async function run({ feedUrl, picksFile, modelsFile, linksFile, make = nu
         else await writeFile(modelsFile, JSON.stringify(doc, null, 2) + '\n');
     }
     const seconds = Math.round((Date.now() - started) / 1000);
-    return { rows, seconds, wrote: !stop, stop, written: stop ? 0 : shopeeRows.length, links, moves, feed };
+    return { rows, seconds, wrote: !stop, stop, written: stop ? 0 : shopeeRows.length, links, moves, feed,
+        kept: stop ? 0 : shopeeRows.filter(m => m.priceCheckedAt !== nowIso).length,
+        alert: stop ? null : dropAlert(oldDoc, doc), inWindow: made30(linksDoc.made, nowIso) };
 }
 
 // The Involve Asia deeplink maker, or null without an API key.
@@ -207,9 +260,10 @@ async function main() {
             const make = await linkMaker({ key: env.INVOLVE_API_KEY, secret: env.INVOLVE_API_SECRET });
             const r = await run({ feedUrl: env.INVOLVE_SHOPEE_FEED_URL, make,
                 picksFile: env.PICKS_FILE || 'data/shopee-picks.json', modelsFile: env.MODELS_FILE || 'data/models.json',
-                linksFile: env.LINKS_FILE || 'data/shopee-links.json', limit: Number(env.LINK_LIMIT) || LINK_LIMIT });
+                linksFile: env.LINKS_FILE || '.github/data/shopee-links.json' });
             text = summary(r);
-            if (r.stop) process.exitCode = 1;
+            // An alert still saves the list; the failed run is what gets noticed.
+            if (r.stop || r.alert) process.exitCode = 1;
         } catch (err) {
             // The message never carries the feed URL: fetch errors name only the cause.
             text = `## Shopee prices\n\nStopped, nothing written: ${String(err.message).replace(/https?:\/\/\S+/g, '<url>')}\n`;

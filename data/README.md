@@ -5,7 +5,7 @@
 | `models.json` | Shopee rows: `.github/scripts/shopee-prices.mjs` (daily, 08:17 MYT), one row per laptop the whole Involve Asia feed lists (`priceCheckedAt`, `url` on `invl.me`, optional `priceFrom`, `used`, `pickId`; no commission field). It replaces every Shopee row each run. Lazada rows (`shop: "lazada"`, ids `lz-<productId>`): `.github/scripts/lazada-fetch.mjs`, which keeps every Shopee row as it is | Site (Teroka), spec extraction, AI advisor |
 | `model-specs.json` | `.github/workflows/extract-specs.yml` only. Don't edit by hand | AI advisor |
 | `shopee-picks.json` | By hand, through pull requests only: the approved-photo list. A pick's `photoHash` (the feed photo the owner approved) wins over the feed photo; its deeplink is reused. The course and why fields are no longer used. Checked by `.github/scripts/shopee-picks.test.mjs`. Spec: `docs/specs/shopee-picks.md` | `shopee-prices.mjs` (the advisor still parses it but shows no picks) |
-| `shopee-links.json` | `shopee-prices.mjs` only: the `invl.me` tracking link of each listed Shopee laptop (`"<shopid>:<itemid>"` → link), made once through the Involve Asia API and kept while the laptop stays listed | `shopee-prices.mjs` |
+| `shopee-links.json` | Nothing since 2026-12-22. Links moved to `.github/data/shopee-links.json` (not published with the site); delete this copy | nothing |
 | `shops.json` | `siswaspec-orchestra/shops/fetch_shops.py` (manual) | Site (Teroka map) |
 
 ## Contract for `models.json`
