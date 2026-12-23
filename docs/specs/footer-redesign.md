@@ -23,6 +23,7 @@ students somewhere they could not use.
    - Komisen tidak mengubah harga atau susunan (Pendedahan afiliat)
    - Data dari graduan, Shopee, Lazada dan OpenStreetMap (Sumber data)
    - Nama anda dipaparkan secara awam (Privasi)
+   Beside the MakaKami badge: Ko-fi's button (docs/adr/0020-kofi-button.md).
 4. **Bottom line**: © current year SiswaSpecs, and the "not a seller"
    disclaimer.
 
