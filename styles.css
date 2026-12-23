@@ -3414,7 +3414,7 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
 
 .footer-top {
     display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
     gap: var(--space-xl);
 }
 
@@ -3422,7 +3422,7 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
 .footer-tagline { margin-top: var(--space-2xs); color: var(--ink); font-size: var(--text-base); }
 .footer-contact { margin-top: var(--space-sm); max-width: 46ch; }
 
-.footer-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg); }
+.footer-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-lg); }
 .footer-links h2 {
     font-family: var(--font-display);
     font-size: var(--text-sm);
@@ -3431,6 +3431,17 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
 }
 .footer-links ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.15rem; }
 .footer-links a { color: var(--ink-2); text-decoration: none; display: inline-block; padding: 0.2rem 0; }
+.footer-about button {
+    font: inherit;
+    text-align: start;
+    color: var(--ink-2);
+    background: none;
+    border: 0;
+    padding: 0.2rem 0;
+    cursor: pointer;
+}
+.footer-about button[aria-expanded="true"] { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.footer-about button:hover,
 .footer-links a:hover { color: var(--accent-deep); text-decoration: underline; text-underline-offset: 2px; }
 
 .footer-contact,
@@ -3448,33 +3459,18 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
 .trust-body a { color: var(--accent-deep); text-decoration: underline; text-underline-offset: 2px; }
 :root[data-theme="dark"] .footer-contact a { color: var(--accent); }
 
-/* Four one-line trust points; each opens to its full text. */
-.footer-trust {
+/* The full text behind the Tentang buttons, one box at a time. */
+.footer-info {
+    position: relative;
     margin-top: var(--space-lg);
-    padding-top: var(--space-md);
-    border-top: 1px solid var(--rule);
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 var(--space-lg);
-    align-items: start;
+    padding: var(--space-md) var(--space-lg);
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius);
+    background: var(--card);
+    scroll-margin-block: var(--space-md);
 }
-.footer-trust summary {
-    /* list-item keeps the browser's own open/closed triangle (site rule). */
-    display: list-item;
-    padding: 0.55rem 0;
-    cursor: pointer;
-    font-size: var(--text-sm);
-    color: var(--ink);
-}
-.footer-trust summary::marker { color: var(--accent-deep); }
-.trust-tag {
-    margin-left: var(--space-xs);
-    font-size: var(--text-xs);
-    color: var(--ink-2);
-    text-decoration: underline;
-    text-underline-offset: 2px;
-}
-.trust-body { padding: 0 0 var(--space-sm) 1.1rem; }
+.footer-info h3 { margin: 0 44px var(--space-xs) 0; font-size: var(--text-base); color: var(--ink); }
+.trust-body { max-width: 75ch; }
 .trust-body p + p { margin-top: var(--space-xs); }
 .trust-body ul { padding-left: 1.1rem; margin-bottom: var(--space-xs); }
 
@@ -3515,8 +3511,12 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
     .site-footer { padding-top: var(--space-lg); }
     .footer-inner { padding: 0 var(--space-md); }
     .footer-top { grid-template-columns: 1fr; gap: var(--space-lg); }
-    .footer-trust { grid-template-columns: 1fr; }
-    .footer-trust summary { min-height: 44px; }
+    /* Two columns of links; Tentang gets its own row under them. */
+    .footer-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .footer-about { grid-column: 1 / -1; }
+    .footer-about ul { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-lg); }
+    .footer-about button { min-height: 44px; padding: 0; }
+    .footer-info { padding: var(--space-md); scroll-margin-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + var(--space-md)); }
     .footer-links a,
     .footer-brand .logo { display: inline-flex; align-items: center; min-height: 44px; padding: 0; }
 }

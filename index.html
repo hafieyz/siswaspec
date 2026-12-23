@@ -516,7 +516,8 @@
                         <div class="form-grid">
                             <div class="form-group">
                                 <label for="share-name" data-i18n="html.share-form.nama-anda">Nama Anda</label>
-                                <input type="text" id="share-name" required maxlength="50" placeholder="Cth: Ali bin Abu" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:html.share-form.cth-ali-bin">
+                                <input type="text" id="share-name" aria-describedby="share-name-hint" required maxlength="50" placeholder="Cth: Ali bin Abu" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:html.share-form.cth-ali-bin">
+                                <p class="field-hint" id="share-name-hint" data-i18n="html.share-form.nama-awam">Nama ini dipaparkan secara awam.</p>
                                 <p class="field-error" id="err-share-name" hidden></p>
                             </div>
                             <div class="form-group">
@@ -927,18 +928,28 @@
                             <li><a href="#/explore/shops" data-i18n="html.nav.kedai-berdekatan">Kedai berdekatan</a></li>
                         </ul>
                     </div>
+                    <div class="footer-about">
+                        <h2 data-i18n="html.footer.tentang">Tentang</h2>
+                        <ul>
+                            <li><button type="button" data-act="footer-info" aria-expanded="false" aria-controls="footer-info-skor" data-i18n="html.footer.cara-skor-dikira">Cara skor dikira</button></li>
+                            <li><button type="button" data-act="footer-info" aria-expanded="false" aria-controls="footer-info-data" data-i18n="html.footer.sumber-data">Sumber data</button></li>
+                            <li><button type="button" data-act="footer-info" aria-expanded="false" aria-controls="footer-info-privasi" data-i18n="html.footer.nama-privasi">Nama &amp; privasi</button></li>
+                        </ul>
+                    </div>
                 </nav>
             </div>
             <div class="footer-trust">
-                <details>
-                    <summary><span class="trust-title" data-i18n="html.footer.skor-dari-spesifikasi">Skor dari spesifikasi graduan sebenar</span><span class="trust-tag" data-i18n="html.footer.metodologi">Metodologi</span></summary>
+                <section class="footer-info" id="footer-info-skor" aria-labelledby="footer-info-skor-title" hidden>
+                    <h3 id="footer-info-skor-title" data-i18n="html.footer.cara-skor-dikira">Cara skor dikira</h3>
+                    <button type="button" class="close-modal footer-info-close" data-act="footer-info-close" aria-label="Tutup" data-i18n-attr="aria-label:html.uni-modal.tutup">×</button>
                     <div class="trust-body">
                         <p><span data-i18n="html.footer.skor-kesesuaian-dikira">Skor kesesuaian dikira daripada spesifikasi yang dikongsi pengguna: RAM, storan, GPU diskrit dan harga berbanding keperluan kursus. Ia</span> <strong data-i18n="html.footer.tidak">tidak</strong> <span data-i18n="html.footer.mengukur-berat-jangka">mengukur berat, jangka hayat bateri, kualiti skrin atau khidmat selepas jual, kerana data itu belum dikumpul.</span></p>
                         <p data-i18n="html.footer.skor-bukan-hasil">Skor bukan hasil ujian makmal. Ia ringkasan pengalaman graduan yang menghantar ulasan.</p>
                     </div>
-                </details>
-                <details>
-                    <summary><span class="trust-title" data-i18n="html.footer.data-dari-graduan">Data dari graduan, Shopee, Lazada dan OpenStreetMap</span><span class="trust-tag" data-i18n="html.footer.sumber-data">Sumber data</span></summary>
+                </section>
+                <section class="footer-info" id="footer-info-data" aria-labelledby="footer-info-data-title" hidden>
+                    <h3 id="footer-info-data-title" data-i18n="html.footer.sumber-data">Sumber data</h3>
+                    <button type="button" class="close-modal footer-info-close" data-act="footer-info-close" aria-label="Tutup" data-i18n-attr="aria-label:html.uni-modal.tutup">×</button>
                     <div class="trust-body">
                         <ul>
                             <li data-i18n="html.footer.ulasan-graduan-dihantar">Ulasan graduan: dihantar terus oleh pengguna laman ini.</li>
@@ -947,14 +958,15 @@
                         </ul>
                         <p data-i18n="html.footer.saiz-sampel-dan">Saiz sampel dan tarikh kemas kini dipaparkan di setiap bahagian yang menggunakan data tersebut.</p>
                     </div>
-                </details>
-                <details>
-                    <summary><span class="trust-title" data-i18n="html.footer.nama-anda-dipaparkan">Nama anda dipaparkan secara awam</span><span class="trust-tag" data-i18n="html.footer.privasi">Privasi</span></summary>
+                </section>
+                <section class="footer-info" id="footer-info-privasi" aria-labelledby="footer-info-privasi-title" hidden>
+                    <h3 id="footer-info-privasi-title" data-i18n="html.footer.nama-privasi">Nama &amp; privasi</h3>
+                    <button type="button" class="close-modal footer-info-close" data-act="footer-info-close" aria-label="Tutup" data-i18n-attr="aria-label:html.uni-modal.tutup">×</button>
                     <div class="trust-body">
                         <p data-i18n="html.footer.nama-yang-anda">Nama yang anda masukkan dipaparkan secara awam. Jangan hantar nombor telefon, alamat e-mel atau nombor kad pengenalan dalam ruang ulasan.</p>
                         <p><a class="privacy-link" href="/privasi.html" data-i18n="html.footer.baca-dasar-privasi" data-i18n-attr="href:html.footer.privasi-href">Baca dasar privasi penuh</a></p>
                     </div>
-                </details>
+                </section>
             </div>
             <!-- MakaKami badge, phone place (see the desktop copy above). -->
             <div class="footer-badges footer-badges-narrow">

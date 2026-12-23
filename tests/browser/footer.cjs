@@ -1,7 +1,6 @@
-// Footer redesign (owner, 2026-12-07): brand, tagline and contact; two link
-// columns; four one-line trust points that open to the full text
-// (Metodologi, Sumber data, Privasi; the affiliate item was removed by the
-// owner, 2026-12-08); a closing line with
+// Footer redesign (owner, 2026-12-07; "Tentang" column 2026-12-23): brand,
+// tagline and contact; two link columns and a third, Tentang, whose three
+// buttons each open their full text in a box below; a closing line with
 // the year and the disclaimer. No GitHub issues link. On short pages the
 // footer sits at the bottom of the screen; its edges line up with the page.
 const { chromium } = require('playwright');
@@ -14,11 +13,12 @@ const LINKS = [
   ['Teroka', '#/explore'], ['Quick Match', '#/quickmatch'], ['Bandingkan', '#/compare'], ['Cari model', '#/explore/models'],
   ['Kongsi ulasan', '#/share'], ['Soal jawab', '#/qa'], ['Leaderboard', '#/leaderboard'], ['Kedai berdekatan', '#/explore/shops'],
 ];
-const TRUST = [
-  ['Skor dari spesifikasi graduan sebenar', 'Metodologi', /tidak mengukur berat, jangka hayat bateri/],
-  ['Data dari graduan, Shopee, Lazada dan OpenStreetMap', 'Sumber data', /OpenStreetMap dan senarai kurasi/],
-  ['Nama anda dipaparkan secara awam', 'Privasi', /Jangan hantar nombor telefon/],
-];
+const ABOUT = {
+  ms: { path: '/index.html', head: 'Tentang', close: 'Tutup', items: [
+    ['Cara skor dikira', /tidak mengukur berat, jangka hayat bateri/], ['Sumber data', /OpenStreetMap dan senarai kurasi/], ['Nama & privasi', /dipaparkan secara awam. Jangan hantar nombor telefon/]] },
+  en: { path: '/en/', head: 'About', close: 'Close', items: [
+    ['How scores work', /does not measure weight, battery life/], ['Data sources', /OpenStreetMap and a curated list/], ['Names & privacy', /shown publicly. Don't put phone numbers/]] },
+};
 
 (async () => {
   const browser = await chromium.launch();
@@ -33,9 +33,6 @@ const TRUST = [
       tagline: el.querySelector('.footer-tagline')?.textContent.trim(),
       links: [...el.querySelectorAll('.footer-links a')].map((a) => [a.textContent.trim(), a.getAttribute('href')]),
       nav: el.querySelector('nav.footer-links')?.getAttribute('aria-label'),
-      trust: [...el.querySelectorAll('.footer-trust details')].map((d) => ({
-        open: d.open, title: d.querySelector('.trust-title')?.textContent.trim(), tag: d.querySelector('.trust-tag')?.textContent.trim(),
-        body: d.querySelector('.trust-body')?.textContent.replace(/\s+/g, ' ').trim() })),
       copy: el.querySelector('.footer-copy')?.textContent.trim(),
       note: el.querySelector('.footer-note')?.textContent.trim(),
     }));
@@ -43,20 +40,8 @@ const TRUST = [
     check(f.brand === 'SiswaSpecs' && /laptop ikut course/.test(f.tagline || ''), `${tag}: brand and tagline ("${f.tagline}")`);
     check(JSON.stringify(f.links) === JSON.stringify(LINKS), `${tag}: link columns (${f.links.map((l) => l[0]).join(', ')})`);
     check(!!f.nav, `${tag}: the links are a named nav`);
-    check(f.trust.length === 3 && f.trust.every((x) => !x.open), `${tag}: three trust points, closed at first`);
-    TRUST.forEach(([title, tg, body], i) => check(f.trust[i] && f.trust[i].title === title && f.trust[i].tag === tg && body.test(f.trust[i].body),
-      `${tag}: trust point ${i + 1}: "${title}" · ${tg}`));
     check(f.copy === `© ${new Date().getFullYear()} SiswaSpecs`, `${tag}: closing line "${f.copy}"`);
     check(/bukan penjual/.test(f.note || '') && /Sahkan harga, waranti/.test(f.note || ''), `${tag}: the disclaimer stays`);
-
-    // Opening a trust point shows its text.
-    await t.p.click('.footer-trust details:nth-of-type(2) summary'); await t.p.waitForTimeout(150);
-    const opened = await t.p.$eval('.footer-trust details:nth-of-type(2)', (d) => ({ open: d.open, h: d.querySelector('.trust-body').getBoundingClientRect().height }));
-    check(opened.open && opened.h > 10, `${tag}: tapping a trust point opens its text`);
-    if (width === 390) {
-      const hs = await t.p.$$eval('.footer-trust summary', (ss) => ss.map((s) => s.getBoundingClientRect().height));
-      check(hs.every((h) => h >= 44), `${tag}: each trust point is a 44px target (${hs.map(Math.round).join(', ')})`);
-    }
 
     // Line up with the page content (desktop).
     if (width === 1280) {
@@ -83,6 +68,49 @@ const TRUST = [
     check(Math.abs(g.bottom - g.target) <= 1, `${tag}: no blank space under the footer at the end of a short page (footer ${Math.round(g.bottom)}, bottom ${Math.round(g.target)})`);
     check(await t.p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${tag}: no sideways scroll`);
     check(t.errors.length === 0, `${tag}: no page errors (${t.errors.join('; ')})`);
+    await t.ctx.close();
+  }
+  // The Tentang column: every button opens its own box, one at a time.
+  for (const [lang, L] of Object.entries(ABOUT)) for (const [width, theme] of [[1280, 'light'], [768, 'light'], [390, 'dark'], [320, 'light']]) {
+    const at = `${lang} ${width}px ${theme}:`;
+    const t = await page(browser, { width });
+    await t.p.goto(SITE + L.path + '#/leaderboard'); await t.p.waitForTimeout(700);
+    await t.p.evaluate((x) => document.documentElement.setAttribute('data-theme', x), theme);
+    const look = () => t.p.evaluate(() => {
+      const nav = document.getElementById('bottom-nav');
+      const floor = nav && getComputedStyle(nav).display !== 'none' ? nav.getBoundingClientRect().top : innerHeight;
+      return {
+        head: document.querySelector('.footer-about h2')?.textContent.trim(),
+        btns: [...document.querySelectorAll('.footer-about button')].map((b) => ({ text: b.textContent.trim(), open: b.getAttribute('aria-expanded'), ctl: !!document.getElementById(b.getAttribute('aria-controls')), h: b.getBoundingClientRect().height })),
+        shown: [...document.querySelectorAll('.footer-info')].filter((x) => x.getClientRects().length).map((x) => { const r = x.getBoundingClientRect(); return { title: x.querySelector('h3').textContent.trim(), text: x.textContent.replace(/\s+/g, ' '), top: r.top, bottom: r.bottom, floor }; }),
+        line: getComputedStyle(document.querySelector('.footer-trust')).borderTopWidth,
+        focus: document.activeElement.textContent.trim(),
+        wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    let s = await look();
+    check(s.head === L.head && s.btns.length === 3 && s.btns.every((b, i) => b.text === L.items[i][0] && b.open === 'false' && b.ctl), `${at} "${s.head}" with ${s.btns.map((b) => b.text).join(', ')}, all closed`);
+    check(s.shown.length === 0, `${at} no box open at first`);
+    if (width <= 640) check(s.btns.every((b) => b.h >= 44), `${at} 44px buttons (${s.btns.map((b) => Math.round(b.h)).join(', ')})`);
+    for (let i = 0; i < s.btns.length; i++) {
+      await t.p.click(`.footer-about li:nth-child(${i + 1}) button`); await t.p.waitForTimeout(450);
+      const o = await look(); const x = o.shown[0];
+      check(o.shown.length === 1 && x.title === L.items[i][0] && L.items[i][1].test(x.text) && o.btns.every((b, j) => b.open === String(i === j)), `${at} "${L.items[i][0]}" opens its text, only that one`);
+      check(x && x.bottom <= x.floor + 1 && x.top >= 0, `${at} the box is on screen (${x && [x.top, x.bottom, x.floor].map(Math.round)})`);
+      check(o.wide <= 0, `${at} no sideways scroll while open`);
+    }
+    if (s.btns.length === 3) {
+      await t.p.click('.footer-info:not([hidden]) .footer-info-close'); s = await look();
+      check(await t.p.locator('.footer-info-close').first().getAttribute('aria-label') === L.close, `${at} the × is named "${L.close}"`);
+      check(s.shown.length === 0 && s.btns.every((b) => b.open === 'false') && s.focus === L.items[2][0], `${at} × closes the box, focus back on its button ("${s.focus}")`);
+      await t.p.keyboard.press('Enter'); await t.p.waitForTimeout(100); const k = (await look()).shown.length;
+      await t.p.keyboard.press('Enter'); await t.p.waitForTimeout(100);
+      check(k === 1 && (await look()).shown.length === 0, `${at} the keyboard opens and closes it`);
+    }
+    // The notice the footer no longer shows at a glance: under the name box.
+    const n = await t.p.evaluate(() => { app.switchTab('share'); const i = document.getElementById('share-name'); const h = document.getElementById('share-name-hint'); return { by: i.getAttribute('aria-describedby') || '', text: h && h.textContent.trim() }; });
+    check(n.by.split(' ').includes('share-name-hint') && n.text === (lang === 'ms' ? 'Nama ini dipaparkan secara awam.' : 'This name is shown publicly.'), `${at} note under the name box ("${n.text}")`);
+    check(t.errors.length === 0, `${at} no page errors (${t.errors.join('; ')})`);
     await t.ctx.close();
   }
   await browser.close();
