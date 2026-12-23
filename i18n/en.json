@@ -396,6 +396,7 @@
   "qa.vote-aria": "Mark this answer helpful. {n} votes now.",
   "qa.write-answer": "Write an answer",
   "qa.your-name": "Your name",
+  "qa.name-public": "Your name is shown publicly.",
   "qm.ai-card-hint": "Not sure? Ask and we will help you choose.",
   "qm.best-heading": "Best Picks For You",
   "qm.budget-note": "{matchCount} of {total} contributions are within a {budget} budget. The {shown} best matches are shown below; anything above budget is not counted at all.",

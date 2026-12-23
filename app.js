@@ -5152,6 +5152,14 @@ const app = {
         btn.textContent = tr('qa.answer');
         form.appendChild(btn);
 
+        // Last, on its own line, so the fields and button stay on one row.
+        const note = document.createElement('p');
+        note.className = 'field-hint';
+        note.id = `ans-name-hint-${qa.id}`;
+        note.textContent = tr('qa.name-public');
+        form.appendChild(note);
+        form.querySelector('.answer-name').setAttribute('aria-describedby', note.id);
+
         return form;
     },
 

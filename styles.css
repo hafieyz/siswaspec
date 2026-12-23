@@ -2361,6 +2361,8 @@ input[type="range"]::-moz-range-thumb {
 .qa-form-panel h1 { margin-bottom: var(--space-md); }
 
 .qa-form-panel form { display: flex; flex-direction: column; gap: var(--space-sm); }
+/* Closer to the name box above it than to the field below. */
+.qa-form-panel .field-hint { margin-top: calc(var(--space-2xs) - var(--space-sm)); }
 
 .qa-list { display: flex; flex-direction: column; gap: var(--space-md); }
 
@@ -2565,6 +2567,8 @@ input[type="range"]::-moz-range-thumb {
    submit handler selects on, replacing a form.elements[1] index lookup that broke
    the moment a field was inserted above it. */
 .answer-form .answer-body { flex: 1 1 200px; min-width: 0; }
+
+.answer-form .field-hint { flex: 0 0 100%; margin: 0; }
 
 .btn-answer { padding: 0.375rem var(--space-sm); font-size: var(--text-sm); margin-left: 0; }
 
