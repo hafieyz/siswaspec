@@ -264,6 +264,8 @@ const app = {
                 case 'filter-close': this.closeFilterSheet(); break;
                 case 'more-open': this.openMoreSheet(); break;
                 case 'read-more': this.toggleReadMore(el); break;
+                case 'footer-info': this.toggleFooterInfo(el); break;
+                case 'footer-info-close': this.closeFooterInfo(el); break;
                 case 'sheet-close': this.closeSheet(); break;
                 case 'filter-reset': this.resetFilters(); break;
                 case 'filter-chip': this.removeFilter(el.getAttribute('data-arg')); break;
@@ -2754,6 +2756,27 @@ const app = {
         btn.setAttribute('aria-expanded', open ? 'true' : 'false');
         btn.textContent = open ? tr('common.close-text') : tr('common.read-more');
         quote.classList.toggle('is-expanded', open);
+    },
+
+    // Footer "Tentang" column: each button shows its text in a box below the
+    // columns, one at a time; the same button or the x closes it.
+    toggleFooterInfo: function(btn) {
+        const open = btn.getAttribute('aria-expanded') !== 'true';
+        document.querySelectorAll('.footer-about button').forEach(b => {
+            const on = open && b === btn;
+            b.setAttribute('aria-expanded', on ? 'true' : 'false');
+            const box = document.getElementById(b.getAttribute('aria-controls'));
+            box.hidden = !on;
+            // The box opens below the button, often past the end of the screen.
+            if (on) box.scrollIntoView({ block: 'nearest' });
+        });
+    },
+
+    closeFooterInfo: function(el) {
+        const box = el.closest('.footer-info');
+        const btn = document.querySelector(`.footer-about button[aria-controls="${box.id}"]`);
+        this.toggleFooterInfo(btn);
+        btn.focus();
     },
 
     // Returns a fragment of badge elements, not an HTML string: this used to be
