@@ -27,6 +27,9 @@ const capturePosts = (posts) => (p) => p.route(/railway\.app\/api\/submissions$/
 
 async function openShare(t) {
   await t.p.evaluate(() => app.switchTab('share'));
+  // The page fades in, so it can still be hidden here, and a hidden box
+  // cannot take focus. Students can only press what is on screen.
+  await t.p.waitForFunction(() => document.getElementById('share-form').getClientRects().length > 0, null, { timeout: 5000 });
   await t.p.waitForFunction(() => !!app.uniIndex || document.getElementById('share-university-custom').required, null, { timeout: 5000 }).catch(() => {});
 }
 
