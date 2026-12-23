@@ -808,7 +808,8 @@
                             <label for="qa-website" data-i18n="html.ask-form.website">Website</label>
                             <input type="text" id="qa-website" name="website" tabindex="-1" autocomplete="off">
                         </div>
-                        <input type="text" id="qa-name" placeholder="Nama Anda" required maxlength="50" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:html.ask-form.nama-anda">
+                        <input type="text" id="qa-name" aria-describedby="qa-name-hint" placeholder="Nama Anda" required maxlength="50" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:html.ask-form.nama-anda">
+                        <p class="field-hint" id="qa-name-hint" data-i18n="html.share-form.nama-awam">Nama ini dipaparkan secara awam.</p>
                         <select id="qa-tag" required aria-label="Kategori kursus untuk soalan" data-i18n-attr="aria-label:html.ask-form.kategori-kursus-untuk">
                             <option value="" data-i18n="html.ask-form.pilih-kategori">Pilih Kategori...</option>
                     <!-- Categories are filled from app.COURSE_CATEGORIES. -->
