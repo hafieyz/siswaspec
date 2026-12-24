@@ -1,11 +1,13 @@
 /* A small celebration for something a person has just sent: the mascot, a
    tick, one burst of confetti and what happens next. It plays once, in CSS
    only (celebrate.css), and stands still under reduced motion. Used by the
-   Jadi Rakan form; made to be reused, so it knows nothing about it.
+   Jadi Rakan form and Kongsi Laptop, and knows nothing about either.
 
    Celebrate({ tag: 'h2', title, text, steps: [three short words], icon })
    returns an element to put on the page and then focus. steps: the first is
-   done, the second is what happens now. icon: 'chat' or 'eye', for the last. */
+   done, the second is what happens now; none, and there is no such row.
+   icon: 'chat' or 'eye', for the last. card and actions: elements of the
+   caller's own, shown under the text and at the end. */
 (function () {
     const svg = (d, w) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w || 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
     const TICK = '<path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/>';
@@ -29,7 +31,10 @@
         const text = box.querySelector('p');
         text.textContent = o.text;
         text.before(title);
-        box.querySelectorAll('li').forEach((li, i) => li.append(o.steps[i]));
+        if (o.steps) box.querySelectorAll('li').forEach((li, i) => li.append(o.steps[i]));
+        else box.querySelector('ol').remove();
+        if (o.card) text.after(o.card);
+        if (o.actions) box.append(o.actions);
         return box;
     };
 })();

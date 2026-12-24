@@ -239,6 +239,7 @@ const app = {
                 case 'qm-compare': this.qmCompare(el.getAttribute('data-id')); break;
                 case 'qm-why': if (typeof advisor !== 'undefined') advisor.toggleWhy(el); break;
                 case 'review-open': ReviewWall.open(el.getAttribute('data-id')); break;
+                case 'share-again': this.clearShareDone(); this.showShareStep(1, true); break;
                 case 'reviews-all': ReviewWall.toggleAll(); break;
                 case 'vote': this.handleHelpfulVote(el.getAttribute('data-id')); break;
                 case 'report-open': this.openReportConfirm(el); break;
@@ -929,6 +930,16 @@ const app = {
         });
     },
 
+    // Adds one of the site's own scripts or stylesheets, when it is needed.
+    loadFile: function(tag, attrs) {
+        return new Promise((resolve, reject) => {
+            const node = this.el(tag, attrs);
+            node.onload = resolve;
+            node.onerror = reject;
+            document.head.appendChild(node);
+        });
+    },
+
     // Partner shops from the API (rakan shops plan, step 2). Their card files
     // are downloaded only once there is a partner; any failure leaves the
     // plain list.
@@ -940,15 +951,9 @@ const app = {
                     p && typeof p.id === 'string' && typeof p.name === 'string' && p.name &&
                     typeof p.lat === 'number' && typeof p.lon === 'number' && Array.isArray(p.services) && Array.isArray(p.photos));
                 if (!rows.length) return undefined;
-                const add = (tag, attrs) => new Promise((resolve, reject) => {
-                    const node = this.el(tag, attrs);
-                    node.onload = resolve;
-                    node.onerror = reject;
-                    document.head.appendChild(node);
-                });
                 return Promise.all([
-                    add('link', { rel: 'stylesheet', href: '/rakan-cards.css' }),
-                    add('script', { src: '/rakan-cards.js' })
+                    this.loadFile('link', { rel: 'stylesheet', href: '/rakan-cards.css' }),
+                    this.loadFile('script', { src: '/rakan-cards.js' })
                 ]).then(() => { this.state.partners = rows; this.state.partnersPay = data.feePaid === true; });
             })
             .catch(() => {});
@@ -1981,6 +1986,7 @@ const app = {
         if (this._openSheet) this.closeSheet();
         if (typeof ReviewPhoto !== 'undefined') ReviewPhoto.closeView();
         if (typeof ReviewWall !== 'undefined') ReviewWall.close();
+        this.clearShareDone(); // Kongsi opened again starts with its form
         const tab = this.ROUTES[tabName] ? tabName : this.DEFAULT_TAB;
         const view = document.getElementById(`view-${tab}`);
         const btn = document.getElementById(`tab-${tab}`);
@@ -2172,6 +2178,7 @@ const app = {
         // WhatsApp share: a chat bubble with a handset, drawn in the site's line style.
         whatsapp:  [['path', { d: 'M3.5 20.5l1.3-4A8.5 8.5 0 1 1 8 19.6z' }],
                     ['path', { d: 'M9 8.6c0 3 2.4 5.9 5.6 6.4l1.2-1.3-1.8-1-.9.8a4.6 4.6 0 0 1-2.4-2.4l.8-.9-1-1.8z' }]],
+        eye:       [['path', { d: 'M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z' }], ['circle', { cx: 12, cy: 12, r: 2.8 }]],
         check:     [['path', { d: 'M5 12.5l4.5 4.5L19 7.5' }]],
         chevron:   [['path', { d: 'M6 9l6 6 6-6' }]],
         pin:       [['path', { d: 'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z' }], ['circle', { cx: 12, cy: 10, r: 2.5 }]],
@@ -3894,8 +3901,58 @@ const app = {
         this.showShareStep(Math.min(3, Math.max(1, cur + dir)), true);
     },
 
+    // The celebration's files, asked for at the last step so they are ready
+    // when the review is sent. A failed load may be tried again.
+    loadCelebrate: function() {
+        this._celebrateAsked = this._celebrateAsked || Promise.all([
+            this.loadFile('link', { rel: 'stylesheet', href: '/celebrate.css' }),
+            this.loadFile('script', { src: '/celebrate.js' })
+        ]).catch(err => { this._celebrateAsked = null; throw err; });
+        return this._celebrateAsked;
+    },
+
+    // What they sent, whether its photo is on the way, and what to do next.
+    // photo: undefined (none chosen), true (sent) or false (could not be sent).
+    showShareDone: function(s, photo) {
+        const laptop = ReviewPhoto.laptopName(s);
+        const stars = this.el('div', { class: 'celebrate-stars', role: 'img', 'aria-label': tr('share.done-stars', { n: s.rating }) },
+            [1, 2, 3, 4, 5].map(k => this.el('i', { class: k > s.rating ? 'is-off' : null, text: k > s.rating ? '☆' : '★' })));
+        const card = this.el('div', { class: 'celebrate-card' }, [
+            this.el('p', { class: 'celebrate-name', text: laptop }),
+            this.el('p', { class: 'celebrate-who', text: [s.name, s.university, s.course].join(', ') }),
+            stars,
+            this.el('p', { class: 'celebrate-said', text: s.reviewText })
+        ]);
+        const link = this.SITE_URL + (document.documentElement.lang === 'en' ? '/en' : '') + '/#/share';
+        const actions = this.el('div', { class: 'celebrate-acts' }, [
+            this.el('button', { type: 'button', class: 'btn-primary', 'data-act': 'review-open', 'data-id': s.id }, [this.lineIcon('eye'), tr('share.done-see')]),
+            this.el('a', {
+                class: 'btn-secondary', target: '_blank', rel: 'noopener noreferrer',
+                href: 'https://wa.me/?text=' + encodeURIComponent(tr('share.done-invite-text', { laptop }) + '\n' + link)
+            }, [this.shopIcon('whatsapp', 20), tr('share.done-invite')]),
+            this.el('button', { type: 'button', class: 'btn-link', 'data-act': 'share-again', text: tr('share.done-again') })
+        ]);
+        const done = window.Celebrate({
+            tag: 'h1', title: tr('share.done-title', { name: s.name }), card, actions, icon: 'eye',
+            text: tr(photo === undefined ? 'share.done-text' : photo ? 'share.done-photo' : 'share.done-no-photo'),
+            steps: photo ? [tr('share.done-step1'), tr('share.done-step2'), tr('share.done-step3')] : null
+        });
+        const box = document.getElementById('share-done');
+        box.replaceChildren(done);
+        box.parentElement.classList.add('is-done');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        done.focus({ preventScroll: true });
+    },
+
+    clearShareDone: function() {
+        const box = document.getElementById('share-done');
+        box.replaceChildren();
+        box.parentElement.classList.remove('is-done');
+    },
+
     showShareStep: function(n, moveFocus) {
         this._shareStep = n;
+        if (n === 3) this.loadCelebrate().catch(() => {});
         for (let i = 1; i <= 3; i++) document.getElementById('share-step-' + i).classList.toggle('hidden', i !== n);
         document.querySelectorAll('.share-progress-steps li').forEach(li => {
             const k = parseInt(li.getAttribute('data-step'), 10);
@@ -4086,20 +4143,32 @@ const app = {
             this.markShared();
             this.clearShareDraft(); // saved: a reload during the upload must not offer it again
 
-            if (!photo) { finish(tr('share.done')); return; }
+            if (!photo) { finish(); return; }
             // The review is safe: say so, and hold the form still until it is cleared.
             photos.uploading();
             steps.forEach(f => { f.disabled = true; });
             this.sendReviewPhoto(photo, res.body && res.body.id, res.body && res.body.photoCode)
-                .then(sent => finish(tr(sent ? 'share.done-photo' : 'share.done-no-photo')));
+                .then(sent => finish(sent));
         }, () => { // only the request itself: a later fault must not say the review was lost
             restoreButton();
             this.showToast(tr('share.offline'));
         });
 
-        const finish = message => {
+        const finish = photoSent => {
             restoreButton();
-            this.showToast(message);
+            const shareOpen = () => !document.getElementById('view-share').classList.contains('hidden');
+            const say = () => this.showToast(tr(photoSent === undefined ? 'share.done' : photoSent ? 'share.done-photo' : 'share.done-no-photo'));
+            // An upload can take a while: whoever went elsewhere stays there.
+            if (!shareOpen()) say();
+            else {
+                const late = new Promise((resolve, reject) => setTimeout(reject, 3000));
+                Promise.race([this.loadCelebrate(), late]).then(() => {
+                    if (shareOpen()) this.showShareDone(newSub, photoSent); else say();
+                }).catch(() => { // its files did not come: the message, then Teroka
+                    say();
+                    setTimeout(() => { if (shareOpen()) this.switchTab('explore'); }, 1000);
+                });
+            }
 
             e.target.reset();
             if (photos) photos.clear();
@@ -4115,9 +4184,6 @@ const app = {
             this.showShareStep(1, false);
 
             this.renderAll();
-            // An upload can take a while: whoever went elsewhere stays there.
-            if (photo && document.getElementById('view-share').classList.contains('hidden')) return;
-            setTimeout(() => this.switchTab('explore'), 1000);
         };
     },
 
