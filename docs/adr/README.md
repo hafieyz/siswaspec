@@ -27,6 +27,7 @@ Superseded by NNNN.
 | [0019](0019-makakami-badge.md) | MakaKami listing badge in the footer: allow `makakami.com.my` in `img-src` |
 | [0020](0020-kofi-button.md) | Ko-fi button in the footer, picture served from this site |
 | [0021](0021-review-photo-bucket.md) | Review photos: allow our private photo bucket in `img-src` |
+| [0022](0022-review-photos-from-api.md) | Review photos on Teroka: allow our API in `img-src` |
 
 The full plan, guard rails and round list are in
 [docs/specs/react-tailwind.md](../specs/react-tailwind.md).

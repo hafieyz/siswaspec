@@ -50,6 +50,10 @@ const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'o
       check(/30 (hari|days)/.test(t), `${tag}: ${label} says the visitor code is deleted after 30 days`);
       check(label === 'Malay' ? /secara awam/.test(t) : /public/.test(t), `${tag}: ${label} says names and reviews are public`);
       check(label === 'Malay' ? /laporkan/.test(t) : /report/.test(t), `${tag}: ${label} explains what a report keeps`);
+      // Review photos (2026-12-24): optional, cleaned, checked first, deleted when rejected.
+      for (const [what, ms, en] of [['photos are optional', /gambar[^.]*pilihan/, /photo[^.]*optional/], ['location details are removed', /lokasi[^.]*dibuang/, /location[^.]*removed/], ['photos are checked first', /disemak dahulu/, /checked first/], ['rejected photos are deleted', /ditolak[^.]*dipadam/, /reject[^.]*deleted/], ['a photo can be removed by email', /ulasan, gambar atau soalan/, /review, photo or question/]]) {
+        check((label === 'Malay' ? ms : en).test(t), `${tag}: ${label} says ${what}`);
+      }
       check(/hello@siswaspecs\.com/.test(t), `${tag}: ${label} gives the removal email`);
     }
     check(s.mail >= 2, `${tag}: the email is a mailto link in both languages (${s.mail})`);

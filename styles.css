@@ -4883,3 +4883,47 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
 .share-warn-head { margin: 0 0 var(--space-2xs); font-weight: 700; }
 .share-warn ul { margin: 0; padding-left: 1.125rem; line-height: 1.5; }
 .share-warn-again { margin: var(--space-xs) 0 0; font-weight: 600; }
+
+/* Review photos (docs/superpowers/specs/2026-12-24-review-photos-design.md).
+   Kongsi step 3: the optional photo under the review. */
+.share-photo-label { margin: 0 0 0.3125rem; font-size: var(--text-sm); color: var(--ink-2); }
+#share-photo-field .btn-secondary { margin-left: 0; }
+.share-photo-add { align-self: flex-start; }
+#share-photo-field [hidden], #share-photo-status:empty { display: none; }
+.share-photo-chosen { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+#share-photo-preview {
+    max-width: min(100%, 240px); max-height: 180px;
+    border: 1px solid var(--rule); border-radius: var(--radius);
+}
+.share-photo-actions { display: flex; gap: var(--space-xs); }
+
+/* Teroka: the photo runs edge to edge across the top of its card. */
+.card-photo {
+    display: block;
+    margin: calc(-1 * var(--space-md)) calc(-1 * var(--space-md)) 0;
+    padding: 0; border: 0;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
+    background: var(--paper-2);
+    cursor: zoom-in;
+}
+.card-photo img { display: block; width: 100%; height: 100%; object-fit: cover; font-size: var(--text-sm); color: var(--muted); }
+.card-photo:focus-visible { outline-offset: -3px; }
+
+/* The large view. */
+#photo-view {
+    margin: auto; padding: 0;
+    max-width: min(94vw, 1100px); max-height: 94dvh;
+    overflow: auto; overscroll-behavior: contain;
+    color: var(--ink); background: var(--card);
+    border: 1px solid var(--rule); border-radius: var(--radius-lg);
+}
+#photo-view::backdrop { background: var(--scrim); }
+.photo-view-body { padding: var(--space-xs) var(--space-md) var(--space-md); min-width: min(80vw, 280px); }
+.photo-view-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); min-height: 44px; margin-bottom: var(--space-xs); }
+.photo-view-head h2 { margin: 0; font-size: var(--text-md); overflow-wrap: anywhere; }
+.photo-view-head .close-modal { position: static; flex: none; }
+#photo-view-img { display: block; margin: 0 auto; max-width: 100%; max-height: calc(94dvh - 11rem); width: auto; height: auto; border-radius: var(--radius); }
+#photo-view-img[hidden], #photo-view-status:empty { display: none; }
+#photo-view-by { margin: var(--space-sm) 0 0; font-size: var(--text-sm); color: var(--ink-2); overflow-wrap: anywhere; }
