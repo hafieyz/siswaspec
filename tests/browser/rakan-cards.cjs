@@ -1,0 +1,267 @@
+// Kedai rakan on Kedai berdekatan (docs/superpowers/specs/2026-12-24-rakan-
+// shops-design.md, step 2): the partner section above the full list. Partners
+// come from the API; with none, or with the API down, the page is as before.
+// ONLY=text runs the parts whose name has that text; SHOTS=dir saves pictures.
+const { chromium } = require('playwright');
+const fs = require('fs');
+const axeCore = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
+const SITE = process.env.SITE || 'http://127.0.0.1:8765';
+const failures = [];
+const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
+const shops = require('../../data/shops.json').shops;
+const LISTED = shops.find((s) => s.name === 'Asashi');
+
+const photos = (n) => ['front', 'counter', 'service', 'laptops', 'parts'].slice(0, n).map((label, i) => ({ id: 'ph' + i, label }));
+const partner = (o = {}) => ({
+  id: 'rk-1', shopId: null, lat: 3.1300, lon: 101.7400, name: 'Kedai Komputer Contoh', place: 'Cheras, Kuala Lumpur',
+  hours: 'Mo-Sa 10:00-19:00', phone: '60391234567', whatsapp: '60123456789',
+  offer: { ms: '10% diskaun upah servis', en: '10% off labour', code: 'UPTM10' }, photos: photos(5),
+  services: [{ key: 'windows', priceRm: 50 }, { key: 'ssd', priceRm: 40 }, { key: 'used-check', priceRm: 30 }, { key: 'screen', priceRm: null }],
+  pricesOn: '2026-12-24', askPrice: false, ...o });
+const SECOND = partner({ id: 'rk-2', shopId: LISTED.id, lat: LISTED.lat, lon: LISTED.lon, name: 'Asashi', photos: photos(1), phone: null, offer: { ms: 'Pemeriksaan percuma', en: null, code: 'CEK' } });
+const THIRD = partner({ id: 'rk-3', lat: 3.15, lon: 101.75, name: '<img src=x onerror=window.__x=1> IT', photos: [], offer: null, hours: null, services: [{ key: 'ram', priceRm: null }], pricesOn: null, askPrice: true });
+const FAR = partner({ id: 'rk-far', lat: 3.3, lon: 101.9, name: 'Contoh Jauh' });
+
+// The worst photo for white text: pure white.
+const WHITE = '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600"><rect width="900" height="600" fill="#fff"/></svg>';
+
+async function open(browser, { lang = 'ms', width = 1280, height = 900, theme = 'light', partners = [FAR, SECOND, partner(), THIRD], feePaid = false, api = 200, photo = 200, delay = 0, ctxOpts = {} } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height }, ...ctxOpts });
+  await ctx.addInitScript((t) => { localStorage.setItem('siswaSpecs_theme', t); window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective)); }, theme);
+  const taps = []; const asked = []; const errors = [];
+  await ctx.route(/railway\.app|cloudflareinsights/, (r) => r.abort());
+  await serveFixtureApi(ctx);
+  await ctx.route(/\/api\/shops\//, (r) => { taps.push(new URL(r.request().url()).pathname.replace('/api/shops/', '')); r.fulfill({ status: 204 }); });
+  await ctx.route(/\/api\/partners$/, async (r) => {
+    if (delay) await new Promise((d) => setTimeout(d, delay));
+    await r.fulfill({ status: api, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: api === 200 ? JSON.stringify({ feePaid, partners }) : '{"detail":"Rakan not available"}' }).catch(() => {});
+  });
+  await ctx.route(/\/api\/partners\/.+\/photo\//, (r) => { asked.push(r.request().url().split('/api/')[1]); return photo === 200 ? r.fulfill({ status: 200, contentType: 'image/svg+xml', body: WHITE }) : r.fulfill({ status: photo }); });
+  await ctx.route(/tile\.openstreetmap|google\.com\/maps|wa\.me/, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '' }));
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => errors.push(String(e)));
+  const files = []; p.on('request', (r) => files.push(r.url()));
+  await p.goto(SITE + (lang === 'en' ? '/en/' : '/index.html') + '#/explore/shops');
+  await p.waitForSelector('#shop-list .shop-card');
+  if (api === 200 && partners.length && !delay) await p.waitForSelector('.rakan-card, #rakan-shops[data-ready]', { state: 'attached' });
+  return { ctx, p, taps, asked, errors, files };
+}
+const names = (p) => p.$$eval('.rakan-card h3', (e) => e.map((x) => x.textContent));
+const isOpen = (c) => c.locator('details').evaluate((d) => d.open);
+const noMotion = { ctxOpts: { reducedMotion: 'reduce' } };
+
+const parts = {
+  async section(browser) {
+    for (const lang of ['ms', 'en']) {
+      const ms = lang === 'ms';
+      const { ctx, p, errors, files } = await open(browser, { lang });
+      check((await p.textContent('#rakan-shops h2')) === (ms ? 'Kedai rakan berdekatan UPTM' : 'Partner shops near UPTM'), `${lang}: the heading names the campus`);
+      check(JSON.stringify(await names(p)) === JSON.stringify(['Kedai Komputer Contoh', THIRD.name, 'Asashi']), `${lang}: within 10 km, nearest first, names as text (${await names(p)})`);
+      check(!(await p.evaluate(() => window.__x)), `${lang}: a name is never run as HTML`);
+      const note = await p.textContent('.rakan-note');
+      check(ms ? /percubaan percuma/.test(note) && !/yuran/.test(note) : /free trial/.test(note) && !/pay a fee/.test(note), `${lang}: the free trial is said (${note})`);
+      check(await p.evaluate(() => !!(document.getElementById('rakan-shops').compareDocumentPosition(document.getElementById('shop-heading')) & 4)), `${lang}: the section is above the full list`);
+
+      const c = p.locator('.rakan-card').first();
+      const text = await c.innerText();
+      check(text.includes(ms ? 'Format dan pasang Windows' : 'Format and install Windows') && /RM50/.test(text) && text.includes(ms ? 'Ikut sebut harga' : 'By quote'), `${lang}: services with starting prices`);
+      check(text.includes(ms ? 'Upah sahaja, tidak termasuk alat ganti. Harga daripada kedai, 24 Dis 2026.' : 'Labour only, parts not included. Prices from the shop, 24 Dec 2026.'), `${lang}: what the price covers and when it was given`);
+      check(text.includes(ms ? 'Isnin hingga Sabtu, 10:00 pagi hingga 7:00 malam' : 'Monday to Saturday, 10:00 am to 7:00 pm'), `${lang}: hours in plain words`);
+      check(text.includes(ms ? '10% diskaun upah servis' : '10% off labour') && text.includes(ms ? 'Tunjuk kod di kaunter bersama kad pelajar.' : 'Show the code at the counter with your student card.'), `${lang}: the offer and how to use it`);
+      const links = await c.locator('a').evaluateAll((els) => els.map((a) => [a.textContent.trim(), a.href, a.target, a.rel, a.getAttribute('aria-label')]));
+      check(links[0][0] === 'WhatsApp' && links[0][1].startsWith('https://wa.me/60123456789?text=') && /SiswaSpecs/.test(decodeURIComponent(links[0][1])) && /noopener/.test(links[0][3]) && links[0][4].includes('Kedai Komputer Contoh'), `${lang}: WhatsApp opens a chat that says where they found the shop (${links[0]})`);
+      check(/destination=3\.13,101\.74$/.test(links[1][1]) && links[2][1] === 'tel:+60391234567', `${lang}: directions and call (${links.slice(1).map((l) => l[1])})`);
+      const third = p.locator('.rakan-card').nth(1);
+      await third.locator('summary').click();
+      const t3 = await third.innerText();
+      check(t3.includes(ms ? 'Tanya kedai' : 'Ask the shop') && !/RM/.test(t3) && !(await third.locator('.rakan-photo, .rakan-code').count()) && !/null|undefined/.test(t3), `${lang}: old prices say to ask; no photo, offer or hours leaves no gap`);
+      const t2 = await p.locator('.rakan-card').nth(2).innerText();
+      check(t2.includes('Pemeriksaan percuma') && !(await p.locator('.rakan-card').nth(2).locator('a[href^="tel:"]').count()), `${lang}: an offer with no English shows the Malay one; no number, no call button`);
+
+      // The full list keeps them, marked, once each, at the same distance.
+      const list = await p.$$eval('#shop-list .shop-card', (els) => els.map((e) => ({ name: e.querySelector('.shop-name').textContent, meta: e.querySelector('.shop-meta').textContent, mark: (e.querySelector('.rakan-mark') || {}).textContent })));
+      const marked = list.filter((x) => x.mark);
+      check(marked.length === 4 && marked.every((x) => x.mark === (ms ? 'Rakan' : 'Partner')) && list.filter((x) => x.name.includes('Asashi')).length === 1, `${lang}: partners stay in the full list, marked, never twice (${marked.map((x) => x.name)})`);
+      const km = list.map((x) => parseFloat(/([\d.]+) km/.exec(x.meta)[1]));
+      check(km.every((x, i) => !i || x >= km[i - 1]), `${lang}: the full list is still nearest first`);
+      check((await c.locator('.shop-meta').textContent()) === list.find((x) => x.name.includes('Komputer Contoh')).meta, `${lang}: card and list give the same place and distance`);
+      check(errors.length === 0 && !(await p.evaluate(() => window.__csp)).length, `${lang}: no page errors or blocked styles (${errors.concat(await p.evaluate(() => window.__csp)).join('; ')})`);
+      check(files.some((u) => /rakan-cards\.js/.test(u)), `${lang}: the card files load`);
+      await ctx.close();
+    }
+  },
+  async where(browser) {
+    const { ctx, p } = await open(browser, { ctxOpts: { geolocation: { latitude: 3.13, longitude: 101.74 }, permissions: ['geolocation'] } });
+    const shown = () => p.isVisible('#rakan-shops');
+    await p.selectOption('#shop-campus', 'usm');
+    check(!(await shown()), 'no partner within 10 km: no section');
+    await p.selectOption('#shop-campus', '');
+    check(!(await shown()), 'no starting point: no section');
+    await p.click('#btn-locate');
+    await p.waitForFunction(() => /anda$/.test(document.querySelector('#rakan-shops h2')?.textContent || ''));
+    check(await shown() && (await names(p)).length === 3, 'own position works the same');
+    await p.selectOption('#shop-campus', 'uptm');
+    await p.locator('.rakan-card').nth(2).locator('summary').click();
+    await p.click('.shop-more > summary'); await p.fill('#shop-search', 'a');
+    check(!(await shown()), 'searching elsewhere puts the results first');
+    await p.fill('#shop-search', '');
+    check(await shown() && await isOpen(p.locator('.rakan-card').nth(2)), 'clearing the search brings the cards back as they were');
+    await p.selectOption('#shop-state', 'Kuala Lumpur');
+    check((await p.locator('#shop-list').innerText()).includes('Kedai Komputer Contoh'), 'a partner new to the list is found under its state');
+    await ctx.close();
+    const paid = await open(browser, { feePaid: true, lang: 'ms' });
+    check(/membayar yuran/.test(await paid.p.textContent('.rakan-note')) && /tidak mengubah susunan/.test(await paid.p.textContent('.rakan-note')), 'once a shop pays, the note says so');
+    await paid.ctx.close();
+  },
+  async plain(browser) {
+    for (const [what, opts] of [['none yet', { partners: [] }], ['not set up', { api: 503 }], ['odd answer', { partners: [{ id: 'x' }, null] }]]) {
+      const { ctx, p, errors, files } = await open(browser, what === 'odd answer' ? { ...opts, delay: 1 } : opts);
+      await p.waitForTimeout(300);
+      check(!(await p.isVisible('#rakan-shops')) && (await p.$$('#shop-list .shop-card')).length === 60 && !(await p.$('.rakan-mark')) && errors.length === 0, `${what}: the plain list, nothing else (${errors})`);
+      check(!files.some((u) => /rakan-cards/.test(u)), `${what}: the card files are not downloaded`);
+      await ctx.close();
+    }
+    const slow = await open(browser, { delay: 3000 });
+    check(!(await slow.p.$('.rakan-card')), 'a slow answer does not hold up the list');
+    await slow.p.waitForSelector('.rakan-card');
+    check((await names(slow.p)).length === 3, 'the partners appear when it comes');
+    await slow.ctx.close();
+    const home = await browser.newContext(); const asked = [];
+    await home.route(/railway\.app|cloudflareinsights/, (r) => { asked.push(r.request().url()); r.abort(); });
+    const p = await home.newPage(); await p.goto(SITE + '/index.html#/dashboard'); await p.waitForTimeout(600);
+    check(!asked.some((u) => /partners/.test(u)), 'Utama does not ask for partners');
+    await home.close();
+  },
+  async card(browser) {
+    const { ctx, p, taps } = await open(browser, { ctxOpts: { permissions: ['clipboard-read', 'clipboard-write'] } });
+    const c = p.locator('.rakan-card').first();
+    check(await isOpen(c) && !(await isOpen(p.locator('.rakan-card').nth(1))) && taps.length === 0, `computers: the nearest starts open and is not counted (${taps})`);
+    await c.locator('summary').focus(); await p.keyboard.press('Enter');
+    check(!(await isOpen(c)), 'Enter closes it');
+    const row = () => c.locator('.rakan-acts').boundingBox();
+    const closed = await row(); const wide = (await c.boundingBox()).width;
+    await c.locator('summary').click(); await p.waitForTimeout(500);
+    const opened = await row();
+    check(Math.abs(closed.x - opened.x) < 1 && Math.abs(closed.y - opened.y) < 1 && Math.abs((await c.boundingBox()).width - wide) < 1, `opening moves no button and keeps the width (${closed.y} ${opened.y})`);
+    check(!(await c.locator('.rakan-line').isVisible()) && await c.locator('.rakan-offer').isVisible(), 'open: the offer is said once');
+    await c.locator('summary').click(); await c.locator('summary').click(); await p.waitForTimeout(100);
+    check(JSON.stringify(taps) === '["rk-1/tap/open"]', `opening is counted once (${taps})`);
+
+    const code = c.locator('.rakan-code');
+    check(/Lihat kod/.test(await code.getAttribute('aria-label')) && !(await c.locator('.rakan-code').innerText()).includes('UPTM10'), 'the code starts covered, for eyes and screen readers');
+    await code.click(); await p.waitForTimeout(700);
+    check(/UPTM10/.test(await code.getAttribute('aria-label')) && taps.includes('rk-1/tap/code'), 'one tap shows it and is counted');
+    await code.click();
+    check(await p.evaluate(() => navigator.clipboard.readText()) === 'UPTM10' && /Kod disalin\./.test(await c.locator('.rakan-offer [role=status]').textContent()), 'the next tap copies it and says so');
+    await p.selectOption('#shop-campus', 'um'); await p.selectOption('#shop-campus', 'uptm');
+    check(/UPTM10/.test(await p.locator('.rakan-card').first().locator('.rakan-code').getAttribute('aria-label')), 'a shown code stays shown');
+    await p.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')); });
+    await p.locator('.rakan-card').first().locator('.rakan-code').click();
+    await p.waitForFunction(() => /Tunjuk sahaja/.test(document.querySelector('.rakan-offer [role=status]').textContent));
+    check(true, 'if copying fails it says to show the code');
+
+    const [pop] = await Promise.all([p.waitForEvent('popup'), p.locator('.rakan-card').nth(2).locator('a').first().click()]);
+    await pop.close(); await p.waitForTimeout(100);
+    check(taps.includes(`${LISTED.id}/tap/whatsapp`), `a shop from our list is counted under its list id (${taps})`);
+    await p.locator('.rakan-badge').first().click();
+    check(await p.evaluate(() => document.activeElement.classList.contains('rakan-note')) && /explore\/shops/.test(p.url()), 'the badge goes to the note and stays on the page');
+    await ctx.close();
+  },
+  async photos(browser) {
+    const { ctx, p, asked } = await open(browser, { width: 390, height: 844 });
+    const c = p.locator('.rakan-card').first();
+    check(!(await isOpen(c)), 'phones: all start closed');
+    check((await c.locator('.rakan-photo').innerText()) === '5 foto' && asked.every((u) => /size=card/.test(u)), `the cover says how many; no large photo yet (${asked.length})`);
+    await c.locator('.rakan-photo').click();
+    const d = p.locator('dialog.rakan-view');
+    const said = () => d.locator('[aria-live]').textContent();
+    check(await d.isVisible() && (await said()) === 'Depan kedai, foto 1 daripada 5' && asked.some((u) => /ph0\?size=full/.test(u)) && !asked.some((u) => /ph3\?size=full/.test(u)), `the cover opens the large photo (${await said()})`);
+    await p.keyboard.press('ArrowRight'); check((await said()) === 'Kaunter, foto 2 daripada 5', 'right arrow key');
+    await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft'); check((await said()) === 'Alat ganti, foto 5 daripada 5', 'goes round');
+    await d.locator('.rakan-thumbs button').nth(2).click(); check((await said()) === 'Ruang servis, foto 3 daripada 5' && await d.locator('.rakan-thumbs button').nth(2).getAttribute('aria-current') === 'true', 'a small photo goes straight to it');
+    const box = await d.locator('.rakan-stage').boundingBox();
+    await p.mouse.move(box.x + 250, box.y + 60); await p.mouse.down(); await p.mouse.move(box.x + 100, box.y + 60); await p.mouse.up();
+    check((await said()) === 'Laptop dijual, foto 4 daripada 5', `swipe (${await said()})`);
+    check(await d.locator('.rakan-stage img').last().evaluate((i) => getComputedStyle(i).objectFit) === 'contain', 'the whole photo, never cropped');
+    await p.keyboard.press('Escape');
+    check(!(await d.isVisible()) && await p.evaluate(() => document.activeElement.classList.contains('rakan-photo')), 'Escape closes it and focus goes back');
+    await c.locator('summary').click();
+    check(await c.locator('.rakan-photo').evaluate((e) => e.tabIndex < 0) && await c.locator('.rakan-thumbs button').count() === 5, 'open: the cover is a background, small photos take over');
+    await c.locator('.rakan-thumbs button').nth(1).click(); check((await said()) === 'Kaunter, foto 2 daripada 5', 'a small photo on the card opens it');
+    await d.locator('.rakan-close').click();
+    const one = p.locator('.rakan-card').nth(2);
+    await one.locator('.rakan-photo').click();
+    check((await said()) === 'Depan kedai' && !(await d.locator('.rakan-prev').isVisible()) && !(await d.locator('.rakan-thumbs').isVisible()), 'one photo: no arrows or small photos');
+    await ctx.close();
+    const bad = await open(browser, { photo: 404 });
+    await bad.p.waitForFunction(() => !document.querySelector('.rakan-photo'));
+    check(!(await bad.p.$('.rakan-card.has-photo')) && !(await bad.p.$('.rakan-card .rakan-thumbs')), 'photos that fail leave the plain card, no empty box');
+    await bad.ctx.close();
+  },
+  async motion(browser) {
+    const { ctx, p } = await open(browser, noMotion);
+    const c = p.locator('.rakan-card').first();
+    await c.locator('.rakan-code').click(); await c.locator('summary').click(); await c.locator('summary').click();
+    const moves = await p.evaluate(() => document.getAnimations().filter((a) => a.effect.target.closest('#rakan-shops') && a.effect.getComputedTiming().duration > 0).map((a) => (a.animationName || a.transitionProperty) + ' ' + a.effect.target.className + ' ' + a.effect.getComputedTiming().duration));
+    check(!moves.length, `reduced motion: nothing moves (${moves})`);
+    await ctx.close();
+  },
+};
+for (const [lang, width, theme] of [['ms', 1280, 'light'], ['ms', 1280, 'dark'], ['en', 800, 'light'], ['ms', 390, 'dark'], ['en', 390, 'light'], ['en', 320, 'light'], ['ms', 320, 'light']]) {
+  parts[`look ${lang} ${width} ${theme}`] = async (browser) => {
+    const at = `${lang} ${width} ${theme}`;
+    const { ctx, p } = await open(browser, { lang, width, theme, height: 1000, ...{ ctxOpts: { reducedMotion: 'reduce' } } });
+    for (const state of ['closed', 'open']) {
+      for (const d of await p.locator('.rakan-card details').all()) if ((await d.evaluate((x) => x.open)) !== (state === 'open')) await d.locator('summary').click();
+      await p.waitForTimeout(150);
+      const r = await p.evaluate(() => {
+        const box = (e) => e.getBoundingClientRect();
+        const vis = [...document.querySelectorAll('#rakan-shops :is(a, button, summary)')].filter((e) => e.checkVisibility() && getComputedStyle(e).pointerEvents !== 'none');
+        const hit = (a, b) => { const x = box(a), y = box(b); return !a.contains(b) && !b.contains(a) && Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1; };
+        return {
+          over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          small: vis.filter((e) => box(e).height < 43.5).map((e) => e.className || e.textContent),
+          clash: vis.flatMap((a, i) => vis.slice(i + 1).filter((b) => hit(a, b)).map((b) => (a.className || a.tagName) + ' / ' + (b.className || b.tagName))),
+          wrapped: [...document.querySelectorAll('#rakan-shops :is(.rakan-acts a, .rakan-badge b, .pill-more)')].filter((e) => { const g = document.createRange(); g.selectNodeContents(e); return new Set([...g.getClientRects()].filter((q) => q.width > 2 && q.height > 12).map((q) => Math.round(q.bottom / 12))).size > 1 && box(e).height > 50; }).map((e) => e.textContent),
+          outside: vis.filter((e) => { const k = box(e.closest('.rakan-card')); return box(e).right > k.right + 1 || box(e).left < k.left - 1; }).map((e) => e.className) };
+      });
+      check(r.over <= 0 && !r.small.length && !r.clash.length && !r.wrapped.length && !r.outside.length, `${at} ${state}: fits, 44px targets, nothing overlaps (${JSON.stringify(r)})`);
+      await p.evaluate(axeCore);
+      const bad = await p.evaluate(() => axe.run('#rakan-shops', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] }).then((x) => x.violations.map((v) => v.id + ' ' + v.nodes[0].target)));
+      check(!bad.length, `${at} ${state}: axe finds nothing (${bad.join('; ')})`);
+      if (process.env.SHOTS) await p.locator('#rakan-shops').screenshot({ path: `${process.env.SHOTS}/kad-${lang}-${width}-${theme}-${state}.png` });
+    }
+    // White words on the darkened white photo: at least 4.5 to 1, also for a long name.
+    const c = p.locator('.rakan-card.has-photo').first();
+    await c.locator('h3').evaluate((e) => { e.textContent = 'Kedai Komputer Dengan Nama Yang Sangat Panjang Sekali '.repeat(2); });
+    let worst = 99;
+    for (const sel of ['h3', '.shop-meta']) {
+      const words = c.locator(sel);
+      await words.evaluate((e) => e.scrollIntoView({ block: 'center' })); // clear of the fixed header
+      await words.evaluate((e) => { e.style.setProperty('color', 'transparent', 'important'); });
+      const png = (await words.screenshot()).toString('base64');
+      worst = Math.min(worst, await p.evaluate(async (b64) => {
+        const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+        const k = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d');
+        k.drawImage(img, 0, 0); const d = k.getImageData(0, 0, img.width, img.height).data;
+        let top = 0;
+        for (let n = 0; n < d.length; n += 4) { const [r, g, b] = [d[n], d[n + 1], d[n + 2]].map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)); top = Math.max(top, 0.2126 * r + 0.7152 * g + 0.0722 * b); }
+        return 1.0 / (top + 0.05);
+      }, png));
+    }
+    check(worst >= 4.5, `${at}: white words on a white photo are readable (${worst.toFixed(1)} to 1)`);
+    await ctx.close();
+  };
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const wanted = Object.entries(parts).filter(([n]) => !process.env.ONLY || n.includes(process.env.ONLY));
+  await Promise.all([0, 1, 2].map(async () => {
+    for (let next; (next = wanted.shift());) await next[1](browser).catch((e) => check(false, `${next[0]} stopped: ${e.message.split('\n')[0]}`));
+  }));
+  await browser.close();
+  console.log(failures.length ? `\n${failures.length} failure(s)` : '\nall ok');
+  process.exit(failures.length ? 1 : 0);
+})();

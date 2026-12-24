@@ -1,0 +1,209 @@
+/* Kedai rakan cards and their photo view (rakan-cards.js). Loaded only when
+   there is a partner. The pill "Servis dan harga" is .pill-more in styles.css. */
+.rakan-shops { margin-bottom: 2rem; }
+.rakan-shops[hidden] { display: none; }
+.rakan-shops h2 { margin: 0; }
+.rakan-note { max-width: 65ch; margin: 0.25rem 0 0.75rem; color: var(--text-muted); font-size: var(--text-sm); }
+.rakan-note:focus { outline: none; }
+.rakan-note:focus-visible { outline: 2px solid var(--accent-deep); outline-offset: 4px; border-radius: 4px; }
+
+.rakan-card { position: relative; isolation: isolate; overflow: hidden; min-width: 0; margin: 0 0 0.75rem; padding: 1rem; }
+.rakan-top { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem 1rem; align-items: center; }
+.rakan-top h3 { margin: 0; font-size: var(--text-md); overflow-wrap: anywhere; }
+.rakan-info > * { margin: 0; }
+.rakan-info > * + * { margin-top: 0.25rem; }
+.rakan-line { font-size: var(--text-sm); font-weight: 600; overflow-wrap: anywhere; }
+.rakan-line span { font-weight: 400; color: var(--ink-2); }
+.rakan-acts { display: flex; gap: 0.5rem; }
+.rakan-acts a { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 44px; margin: 0; text-decoration: none; white-space: nowrap; }
+.rakan-acts svg { width: 1.1em; height: 1.1em; flex: none; }
+
+.rakan-card summary { display: inline-flex; align-items: center; width: fit-content; height: 44px; list-style: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.rakan-card summary::-webkit-details-marker { display: none; }
+.rakan-body { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 1.25rem; margin-top: 0.75rem; padding-top: 0.5rem; }
+.rakan-body > :only-child { grid-column: 1 / -1; }
+.is-open .rakan-body { animation: rakan-in 0.35s var(--ease-out); }
+@keyframes rakan-in { from { opacity: 0; transform: translateY(-8px); } }
+.rakan-services h4 { margin: 0 0 0.25rem; font-size: var(--text-base); }
+.rakan-services dl { margin: 0 0 0.5rem; }
+.rakan-services dl div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.4rem 0; border-bottom: 1px solid var(--rule-2); }
+.rakan-services dd { margin: 0; font-weight: 600; text-align: right; white-space: nowrap; }
+.rakan-services p, .rakan-side p { margin: 0; }
+.rakan-side { display: grid; gap: 0.5rem; align-content: start; min-width: 0; }
+
+/* The offer and its code, under a cover that peels back. */
+.rakan-offer { padding: 0.75rem; border-radius: var(--radius); background: var(--accent-wash); font-size: var(--text-sm); }
+.rakan-offer small, .rakan-offer strong { display: block; }
+.rakan-offer small { color: var(--ink-2); font-size: var(--text-sm); }
+.rakan-offer strong { font-size: var(--text-base); overflow-wrap: anywhere; }
+@property --peel { syntax: "<length-percentage>"; inherits: true; initial-value: 20px; }
+.rakan-code {
+    --peel: 20px;
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 44px;
+    margin: 0.6rem 0 0.5rem;
+    padding: 0;
+    overflow: hidden;
+    border: 1.5px dashed var(--accent-deep);
+    border-radius: 9px;
+    background: var(--paper);
+    color: var(--accent-deep);
+    font: 600 var(--text-sm) / 1 var(--font-body);
+    cursor: pointer;
+    transition: --peel 0.55s cubic-bezier(0.5, 0.05, 0.2, 1);
+    -webkit-tap-highlight-color: transparent;
+}
+.rakan-code > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+.rakan-code-in b { font-size: 1.05rem; letter-spacing: 0.08em; }
+.rakan-code-in svg { width: 18px; height: 18px; }
+.rakan-code .rakan-i-done, .rakan-code.is-copied .rakan-i-copy { display: none; }
+.rakan-code.is-copied .rakan-i-done { display: block; }
+.rakan-code > .rakan-code-cover {
+    inset: -2px;
+    background: var(--accent-deep);
+    color: #fff;
+    clip-path: polygon(0 0, calc(100% - var(--peel)) 0, calc(100% - var(--peel) - 12px) 100%, 0 100%);
+}
+:root[data-theme="dark"] .rakan-code > .rakan-code-cover { color: oklch(20% 0.02 60); }
+.rakan-code-fold {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    right: calc(var(--peel) - 1px);
+    width: 22px;
+    background: linear-gradient(105deg, color-mix(in oklab, var(--accent-deep) 80%, #000), color-mix(in oklab, var(--accent-deep) 62%, #fff) 75%);
+    clip-path: polygon(100% 0, 46% 100%, 0 92%);
+}
+@media (hover: hover) { .rakan-code:not(.is-shown):hover { --peel: 44px; } }
+.rakan-code:not(.is-shown):active { --peel: 60px; }
+.rakan-code.is-shown { --peel: 115%; }
+.rakan-code:focus-visible { outline: 2px solid var(--accent-deep); outline-offset: 2px; }
+.rakan-use { display: grid; }
+.rakan-use > span { grid-area: 1 / 1; }
+.rakan-use > [role="status"] { font-weight: 600; color: var(--ink); }
+.is-copied ~ .rakan-use > span:first-child, .rakan-use:has([role="status"]:not(:empty)) > span:first-child { visibility: hidden; }
+
+/* Shop photo: small beside the name, or darkened behind the open card's top. */
+.rakan-photo { position: absolute; z-index: 1; left: 0; top: 0; bottom: -44px; width: 176px; padding: 0; overflow: hidden; border: 0; border-radius: var(--radius); background: var(--paper-3); cursor: pointer; }
+.rakan-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rakan-photo span { position: absolute; left: 0.4rem; bottom: 0.4rem; padding: 0.1rem 0.45rem; border-radius: 6px; background: oklch(18% 0.02 60 / 0.82); color: #fff; font: 600 0.75rem / 1.5 var(--font-body); }
+.rakan-photo:focus-visible { outline: 2px solid var(--accent-deep); outline-offset: 2px; }
+.has-photo.is-open .rakan-photo { inset: -1rem -1rem calc(-44px - 0.75rem); z-index: -1; width: auto; border-radius: 0; pointer-events: none; animation: rakan-photo-in 0.3s var(--ease-out); }
+@keyframes rakan-photo-in { from { opacity: 0; } }
+.has-photo.is-open .rakan-photo img { object-position: 50% 22%; }
+.has-photo.is-open .rakan-photo::after { content: ""; position: absolute; inset: 0; background: oklch(18% 0.02 60 / 0.72); }
+.has-photo.is-open .rakan-photo span { display: none; }
+.has-photo.is-open .rakan-top :is(h3, .shop-meta) { color: oklch(98% 0.01 85); }
+.has-photo.is-open .rakan-acts .btn-secondary { border-color: transparent; background: var(--paper); }
+.has-photo.is-open .pill-more { --pill: oklch(98% 0.01 85); --pill-on: oklch(24% 0.03 60); }
+.has-photo .rakan-body { margin-top: 1.1rem; }
+
+.rakan-card .rakan-thumbs { display: none; }
+.rakan-card.is-open .rakan-thumbs { display: flex; }
+.rakan-thumbs button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.rakan-thumbs img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: oklch(40% 0.02 60); box-shadow: 0 0 0 2px #fff, 0 2px 6px oklch(0% 0 0 / 0.35); transition: transform 0.2s var(--ease-out); }
+.rakan-thumbs button:focus-visible { outline: 2px solid #fff; outline-offset: -1px; border-radius: 50%; }
+@media (hover: hover) { .rakan-thumbs button:hover img { transform: scale(1.12); } }
+
+@media (min-width: 761px) {
+    .rakan-info { padding-bottom: 0.6rem; }
+    /* The buttons share a line with "Servis dan harga", open or closed. */
+    .rakan-acts { position: relative; z-index: 1; align-self: end; margin-bottom: -44px; }
+    .has-photo:not(.is-open) :is(.rakan-top, details) { padding-left: calc(176px + 1rem); }
+    /* The offer line keeps its room when open, so no button moves. */
+    .is-open .rakan-line { visibility: hidden; }
+    .has-photo.is-open .rakan-photo::after { background: linear-gradient(90deg, oklch(18% 0.02 60 / 0.84) 30%, oklch(18% 0.02 60 / 0.64) 72%, oklch(18% 0.02 60 / 0.25)); }
+    .has-photo.is-open .rakan-top :is(h3, .shop-meta) { max-width: 75%; } /* words stay on the dark side */
+    .has-photo .rakan-body { margin-top: 1.4rem; }
+    .rakan-card .rakan-thumbs { position: absolute; left: 172px; bottom: -44px; }
+}
+/* Too narrow for five small photos beside the buttons. */
+@media (min-width: 761px) and (max-width: 940px) {
+    .rakan-card .rakan-thumbs { position: static; grid-column: 1 / -1; order: 1; margin-left: -5px; }
+    .has-photo.is-open .rakan-acts { margin-bottom: -44px; }
+}
+@media (max-width: 760px) {
+    .rakan-top { padding-bottom: 0.6rem; }
+    .rakan-info, .rakan-acts, .rakan-card .rakan-thumbs { grid-column: 1 / -1; }
+    .rakan-acts { flex-wrap: wrap; }
+    .rakan-acts a { flex: 1 1 auto; padding-inline: 0.5rem; }
+    .is-open .rakan-line { display: none; }
+    .rakan-card .rakan-thumbs { margin-left: -5px; }
+    .rakan-body { grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+    .rakan-side { order: -1; }
+    .has-photo:not(.is-open) .rakan-top { grid-template-columns: 88px minmax(0, 1fr); row-gap: 0.35rem; }
+    .has-photo:not(.is-open) :is(h3, .rakan-badge) { grid-column: 2; justify-self: start; }
+    .has-photo:not(.is-open) .rakan-photo { width: 88px; height: 80px; bottom: auto; }
+    .has-photo:not(.is-open) .rakan-info { margin-top: 0.7rem; }
+}
+@media (max-width: 350px) {
+    .rakan-card:is(.is-open, :not(.has-photo)) .rakan-top { grid-template-columns: minmax(0, 1fr); }
+    .rakan-card:is(.is-open, :not(.has-photo)) .rakan-badge { justify-self: start; }
+    .rakan-acts .btn-primary { flex-basis: 100%; }
+}
+
+/* The gold badge: tilts and shines with a mouse, shines once elsewhere. */
+.rakan-badge, .rakan-mark { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; flex: none; background: linear-gradient(135deg, oklch(93% 0.07 88), oklch(84% 0.12 82) 55%, oklch(91% 0.08 88)); color: oklch(27% 0.04 68); }
+.rakan-badge {
+    --x: 50%; --rx: 0deg; --ry: 0deg;
+    justify-self: end;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.3rem 0.8rem 0.3rem 0.5rem;
+    border: 0;
+    border-radius: 10px;
+    box-shadow: inset 0 0 0 1px oklch(62% 0.11 75), inset 0 0 0 3px oklch(95% 0.05 88);
+    font-family: var(--font-display);
+    text-align: left;
+    cursor: pointer;
+    transform: perspective(500px) rotateX(var(--rx)) rotateY(var(--ry));
+    transition: transform 0.2s var(--ease-out);
+}
+.rakan-badge > * { position: relative; z-index: 1; }
+.rakan-badge small, .rakan-badge b { display: block; line-height: 1.15; white-space: nowrap; }
+.rakan-badge small { color: inherit; font: 400 0.75rem / 1.2 var(--font-body); }
+.rakan-badge b { font-size: 1rem; }
+.rakan-badge::before { content: ""; position: absolute; z-index: 0; inset: -40% -60%; background: linear-gradient(105deg, transparent 40%, oklch(99% 0.03 90 / 0.95) 50%, transparent 60%); transform: translateX(calc(var(--x) - 50%)); animation: rakan-shine 1.6s 0.5s var(--ease-out) 1 both; }
+.rakan-badge.is-lit::before { animation: none; }
+@keyframes rakan-shine { from { transform: translateX(-55%); } to { transform: translateX(55%); } }
+.rakan-badge:focus-visible { outline: 2px solid var(--accent-deep); outline-offset: 2px; }
+.has-photo.is-open .rakan-badge:focus-visible { outline-color: #fff; }
+.rakan-mark { gap: 0.25rem; margin-left: 0.5rem; padding: 0.1rem 0.45rem 0.1rem 0.3rem; border-radius: 6px; box-shadow: inset 0 0 0 1px oklch(62% 0.11 75); font: 600 0.75rem / 1.4 var(--font-body); vertical-align: middle; }
+.rakan-mark img { width: 14px; height: 12px; }
+.rakan-pin { box-sizing: border-box; border: 3px solid var(--card); border-radius: 50%; background: var(--accent); box-shadow: 0 1px 4px oklch(0% 0 0 / 0.45); }
+
+/* Large photo. The whole photo, never cropped. */
+.rakan-view { width: min(94vw, 860px); max-width: none; max-height: none; margin: auto; padding: 0; overflow: visible; border: 0; background: none; color: #fff; }
+.rakan-view::backdrop { background: oklch(14% 0.02 60 / 0.95); }
+.rakan-view-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }
+.rakan-view-head strong { min-width: 0; font-family: var(--font-display); overflow-wrap: anywhere; }
+.rakan-round { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #fff; color: #2a2119; cursor: pointer; }
+.rakan-round svg { width: 20px; height: 20px; }
+.rakan-view :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.rakan-stage { position: relative; width: 100%; max-height: 68vh; aspect-ratio: 3 / 2; overflow: hidden; border-radius: 14px; background: oklch(24% 0.02 60); touch-action: pan-y; user-select: none; }
+.rakan-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: oklch(24% 0.02 60); }
+.rakan-stage img.is-new { animation: rakan-circle 0.45s var(--ease-out); }
+@keyframes rakan-circle { from { clip-path: circle(0 at 50% 92%); } to { clip-path: circle(125% at 50% 92%); } }
+.rakan-prev, .rakan-next { position: absolute; z-index: 2; top: calc(50% - 22px); }
+.rakan-prev { left: 0.75rem; }
+.rakan-next { right: 0.75rem; }
+.rakan-prev svg { transform: rotate(90deg); }
+.rakan-next svg { transform: rotate(-90deg); }
+.rakan-says { margin: 0.6rem 0 0; color: #fff; font-size: var(--text-sm); text-align: center; }
+.rakan-view .rakan-thumbs { display: flex; justify-content: center; margin-top: 0.35rem; }
+.rakan-view .rakan-thumbs button:not([aria-current]) img { opacity: 0.75; }
+.rakan-view .rakan-thumbs [aria-current] img { box-shadow: 0 0 0 3px oklch(78% 0.15 78); }
+.rakan-view[data-one] :is(.rakan-prev, .rakan-next, .rakan-thumbs) { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    /* styles.css shortens every transition to 0.15s, which would still slide
+       the photo and buttons into place. */
+    :is(.rakan-shops, .rakan-view) *,
+    :is(.rakan-shops, .rakan-view) *::before,
+    :is(.rakan-shops, .rakan-view) *::after { transition: none !important; }
+    .rakan-badge { transform: none; }
+    .is-open .rakan-body, .has-photo.is-open .rakan-photo, .rakan-stage img.is-new, .rakan-badge::before { animation: none; }
+    .rakan-badge::before { transform: translateX(18%); }
+}
