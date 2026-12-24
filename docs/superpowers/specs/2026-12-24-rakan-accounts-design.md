@@ -49,8 +49,8 @@ number; SSM number; services (ticks, the fixed ten); two ticks: agrees to the
 joining rules, agrees that we keep these details. Nothing else: no IC,
 documents or bank details, and it says so.
 
-- Shops anywhere may apply. The top of the form says we start in Cheras and
-  keep applications from other areas.
+- Shops anywhere may apply. The form has no note about Cheras (removed by the
+  owner on 2026-12-24); a shop outside the area is told by WhatsApp.
 - After sending, the form is replaced by "Permohonan diterima. Kami akan semak
   dan hubungi anda melalui WhatsApp." The Instagram step was removed by the
   owner.
