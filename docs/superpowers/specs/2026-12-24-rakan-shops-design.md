@@ -24,7 +24,7 @@ shops look like recommendations.
    any shop pays, it says partner shops pay a fee.
 2. Payment never changes nearest order, reviews or laptop recommendations.
    Partners also appear in the full list, at their true distance.
-3. Nobody can pay for a higher place, or to remove a report or review.
+3. Nobody can pay for a higher place, or to remove a review.
 4. A serious or repeated problem costs the label, even if paid. Unused months
    are refunded.
 5. This is an exception to "no affiliate wording on the site". It covers
@@ -59,8 +59,8 @@ first. It shows only partners within 10 km of the starting point, and is
 hidden when there are none.
 
 Each card: name, gold "Kedai rakan SiswaSpecs" badge at the top right above the
-buttons, place and distance, student offer, WhatsApp, Arah, Telefon. "Servis dan harga" opens services, hours, the code and "Laporkan
-masalah". On computers the three buttons line up with the "Servis dan harga" row, and opening a card never changes its width. On computers the nearest card starts open; on phones all start
+buttons, place and distance, student offer, WhatsApp, Arah, Telefon. "Servis dan harga" opens services, hours and
+the code. On computers the three buttons line up with the "Servis dan harga" row, and opening a card never changes its width. On computers the nearest card starts open; on phones all start
 closed.
 
 **Photo:** closed, a small shop photo sits beside the name. Open, the same photo
@@ -106,10 +106,9 @@ phones, and stays still under reduced motion. Tapping it goes to the note about
 what a partner is. The full list uses the small "Rakan" version. Plain CSS and
 a little JavaScript, no React.
 
-**Laporkan masalah:** one of four reasons, no free text: Harga berbeza, Tawaran
-tidak diterima, Servis bermasalah, Maklumat salah. One report per visitor per
-shop. A report never hides a shop. The page points to Instagram for a serious
-case.
+**No report link on the card** (owner's decision). Students can reach SiswaSpecs
+through the social links in the footer. The owner decides on complaints and can
+end a listing early from the Rakan tab ("ended").
 
 ### The Rakan tab in admin
 
@@ -133,12 +132,11 @@ case.
 - Most 5 partners within 10 km of a campus: Publish refuses a sixth.
 - One subscription is one location.
 - "Salin laporan" copies the month's totals as text for WhatsApp.
-- Reports show per shop with reason and date.
 - Every change is written to the admin log.
 
 ### Private, never sent to the site
 
-SSM number, check dates, payment details and reports. No IC, documents, bank
+SSM number, check dates and payment details. No IC, documents, bank
 details or payment slips are stored anywhere.
 
 ## Counting
@@ -168,7 +166,7 @@ before a repair.
 
 1. API: tap totals (small, one migration).
 2. Site: step 1.
-3. API: partners, reports, admin routes, photos (one migration).
+3. API: partners, admin routes, photos (one migration).
 4. Site: Rakan section, badge and admin tab.
 
 Each is its own draft PR. The owner runs migrations before the API merge. New
