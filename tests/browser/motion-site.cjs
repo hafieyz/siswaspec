@@ -53,6 +53,7 @@ const running = (p, sel) => p.evaluate((s) => {
   {
     const t = await page(browser, { width: 1366 });
     await t.p.evaluate(() => app.switchTab('explore'));
+    await t.p.evaluate(() => ReviewWall.toggleAll()); // the plain cards, not the moving wall
     // The tab changes inside a view transition, which waits for a frame:
     // wait for the view, not a fixed time.
     await t.p.waitForFunction(() => !document.getElementById('view-explore').classList.contains('hidden') && document.querySelector('#explore-grid .laptop-card'));

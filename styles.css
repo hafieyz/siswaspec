@@ -4927,3 +4927,45 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
 #photo-view-img { display: block; margin: 0 auto; max-width: 100%; max-height: calc(94dvh - 11rem); width: auto; height: auto; border-radius: var(--radius); }
 #photo-view-img[hidden], #photo-view-status:empty { display: none; }
 #photo-view-by { margin: var(--space-sm) 0 0; font-size: var(--text-sm); color: var(--ink-2); overflow-wrap: anywhere; }
+
+/* ---- Teroka: the moving review wall (docs/specs/review-wall.md) ----
+   While data-wall is "on" and the island is on its way or mounted, the wall
+   takes the place of the plain cards; if it fails, they come back. */
+.reviews-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-sm); min-height: 44px; margin-bottom: var(--space-xs); }
+.reviews-head[hidden], .reviews-head [hidden] { display: none; }
+.reviews-head h2 { font-size: var(--text-lg); }
+#reviews-count { font-size: var(--text-sm); color: var(--ink-2); }
+#reviews-all { margin-left: auto; min-height: 24px; }
+.review-wall-host { display: none; }
+.review-wall-host[data-wall="on"]:is([data-island-state="waiting"], [data-island-state="loading"], [data-island-state="mounted"]) { display: block; height: 640px; }
+.review-wall-host[data-wall="on"]:is([data-island-state="waiting"], [data-island-state="loading"], [data-island-state="mounted"]) ~ .explore-grid { display: none; }
+#pane-reviews:has(.review-wall-host:is(:not([data-island-state]), [data-island-state="failed"])) #reviews-all { display: none; }
+.review-wall-wait { padding: var(--space-lg); text-align: center; color: var(--ink-2); }
+
+/* The whole review, opened from the wall: one card without its frame. */
+#review-view {
+    margin: auto; padding: 0;
+    width: min(94vw, 560px); max-height: 94dvh;
+    overflow: auto; overscroll-behavior: contain;
+    color: var(--ink); background: var(--card);
+    border: 1px solid var(--rule); border-radius: var(--radius-lg);
+}
+#review-view::backdrop { background: var(--scrim); }
+#review-view .laptop-card { padding: 0; border: 0; border-radius: 0; }
+/* The whole photo, whatever its shape. */
+#review-view .card-photo { width: fit-content; max-width: 100%; margin: 0 auto; aspect-ratio: auto; border-radius: var(--radius); }
+#review-view .card-photo img { width: auto; height: auto; max-width: 100%; max-height: 50dvh; }
+#review-view .specs-line, #review-view .read-more { display: none; }
+#review-view .specs-list { display: block; }
+#review-view .card-review { display: block; overflow: visible; overflow-wrap: anywhere; }
+#review-view .card-user .user-info { display: block; }
+#review-view .card-user .user-name { max-width: none; white-space: normal; }
+#review-view .card-user .user-meta { white-space: normal; }
+#review-view .uni-full { display: inline; }
+#review-view .uni-short { display: none; }
+#review-view-status { margin-top: var(--space-sm); font-size: var(--text-sm); color: var(--ink-2); }
+#review-view-status:empty { display: none; }
+@media (max-width: 639.98px) {
+    #reviews-all { min-height: 44px; }
+    .review-wall-host[data-wall="on"]:is([data-island-state="waiting"], [data-island-state="loading"], [data-island-state="mounted"]) { height: 560px; }
+}

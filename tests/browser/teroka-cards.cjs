@@ -13,6 +13,8 @@ async function load(browser, width, height = 780) {
   await serveFixtureApi(ctx); // reviews and Q&A come from the API only
   const p = await ctx.newPage();
   await p.goto(SITE + '/index.html#explore'); await p.waitForTimeout(900);
+  // The plain cards sit behind "Lihat semua ulasan" (the moving wall is the default).
+  await p.click('#reviews-all'); await p.waitForTimeout(200);
   return { ctx, p };
 }
 

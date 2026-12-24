@@ -29,6 +29,8 @@ async function open(browser, url, { reportStatus = 200 } = {}) {
   p.on('pageerror', (e) => errors.push(String(e)));
   await p.goto(SITE + url);
   await p.waitForTimeout(900);
+  // The plain cards sit behind "Lihat semua ulasan" (the moving wall is the default).
+  if (/explore\/reviews/.test(url)) { await p.click('#reviews-all'); await p.waitForTimeout(200); }
   return { ctx, p, posts, errors };
 }
 const toastText = (p) => p.waitForFunction(() => {

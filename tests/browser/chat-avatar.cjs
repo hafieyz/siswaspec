@@ -99,8 +99,12 @@ const ready = (t) => t.p.waitForSelector('.ai-avatar canvas[data-avatar-ready]:n
       const all = await t.p.evaluate(() => window.__changes);
       // It draws at most 30 times a second (speed audit 2026-12-18), so on a
       // 60 Hz screen every other display frame repeats the last drawing:
-      // never two repeats in a row, and the drawn frames stay smooth.
-      const twice = all.some((d, i) => i > 0 && d === 0 && all[i - 1] === 0);
+      // never two repeats in a row, and the drawn frames stay smooth. One
+      // exception: the loop turns back every 2.95 s, and the drawings just
+      // before and after a turn can be the same picture (three repeats). The
+      // 200 frames hold at most two turns.
+      const gaps = all.map((d) => (d ? 'x' : '0')).join('').split('x').filter((g) => g.length > 1);
+      const twice = gaps.length > 2 || gaps.some((g) => g.length > 3);
       const changes = all.filter((d) => d > 0);
       const mean = changes.reduce((sum, d) => sum + d, 0) / changes.length;
       check(all.length === 200 && !twice && changes.length >= 90, `${mood}: smooth between source frames (${changes.length} of 200 display frames drawn)`);

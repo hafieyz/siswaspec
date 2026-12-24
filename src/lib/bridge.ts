@@ -30,6 +30,8 @@ export interface BridgeEvents {
   'siswaspec:tips': TipsData;
   /** advisor: the chat header mascot's mood (read it with readAvatarMood). */
   'siswaspec:avatar-mood': { mood: AvatarMood };
+  /** ReviewWall.render wrote new cards for Teroka's wall (read them with readReviewWall). */
+  'siswaspec:review-wall': { count: number };
 }
 
 /**
@@ -55,6 +57,16 @@ export interface AdvisorState { state: 'working' | 'done' | 'failed' | 'idle'; m
 export interface PodiumPlace { name: string; score: number }
 /** "ready": a real top 3 (places 1, 2, 3); "empty": no top 3 yet, places []. */
 export interface PodiumData { state: 'ready' | 'empty'; places: PodiumPlace[] }
+
+/** One card on Teroka's moving wall, already worded for the page's language. */
+export interface WallReview {
+  id: string; name: string; from: string; laptop: string; price: string;
+  /** 0 to 5 whole stars. */
+  rating: number;
+  text: string;
+  /** The approved photo's address, or null. */
+  photo: string | null;
+}
 
 export type BridgeEventName = keyof BridgeEvents;
 
@@ -132,6 +144,28 @@ export function readTips(doc: Document = document): TipsData {
     return { tips };
   } catch {
     return { tips: [] };
+  }
+}
+
+/**
+ * The wall's cards. review-wall.js keeps them as JSON on the placeholder
+ * (data-reviews). A card that is not whole is dropped; a photo address that
+ * is not http(s) counts as no photo.
+ */
+export function readReviewWall(doc: Document = document): WallReview[] {
+  const raw = doc.querySelector<HTMLElement>('[data-island="review-wall"]')?.dataset.reviews;
+  try {
+    const d = JSON.parse(raw ?? '') as WallReview[];
+    if (!Array.isArray(d)) return [];
+    return d
+      .filter((r) => r && [r.id, r.name, r.from, r.laptop, r.price, r.text].every((v) => typeof v === 'string')
+        && Number.isInteger(r.rating) && r.rating >= 0 && r.rating <= 5)
+      .map((r) => ({
+        id: r.id, name: r.name, from: r.from, laptop: r.laptop, price: r.price, rating: r.rating, text: r.text,
+        photo: typeof r.photo === 'string' && /^https?:\/\//.test(r.photo) ? r.photo : null,
+      }));
+  } catch {
+    return [];
   }
 }
 
