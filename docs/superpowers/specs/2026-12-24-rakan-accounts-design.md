@@ -1,0 +1,185 @@
+# Rakan shops: application, approval and shop login
+
+Status: the owner answered all 23 questions on 2026-12-24. Waiting for approval
+of this document and its mockup. Nothing is built.
+Mockup: `2026-12-24-rakan-accounts-mockup.html` (all shops in it are made up).
+Builds on `2026-12-24-rakan-shops-design.md`. The student card, badge, prices
+and trust rules there stay as they are.
+
+## Why
+
+Shops should be able to ask to join without the owner finding each one, and
+keep their own prices and hours current. The owner decides who gets the label
+and sees everything that could mislead a student before it is public.
+
+**Success:** a shop goes from form to live card with the owner typing no
+service, price or hour. A shop can fix its hours at night without the owner.
+
+**A failure even if it works:** a wrong price or a fake shop appears under the
+SiswaSpecs badge, or one shop can see or change another's page.
+
+## What this replaces in the earlier plan
+
+- "Shop logins at about 10 paying shops": brought forward.
+- "Step 2 starts when the first shop says yes": Part A starts once this
+  document is approved.
+- "Copy report for WhatsApp": the shop sees its own totals (from Part B; in
+  Part A the owner still copies them).
+
+## The journey
+
+1. The shop sends the form on Jadi Rakan. The thank-you screen asks it to
+   message our Instagram (WhatsApp once there is a business number).
+2. The owner sees it under **Permohonan** in admin, checks SSM and the address,
+   and picks Approve, Reject, Need more information or Waiting list.
+3. The admin opens WhatsApp with the message written. The owner presses send.
+4. The shop opens the one-time link in it, sets a password and fills its page.
+5. The shop sends the page for checking. The owner previews and publishes.
+   The free period starts that day.
+6. Later: small changes go live at once, the rest wait for the owner.
+
+## Part A: form, approval and the partner card
+
+### The form (Jadi Rakan page, Malay with an English version)
+
+Shop name; address or Google Maps link; area; contact person's name; WhatsApp
+number; SSM number; services (ticks, the fixed ten); two ticks: agrees to the
+joining rules, agrees that we keep these details. Nothing else: no IC,
+documents or bank details, and it says so.
+
+- Shops anywhere may apply. Outside Cheras the thank-you screen reads "Kami
+  bermula di Cheras. Kami simpan permohonan anda."
+- A limit per connection and for everyone, plus a hidden field for bots.
+- A repeated phone or SSM number is marked for the owner. The sender is not
+  told, so the form can't be used to find out who has applied.
+- A failed send keeps what was typed.
+
+### Permohonan in admin
+
+- The count waiting is on the overview. The site sends no alerts.
+- Reasons for Reject: outside the area, SSM not confirmed, address not
+  confirmed, details missing. The shop may apply again at any time.
+- Approve needs SSM and the address both ticked as checked by the owner.
+- Approve suggests shops from our list that are close by with a similar name.
+  The owner links one or says it is new. A linked shop appears once and keeps
+  its tap totals.
+- When a campus already has 5 partners within 10 km, Approve is unavailable
+  and says why. "Senarai menunggu" is offered.
+- Approved is not published: it only opens the shop's page for filling in.
+
+### The Rakan tab
+
+As in the earlier plan. The owner can fill in and publish a shop alone, so a
+first shop needs no login, and can edit, hide or end any page at any time.
+
+## Part B: the shop's own page
+
+At `/rakan`, Malay with an English switch, made for a phone at the counter. Out
+of Google and the student menus; Jadi Rakan has a small "Log masuk rakan" link.
+
+### Logging in
+
+- The link works once and lasts 3 days. The shop sets a password of at least
+  10 characters, then logs in with its phone number and password.
+- Stays logged in for 30 days. One login per shop, one shop per branch.
+- 5 wrong passwords pause that login for 15 minutes. A wrong number and a wrong
+  password give the same answer.
+- Forgotten password: the owner sends a new link. It ends the old password and
+  every open login. "Log out everywhere" does the same without a new link.
+
+### What a shop can change
+
+| Goes live at once | Waits for the owner | Owner only |
+|---|---|---|
+| Opening hours | Shop name | Badge, map position, address |
+| Phone number for calls | Services and prices | Free period, payment dates |
+| "Tutup hari ini", closing dates | Photos | SSM check, notes |
+| "Harga masih betul" | Student offer and code | WhatsApp number, publish, end |
+
+- The WhatsApp number is owner only because it is also the login.
+- "Tutup hari ini" clears at midnight Malaysian time. Closing dates clear after
+  the last day. The card says "Tutup hari ini" or "Tutup hingga 5 April".
+- Waiting changes are one set. The live version stays. The owner sees old and
+  new side by side and approves or rejects all of it. A rejection has a short
+  reason; the shop keeps its draft. Sending again replaces the waiting set.
+- After 3 months the page asks "Harga masih betul?". Confirming needs no
+  approval. After 4 months students see "Tanya kedai".
+
+### What a shop sees
+
+Whether its card is live, what is waiting or rejected and why, its end date
+with "Hubungi kami untuk sambung", and this month's and last month's totals:
+card opened, code shown, WhatsApp, Arah, Telefon. Never another shop's figures,
+never the owner's notes. No online payment.
+
+### When a partnership ends
+
+The card leaves the student page. For 12 months the shop can log in, see its
+old totals and ask to continue, but not edit. Then the login, photos and offer
+are deleted. The free listing stays.
+
+## Privacy and safety
+
+- Kept privately: contact name, WhatsApp number, SSM number, check dates,
+  payment dates. Never sent to the student page.
+- Rejected applications are deleted after 90 days; those outside the area or on
+  the waiting list after 12 months; sooner if asked. The privacy page says so.
+- A shop login and the admin login share nothing. Every shop request is tied to
+  the logged-in shop on the server, never to an id the browser sends.
+- Passwords are stored scrambled the way the admin one is. Link codes are
+  stored scrambled too and kept out of server logs.
+- Shop text is shown as text, never as page code. Photos are cleaned and
+  resized like review photos.
+- The admin log records approvals, links made, publishes and endings.
+
+## Approaches considered
+
+| | Trade-off |
+|---|---|
+| **Form and card first, login second (picked)** | First shop can be live early; the login only adds a second way to edit the same details |
+| Everything at once | One launch, but no shop is live until all of it is done |
+| Form only, the owner keeps typing | Least to build, but prices go stale and the owner is the bottleneck |
+
+For logging in, a password set through a WhatsApp link was picked over codes by
+email or SMS (needs a paid or new service) and over a permanent private link
+(anyone it is forwarded to could edit the page).
+
+## Pieces of work
+
+| | What | Owner's step |
+|---|---|---|
+| A1 | API: applications, partners, admin routes, photos, card counts | one SQL file |
+| A2 | Site: form, Permohonan and Rakan in admin, partner card, privacy text | none |
+| B1 | API: shop login, own page, waiting changes, closing dates | one SQL file |
+| B2 | Site: `/rakan`, side by side check in admin | none |
+
+Each is its own draft PR. Until its SQL has run, new API parts answer
+"unavailable" and students see the page as it is today.
+
+## Tests that matter most
+
+- Shop A can't read or change shop B, by any route.
+- Nothing in the "waits" column is public before approval, photos included.
+- An old, used or replaced link does nothing. A new link ends old logins.
+- No private field appears in any public answer.
+- A sixth partner near a campus can't be published, even with two at once.
+- "Tutup hari ini" clears at Malaysian midnight.
+- Every screen at 320 and 390 pixels, light and dark, with the keyboard.
+
+## Not now
+
+Online payment, several logins or branches per shop, alerts, email, shop
+reviews, website widget.
+
+## Calls made while writing, for the owner to check
+
+1. The WhatsApp number can only be changed by the owner.
+2. An address or map position can only be changed by the owner.
+3. An ended shop can look but not edit.
+4. A shop's totals show this month and last month only.
+
+## Needed from the owner
+
+- One SQL file for each part, run on Railway.
+- A WhatsApp Business number. Until then the owner sends links from their own
+  WhatsApp and the form points to Instagram.
