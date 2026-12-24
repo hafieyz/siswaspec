@@ -22,6 +22,15 @@ Teroka > Ulasan opens on a wall of review cards that drift up and down, after
   bergerak" undoes it), with reduced motion, with fewer than 6 reviews, and
   when the island cannot load.
 
+## Hallmark audit (2026-12-24)
+
+The owner approved: plain cards and the open review do not react to the mouse;
+the open review names brand and model in one title beside the price; a tall
+photo is kept short enough to leave the name and buttons in view; Helpful and
+Bandingkan are 44px high at every width; each spec has its own row; the same
+quote marks as the wall; the x lines up with the text. Kept: no pause button
+("Lihat semua ulasan" stops the wall for good).
+
 ## Parts
 
 - `review-wall.js`: when the wall shows, its data, the dialog.

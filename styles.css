@@ -1827,6 +1827,7 @@ input[type="range"]::-moz-range-thumb {
     white-space: nowrap;
 }
 
+.card-actions :is(.btn-helpful, .compare-check) { min-height: 44px; }
 .compare-check input { cursor: pointer; accent-color: var(--accent-deep); }
 
 /* ---------- Share form ---------- */
@@ -4951,10 +4952,25 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
     border: 1px solid var(--rule); border-radius: var(--radius-lg);
 }
 #review-view::backdrop { background: var(--scrim); }
-#review-view .laptop-card { padding: 0; border: 0; border-radius: 0; }
+#review-view .card-header { align-items: baseline; gap: var(--space-sm); }
+#review-view .laptop-model { min-width: 0; overflow-wrap: anywhere; }
+/* The x itself, not its 44px button, ends where the text ends. */
+.photo-view-head .close-modal { margin-right: calc(-1 * var(--space-md)); }
+.photo-view-head .close-modal:focus-visible { outline-offset: -4px; }
+/* The list's cards open nothing, so they do not react to the mouse or a press. */
+#explore-grid .laptop-card:hover, #explore-grid .laptop-card:active { transform: none; box-shadow: none; border-color: var(--rule); }
+/* The window is not a button: no lift or press like the cards in the list. */
+#review-view .laptop-card, #review-view .laptop-card:hover, #review-view .laptop-card:active {
+    padding: 0; border: 0; border-radius: 0; transform: none; box-shadow: none;
+}
+/* A click on its text focuses the window itself, which is no control: its
+   buttons keep their own ring. */
+#review-view:focus-visible, #photo-view:focus-visible { outline: none; }
 /* The whole photo, whatever its shape. */
 #review-view .card-photo { width: fit-content; max-width: 100%; margin: 0 auto; aspect-ratio: auto; border-radius: var(--radius); }
-#review-view .card-photo img { width: auto; height: auto; max-width: 100%; max-height: 50dvh; }
+/* About 30rem of the window is the rest of the review: a tall photo leaves it
+   in view. A tap on the photo shows it large. */
+#review-view .card-photo img { width: auto; height: auto; max-width: 100%; max-height: clamp(9rem, calc(94dvh - 30rem), 50dvh); }
 #review-view .specs-line, #review-view .read-more { display: none; }
 #review-view .specs-list { display: block; }
 #review-view .card-review { display: block; overflow: visible; overflow-wrap: anywhere; }
