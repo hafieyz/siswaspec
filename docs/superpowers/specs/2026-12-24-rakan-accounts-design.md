@@ -168,7 +168,9 @@ Rules from the audit:
   matters equally.
 - Yellow only means "waiting". Live is green with a tick, rejected is red, and a
   changed price says "Changed". Never colour alone.
-- Links in text are underlined. Password boxes have "Lihat".
+- Links in text are underlined. Password boxes have an eye icon (owner's choice,
+  2026-12-24): a slash is drawn over it while the password shows, and its spoken
+  label changes between "Lihat" and "Sorok".
 - Reject opens a reason and a second button. Reject and Dismiss can be undone
   until the owner leaves the list. A rejected shop is told only when the owner
   sends the WhatsApp message.
@@ -188,6 +190,9 @@ Rules from the design critique (2026-12-24):
 - One "Tukar foto utama" button, then a tap on a photo.
 - Admin shows only the prices that changed, with "See all" for the rest.
 - Shop pages are at most 640 pixels wide; admin 860.
+- Login screens open with the SiswaSpecs logo: the laptop is drawn, the cap
+  drops on, the tassel swings. Once, CSS only. Wrong details shake the logo
+  instead. With reduced motion it simply stands still.
 
 ### When a partnership ends
 
