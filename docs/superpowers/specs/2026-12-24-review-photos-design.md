@@ -43,7 +43,9 @@ tapped.
 
 **Storage** (the owner chose Railway)
 - **Railway bucket: chosen.** Private, beside the API, US$0.015 per GB a month,
-  no charge for downloads straight from the bucket.
+  rounded up to a whole GB, so about 1.5 US cents a month until 1 GB. No charge
+  for downloads straight from the bucket. Railway keeps no backups of buckets;
+  accepted, because a lost photo leaves the review intact.
 - Cloudflare R2: 10 GB free, but another service and set of keys.
 - Inside the database: no new service, but it makes the database and its
   backups large.
@@ -151,10 +153,15 @@ bucket's exact address, with no wildcard.
   use, both languages, light and dark.
 - Live checks never post. The owner's own test photo is the only real upload.
 
-## To confirm before building
-Railway's pages could not be opened while writing this. Before PR 1, check the
-bucket's address format and setting names. If the address cannot be allowed
-exactly, stop and bring the choice back to the owner.
+## Checked in Railway's documentation (2026-12-24)
+- Buckets are private; redirecting to a short-lived link is Railway's own
+  suggested way to serve files.
+- The address is `https://<bucket name>.t3.storageapi.dev`, so the site can allow
+  that one address exactly. Copy the real one from the bucket's Credentials tab.
+- Settings: `BUCKET`, `ENDPOINT`, `REGION`, `ACCESS_KEY_ID`,
+  `SECRET_ACCESS_KEY`, connected to the API service inside Railway.
+- Passing the project's hard usage limit suspends the bucket. Photos then fail
+  to load, and cards fall back to no photo.
 
 ## Left to the builder
 Table and route names, picture format and quality, wording of small errors, and
