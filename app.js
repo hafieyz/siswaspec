@@ -2590,30 +2590,31 @@ const app = {
         });
         checkbox.checked = isCompared;
 
+        const price = this.el('span', { class: 'card-price', text: this.formatPrice(s.priceRm) });
+        const stars = this.el('div', { class: 'card-stars' }, this.renderStars(s.rating));
+
         return this.el('div', { class: 'laptop-card' }, [
             s.hasPhoto && typeof ReviewPhoto !== 'undefined' ? ReviewPhoto.cardButton(s) : null,
-            this.el('div', { class: 'card-header' }, [
-                this.el('span', { class: 'brand-badge', text: s.laptopBrand }),
-                this.el('span', { class: 'card-price', text: this.formatPrice(s.priceRm) })
-            ]),
-            // One row on phones (stars right of the name), stacked as before wider.
-            this.el('div', { class: 'card-title-row' }, [
-                this.el('h2', { class: 'laptop-model', text: s.laptopModel }),
-                this.el('div', { class: 'card-stars' }, this.renderStars(s.rating))
-            ]),
+            // The open review names the laptop in one line, like the wall.
+            full ? [
+                this.el('div', { class: 'card-header' }, [this.el('h2', { class: 'laptop-model', text: ReviewPhoto.laptopName(s) }), price]),
+                stars
+            ] : [
+                this.el('div', { class: 'card-header' }, [this.el('span', { class: 'brand-badge', text: s.laptopBrand }), price]),
+                // One row on phones (stars right of the name), stacked as before wider.
+                this.el('div', { class: 'card-title-row' }, [this.el('h2', { class: 'laptop-model', text: s.laptopModel }), stars])
+            ],
 
             // Phones show this one line instead of the list below (mobile round PR 5).
             this.el('p', { class: 'specs-line meta-row is-one-line' }, this.metaParts(this.specsLine(s))),
             this.el('ul', { class: 'specs-list' }, [
                 this.el('li', null, [this.el('strong', { text: 'CPU:' }), ' ' + this.cpuText(s)]),
                 this.el('li', null, [this.el('strong', { text: 'GPU:' }), ' ' + this.gpuText(s)]),
-                this.el('li', null, [
-                    this.el('strong', { text: 'RAM:' }), ' ' + s.ramGb + 'GB | ',
-                    this.el('strong', { text: tr('spec.storage-colon') }), ' ' + s.storageGb + 'GB'
-                ])
+                this.el('li', null, [this.el('strong', { text: 'RAM:' }), ' ' + s.ramGb + 'GB']),
+                this.el('li', null, [this.el('strong', { text: tr('spec.storage-colon') }), ' ' + s.storageGb + 'GB'])
             ]),
 
-            this.el('p', { class: 'card-review', id: textId, text: '"' + s.reviewText + '"' }),
+            this.el('p', { class: 'card-review', id: textId, text: '“' + s.reviewText + '”' }),
             // Shown by updateReadMore only where the 2-line clamp cuts the quote.
             this.el('button', {
                 type: 'button', class: 'btn-link read-more hidden', 'data-act': 'read-more',

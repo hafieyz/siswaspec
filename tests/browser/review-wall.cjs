@@ -129,6 +129,21 @@ async function axe(p) {
     check(ring === 'review-view none', `no ring round the whole window (${ring})`);
     await p.keyboard.press('Tab');
     check(await p.evaluate(() => document.activeElement.id !== 'review-view' && getComputedStyle(document.activeElement).outlineStyle === 'solid'), 'its buttons still show theirs');
+    // Hallmark audit, 2026-12-24.
+    const look = await p.evaluate(() => {
+      const q = (s) => document.querySelector('#review-view ' + s); const r = (e) => e.getBoundingClientRect();
+      const x = document.createRange(); x.selectNodeContents(q('#review-view-close'));
+      const v = r(document.getElementById('review-view'));
+      return { name: q('.laptop-model').textContent, badge: !!q('.brand-badge'), row: r(q('.card-price')).top < r(q('.laptop-model')).bottom && r(q('.card-price')).bottom > r(q('.laptop-model')).top,
+        specs: [...document.querySelectorAll('#review-view .specs-list li')].map((l) => l.textContent), quote: q('.card-review').textContent.replace(/^(.).*(.)$/s, '$1$2'),
+        cross: Math.abs(x.getBoundingClientRect().right - r(q('.card-price')).right), actions: r(q('.card-actions')).bottom <= v.bottom,
+        targets: ['.btn-helpful', '.compare-check', '.btn-report'].map((s) => Math.round(r(q(s)).height)) };
+    });
+    check(look.name === 'Acer Swift 3' && !look.badge && look.row, `one title, brand and model, with the price beside it (${look.name})`);
+    check(look.specs.length === 4 && look.specs.every((s) => !s.includes('|')), `each spec on its own row (${look.specs.join(' / ')})`);
+    check(look.quote === '“”', `the wall's quote marks (${look.quote})`);
+    check(look.cross <= 2, `the x lines up with the price (${look.cross.toFixed(1)}px)`);
+    check(look.targets.every((h) => h >= 44), `44px buttons on a computer too (${look.targets})`);
     const dup = await p.evaluate(() => { const all = [...document.querySelectorAll('[id]')].map((e) => e.id); return all.filter((x, i) => all.indexOf(x) !== i); });
     check(dup.length === 0, `no id is used twice (${dup})`);
     const bad = await axe(p); check(bad.length === 0, `axe, review open (${bad})`);
@@ -174,6 +189,9 @@ async function axe(p) {
     const dear = () => p.$$eval('#explore-grid .laptop-model', (e) => e.some((x) => x.textContent === 'Dear 1'));
     const atTop = await dear(); await budget('9500'); const below = await dear(); await budget('10000');
     check(atTop && !below, `the budget at its top hides nothing, lower it does (${atTop}, ${below})`);
+    await p.hover('#explore-grid .laptop-card'); await p.waitForTimeout(400);
+    const flat = await p.$$eval('#explore-grid .laptop-card', ([c, other]) => { const s = getComputedStyle(c); return [s.transform, s.boxShadow, s.borderTopColor === getComputedStyle(other).borderTopColor].join(' '); });
+    check(flat === 'none none true', `plain cards, which open nothing, do not react to the mouse (${flat})`);
     await p.evaluate(() => app.switchTab('qa')); await p.waitForTimeout(200); await p.evaluate(() => app.switchTab('explore', 'reviews')); await p.waitForTimeout(300);
     check(!await shown(p, '.review-wall'), 'and stays still on the next visit to the page');
     await p.click('#reviews-all'); await p.waitForTimeout(100);
@@ -208,6 +226,18 @@ async function axe(p) {
     await ctx.close();
   }
 
+  { // A tall photo leaves room for the rest of the review.
+    const a = await browser.newContext(); const tall = await drawJpeg(a, 900, 1200); await a.close();
+    for (const [width, height] of [[1280, 850], [390, 780]]) {
+      const { ctx, p } = await open(browser, tall, { width, height, subs: SUBS.map((s) => (s.id === 'photo' ? { ...s, reviewText: 'Laju, tahan bateri dan tak berat.' } : s)) }); await wallUp(p);
+      await p.$eval(cardById('photo'), (e) => e.click());
+      await p.waitForFunction(() => document.querySelector('#review-view .card-photo img').naturalWidth); await p.waitForTimeout(100);
+      const fit = await p.evaluate(() => { const v = document.getElementById('review-view'), i = v.querySelector('.card-photo img').getBoundingClientRect(); return [v.scrollHeight - v.clientHeight, Math.round(i.height), +(i.width / i.height).toFixed(2)]; });
+      check(fit[0] <= 1 && fit[1] >= 140 && fit[2] === 0.75, `${width}px: a tall photo, whole, with name and buttons in view (${fit})`);
+      if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `tall-${width}.png`) });
+      await ctx.close();
+    }
+  }
   { const { ctx, p } = await open(browser, jpeg, { reduced: true }); await p.waitForTimeout(1500);
     check(!await shown(p, '.review-wall') && await shown(p, '#explore-grid .laptop-card') && !await shown(p, '#reviews-all'), 'reduced motion: still cards, no link'); await ctx.close(); }
   { const { ctx, p } = await open(browser, jpeg, { subs: SUBS.slice(0, 5) }); await p.waitForTimeout(1500);
