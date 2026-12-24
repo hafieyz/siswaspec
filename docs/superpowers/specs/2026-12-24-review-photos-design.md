@@ -142,7 +142,9 @@ bucket's exact address, with no wildcard.
 **The owner does, with written steps**
 - Before PR 1 goes live: create the bucket in Railway, connect its settings to
   the API service, run one database change. No keys in chat.
-- Before PR 3: approve and remove one test photo through the admin page.
+- Right after PR 3 goes live: post a real review of their own laptop with a photo,
+  approve it, then try Remove photo. (The API accepts posts only from the live
+  site, so this cannot be tried earlier.)
 
 ## Checks
 - API tests use a throwaway database and a pretend bucket, never production.
