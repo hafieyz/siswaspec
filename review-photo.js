@@ -221,6 +221,7 @@
     if (dialog && dialog.open) dialog.close();
   }
 
-  root.ReviewPhoto = { init, clear, current: () => blob, ready: () => job, take, uploading, lock, cardButton, open, closeView, photoUrl, laptopName };
+  // shrink is also used by the admin page (admin-rakan.js).
+  root.ReviewPhoto = { init, shrink, clear, current: () => blob, ready: () => job, take, uploading, lock, cardButton, open, closeView, photoUrl, laptopName };
   init();
 })(window);
