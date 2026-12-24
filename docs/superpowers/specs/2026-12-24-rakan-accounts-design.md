@@ -193,6 +193,12 @@ Rules from the design critique (2026-12-24):
 - Login screens open with the SiswaSpecs logo: the laptop is drawn, the cap
   drops on, the tassel swings. Once, CSS only. Wrong details shake the logo
   instead. With reduced motion it simply stands still.
+- The shop page moves too (owner asked, 2026-12-24), each time to show something
+  changed: cards rise in, the totals count up, the live tick draws. A hanging
+  sign flips between "Buka" and "Tutup". A finished checklist part pops and its
+  line fills. "Ya, masih betul" becomes a tick and a thank you. Photos pop in and
+  shrink out. Sending the page for checking uses the mascot celebration.
+  The page can be used while it moves; nothing loops. Reduced motion: none.
 
 ### When a partnership ends
 
