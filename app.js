@@ -236,6 +236,8 @@ const app = {
                 case 'qm-budget-preset': this.qmUpdateBudget(parseInt(arg, 10)); break;
                 case 'qm-compare': this.qmCompare(el.getAttribute('data-id')); break;
                 case 'qm-why': if (typeof advisor !== 'undefined') advisor.toggleWhy(el); break;
+                case 'review-open': ReviewWall.open(el.getAttribute('data-id')); break;
+                case 'reviews-all': ReviewWall.toggleAll(); break;
                 case 'vote': this.handleHelpfulVote(el.getAttribute('data-id')); break;
                 case 'report-open': this.openReportConfirm(el); break;
                 case 'report-no': this.closeReportConfirm(el.closest('.report-confirm'), true); break;
@@ -1847,6 +1849,7 @@ const app = {
         // open inside a hidden view would lock the page with no way out.
         if (this._openSheet) this.closeSheet();
         if (typeof ReviewPhoto !== 'undefined') ReviewPhoto.closeView();
+        if (typeof ReviewWall !== 'undefined') ReviewWall.close();
         const tab = this.ROUTES[tabName] ? tabName : this.DEFAULT_TAB;
         const view = document.getElementById(`view-${tab}`);
         const btn = document.getElementById(`tab-${tab}`);
@@ -1979,13 +1982,13 @@ const app = {
     // entity escaping, which is simply the wrong grammar and silently failed to
     // match). Comparing attribute values directly sidesteps the question: there
     // is no selector string to malform.
-    findVoteButton: function(id) {
-        const want = String(id);
-        const buttons = document.querySelectorAll('.btn-helpful[data-id]');
-        for (let i = 0; i < buttons.length; i++) {
-            if (buttons[i].getAttribute('data-id') === want) return buttons[i];
-        }
-        return null;
+    showVote: function(sub) {
+        // The list and an open review can both show this button.
+        document.querySelectorAll('.btn-helpful[data-id]').forEach(btn => {
+            if (btn.getAttribute('data-id') !== String(sub.id)) return;
+            btn.classList.toggle('voted', this.state.helpfulVotes.has(sub.id));
+            btn.querySelector('.help-count').textContent = sub.helpfulCount;
+        });
     },
 
     formatPrice: function(rm) {
@@ -2235,6 +2238,7 @@ const app = {
     },
 
     showToast: function(message, action) {
+        if (typeof ReviewWall !== 'undefined' && ReviewWall.say(message)) return;
         const withAction = !!(action && action.label && typeof action.onClick === 'function');
         if (this.toasterReady()) {
             document.dispatchEvent(new CustomEvent('siswaspec:toast', { detail: {
@@ -2564,6 +2568,78 @@ const app = {
         }
     },
 
+    // One review as a whole card: the list in Teroka, and the open review
+    // (review-wall.js) with full: true, which never shortens the text and
+    // keeps its ids apart from the list's.
+    reviewCard: function(s, { full = false } = {}) {
+        const textId = 'review-text-' + s.id + (full ? '-full' : '');
+        const isVoted = this.state.helpfulVotes.has(s.id);
+        const isCompared = this.state.compareList.includes(s.id);
+
+        const voteBtn = this.el('button', {
+            class: 'btn-helpful' + (isVoted ? ' voted' : ''),
+            type: 'button',
+            'data-act': 'vote',
+            'data-id': s.id
+        }, [this.lineIcon('thumb', 'btn-icon'), 'Helpful ', this.el('span', { class: 'help-count', text: s.helpfulCount })]);
+
+        const checkbox = this.el('input', {
+            type: 'checkbox',
+            'data-act': 'compare',
+            'data-id': s.id
+        });
+        checkbox.checked = isCompared;
+
+        return this.el('div', { class: 'laptop-card' }, [
+            s.hasPhoto && typeof ReviewPhoto !== 'undefined' ? ReviewPhoto.cardButton(s) : null,
+            this.el('div', { class: 'card-header' }, [
+                this.el('span', { class: 'brand-badge', text: s.laptopBrand }),
+                this.el('span', { class: 'card-price', text: this.formatPrice(s.priceRm) })
+            ]),
+            // One row on phones (stars right of the name), stacked as before wider.
+            this.el('div', { class: 'card-title-row' }, [
+                this.el('h2', { class: 'laptop-model', text: s.laptopModel }),
+                this.el('div', { class: 'card-stars' }, this.renderStars(s.rating))
+            ]),
+
+            // Phones show this one line instead of the list below (mobile round PR 5).
+            this.el('p', { class: 'specs-line meta-row is-one-line' }, this.metaParts(this.specsLine(s))),
+            this.el('ul', { class: 'specs-list' }, [
+                this.el('li', null, [this.el('strong', { text: 'CPU:' }), ' ' + this.cpuText(s)]),
+                this.el('li', null, [this.el('strong', { text: 'GPU:' }), ' ' + this.gpuText(s)]),
+                this.el('li', null, [
+                    this.el('strong', { text: 'RAM:' }), ' ' + s.ramGb + 'GB | ',
+                    this.el('strong', { text: tr('spec.storage-colon') }), ' ' + s.storageGb + 'GB'
+                ])
+            ]),
+
+            this.el('p', { class: 'card-review', id: textId, text: '"' + s.reviewText + '"' }),
+            // Shown by updateReadMore only where the 2-line clamp cuts the quote.
+            this.el('button', {
+                type: 'button', class: 'btn-link read-more hidden', 'data-act': 'read-more',
+                'aria-expanded': 'false', 'aria-controls': textId, text: tr('common.read-more')
+            }),
+
+            this.el('div', { class: 'card-user' }, [
+                this.el('div', { class: 'avatar', text: (s.name || '').charAt(0) }),
+                this.el('div', { class: 'user-info' }, [
+                    this.el('p', { class: 'user-name' }, [s.name, ' ', this.getBadges(s.name)]),
+                    // Phones show "UiTM" for the university, on one line with the name.
+                    this.el('p', { class: 'user-meta' }, [
+                        this.el('span', { class: 'uni-full', text: s.university }),
+                        this.el('span', { class: 'uni-short', text: this.uniShort(s.university) }),
+                        ', ', s.course
+                    ])
+                ])
+            ]),
+
+            this.el('div', { class: 'card-actions' }, [
+                this.el('div', { class: 'card-act-group' }, [voteBtn, this.reportButton('submission', s.id)]),
+                this.el('label', { class: 'compare-check' }, [checkbox, tr('reviews.compare-label')])
+            ])
+        ]);
+    },
+
     renderExploreView: function() {
         const search = document.getElementById('search-input').value.toLowerCase();
         const category = document.getElementById('filter-category').value;
@@ -2583,6 +2659,7 @@ const app = {
             return matchSearch && matchCat && matchBrand && matchBudget;
         });
         this.updateFilterUi(filtered.length);
+        if (typeof ReviewWall !== 'undefined') ReviewWall.render({ shown: filtered.length, narrowed: !!search.trim() || sort !== 'helpful' || this.activeFilters().length > 0 });
 
         if (sort === 'helpful') filtered.sort((a, b) => b.helpfulCount - a.helpfulCount);
         if (sort === 'newest') filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
@@ -2639,73 +2716,7 @@ const app = {
             return;
         }
 
-        filtered.forEach(s => {
-            const isVoted = this.state.helpfulVotes.has(s.id);
-            const isCompared = this.state.compareList.includes(s.id);
-
-            const voteBtn = this.el('button', {
-                class: 'btn-helpful' + (isVoted ? ' voted' : ''),
-                type: 'button',
-                'data-act': 'vote',
-                'data-id': s.id
-            }, [this.lineIcon('thumb', 'btn-icon'), 'Helpful ', this.el('span', { id: 'help-count-' + s.id, text: s.helpfulCount })]);
-
-            const checkbox = this.el('input', {
-                type: 'checkbox',
-                'data-act': 'compare',
-                'data-id': s.id
-            });
-            checkbox.checked = isCompared;
-
-            grid.appendChild(this.el('div', { class: 'laptop-card' }, [
-                s.hasPhoto && typeof ReviewPhoto !== 'undefined' ? ReviewPhoto.cardButton(s) : null,
-                this.el('div', { class: 'card-header' }, [
-                    this.el('span', { class: 'brand-badge', text: s.laptopBrand }),
-                    this.el('span', { class: 'card-price', text: this.formatPrice(s.priceRm) })
-                ]),
-                // One row on phones (stars right of the name), stacked as before wider.
-                this.el('div', { class: 'card-title-row' }, [
-                    this.el('h2', { class: 'laptop-model', text: s.laptopModel }),
-                    this.el('div', { class: 'card-stars' }, this.renderStars(s.rating))
-                ]),
-
-                // Phones show this one line instead of the list below (mobile round PR 5).
-                this.el('p', { class: 'specs-line meta-row is-one-line' }, this.metaParts(this.specsLine(s))),
-                this.el('ul', { class: 'specs-list' }, [
-                    this.el('li', null, [this.el('strong', { text: 'CPU:' }), ' ' + this.cpuText(s)]),
-                    this.el('li', null, [this.el('strong', { text: 'GPU:' }), ' ' + this.gpuText(s)]),
-                    this.el('li', null, [
-                        this.el('strong', { text: 'RAM:' }), ' ' + s.ramGb + 'GB | ',
-                        this.el('strong', { text: tr('spec.storage-colon') }), ' ' + s.storageGb + 'GB'
-                    ])
-                ]),
-
-                this.el('p', { class: 'card-review', id: 'review-text-' + s.id, text: '"' + s.reviewText + '"' }),
-                // Shown by updateReadMore only where the 2-line clamp cuts the quote.
-                this.el('button', {
-                    type: 'button', class: 'btn-link read-more hidden', 'data-act': 'read-more',
-                    'aria-expanded': 'false', 'aria-controls': 'review-text-' + s.id, text: tr('common.read-more')
-                }),
-
-                this.el('div', { class: 'card-user' }, [
-                    this.el('div', { class: 'avatar', text: (s.name || '').charAt(0) }),
-                    this.el('div', { class: 'user-info' }, [
-                        this.el('p', { class: 'user-name' }, [s.name, ' ', this.getBadges(s.name)]),
-                        // Phones show "UiTM" for the university, on one line with the name.
-                        this.el('p', { class: 'user-meta' }, [
-                            this.el('span', { class: 'uni-full', text: s.university }),
-                            this.el('span', { class: 'uni-short', text: this.uniShort(s.university) }),
-                            ', ', s.course
-                        ])
-                    ])
-                ]),
-
-                this.el('div', { class: 'card-actions' }, [
-                    this.el('div', { class: 'card-act-group' }, [voteBtn, this.reportButton('submission', s.id)]),
-                    this.el('label', { class: 'compare-check' }, [checkbox, tr('reviews.compare-label')])
-                ])
-            ]));
-        });
+        filtered.forEach(s => grid.appendChild(this.reviewCard(s)));
         this.updateReadMore(grid);
         if (typeof Motion !== 'undefined') Motion.reveal(grid.querySelectorAll('.laptop-card'));
     },
@@ -2715,6 +2726,16 @@ const app = {
     uniShort: function(name) {
         const n = String(name || '');
         return this.uniIndex ? Universities.shortName(this.uniIndex, n) : n;
+    },
+
+    // About max characters, ending at a word where one is close, then "…".
+    cutText: function(text, max) {
+        const t = String(text || '').trim().replace(/\s+/g, ' ');
+        if (t.length <= max) return t;
+        let s = t.slice(0, max - 1);
+        const sp = s.lastIndexOf(' ');
+        if (sp > max - 20) s = s.slice(0, sp);
+        return s.replace(/[\s.,;:!?]+$/, '') + '…';
     },
 
     // ["16GB", "1TB", "Ryzen 7 5800H", "RTX 4060"]: RAM and storage first so a
@@ -2821,10 +2842,7 @@ const app = {
             }
             this.saveToStorage();
 
-            const btn = this.findVoteButton(id);
-            if (btn) btn.classList.toggle('voted', !hadVoted);
-            const countEl = document.getElementById(`help-count-${id}`);
-            if (countEl) countEl.textContent = sub.helpfulCount;
+            this.showVote(sub);
         };
 
         if (hadVoted) {
@@ -2845,8 +2863,7 @@ const app = {
                 // Trust the server's count over the local guess.
                 if (res.body && typeof res.body.helpfulCount === 'number') {
                     sub.helpfulCount = res.body.helpfulCount;
-                    const countEl = document.getElementById(`help-count-${id}`);
-                    if (countEl) countEl.textContent = sub.helpfulCount;
+                    this.showVote(sub);
                     this.saveToStorage();
                 }
                 return;
@@ -2855,10 +2872,7 @@ const app = {
             sub.helpfulCount = Math.max(0, sub.helpfulCount - 1);
             this.state.helpfulVotes.delete(id);
             this.saveToStorage();
-            const btn = this.findVoteButton(id);
-            if (btn) btn.classList.remove('voted');
-            const countEl = document.getElementById(`help-count-${id}`);
-            if (countEl) countEl.textContent = sub.helpfulCount;
+            this.showVote(sub);
             if (res.status === 429) this.showToast(tr('reviews.too-many-votes'));
         }).catch(() => {
             // Offline: keep the local vote. It is harmless and the visitor's

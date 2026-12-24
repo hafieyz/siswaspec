@@ -10,5 +10,6 @@ axe clean in light and dark, no outside fonts/CDNs/images or injected
 |---|---|---|
 | `live-activity-dock.tsx` | Live Activity Dock (21st.dev) | the phone dock island, `src/islands/dock/` |
 | `glow-card-grid.tsx` | Glow Card Grid (21st.dev) | the Tip Pelajar Baharu island, `src/islands/tips/` |
+| `marquee.tsx` | Marquee (after Marquee 03, 21st.dev) | the moving review wall island, `src/islands/review-wall/` |
 
 What was changed in each, and the credits: `THIRD_PARTY.md`.

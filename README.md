@@ -27,12 +27,13 @@ Shopee/Lazada) datang dari JSON dalam repo di bawah `data/`.
 | `app.js` | Objek `app` global: state, routing, render, handler |
 | `advisor.js` | AI advisor: kotak Tanya, jawapan dan kad laptop. Dimuat selepas `app.js` |
 | `hero.js` | Hero Utama: kotak Tanya, chip contoh, borang kursus + bajet (desktop), hero padat, menu Komuniti |
+| `review-wall.js` | Dinding ulasan bergerak di Teroka: bila ia dipapar, dan ulasan penuh dalam dialog |
 | `review-strip.js` | Jalur ulasan bergerak di bawah hero, bila cukup ulasan sebenar |
 | `motion.js` | Pembantu animasi kongsi (`Motion`): ikut `prefers-reduced-motion`, berhenti bila di luar skrin |
 | `privasi.html`, `404.html` | Dasar privasi, dan halaman "tidak dijumpai" |
 | `seedData.js` | 6 tips pelajar baharu dan 8 `courseRequirements` (fallback bila API tak dapat dihubungi) |
 | `styles.css` | Minimalis flat: kertas putih hangat, garis 1px, aksen marigold |
-| `src/islands/` | Pulau React: `podium` (Leaderboard), `toaster` (notifikasi), `dock` (aktiviti langsung di telefon), `hero-floaters`, `hero-mascot` (maskot hero dan gelembung kata), `avatar` (maskot kecil di kepala jawapan "SiswaSpecs AI"), `tips` (kad bercahaya Tip Pelajar Baharu), `probe` (ujian pemasangan) |
+| `src/islands/` | Pulau React: `podium` (Leaderboard), `toaster` (notifikasi), `dock` (aktiviti langsung di telefon), `hero-floaters`, `hero-mascot` (maskot hero dan gelembung kata), `avatar` (maskot kecil di kepala jawapan "SiswaSpecs AI"), `tips` (kad bercahaya Tip Pelajar Baharu), `review-wall` (dinding ulasan bergerak di Teroka), `probe` (ujian pemasangan) |
 | `data/shops.json` | 84 kedai (5 kurasi + 79 OSM), dijana oleh `siswaspec-orchestra/shops/fetch_shops.py` — dijalankan manual, tiada cron |
 | `data/models.json` | Listing Teroka dari Shopee dan Lazada. Baris Shopee ditulis workflow `.github/workflows/shopee-prices.yml` (00:17 UTC harian) dan baris Lazada (`shop: "lazada"`) oleh `.github/workflows/lazada-fetch.yml` (22:43 UTC harian). Kontrak format: `data/README.md` |
 | `data/shopee-picks.json`, `.github/data/shopee-links.json` | Senarai foto Shopee yang diluluskan (tangan, melalui PR sahaja) dan pautan `invl.me` setiap laptop Shopee (ditulis job harga Shopee) |

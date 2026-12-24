@@ -29,12 +29,7 @@ const reviewStrip = {
 
     // About CUT characters, ending at a word where one is close, then "…".
     cut: function(text) {
-        const t = String(text || '').trim().replace(/\s+/g, ' ');
-        if (t.length <= this.CUT) return t;
-        let s = t.slice(0, this.CUT - 1);
-        const sp = s.lastIndexOf(' ');
-        if (sp > this.CUT - 20) s = s.slice(0, sp);
-        return s.replace(/[\s.,;:!?]+$/, '') + '…';
+        return app.cutText(text, this.CUT);
     },
 
     reduced: function() {

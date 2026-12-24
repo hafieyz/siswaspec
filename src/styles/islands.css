@@ -76,3 +76,18 @@
   --spacing-lg: var(--space-lg);
   --spacing-xl: var(--space-xl);
 }
+
+/* Marquee (src/components/ui/marquee.tsx). Two equal halves, so moving by 50%
+ * lands exactly where it started. Everything that stops it is here:
+ * data-paused on the group, the mouse over it, keyboard focus in it, an open
+ * review in front of it, and reduced motion. */
+@keyframes marquee-up { to { transform: translateY(-50%); } }
+.marquee { height: 100%; overflow: hidden; scroll-padding-block: 4rem; }
+.marquee-track { animation: marquee-up var(--marquee-duration, 60s) linear infinite; }
+.marquee-track[data-reverse] { animation-direction: reverse; }
+.marquee-half { display: flex; flex-direction: column; gap: 1rem; padding-bottom: 1rem; }
+.marquee-group[data-paused] .marquee-track,
+.marquee-group:has(:focus-visible) .marquee-track,
+body:has(#review-view[open]) .marquee-track { animation-play-state: paused; }
+@media (hover: hover) { .marquee-group:hover .marquee-track { animation-play-state: paused; } }
+@media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } }

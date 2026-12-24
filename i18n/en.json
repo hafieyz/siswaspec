@@ -156,6 +156,7 @@
   "html.explore.kedai-berdekatan": "Nearby Shops",
   "html.explore.memuatkan-senarai-kedai": "Loading shops...",
   "html.explore.memuatkan-senarai-model": "Loading models...",
+  "html.explore.memuatkan": "Loading…",
   "html.explore.mod-teroka": "Explore mode",
   "html.explore.model": "Models",
   "html.explore.nama-model": "Model Name",
@@ -637,5 +638,12 @@
   "html.share-form.buang": "Remove",
   "html.share-form.buang-gambar": "Remove photo",
   "html.share-form.jpg-png-webp": "JPG, PNG or WebP, up to 10 MB",
-  "html.share-form.elakkan-muka": "Avoid faces, student cards or private screens. Photos are checked before they are shown."
+  "html.share-form.elakkan-muka": "Avoid faces, student cards or private screens. Photos are checked before they are shown.",
+  "wall.title": "What seniors say",
+  "wall.results": "Search results",
+  "wall.count": "{n} reviews",
+  "wall.count-one": "{n} review",
+  "wall.all": "See all reviews",
+  "wall.moving": "Show moving reviews",
+  "wall.by": "Review by {name}"
 }

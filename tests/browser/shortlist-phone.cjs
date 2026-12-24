@@ -15,7 +15,7 @@ const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'o
     await serveFixtureApi(ctx); // reviews and Q&A come from the API only
     const p = await ctx.newPage();
     const errors = []; p.on('pageerror', (e) => errors.push(e.message));
-    await p.goto(SITE + '/index.html#explore'); await p.waitForTimeout(700);
+    await p.goto(SITE + '/index.html#explore'); await p.waitForTimeout(700); await p.click('#reviews-all'); /* the plain cards */
     await p.locator('.compare-check').nth(0).click();
     await p.locator('.compare-check').nth(1).click();
     await p.waitForTimeout(300);
@@ -60,7 +60,7 @@ const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'o
   await ctx.route(/railway\.app|shopee|susercontent|openstreetmap/, (r) => r.abort());
   await serveFixtureApi(ctx); // reviews and Q&A come from the API only
   const p = await ctx.newPage();
-  await p.goto(SITE + '/index.html#explore'); await p.waitForTimeout(700);
+  await p.goto(SITE + '/index.html#explore'); await p.waitForTimeout(700); await p.click('#reviews-all'); /* the plain cards */
   await p.locator('.compare-check').nth(0).click(); await p.waitForTimeout(200);
   const d = await p.evaluate(() => ({ label: document.getElementById('shortlist-bar-label').innerText.trim(),
     text: [...document.querySelectorAll('#shortlist-bar button')].map((b) => b.innerText.trim()).join('|'),

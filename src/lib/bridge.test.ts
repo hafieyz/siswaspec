@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { currentTheme, emit, on, readAdvisor, readAvatarMood, readPodium, readTab, onHeroAsk } from './bridge';
+import { currentTheme, emit, on, readAdvisor, readAvatarMood, readPodium, readReviewWall, readTab, onHeroAsk } from './bridge';
 
 describe('bridge events', () => {
   it('delivers a typed detail to a listener', () => {
@@ -107,5 +107,20 @@ describe('onHeroAsk', () => {
     box.dispatchEvent(new Event('focus'));
     expect(seen).toEqual([]);
     off();
+  });
+});
+
+describe('readReviewWall', () => {
+  const doc = (reviews?: string) => ({ querySelector: () => ({ dataset: { reviews } }) }) as unknown as Document;
+  const r = { id: 'a', name: 'Aina', from: 'UM · Undang-undang', laptop: 'Acer Swift 3', price: 'RM 2,500', rating: 4, text: 'Ok', photo: 'https://x.test/p' };
+
+  it('reads whole cards and drops the rest', () => {
+    expect(readReviewWall(doc(JSON.stringify([r, { ...r, name: 3 }, { ...r, rating: 9 }, null])))).toEqual([r]);
+    expect(readReviewWall(doc('nope'))).toEqual([]);
+    expect(readReviewWall(doc())).toEqual([]);
+  });
+  it('takes only a web address as a photo', () => {
+    expect(readReviewWall(doc(JSON.stringify([{ ...r, photo: 'javascript:alert(1)' }])))[0].photo).toBeNull();
+    expect(readReviewWall(doc(JSON.stringify([{ ...r, photo: null }])))[0].photo).toBeNull();
   });
 });

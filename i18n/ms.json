@@ -391,5 +391,12 @@
   "photo.alt": "Gambar {laptop} oleh {name}",
   "photo.by": "Gambar oleh {name}, {university}",
   "share.done-photo": "Ulasan anda sudah dipaparkan. Gambar akan muncul selepas disemak.",
-  "share.done-no-photo": "Ulasan anda sudah dipaparkan, tetapi gambar tidak dapat dihantar."
+  "share.done-no-photo": "Ulasan anda sudah dipaparkan, tetapi gambar tidak dapat dihantar.",
+  "wall.title": "Apa kata senior",
+  "wall.results": "Hasil carian",
+  "wall.count": "{n} ulasan",
+  "wall.count-one": "{n} ulasan",
+  "wall.all": "Lihat semua ulasan",
+  "wall.moving": "Papar ulasan bergerak",
+  "wall.by": "Ulasan {name}"
 }

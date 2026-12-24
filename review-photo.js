@@ -221,6 +221,6 @@
     if (dialog && dialog.open) dialog.close();
   }
 
-  root.ReviewPhoto = { init, clear, current: () => blob, ready: () => job, take, uploading, lock, cardButton, open, closeView };
+  root.ReviewPhoto = { init, clear, current: () => blob, ready: () => job, take, uploading, lock, cardButton, open, closeView, photoUrl, laptopName };
   init();
 })(window);

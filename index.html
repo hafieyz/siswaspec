@@ -410,6 +410,15 @@
             <div id="filter-backdrop" class="filter-backdrop hidden" data-act="filter-close"></div>
             <div id="filter-chips" class="filter-chips" role="group" aria-label="Penapis aktif" data-i18n-attr="aria-label:html.explore.penapis-aktif"></div>
 
+            <div id="reviews-head" class="reviews-head" hidden>
+                <h2 id="reviews-title"></h2>
+                <p id="reviews-count"></p>
+                <button type="button" id="reviews-all" class="btn-link" data-act="reviews-all" hidden></button>
+            </div>
+            <!-- The moving review wall (src/islands/review-wall, review-wall.js).
+                 The plain cards below are its fallback and its still view. -->
+            <div class="review-wall-host" data-island="review-wall"><p class="review-wall-wait" data-i18n="html.explore.memuatkan">Memuatkan…</p></div>
+
             <div class="explore-grid" id="explore-grid">
                 <!-- Cards injected by JS -->
             </div>
@@ -1046,6 +1055,7 @@
     <script defer src="universities.js"></script>
     <script defer src="spec-suggest.js"></script>
     <script defer src="review-photo.js"></script>
+    <script defer src="review-wall.js"></script>
     <script defer src="app.js"></script>
     <script defer src="advisor.js"></script>
     <script defer src="review-strip.js"></script>
