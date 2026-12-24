@@ -891,7 +891,12 @@ const app = {
         // The shops still show if the campus list fails, just not by distance.
         const campuses = this.loadJson('/data/campuses.json')
             .then(d => (Array.isArray(d && d.campuses) ? d.campuses : []), () => []);
-        Promise.all([this.loadJson('/data/shops.json'), campuses]).then(([data, places]) => {
+        // Partners get a short head start so the list does not jump down when
+        // they arrive; a slow or missing answer never holds up the list.
+        const partners = this.loadPartners();
+        const soon = Promise.race([partners, new Promise(done => setTimeout(done, 1200))]);
+        partners.then(() => { if (this._shopsLoaded) this.renderShops(); });
+        Promise.all([this.loadJson('/data/shops.json'), campuses, soon]).then(([data, places]) => {
             this.fillCampuses(places);
             const rows = Array.isArray(data && data.shops) ? data.shops : [];
             // Coordinate sanity: a bad lat/lon silently throws the whole map to
@@ -922,6 +927,62 @@ const app = {
             const list = document.getElementById('shop-list');
             if (list) list.replaceChildren(this.el('li', { class: 'muted-note', text: tr('shops.load-error') }));
         });
+    },
+
+    // Partner shops from the API (rakan shops plan, step 2). Their card files
+    // are downloaded only once there is a partner; any failure leaves the
+    // plain list.
+    loadPartners: function() {
+        this._partnersAsked = this._partnersAsked || fetch(API_BASE + '/api/partners')
+            .then(r => (r.ok ? r.json() : Promise.reject(new Error('partners'))))
+            .then(data => {
+                const rows = (Array.isArray(data.partners) ? data.partners : []).filter(p =>
+                    p && typeof p.id === 'string' && typeof p.name === 'string' && p.name &&
+                    typeof p.lat === 'number' && typeof p.lon === 'number' && Array.isArray(p.services) && Array.isArray(p.photos));
+                if (!rows.length) return undefined;
+                const add = (tag, attrs) => new Promise((resolve, reject) => {
+                    const node = this.el(tag, attrs);
+                    node.onload = resolve;
+                    node.onerror = reject;
+                    document.head.appendChild(node);
+                });
+                return Promise.all([
+                    add('link', { rel: 'stylesheet', href: '/rakan-cards.css' }),
+                    add('script', { src: '/rakan-cards.js' })
+                ]).then(() => { this.state.partners = rows; this.state.partnersPay = data.feePaid === true; });
+            })
+            .catch(() => {});
+        return this._partnersAsked;
+    },
+
+    // The full list with the partners in it, once each: a listed shop takes
+    // the partner's confirmed details, a new one is added.
+    allShops: function() {
+        const partners = this.state.partners || [];
+        if (!partners.length) return this.state.shops;
+        const details = p => ({ name: p.name, lat: p.lat, lon: p.lon, phone: p.phone ? '+' + p.phone : null, hours: p.hours, rakan: true });
+        const listed = new Map(partners.filter(p => p.shopId).map(p => [p.shopId, p]));
+        const states = new Set(this.state.shops.map(s => s.state));
+        const known = new Set(this.state.shops.map(s => s.id));
+        return this.state.shops.map(s => (listed.has(s.id) ? { ...s, ...details(listed.get(s.id)) } : s))
+            .concat(partners.filter(p => !known.has(p.shopId)).map(p => {
+                const parts = String(p.place || '').split(',').map(x => x.trim()).filter(Boolean);
+                const state = states.has(parts[parts.length - 1]) ? parts.pop() : null;
+                return { id: p.shopId || p.id, city: parts.join(', '), state, ...details(p) };
+            }));
+    },
+
+    renderPartners: function(from) {
+        const box = document.getElementById('rakan-shops');
+        if (!box || !window.RakanCards) return;
+        const value = id => (document.getElementById(id) || {}).value || '';
+        // A name or state search looks somewhere else: its results come first.
+        const searching = value('shop-search').trim() || (value('shop-state') || 'all') !== 'all';
+        const near = !from || searching ? [] : (this.state.partners || [])
+            .map(p => ({ ...p, km: this.distanceKm(from.lat, from.lon, p.lat, p.lon) }))
+            .filter(p => p.km <= 10)
+            .sort((a, b) => a.km - b.km);
+        window.RakanCards.render(box, near, from, this.state.partnersPay);
     },
 
     fillCampuses: function(places) {
@@ -972,7 +1033,7 @@ const app = {
         const q = (document.getElementById('shop-search') || {}).value || '';
         const st = (document.getElementById('shop-state') || {}).value || 'all';
         const needle = q.trim().toLowerCase();
-        let rows = this.state.shops.slice();
+        let rows = this.allShops().slice();
         if (st !== 'all') rows = rows.filter(s => s.state === st);
         if (needle) {
             rows = rows.filter(s =>
@@ -1005,7 +1066,7 @@ const app = {
             class: 'btn-secondary', href, 'aria-label': label, 'data-act': 'shop-tap', 'data-id': s.id, 'data-kind': kind
         }, kind === 'directions' ? { target: '_blank', rel: 'noopener noreferrer' } : {}), [this.lineIcon(icon), text]);
         return this.el('li', { class: 'shop-card', 'data-act': 'shop-focus', 'data-id': s.id }, [
-            this.el('h3', { class: 'shop-name', text: s.name }),
+            this.el('h3', { class: 'shop-name' }, [s.name, s.rakan ? window.RakanCards.mark() : null]),
             this.el('p', { class: 'shop-meta', text: [place, where].filter(Boolean).join(', ') }),
             note ? this.el('p', { class: 'shop-extra', text: note }) : null,
             hours ? this.el('p', { class: 'shop-extra', text: hours }) : null,
@@ -1039,12 +1100,13 @@ const app = {
         if (!list) return;
 
         const from = this.shopOrigin();
+        this.renderPartners(from);
         const heading = document.getElementById('shop-heading');
         if (heading) heading.textContent = from ? tr('shops.heading-near', { name: from.name }) : tr('shops.heading-all');
         // Only for the whole list: a search can leave out the shops nearby.
         const far = document.getElementById('shop-far');
         if (far) {
-            far.hidden = !(from && rows.length === this.state.shops.length && rows.length && rows[0]._km > 5);
+            far.hidden = !(from && rows.length === this.allShops().length && rows.length && rows[0]._km > 5);
             far.textContent = far.hidden ? '' : tr('shops.none-near', { name: from.name });
         }
 
@@ -1125,7 +1187,7 @@ const app = {
         rows.slice(0, 200).forEach(s => {
             // Mouse and touch only: 84 pins would be 84 Tab stops for shops the
             // list beside the map already gives, with links.
-            const m = L.marker([s.lat, s.lon], { alt: s.name, keyboard: false }).addTo(this._markers);
+            const m = L.marker([s.lat, s.lon], { alt: s.name, keyboard: false, ...(s.rakan ? { icon: L.divIcon({ className: 'rakan-pin', iconSize: [22, 22] }), zIndexOffset: 500 } : {}) }).addTo(this._markers);
             // bindPopup accepts an HTMLElement as well as a string. Passing a
             // built element keeps third-party OSM names out of the HTML parser
             // entirely, same rule as every other render path here.
@@ -1146,7 +1208,7 @@ const app = {
             L.marker([from.lat, from.lon], { icon, interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(this._markers);
             // The nearest ten and the starting point. All 84 would show the
             // whole country; a search shows everything it found.
-            const all = rows.length === this.state.shops.length;
+            const all = rows.length === this.allShops().length;
             if (pts.length) pts.splice(all ? 10 : pts.length, all ? pts.length : 0, [from.lat, from.lon]);
         }
         this.fitShopMap(pts);
@@ -1181,7 +1243,7 @@ const app = {
     },
 
     focusShop: function(id) {
-        const s = this.state.shops.find(x => x.id === id);
+        const s = this.allShops().find(x => x.id === id);
         if (!s || !this._map) return;
         this._map.setView([s.lat, s.lon], 15);
         const m = this._shopMarkers && this._shopMarkers[id];
