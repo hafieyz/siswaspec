@@ -370,6 +370,8 @@
     const count = $('#tab-photos span');
     const loading = element('p', 'Loading…', 'notice');
     count.textContent = '(…)';
+    // The button that asked for this is about to go.
+    if (panel.contains(document.activeElement)) panel.focus({ preventScroll: true });
     panel.replaceChildren(loading);
     authenticated('photos', undefined, data => {
       if (!loading.isConnected) return;
@@ -404,8 +406,13 @@
     if (photos.approved.length) panel.append(element('h2', 'Approved photos'), ...photos.approved.map(cardFor));
   }
 
-  // Replace one photo with a changed copy (or drop it), and draw it again.
+  // Replace one photo with a changed copy (or drop it), and draw it again. If
+  // the list was reloaded meanwhile, or its links have run out, load it again.
   function changePhoto(photo, change) {
+    if (!allPhotos().includes(photo) || Date.now() - photosAt > LINK_MS) {
+      loadPhotos();
+      return null;
+    }
     const updated = change && { ...photo, ...change };
     const swap = items => items.flatMap(item => item !== photo ? [item] : updated ? [updated] : []);
     const { waiting, approved } = photos;
@@ -429,19 +436,20 @@
     const image = element('img');
     image.alt = `Photo of ${photo.title} by ${photo.author}`;
     image.loading = 'lazy';
-    const footer = photoActions(photo);
+    // Nobody should approve a photo they have not seen, so Approve opens only
+    // when the photo is on screen.
+    const approve = photo.status === 'pending' ? element('button', 'Approve', 'outline unseen') : null;
+    image.addEventListener('load', () => {
+      image.classList.add('loaded');
+      approve?.classList.remove('unseen');
+      if (approve) approve.disabled = saving;
+    });
     image.addEventListener('error', () => {
       const note = element('p', "Photo didn't load.", 'notice');
       const retry = element('button', 'Try again', 'link');
       retry.addEventListener('click', loadPhotos);
       note.append(retry);
       image.replaceWith(note);
-      // Nobody should approve a photo they have not seen.
-      const approve = footer.querySelector('.approve');
-      if (approve) {
-        approve.classList.add('unseen');
-        approve.disabled = true;
-      }
     });
     // Full size while it waits, so faces and screens can be checked.
     image.src = photo.status === 'approved' ? photo.cardUrl : photo.fullUrl;
@@ -449,11 +457,11 @@
     meta.append(element('strong', photo.author), timestamp(photo.createdAt));
     if (photo.status === 'deleting') meta.append(element('span', 'Hidden, not deleted yet', 'badge hidden'));
     if (photo.reviewStatus !== 'approved') meta.append(element('span', 'Review hidden', 'badge hidden'));
-    card.append(image, element('h3', photo.title), meta, ...longText(photo.text), footer);
+    card.append(image, element('h3', photo.title), meta, ...longText(photo.text), photoActions(photo, approve));
     return card;
   }
 
-  function photoActions(photo) {
+  function photoActions(photo, approve) {
     const footer = element('footer', null, 'actions');
     const add = (label, className, action) => {
       const button = element('button', label, className);
@@ -466,17 +474,25 @@
       return footer;
     }
     const buttons = [add(photo.status === 'approved' ? 'Remove photo' : 'Reject', 'outline danger', ask)];
-    if (photo.status === 'pending') buttons.unshift(add('Approve', 'outline approve', button => savePhoto(photo, 'approve', button)));
+    if (approve) {
+      approve.classList.add('approve');
+      approve.disabled = true;
+      approve.addEventListener('click', () => savePhoto(photo, 'approve', approve));
+      buttons.unshift(approve);
+    }
     footer.append(...buttons);
 
     function ask(button) {
+      const question = element('span', 'Delete this photo for good?');
+      question.id = 'ask-' + photo.submissionId;
       const cancel = add('Cancel', 'outline', () => {
         footer.replaceChildren(...buttons);
+        setSaving(saving);
         button.focus();
       });
-      footer.replaceChildren(
-        element('span', 'Delete this photo for good?'), cancel,
-        add('Delete', 'outline danger', remove => savePhoto(photo, 'delete', remove)));
+      const remove = add('Delete', 'outline danger', () => savePhoto(photo, 'delete', remove));
+      for (const button of [cancel, remove]) button.setAttribute('aria-describedby', question.id);
+      footer.replaceChildren(question, cancel, remove);
       cancel.focus();
     }
     return footer;
@@ -486,14 +502,17 @@
     const label = button.textContent;
     const group = photo.status === 'approved' ? 'approved' : 'waiting';
     const position = photos[group].indexOf(photo);
+    const focusPanel = () => $('#photos').focus({ preventScroll: true });
     notify('');
     button.textContent = action === 'approve' ? 'Approving…' : 'Deleting…';
     setSaving(true);
     authenticated(`photos/${encodeURIComponent(photo.submissionId)}/${action}`, {}, () => {
       setSaving(false);
-      changePhoto(photo, action === 'approve' ? { status: 'approved' } : null);
+      const reloading = changePhoto(photo, action === 'approve' ? { status: 'approved' } : undefined) === null;
       const panel = $('#photos');
-      if (!panel.hidden) {
+      if (reloading) {
+        focusPanel();
+      } else if (!panel.hidden) {
         // The next photo in the same group, else its last, else the panel.
         const next = photos[group][position] || photos[group].at(-1);
         (next && photoCards.get(next).querySelector('.actions button:enabled') || panel).focus({ preventScroll: true });
@@ -503,16 +522,17 @@
     }, error => {
       setSaving(false);
       if (error.status === 404) {
-        notify('That photo is already gone.', true);
+        notify(action === 'approve' ? 'That photo was already handled.' : 'That photo is already gone.', true);
         loadPhotos();
-        $('#photos').focus({ preventScroll: true });
+        focusPanel();
         return;
       }
       button.textContent = label;
       if (action === 'delete' && error.status === 503) {
         // Already hidden from students; only its files are left to delete.
         const waiting = changePhoto(photo, { status: 'deleting' });
-        photoCards.get(waiting).querySelector('.actions button').focus({ preventScroll: true });
+        if (waiting) photoCards.get(waiting).querySelector('.actions button').focus({ preventScroll: true });
+        else focusPanel();
         load('log');
       } else {
         button.focus({ preventScroll: true });

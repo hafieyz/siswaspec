@@ -289,6 +289,8 @@ article .link { margin-bottom: -10px; }
 .photo { --pad: 24px; padding-top: 0; overflow: hidden; }
 .photo > img, .photo > .notice { display: block; width: calc(100% + 2 * var(--pad)); margin-inline: calc(-1 * var(--pad)); background: var(--paper-2); }
 .photo > img { height: auto; max-height: 75vh; object-fit: contain; }
+/* Keep a usual photo's space while it loads, so the buttons do not jump. */
+.photo > img:not(.loaded) { aspect-ratio: 4 / 3; }
 .photo .meta { margin-top: 6px; }
 .photo .notice .link { margin-bottom: 0; }
 .photo .actions { flex-wrap: wrap; gap: 10px; }

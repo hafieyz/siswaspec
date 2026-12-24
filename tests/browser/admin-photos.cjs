@@ -47,7 +47,7 @@ function fakeApi() {
   return api;
 }
 
-async function open(browser, api, { width = 1280, height = 900, scheme = 'light', broken = [] } = {}) {
+async function open(browser, api, { width = 1280, height = 900, scheme = 'light', broken = [], gate = null } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: scheme });
   const images = [];
   // A 1200x800 picture, drawn once in a blank page.
@@ -55,7 +55,7 @@ async function open(browser, api, { width = 1280, height = 900, scheme = 'light'
   const png = Buffer.from((await blank.evaluate(() => { const c = document.createElement('canvas'); c.width = 1200; c.height = 800; const g = c.getContext('2d'); g.fillStyle = '#a9814f'; g.fillRect(0, 0, 1200, 800); g.fillStyle = '#334'; g.fillRect(300, 150, 600, 400); return c.toDataURL(); })).split(',')[1], 'base64');
   await blank.close();
   await ctx.route('**/admin-api/**', api.handle);
-  await ctx.route(BUCKET + '/**', (r) => { images.push(r.request().url()); return broken.some((id) => r.request().url().includes(`/${id}-`)) ? r.fulfill({ status: 403, body: '' }) : r.fulfill({ contentType: 'image/png', body: png }); });
+  await ctx.route(BUCKET + '/**', async (r) => { images.push(r.request().url()); if (gate) await gate; return broken.some((id) => r.request().url().includes(`/${id}-`)) ? r.fulfill({ status: 403, body: '' }) : r.fulfill({ contentType: 'image/png', body: png }); });
   await ctx.route(/\/admin\.html$/, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': CSP } }); });
   const p = await ctx.newPage();
   const errors = [];
@@ -81,6 +81,8 @@ const button = (p, title, name) => p.locator('#photos article', { hasText: title
 const list = (p) => p.$$eval('#photos > *', (els) => els.map((e) => (e.matches('article')
   ? `${e.querySelector('h3').textContent}: ${[...e.querySelectorAll('.actions button')].map((b) => b.textContent).join('/')}`
   : e.textContent)));
+// Scroll a card's lazy photo into view and wait until Approve opens.
+const seen = async (p, title) => { await p.locator('#photos article', { hasText: title }).scrollIntoViewIfNeeded(); await p.waitForFunction((t) => [...document.querySelectorAll('#photos article')].some((a) => a.textContent.includes(t) && a.querySelector('.approve:enabled')), title, { timeout: 4000 }).catch(() => {}); };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 (async () => {
@@ -109,6 +111,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     check(await p.evaluate(() => window.__pwned) === undefined && await p.$$eval('#photos img', (e) => e.length) === 3, 'markup in a name never runs');
 
     // Approve, held open so the saving state can be seen.
+    await seen(p, 'HP 15');
     let release; api.hold = new Promise((r) => { release = r; });
     await button(p, 'HP 15', 'Approve').click();
     check(await p.$$eval('#photos .actions button', (b) => b.every((x) => x.disabled)), 'every button waits while saving');
@@ -132,6 +135,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     // Reject asks first.
     await button(p, 'Acer Swift 3', 'Reject').click();
     const ask = await p.$eval('#photos article .actions', (e) => ({ text: e.textContent, focus: document.activeElement.textContent }));
+    check(await p.evaluate(() => { const id = document.activeElement.getAttribute('aria-describedby'); return id && document.getElementById(id).textContent; }) === 'Delete this photo for good?', 'a screen reader hears the question with Cancel');
     check(/Delete this photo for good\?/.test(ask.text) && ask.focus === 'Cancel', `Reject asks first, with Cancel focused (${ask.text})`);
     await button(p, 'Acer Swift 3', 'Cancel').click();
     check(api.writes.length === 1 && await p.evaluate(() => document.activeElement.textContent) === 'Reject', 'Cancel sends nothing and goes back to Reject');
@@ -192,6 +196,62 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     await button(p, 'Acer Swift 3', 'Try again').click();
     await until(p, () => !/…/.test(document.querySelector('#tab-photos').textContent));
     check(api.calls === 2, 'Try again asks for fresh links');
+    check(await p.evaluate(() => document.activeElement.id) === 'photos', 'and keeps keyboard focus in the panel');
+    await ctx.close();
+  }
+  // Nothing can be approved before its photo is on screen.
+  {
+    let go; const gate = new Promise((r) => { go = r; });
+    const { ctx, p } = await open(browser, fakeApi(), { gate, broken: ['p1'] });
+    await p.click('#tab-photos');
+    check(await button(p, 'Acer Swift 3', 'Approve').isDisabled() && await button(p, 'HP 15', 'Approve').isDisabled(), 'Approve waits until the photo has loaded');
+    check(await p.$eval('#photos img', (e) => e.getBoundingClientRect().height) > 200, 'space is kept for a photo that is still loading');
+    await button(p, 'Acer Swift 3', 'Reject').click();
+    go();
+    await until(p, () => /didn't load/.test(document.querySelector('#photos').textContent));
+    await button(p, 'Acer Swift 3', 'Cancel').click();
+    check(await button(p, 'Acer Swift 3', 'Approve').isDisabled(), 'a photo that fails while the question is open still cannot be approved');
+    await seen(p, 'HP 15');
+    check(await button(p, 'HP 15', 'Approve').isEnabled(), 'a photo that loaded can be approved');
+    await ctx.close();
+  }
+  // The list is loaded again while a save is still running.
+  for (const [action, code, want] of [['Approve', null, 'Photo approved.'], ['Delete', null, 'Photo deleted.'], ['Delete', 503, "Couldn't delete. Try again."]]) {
+    const api = fakeApi();
+    const { ctx, p, errors } = await open(browser, api, { broken: ['p1'] });
+    await p.click('#tab-photos');
+    await seen(p, 'HP 15');
+    await until(p, () => /didn't load/.test(document.querySelector('#photos').textContent));
+    let release; api.hold = new Promise((r) => { release = r; }); api.next = code;
+    if (action === 'Delete') await button(p, 'HP 15', 'Reject').click();
+    await button(p, 'HP 15', action).click();
+    await button(p, 'Acer Swift 3', 'Try again').click();
+    await until(p, () => !/…/.test(document.querySelector('#tab-photos').textContent));
+    const hp = photo('p2', { title: 'HP 15', status: action === 'Approve' ? 'approved' : 'deleting' });
+    api.photos = { waiting: [api.photos.waiting[0], ...(code ? [hp] : [])], approved: action === 'Approve' ? [hp] : [] };
+    release();
+    await says(p, want);
+    await until(p, () => !/…/.test(document.querySelector('#tab-photos').textContent));
+    const n = (await list(p)).filter((x) => /HP 15/.test(x));
+    check(await status(p) === want && n.length === (action === 'Delete' && !code ? 0 : 1) && errors.length === 0, `reload during ${action}${code || ''}: right message and list ("${await status(p)}"; ${n.join(' | ')}; ${errors.join(' | ')})`);
+    await ctx.close();
+  }
+  // Approving after the links ran out must not show a broken photo.
+  {
+    const api = fakeApi();
+    const { ctx, p } = await open(browser, api);
+    await p.click('#tab-photos');
+    await seen(p, 'HP 15');
+    await p.clock.fastForward('11:00');
+    await button(p, 'HP 15', 'Approve').click();
+    await says(p, 'Photo approved.');
+    await until(p, () => !/…/.test(document.querySelector('#tab-photos').textContent));
+    check(api.calls === 2, `approving after 11 minutes loads fresh links (${api.calls})`);
+    await seen(p, 'Acer Swift 3');
+    api.next = 404;
+    await button(p, 'Acer Swift 3', 'Approve').click();
+    await says(p, 'That photo was already handled.');
+    check(await status(p) === 'That photo was already handled.', 'approving one already approved elsewhere does not say it is gone');
     await ctx.close();
   }
   {
