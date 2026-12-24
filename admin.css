@@ -285,6 +285,18 @@ h3 { margin-top: 16px; font-size: 1.25rem; }
 .clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
 article .link { margin-bottom: -10px; }
 
+/* Photos on reviews */
+.photo { --pad: 24px; padding-top: 0; overflow: hidden; }
+.photo > img, .photo > .notice { display: block; width: calc(100% + 2 * var(--pad)); margin-inline: calc(-1 * var(--pad)); background: var(--paper-2); }
+.photo > img { height: auto; max-height: 75vh; object-fit: contain; }
+/* Keep a usual photo's space while it loads, so the buttons do not jump. */
+.photo > img:not(.loaded) { aspect-ratio: 4 / 3; }
+.photo .meta { margin-top: 6px; }
+.photo .notice .link { margin-bottom: 0; }
+.photo .actions { flex-wrap: wrap; gap: 10px; }
+.photo .actions button { margin: 0; padding-inline: 14px; }
+.photo .actions > :first-child { margin-right: auto; }
+
 /* Admin log */
 h2 { margin: 36px 0 14px; }
 table { width: 100%; border-collapse: collapse; font-size: .9rem; }
@@ -319,6 +331,7 @@ td:last-child { font-weight: 700; font-size: 1.1rem; }
   .tabs { gap: 0; justify-content: space-between; }
   .tabs button { font-size: .9rem; padding-inline: 5px; }
   article { padding: 18px; }
+  .photo { --pad: 18px; padding-top: 0; }
   .meta { gap: 8px; }
   .meta time { width: 100%; }
   #log table, #log tbody { display: block; }
@@ -340,9 +353,12 @@ td:last-child { font-weight: 700; font-size: 1.1rem; }
   #login header { margin-bottom: 26px; }
 }
 
+@media (max-width: 380px) {
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; }
+}
+
 @media (max-width: 360px) {
   .bar svg { display: none; }
-  .tabs button { font-size: .8125rem; }
 }
 
 /* Overview */

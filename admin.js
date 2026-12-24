@@ -11,7 +11,7 @@
   const tabs = [...document.querySelectorAll('[role="tab"]')];
   const empty = { reported: 'Nothing reported. All clear.', hidden: 'No hidden posts.', latest: 'No posts yet.' };
   const kinds = { submission: 'Review', question: 'Question', answer: 'Answer' };
-  const actions = { login: 'Sign in', logout: 'Sign out', hide: 'Hide', unhide: 'Unhide' };
+  const actions = { login: 'Sign in', logout: 'Sign out', hide: 'Hide', unhide: 'Unhide', 'photo-approve': 'Approve photo', 'photo-reject': 'Reject photo', 'photo-remove': 'Remove photo' };
   const ended = 'Signed out. Please sign in again.';
   const clock = { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
   const time = new Intl.DateTimeFormat('en-GB', clock);
@@ -96,6 +96,7 @@
     session = null;
     saving = false;
     posts = {};
+    photos = null;
     measure.disconnect();
     form.reset();
     showPassword(false);
@@ -108,7 +109,7 @@
     updatedLine.textContent = '';
     for (const panel of panels.querySelectorAll('.body')) panel.replaceChildren();
     $('#health').hidden = true;
-    for (const id of [...Object.keys(empty), 'log']) $('#' + id).replaceChildren();
+    for (const id of [...Object.keys(empty), 'photos', 'log']) $('#' + id).replaceChildren();
     $('#login').hidden = false;
     message.textContent = reason;
     password.focus({ preventScroll: true });
@@ -140,6 +141,7 @@
       loadOverview();
       if (credentials) tabs[0].focus();
       for (const list of [...Object.keys(empty), 'log']) load(list);
+      loadPhotos();
     } catch (error) {
       $('#login').hidden = false;
       if (error.status === 401 && checking) {
@@ -198,6 +200,7 @@
       tab.tabIndex = active ? 0 : -1;
       $('#' + tab.getAttribute('aria-controls')).hidden = !active;
     }
+    if (selected.id === 'tab-photos' && photos && Date.now() - photosAt > LINK_MS) loadPhotos();
   }
 
   tabs.forEach((tab, index) => {
@@ -267,21 +270,24 @@
     card.append(meta);
     if (post.title) card.append(element('h3', post.title));
     if (post.kind === 'answer') card.append(element('p', 'On: ' + post.questionTitle, 'context'));
-    if (post.text) {
-      const text = element('p', post.text, 'content clamped');
-      const more = element('button', 'Show more', 'link');
-      more.hidden = true;
-      more.setAttribute('aria-expanded', 'false');
-      more.addEventListener('click', () => {
-        const collapsed = text.classList.toggle('clamped');
-        more.textContent = collapsed ? 'Show more' : 'Show less';
-        more.setAttribute('aria-expanded', !collapsed);
-      });
-      card.append(text, more);
-      measure.observe(text);
-    }
+    if (post.text) card.append(...longText(post.text));
     card.append(postActions(post, list));
     return card;
+  }
+
+  // Up to six lines, with Show more when there are more.
+  function longText(value) {
+    const text = element('p', value, 'content clamped');
+    const more = element('button', 'Show more', 'link');
+    more.hidden = true;
+    more.setAttribute('aria-expanded', 'false');
+    more.addEventListener('click', () => {
+      const collapsed = text.classList.toggle('clamped');
+      more.textContent = collapsed ? 'Show more' : 'Show less';
+      more.setAttribute('aria-expanded', !collapsed);
+    });
+    measure.observe(text);
+    return [text, more];
   }
 
   function postActions(post, list) {
@@ -301,7 +307,7 @@
 
   function setSaving(value) {
     saving = value;
-    for (const button of dashboard.querySelectorAll('.actions button')) button.disabled = value;
+    for (const button of dashboard.querySelectorAll('.actions button')) button.disabled = value || button.classList.contains('unseen');
   }
 
   function moderate(post, list, button, hiding) {
@@ -337,6 +343,8 @@
         const buttons = panel.querySelectorAll('.actions button');
         (buttons[index] || buttons[buttons.length - 1] || panel).focus({ preventScroll: true });
       }
+      const photo = post.kind === 'submission' && allPhotos().find(item => item.submissionId === post.id);
+      if (photo) changePhoto(photo, { reviewStatus: result.status });
       changes++;
       syncQueue();
       notify(hidden ? 'Hidden.' : 'Unhidden.');
@@ -346,6 +354,190 @@
       button.textContent = actions[action];
       button.focus({ preventScroll: true });
       notify("Couldn't save. Try again.", true);
+    });
+  }
+
+  // Photos on reviews. Links to the private bucket last 10 minutes, so a list
+  // older than 9 is loaded again when the tab is opened.
+  const LINK_MS = 9 * 60000;
+  let photos = null;
+  let photosAt = 0;
+  const photoCards = new WeakMap();
+  const allPhotos = () => photos ? [...photos.waiting, ...photos.approved] : [];
+
+  function loadPhotos() {
+    const panel = $('#photos');
+    const count = $('#tab-photos span');
+    const loading = element('p', 'Loading…', 'notice');
+    count.textContent = '(…)';
+    // The button that asked for this is about to go.
+    if (panel.contains(document.activeElement)) panel.focus({ preventScroll: true });
+    panel.replaceChildren(loading);
+    authenticated('photos', undefined, data => {
+      if (!loading.isConnected) return;
+      photos = data;
+      photosAt = Date.now();
+      renderPhotos();
+    }, error => {
+      if (!loading.isConnected) return;
+      photos = null;
+      count.textContent = '';
+      if (error.status === 503) {
+        panel.replaceChildren(element('p', 'Photos are not set up yet.', 'card notice'));
+        return;
+      }
+      const note = element('div', "Couldn't load.", 'notice');
+      const retry = element('button', 'Try again', 'link');
+      retry.addEventListener('click', loadPhotos);
+      note.append(retry);
+      panel.replaceChildren(note);
+    });
+  }
+
+  function renderPhotos() {
+    $('#tab-photos span').textContent = '(' + photos.waiting.length + ')';
+    const cardFor = photo => {
+      if (!photoCards.has(photo)) photoCards.set(photo, photoCard(photo));
+      return photoCards.get(photo);
+    };
+    const panel = $('#photos');
+    panel.replaceChildren(...photos.waiting.map(cardFor));
+    if (!photos.waiting.length) panel.append(element('p', 'No photos waiting.', 'card notice'));
+    if (photos.approved.length) panel.append(element('h2', 'Approved photos'), ...photos.approved.map(cardFor));
+  }
+
+  // Replace one photo with a changed copy (or drop it), and draw it again. If
+  // the list was reloaded meanwhile, or its links have run out, load it again.
+  function changePhoto(photo, change) {
+    if (!allPhotos().includes(photo) || Date.now() - photosAt > LINK_MS) {
+      loadPhotos();
+      return null;
+    }
+    const updated = change && { ...photo, ...change };
+    const swap = items => items.flatMap(item => item !== photo ? [item] : updated ? [updated] : []);
+    const { waiting, approved } = photos;
+    const wasApproved = approved.includes(photo);
+    const isApproved = updated?.status === 'approved';
+    if (!updated || wasApproved === isApproved) {
+      photos = { waiting: swap(waiting), approved: swap(approved) };
+    } else {
+      const others = item => item !== photo;
+      photos = {
+        waiting: [...(isApproved ? [] : [updated]), ...waiting.filter(others)],
+        approved: [...(isApproved ? [updated] : []), ...approved.filter(others)]
+      };
+    }
+    renderPhotos();
+    return updated;
+  }
+
+  function photoCard(photo) {
+    const card = element('article', null, 'card photo');
+    const image = element('img');
+    image.alt = `Photo of ${photo.title} by ${photo.author}`;
+    image.loading = 'lazy';
+    // Nobody should approve a photo they have not seen, so Approve opens only
+    // when the photo is on screen.
+    const approve = photo.status === 'pending' ? element('button', 'Approve', 'outline unseen') : null;
+    image.addEventListener('load', () => {
+      image.classList.add('loaded');
+      approve?.classList.remove('unseen');
+      if (approve) approve.disabled = saving;
+    });
+    image.addEventListener('error', () => {
+      const note = element('p', "Photo didn't load.", 'notice');
+      const retry = element('button', 'Try again', 'link');
+      retry.addEventListener('click', loadPhotos);
+      note.append(retry);
+      image.replaceWith(note);
+    });
+    // Full size while it waits, so faces and screens can be checked.
+    image.src = photo.status === 'approved' ? photo.cardUrl : photo.fullUrl;
+    const meta = element('header', null, 'meta');
+    meta.append(element('strong', photo.author), timestamp(photo.createdAt));
+    if (photo.status === 'deleting') meta.append(element('span', 'Hidden, not deleted yet', 'badge hidden'));
+    if (photo.reviewStatus !== 'approved') meta.append(element('span', 'Review hidden', 'badge hidden'));
+    card.append(image, element('h3', photo.title), meta, ...longText(photo.text), photoActions(photo, approve));
+    return card;
+  }
+
+  function photoActions(photo, approve) {
+    const footer = element('footer', null, 'actions');
+    const add = (label, className, action) => {
+      const button = element('button', label, className);
+      button.disabled = saving;
+      button.addEventListener('click', () => action(button));
+      return button;
+    };
+    if (photo.status === 'deleting') {
+      footer.append(add('Delete', 'outline danger', button => savePhoto(photo, 'delete', button)));
+      return footer;
+    }
+    const buttons = [add(photo.status === 'approved' ? 'Remove photo' : 'Reject', 'outline danger', ask)];
+    if (approve) {
+      approve.classList.add('approve');
+      approve.disabled = true;
+      approve.addEventListener('click', () => savePhoto(photo, 'approve', approve));
+      buttons.unshift(approve);
+    }
+    footer.append(...buttons);
+
+    function ask(button) {
+      const question = element('span', 'Delete this photo for good?');
+      question.id = 'ask-' + photo.submissionId;
+      const cancel = add('Cancel', 'outline', () => {
+        footer.replaceChildren(...buttons);
+        setSaving(saving);
+        button.focus();
+      });
+      const remove = add('Delete', 'outline danger', () => savePhoto(photo, 'delete', remove));
+      for (const button of [cancel, remove]) button.setAttribute('aria-describedby', question.id);
+      footer.replaceChildren(question, cancel, remove);
+      cancel.focus();
+    }
+    return footer;
+  }
+
+  function savePhoto(photo, action, button) {
+    const label = button.textContent;
+    const group = photo.status === 'approved' ? 'approved' : 'waiting';
+    const position = photos[group].indexOf(photo);
+    const focusPanel = () => $('#photos').focus({ preventScroll: true });
+    notify('');
+    button.textContent = action === 'approve' ? 'Approving…' : 'Deleting…';
+    setSaving(true);
+    authenticated(`photos/${encodeURIComponent(photo.submissionId)}/${action}`, {}, () => {
+      setSaving(false);
+      const reloading = changePhoto(photo, action === 'approve' ? { status: 'approved' } : undefined) === null;
+      const panel = $('#photos');
+      if (reloading) {
+        focusPanel();
+      } else if (!panel.hidden) {
+        // The next photo in the same group, else its last, else the panel.
+        const next = photos[group][position] || photos[group].at(-1);
+        (next && photoCards.get(next).querySelector('.actions button:enabled') || panel).focus({ preventScroll: true });
+      }
+      notify(action === 'approve' ? 'Photo approved.' : 'Photo deleted.');
+      load('log');
+    }, error => {
+      setSaving(false);
+      if (error.status === 404) {
+        notify(action === 'approve' ? 'That photo was already handled.' : 'That photo is already gone.', true);
+        loadPhotos();
+        focusPanel();
+        return;
+      }
+      button.textContent = label;
+      if (action === 'delete' && error.status === 503) {
+        // Already hidden from students; only its files are left to delete.
+        const waiting = changePhoto(photo, { status: 'deleting' });
+        if (waiting) photoCards.get(waiting).querySelector('.actions button').focus({ preventScroll: true });
+        else focusPanel();
+        load('log');
+      } else {
+        button.focus({ preventScroll: true });
+      }
+      notify(action === 'delete' ? "Couldn't delete. Try again." : "Couldn't save. Try again.", true);
     });
   }
 
