@@ -73,6 +73,14 @@ same card without it, never an empty box. No movement under reduced motion.
 is hidden and the offer box ("Tawaran pelajar", the offer, the code) takes over.
 On computers the buttons must not move when the card opens or closes.
 
+**Offer code:** hidden behind a "Lihat kod" button that peels back like a sticker
+(after 21st.dev, Coupon Reveal Button, the owner's example). First tap shows the
+code and it stays shown until the page is reloaded; the next tap copies it and
+says "Kod disalin." If copying fails, it says to show the code instead. "Tunjuk
+kod di kaunter bersama kad pelajar" is always visible. The code is a help for
+counting, not a secret: anyone can open it. Brown, never the WhatsApp gold; no
+movement under reduced motion; plain CSS and JavaScript.
+
 **More photos:** a shop may have up to 5. The closed card shows "5 foto" on the
 cover. The open card shows a round thumbnail for each. Tapping the cover (closed)
 or a thumbnail (open) opens a large carousel: arrows, round thumbnails, swipe,
@@ -135,7 +143,8 @@ details or payment slips are stored anywhere.
 
 ## Counting
 
-Daily totals per shop: card opened (partners), WhatsApp, Arah, Telefon. No
+Daily totals per shop: card opened and code shown (partners), WhatsApp, Arah,
+Telefon. "Code shown" is interest, not a sale; the shop counts codes used. No
 name, no course, no IP kept with the count. Repeated taps are limited so totals
 are hard to inflate. The privacy page gains one line about it.
 
