@@ -35,7 +35,8 @@ shops look like recommendations.
 - **Dekat kampus:** pick a campus, shops sort by distance from it. The heading
   names the starting point ("Semua kedai, terdekat dari UPTM"). "Guna Lokasi
   Saya" does the same from the student's position. Choosing one clears the
-  other. Name and state search sit under "Cari kawasan lain".
+  other. Name and state search sit under "Cari kawasan lain". That is the slim
+  "show more" button described in step 2, so it is built in step 1 and reused.
 - **Each shop:** name, place, distance, hours in plain Malay or English, "Arah"
   (opens Google Maps directions) and "Telefon" where a number is known, else
   "Tiada nombor telefon".
