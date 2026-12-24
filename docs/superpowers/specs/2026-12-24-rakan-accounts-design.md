@@ -262,3 +262,10 @@ reviews, website widget.
 - One SQL file for each part, run on Railway.
 - A WhatsApp Business number. Until then the owner sends links from their own
   WhatsApp.
+
+## Do next, after Part A
+
+- **Same celebration on Kongsi Laptop** (owner asked on 2026-12-24): when a
+  senior's laptop is shared successfully, show the mascot, tick and confetti
+  there too. Part A's site work builds it as one shared piece, not tied to the
+  form, so Kongsi can reuse it. Remind the owner when Part A is live.
