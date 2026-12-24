@@ -88,8 +88,35 @@ of Google and the student menus; Jadi Rakan has a small "Log masuk rakan" link.
 - Stays logged in for 30 days. One login per shop, one shop per branch.
 - 5 wrong passwords pause that login for 15 minutes. A wrong number and a wrong
   password give the same answer.
-- Forgotten password: the owner sends a new link. It ends the old password and
-  every open login. "Log out everywhere" does the same without a new link.
+- "Log out everywhere" in admin ends every open login, for example when a
+  worker leaves.
+
+### Forgotten password
+
+1. The shop taps "Lupa kata laluan?" and enters its phone number.
+2. It always sees the same answer, "Jika nombor ini berdaftar, kami akan hantar
+   pautan baharu melalui WhatsApp", so nobody can find out who is a partner.
+3. A known number appears under **Requests** in admin. An unknown one is
+   dropped.
+4. "Send new link in WhatsApp" makes a one-time link (3 days) and opens
+   WhatsApp to the number the owner confirmed, never to one typed in the
+   request.
+5. The old password works until the new one is set. Setting it ends every other
+   open login. So a stranger's request can't lock a shop out.
+
+### Requests in admin (owner asked for this on 2026-12-24)
+
+One list for everything a shop asks the owner to do: a new password link, a
+change of address or WhatsApp number, and continuing after the end date. The
+last three are sent from inside the shop's page.
+
+- The count is on the overview beside applications.
+- One open request of each kind per shop; asking again changes nothing. Password
+  requests are limited per connection and per number.
+- "Change number" shows old and new, and reminds the owner to call the old
+  number first, because the number is the login.
+- Dismiss changes nothing for the shop. Done and dismissed requests are deleted
+  after 90 days.
 
 ### What a shop can change
 
@@ -112,7 +139,7 @@ of Google and the student menus; Jadi Rakan has a small "Log masuk rakan" link.
 ### What a shop sees
 
 Whether its card is live, what is waiting or rejected and why, its end date
-with "Hubungi kami untuk sambung", and this month's and last month's totals:
+with a "Minta sambung" button, and this month's and last month's totals:
 card opened, code shown, WhatsApp, Arah, Telefon. Never another shop's figures,
 never the owner's notes. No online payment.
 
@@ -154,8 +181,8 @@ email or SMS (needs a paid or new service) and over a permanent private link
 |---|---|---|
 | A1 | API: applications, partners, admin routes, photos, card counts | one SQL file |
 | A2 | Site: form, Permohonan and Rakan in admin, partner card, privacy text | none |
-| B1 | API: shop login, own page, waiting changes, closing dates | one SQL file |
-| B2 | Site: `/rakan`, side by side check in admin | none |
+| B1 | API: shop login, own page, waiting changes, requests, closing dates | one SQL file |
+| B2 | Site: `/rakan`, side by side check and Requests in admin | none |
 
 Each is its own draft PR. Until its SQL has run, new API parts answer
 "unavailable" and students see the page as it is today.
@@ -164,7 +191,9 @@ Each is its own draft PR. Until its SQL has run, new API parts answer
 
 - Shop A can't read or change shop B, by any route.
 - Nothing in the "waits" column is public before approval, photos included.
-- An old, used or replaced link does nothing. A new link ends old logins.
+- An old, used or replaced link does nothing. Setting a new password ends other
+  logins. A password request alone changes nothing.
+- A known and an unknown number get the same answer to a password request.
 - No private field appears in any public answer.
 - A sixth partner near a campus can't be published, even with two at once.
 - "Tutup hari ini" clears at Malaysian midnight.
