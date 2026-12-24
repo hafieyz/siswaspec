@@ -31,6 +31,9 @@ async function open(browser, { url = '/', width = 1280, height = 900, scheme = '
   await serveFixtureApi(ctx);
   await ctx.route((u) => u.origin === SITE && /^\/(en\/)?$/.test(u.pathname), async (r) => { const res = await r.fetch(); r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': CSP } }); });
   const p = await ctx.newPage();
+  // Listening from the start: Playwright misses a file window that opens
+  // while it is still switching its listener on.
+  p.on('filechooser', () => {});
   const errors = [];
   p.on('pageerror', (e) => errors.push(String(e)));
   await p.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI)); });
@@ -51,9 +54,6 @@ async function fill(p) {
     app.showShareStep(3, false); app.setShareRating(4); set('share-review', text);
     app.saveShareDraft();
   }, TEXT);
-  // The page change fades in and then moves focus; let both finish.
-  await p.waitForFunction(() => !document.documentElement.matches(':active-view-transition') && document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity), null, { timeout: 4000 }).catch(() => {});
-  await p.waitForTimeout(200);
 }
 const until = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 6000 }).catch(() => {});
 const choose = async (p, buffer, name = 'laptop.jpg', mimeType = 'image/jpeg') => { await p.setInputFiles('#share-photo', { name, mimeType, buffer }); await p.evaluate(() => ReviewPhoto.ready()); };
