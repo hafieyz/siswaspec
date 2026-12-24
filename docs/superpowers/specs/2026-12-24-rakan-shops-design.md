@@ -60,7 +60,8 @@ hidden when there are none.
 Each card: name, gold "Kedai rakan SiswaSpecs" badge at the top right above the
 buttons, place and distance, student offer, WhatsApp, Arah, Telefon. "Lihat
 servis dan harga" opens photo, services, hours, the code and "Laporkan
-masalah". On computers the nearest card starts open; on phones all start
+masalah". On computers the three buttons line up with the "Lihat servis dan
+harga" row, and opening a card never changes its width. On computers the nearest card starts open; on phones all start
 closed.
 
 **Badge:** gold only. It tilts and shines with the mouse, shines once on
