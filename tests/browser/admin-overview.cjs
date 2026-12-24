@@ -40,6 +40,7 @@ function fakeApi(overview = 'healthy') {
     if (!api.signedIn) return json(route, 401, { detail: 'Not signed in' });
     if (p === 'session') return json(route, 200, { expiresAt: '2026-12-14T10:00:00Z' });
     if (p === 'posts') return json(route, 200, []);
+    if (p === 'photos') return json(route, 200, { waiting: [], approved: [] });
     if (p === 'log') return json(route, 200, []);
     if (p === 'overview') {
       api.overviewCalls++;
