@@ -2655,7 +2655,8 @@ const app = {
                 || s.course.toLowerCase().includes(search) || (course && this.cleanCourse(s.course).includes(course));
             const matchCat = category === 'all' || s.courseCategory === category;
             const matchBrand = brand === 'all' || s.laptopBrand === brand;
-            const matchBudget = s.priceRm <= budget;
+            // The slider's top means no limit: dearer laptops exist.
+            const matchBudget = budget >= this.BUDGET_MAX || s.priceRm <= budget;
             return matchSearch && matchCat && matchBrand && matchBudget;
         });
         this.updateFilterUi(filtered.length);
