@@ -82,11 +82,11 @@ Plain CSS and JavaScript, based on the look of the owner's example (21st.dev,
 carousel-circular-image-gallery), not its React code.
 
 **"Servis dan harga" button:** opens and closes the card; the words stay the same
-and the arrow turns. Two styles are in the mockup, waiting for the owner's pick:
-A, a round-ended button whose small circle grows to fill it (after 21st.dev,
-Arrow Fill Button; recommended), or B, the same shape as "Arah" with the colour
-spreading from the mouse (after Origin Button). Neither uses the WhatsApp gold.
-On phones the colour fills on press. No movement under reduced motion. Plain CSS.
+and the arrow turns. A slim round-ended button, 34px tall inside a 44px tap area,
+with a pale circle round the arrow. With the mouse over it, or on press on
+phones, brown spreads from the circle and fills it (after 21st.dev, Arrow Fill
+Button, picked by the owner). It stays quieter than WhatsApp and never uses its
+gold. No movement under reduced motion. Plain CSS.
 
 **Badge:** gold only. It tilts and shines with the mouse, shines once on
 phones, and stays still under reduced motion. Tapping it goes to the note about
