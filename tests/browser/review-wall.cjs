@@ -20,6 +20,7 @@ const SUBS = [
   row('photo', 24, { name: 'Aina Sofea', university: 'Universiti Malaya', course: 'Perakaunan', laptopBrand: 'Acer', laptopModel: 'Swift 3', hasPhoto: true, reviewText: LONG }),
   row('broken', 23, { name: 'Badrul', laptopModel: 'Broken 1', hasPhoto: true }),
   row('evil', 22, { name: XSS, laptopModel: XSS, reviewText: XSS }),
+  row('dear', 21, { name: 'Danial', laptopModel: 'Dear 1', priceRm: 18000 }), // above the budget slider's top
   ...FIXTURE.submissions,
 ];
 
@@ -159,6 +160,10 @@ async function axe(p) {
     check(await p.$eval('#reviews-all', (b) => b.innerText.trim()) === 'Lihat semua ulasan', 'the link says "Lihat semua ulasan"');
     await p.click('#reviews-all'); await p.waitForTimeout(100);
     check(!await shown(p, '.review-wall') && await p.$$eval('#explore-grid .laptop-card', (e) => e.length) === SUBS.length, 'it lists every review, still');
+    const budget = (v) => p.$eval('#filter-budget', (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, v);
+    const dear = () => p.$$eval('#explore-grid .laptop-model', (e) => e.some((x) => x.textContent === 'Dear 1'));
+    const atTop = await dear(); await budget('9500'); const below = await dear(); await budget('10000');
+    check(atTop && !below, `the budget at its top hides nothing, lower it does (${atTop}, ${below})`);
     await p.evaluate(() => app.switchTab('qa')); await p.waitForTimeout(200); await p.evaluate(() => app.switchTab('explore', 'reviews')); await p.waitForTimeout(300);
     check(!await shown(p, '.review-wall'), 'and stays still on the next visit to the page');
     await p.click('#reviews-all'); await p.waitForTimeout(100);
