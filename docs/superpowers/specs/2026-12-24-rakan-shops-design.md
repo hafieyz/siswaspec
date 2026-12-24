@@ -58,10 +58,8 @@ first. It shows only partners within 10 km of the starting point, and is
 hidden when there are none.
 
 Each card: name, gold "Kedai rakan SiswaSpecs" badge at the top right above the
-buttons, place and distance, student offer, WhatsApp, Arah, Telefon. "Lihat
-servis dan harga" opens services, hours, the code and "Laporkan
-masalah". On computers the three buttons line up with the "Lihat servis dan
-harga" row, and opening a card never changes its width. On computers the nearest card starts open; on phones all start
+buttons, place and distance, student offer, WhatsApp, Arah, Telefon. "Servis dan harga" opens services, hours, the code and "Laporkan
+masalah". On computers the three buttons line up with the "Servis dan harga" row, and opening a card never changes its width. On computers the nearest card starts open; on phones all start
 closed.
 
 **Photo:** closed, a small shop photo sits beside the name. Open, the same photo
@@ -82,6 +80,13 @@ Lain-lain. The cover shows the shop front with its signboard. No customers'
 faces, screens with personal data, or price posters that can go out of date.
 Plain CSS and JavaScript, based on the look of the owner's example (21st.dev,
 carousel-circular-image-gallery), not its React code.
+
+**"Servis dan harga" button:** opens and closes the card; the words stay the same
+and the arrow turns. Two styles are in the mockup, waiting for the owner's pick:
+A, a round-ended button whose small circle grows to fill it (after 21st.dev,
+Arrow Fill Button; recommended), or B, the same shape as "Arah" with the colour
+spreading from the mouse (after Origin Button). Neither uses the WhatsApp gold.
+On phones the colour fills on press. No movement under reduced motion. Plain CSS.
 
 **Badge:** gold only. It tilts and shines with the mouse, shines once on
 phones, and stays still under reduced motion. Tapping it goes to the note about
