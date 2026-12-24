@@ -2,7 +2,9 @@
 
 Status: the owner answered all 23 questions on 2026-12-24. Waiting for approval
 of this document and its mockup. Nothing is built.
-Mockup: `2026-12-24-rakan-accounts-mockup.html` (all shops in it are made up).
+Mockup: `2026-12-24-rakan-accounts-mockup-21st.html`, chosen by the owner on
+2026-12-24 (all shops in it are made up). `2026-12-24-rakan-accounts-mockup.html`
+is the earlier look, kept for reference.
 Builds on `2026-12-24-rakan-shops-design.md`. The student card, badge, prices
 and trust rules there stay as they are.
 
@@ -133,8 +135,8 @@ last three are sent from inside the shop's page.
 - Waiting changes are one set. The live version stays. The owner sees old and
   new side by side and approves or rejects all of it. A rejection has a short
   reason; the shop keeps its draft. Sending again replaces the waiting set.
-- After 3 months the page asks "Harga masih betul?". Confirming needs no
-  approval. After 4 months students see "Tanya kedai".
+- After 3 months the page asks "Harga masih betul?", but not while a price
+  change is waiting. Confirming needs no approval. After 4 months students see "Tanya kedai".
 
 ### What a shop sees
 
@@ -149,8 +151,8 @@ Drawn in the mockup after the Hallmark audit (2026-12-24):
 
 - Form: errors listed at the top and beside each field; nothing typed is lost.
 - Login: wrong details, too many tries, first password, dead link, forgotten.
-- Shop page: a new shop's checklist (5 parts, sending is off until all are
-  done), a rejected change with its reason, editing prices, editing photos.
+- Shop page: a new shop's checklist (5 parts), its page being checked, the
+  3-month price question, closed today, a rejected change with its reason, editing prices, editing photos.
 - Admin: one list per tab, and an empty state that says what to expect.
 
 Not drawn, but needed: loading (grey rows in the shape of the content) and
@@ -167,6 +169,21 @@ Rules from the audit:
   until the owner leaves the list. A rejected shop is told only when the owner
   sends the WhatsApp message.
 - Button words stay on one line at 320 pixels.
+
+Rules from the design critique (2026-12-24):
+
+- The totals come straight after the card's status, above anything to edit.
+- The checklist's one gold button names the next unfinished part ("Sambung:
+  Foto") and becomes "Hantar untuk semakan" when all five are done. During
+  setup each part has "Simpan"; everything is sent once. After that, each
+  change has its own "Hantar untuk semakan".
+- "Tutup hari ini" shows "Ditutup hari ini" and "Buka semula" at once.
+- WhatsApp, Arah and Telefon use the student card's icons everywhere. Menu rows
+  have none.
+- Approved but not live is grey ("Not published"), never green.
+- One "Tukar foto utama" button, then a tap on a photo.
+- Admin shows only the prices that changed, with "See all" for the rest.
+- Shop pages are at most 640 pixels wide; admin 860.
 
 ### When a partnership ends
 
