@@ -1,6 +1,6 @@
 # Kedai Berdekatan and Rakan shops: design
 
-Status: waiting for the owner's approval. Nothing is built.
+Status: approved by the owner on 2026-12-24. Step 1 is being planned.
 Mockup: `2026-12-24-rakan-shops-mockup.html` (open in a browser; shops named
 "Contoh", their prices and codes are made up).
 
