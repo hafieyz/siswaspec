@@ -40,7 +40,9 @@ const axeOn = (p, include) => p.evaluate(async ([inc, rules]) =>
 
     // ---- Kedai Berdekatan: the map ----
     await p.evaluate(() => app.switchTab('explore'));
-    await p.click('#subtab-shops'); await p.waitForTimeout(1200);
+    await p.click('#subtab-shops');
+    if (await p.isVisible('#shop-map-toggle')) await p.click('#shop-map-toggle'); // phones open the map on request
+    await p.waitForTimeout(1200);
     const map = await p.evaluate(() => {
       const m = document.getElementById('shop-map');
       const a = m.querySelector('.leaflet-control-attribution a');

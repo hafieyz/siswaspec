@@ -3093,8 +3093,7 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
 
 /* Visible focus ring: these are the newest interactive controls on the page and
    a keyboard user must be able to see where they are. */
-.subtab:focus-visible,
-.shop-card:focus-visible {
+.subtab:focus-visible {
     outline: 2px solid var(--accent-deep);
     outline-offset: -2px;
 }
@@ -3187,6 +3186,9 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
 }
 
 .shop-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
@@ -3208,7 +3210,7 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
 @media (max-width: 860px) {
     .shops-layout { grid-template-columns: minmax(0, 1fr); }
     #shop-map { height: 300px; }
-    .shop-list { max-height: none; }
+    .shop-list { max-height: none; padding-right: 0; }
 }
 
 .shop-list::-webkit-scrollbar { width: 8px; }
@@ -3218,33 +3220,125 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
     border-radius: var(--radius-sm, 3px);
 }
 
-/* Each shop is a real <button>, so it is tabbable and Enter-activatable for
-   free. Styled to read as a card rather than a form control. */
+/* A click on the card also shows the shop on the map: a mouse extra, since
+   the card already says what the map's bubble says. */
 .shop-card {
-    appearance: none;
-    display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
-    text-align: left;
     background: var(--bg-card);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 0.625rem var(--space-sm);
-    font-family: inherit;
-    cursor: pointer;
-    transition: border-color var(--dur-fast) var(--ease-out);
+    padding: var(--space-sm);
 }
+.shop-card > * { margin: 0; }
+.shop-card > .badge { display: inline-block; margin-top: 0.375rem; }
 
-.shop-card:hover { border-color: var(--border-strong); }
-
-.shop-name {
-    font-weight: 600;
-    font-size: var(--text-base);
-    color: var(--text-primary);
-}
-
+.shop-name { font-size: var(--text-base); color: var(--text-primary); overflow-wrap: anywhere; }
 .shop-meta { font-size: var(--text-sm); color: var(--text-muted); }
-.shop-extra { font-size: var(--text-xs); color: var(--text-secondary); }
+.shop-extra { font-size: var(--text-sm); color: var(--text-secondary); }
+.shop-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.shop-card > .shop-acts { margin-top: 0.5rem; }
+.shop-acts .btn-secondary,
+.shop-map-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    margin: 0;
+    text-decoration: none;
+}
+.shop-acts svg { width: 1.1em; height: 1.1em; flex: none; }
+
+/* Finding a shop: campus first, name and state behind "Cari kawasan lain". */
+.shop-find {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    align-items: end;
+    margin-bottom: var(--space-lg);
+}
+.shop-find label { display: grid; gap: 0.25rem; min-width: 0; font-size: var(--text-sm); color: var(--ink-2); }
+.shop-find :is(input, select) { width: 100%; min-height: 44px; margin: 0; }
+.shop-find > .btn-secondary { min-height: 44px; margin: 0; }
+.shop-find > :is(.shop-origin-note, .shop-more) { grid-column: 1 / -1; }
+.shop-origin-note { margin: 0; font-size: var(--text-sm); color: var(--ink-2); }
+.shop-origin-note:empty { display: none; }
+.shop-more > summary { display: list-item; width: fit-content; height: 44px; padding: 5px 0; list-style: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.shop-more > summary::-webkit-details-marker { display: none; }
+.shop-more:not([open]) { margin-bottom: -0.6rem; }
+.shop-more > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-top: 0.5rem; }
+.shop-more[open] > div { animation: shop-more-in 0.35s var(--ease-out); }
+@keyframes shop-more-in { from { opacity: 0; transform: translateY(-6px); } }
+
+/* A slim pill that opens more (owner's pick, 2026-12-24): 34px to look at,
+   44px to tap through its summary. The circle's brown fills it on hover. */
+.pill-more {
+    --pill: var(--accent-deep);
+    --pill-on: #fff;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    height: 34px;
+    padding: 0 4px 0 0.8rem;
+    border: 1px solid color-mix(in oklab, var(--pill) 38%, transparent);
+    border-radius: 999px;
+    color: var(--pill);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    transition: color 0.25s var(--ease-out), border-color 0.25s var(--ease-out);
+}
+:root[data-theme="dark"] .pill-more { --pill-on: oklch(20% 0.02 60); }
+.pill-more b { display: grid; place-items: center; width: 24px; height: 24px; }
+.pill-more svg { width: 14px; height: 14px; transition: transform 0.35s var(--ease-out); }
+.pill-more::before,
+.pill-more::after { content: ""; position: absolute; right: 4px; top: 50%; width: 24px; height: 24px; margin-top: -12px; border-radius: 50%; }
+.pill-more::before { z-index: -1; background: var(--pill); transform: scale(0); transition: transform 0.5s cubic-bezier(0.5, 0.05, 0.25, 1); }
+.pill-more::after { z-index: -2; background: color-mix(in oklab, var(--pill) 14%, transparent); }
+details[open] > summary .pill-more svg { transform: rotate(180deg); }
+@media (hover: hover) {
+    summary:hover .pill-more { color: var(--pill-on); border-color: var(--pill); }
+    summary:hover .pill-more::before { transform: scale(13); }
+}
+summary:active .pill-more { color: var(--pill-on); border-color: var(--pill); }
+summary:active .pill-more::before { transform: scale(13); }
+summary:has(.pill-more):focus-visible { outline: none; }
+summary:focus-visible .pill-more { outline: 2px solid var(--pill); outline-offset: 2px; }
+
+.shop-heading { margin: 0; }
+.shop-tip { margin: 0.25rem 0 0.75rem; }
+.shop-far, #shop-count { margin: 0 0 0.75rem; }
+.shop-far[hidden] { display: none; }
+.shop-join { margin: var(--space-md) 0 0; font-size: var(--text-sm); color: var(--ink-2); }
+.shop-join a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent-deep); font-weight: 600; }
+
+/* The starting point's name on the map. */
+.shop-origin-pin { width: max-content; }
+.shop-origin-pin span {
+    display: block;
+    transform: translate(-50%, -50%);
+    padding: 0.1rem 0.4rem;
+    border-radius: var(--radius-sm, 3px);
+    background: var(--ink);
+    color: var(--paper);
+    font: 600 var(--text-xs) / 1.5 var(--font-body);
+    white-space: nowrap;
+}
+
+.shop-map-toggle { display: none; }
+@media (max-width: 860px) {
+    .shop-map-toggle { display: flex; width: 100%; margin: 0 0 0.75rem; }
+    .shop-map-toggle[aria-expanded="false"] + .shops-layout #shop-map { display: none; }
+}
+@media (max-width: 760px) {
+    .shop-find, .shop-more > div { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pill-more, .pill-more svg, .pill-more::before { transition: none; }
+    .shop-more[open] > div { animation: none; }
+}
 
 .model-card {
     background: var(--bg-card);
@@ -4849,6 +4943,11 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
 .doc-main .doc-lang-title { margin-top: var(--space-2xl); padding-top: var(--space-lg); border-top: 1px solid var(--rule); font-family: var(--font-display); font-size: var(--text-xl); }
 .doc-main p { margin: 0 0 var(--space-sm); line-height: 1.6; }
 .doc-main a:not(.btn-primary) { color: var(--accent-deep); }
+.doc-main ul { margin: 0 0 var(--space-sm); padding-left: 1.25rem; line-height: 1.6; }
+.doc-main li + li { margin-top: 0.25rem; }
+.rakan-offer { margin: var(--space-md) 0; padding: var(--space-md); border-radius: var(--radius); background: var(--accent-wash); color: var(--ink); }
+.rakan-offer strong { font-size: var(--text-lg); color: var(--ink); }
+.rakan-offer p:last-child { margin-bottom: 0; }
 .doc-date { font-size: var(--text-sm); color: var(--text-secondary); }
 .doc-back { margin-top: var(--space-xl); }
 .doc-bar { padding: var(--space-md) var(--space-lg); border-bottom: 1px solid var(--rule); }

@@ -234,6 +234,21 @@ async function scenario(browser, overview, fn, opts) {
     check(!(await visible(p, '#health')), 'empty: no badge');
   });
 
+  // Nearby shops: taps on Arah and Telefon, names from data/shops.json.
+  const REAL = require('../../data/shops.json').shops[0];
+  const tapped = { status: 200, body: { ...FIXTURES.healthy.body, shopTaps: { last7: 12, last30: 1340, topShops: [
+    { id: REAL.id, directions: 9, phone: 1 }, { id: 'o-gone', directions: 0, phone: 2 }] } } };
+  for (const width of [1280, 390]) await scenario(browser, tapped, async (p) => {
+    const body = await text(p, '#shop-taps .body');
+    check(/Last 7 days\s*12/.test(body.replace(/\n/g, ' ')) && /Last 30 days\s*1,340/.test(body.replace(/\n/g, ' ')), `nearby shops ${width}px: 7 and 30 day totals ("${body.slice(0, 80)}")`);
+    const rows = await p.$$eval('#shop-taps .laptops li', (els) => els.map((e) => [...e.children].map((c) => c.textContent)));
+    check(JSON.stringify(rows) === JSON.stringify([[REAL.name, '9 directions, 1 call', '10'], ['o-gone', '0 directions, 2 calls', '2']]), `nearby shops ${width}px: named, with each button's taps (${JSON.stringify(rows)})`);
+    check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `nearby shops ${width}px: no sideways scroll`);
+  }, { width });
+  await scenario(browser, 'healthy', async (p) => {
+    check(await text(p, '#shop-taps .body') === 'No shop taps yet.', 'nearby shops: an API without the figure says "No shop taps yet."');
+  });
+
   // models.json fails: only Listings says so; names fall back to ids.
   await scenario(browser, 'healthy', async (p) => {
     check(await text(p, '#listings .body') === "Couldn't read listings.", `models.json 500: "Couldn't read listings." ("${await text(p, '#listings .body')}")`);

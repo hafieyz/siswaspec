@@ -159,6 +159,7 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
     const { ctx, p } = await open(browser, { width: 390, height: 560 });
     await p.evaluate(() => app.switchTab('explore'));
     await p.click('#subtab-shops');
+    await p.click('#shop-map-toggle'); // phones: the map opens on request
     await p.waitForSelector('#shop-map .leaflet-control-attribution', { timeout: 10000 });
     // Scroll so a Leaflet control sits behind the bar, then ask what is on top there.
     const onTop = async (control, bar) => {
