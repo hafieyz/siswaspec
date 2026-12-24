@@ -59,10 +59,16 @@ hidden when there are none.
 
 Each card: name, gold "Kedai rakan SiswaSpecs" badge at the top right above the
 buttons, place and distance, student offer, WhatsApp, Arah, Telefon. "Lihat
-servis dan harga" opens photo, services, hours, the code and "Laporkan
+servis dan harga" opens services, hours, the code and "Laporkan
 masalah". On computers the three buttons line up with the "Lihat servis dan
 harga" row, and opening a card never changes its width. On computers the nearest card starts open; on phones all start
 closed.
+
+**Photo:** closed, a small shop photo sits beside the name. Open, the same photo
+fills the top of the card behind the name, offer and buttons, with a dark layer
+so white text stays readable on any photo (at least 4.5:1 on a pure white one).
+Prices, the code and hours stay on the plain card. A shop with no photo gets the
+same card without it, never an empty box. No movement under reduced motion.
 
 **Badge:** gold only. It tilts and shines with the mouse, shines once on
 phones, and stays still under reduced motion. Tapping it goes to the note about
