@@ -382,6 +382,7 @@
   "share.err-cpu-unsure": "Tak pasti CPU anda? Tandakan \"Saya tak pasti\" di bawah.",
   "spec.cpu-unknown": "CPU tidak dinyatakan",
   "spec.gpu-unknown": "GPU tidak dinyatakan",
+  "photo.uploading": "Ulasan disimpan. Menghantar gambar…",
   "photo.ready": "Gambar sedia dihantar",
   "photo.err-type": "Pilih gambar JPG, PNG atau WebP.",
   "photo.err-size": "Gambar melebihi 10 MB. Pilih gambar lain.",

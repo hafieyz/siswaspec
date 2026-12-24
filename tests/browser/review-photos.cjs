@@ -24,7 +24,6 @@ async function open(browser, jpeg, { url = '/', width = 1280, height = 900, sche
   const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: scheme });
   const asked = [];
   await ctx.route(/railway\.app/, (r) => r.abort());
-  // As live: the API redirects to the bucket.
   await ctx.route(/railway\.app\/api\/submissions\/[^/]+\/photo/, async (r) => {
     const u = r.request().url(); asked.push(u);
     if (gate) await gate;
@@ -92,14 +91,39 @@ const card = (p, i) => p.$eval(`#explore-grid .laptop-card:nth-child(${i})`, (c)
     check((await p.evaluate(() => window.__csp)).length === 0, `no CSP violations (${await p.evaluate(() => window.__csp.join(' | '))})`);
     await ctx.close();
   }
-  // Cards without a photo are byte for byte what they were.
+  // A card without a photo has the same parts as before photos existed.
   {
     const strip = (s) => s.replace(/ hasPhoto/g, '');
     const a = await open(browser, jpeg, { subs: [row('plain', { laptopModel: 'Plain 1', hasPhoto: false })] });
     const b = await open(browser, jpeg, { subs: [row('plain', { laptopModel: 'Plain 1' })] });
     const [x, y] = [await card(a.p, 1), await card(b.p, 1)];
-    check(strip(x.html) === strip(y.html) && x.h === y.h, 'a card without a photo is unchanged');
+    const parts = await a.p.$$eval('#explore-grid .laptop-card:first-child > *', (n) => n.map((e) => e.className.split(' ')[0]).join(','));
+    check(strip(x.html) === strip(y.html) && x.h === y.h && parts === 'card-header,card-title-row,specs-line,specs-list,card-review,btn-link,card-user,card-actions', `a card without a photo has only its old parts (${parts})`);
     await a.ctx.close(); await b.ctx.close();
+  }
+  // Back, and cards drawn again, while the large photo is open.
+  {
+    const { ctx, p } = await open(browser, jpeg);
+    await p.click('#explore-grid .laptop-card:first-child .card-photo'); await p.waitForTimeout(200);
+    await p.evaluate(() => app.renderExploreView());
+    await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+    check(await p.evaluate(() => document.activeElement === document.querySelector('.card-photo')), 'cards drawn again meanwhile: focus still returns to that photo');
+    await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+    const was = await p.$eval('#photo-view', (d) => d.open);
+    await p.goBack(); await p.waitForTimeout(500);
+    check(was && !(await p.$eval('#photo-view', (d) => d.open)), 'leaving Teroka with Back closes the large photo');
+    await ctx.close();
+  }
+  // As live: the API redirects to the bucket. The bucket can't be faked behind a
+  // redirect, so this only proves the CSP lets the browser follow it.
+  {
+    const { ctx, p } = await open(browser, jpeg);
+    await ctx.route(/railway\.app\/api\/submissions\/[^/]+\/photo/, (r) => r.fulfill({ status: 302, headers: { location: (r.request().url().includes('/evil-new/') ? 'https://elsewhere.example' : BUCKET) + '/x.jpg' } }));
+    await p.evaluate(() => { window.__csp = []; app.state.allSubmissions.forEach((x) => { x.id += '-new'; }); app.renderExploreView(); });
+    await p.waitForTimeout(1500);
+    const csp = await p.evaluate(() => window.__csp);
+    check(csp.length > 0 && csp.every((x) => !x.includes('storageapi.dev')), `the CSP follows a redirect to the bucket, and to nowhere else (${csp.join(' | ')})`);
+    await ctx.close();
   }
   // Failures.
   {

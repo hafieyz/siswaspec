@@ -1846,6 +1846,7 @@ const app = {
         // Every route change closes an open sheet, Back included: a sheet left
         // open inside a hidden view would lock the page with no way out.
         if (this._openSheet) this.closeSheet();
+        if (typeof ReviewPhoto !== 'undefined') ReviewPhoto.closeView();
         const tab = this.ROUTES[tabName] ? tabName : this.DEFAULT_TAB;
         const view = document.getElementById(`view-${tab}`);
         const btn = document.getElementById(`tab-${tab}`);
@@ -3830,7 +3831,7 @@ const app = {
                 method: 'POST',
                 headers: { 'Content-Type': 'image/jpeg', 'X-Photo-Code': code, 'Accept': 'application/json' },
                 body: blob,
-                timeoutMs: 30000
+                timeoutMs: 75000 // the API waits up to 60 s for a slow phone
             }).then(res => res.ok);
         }).catch(() => false);
     },
@@ -3889,8 +3890,10 @@ const app = {
         const photo = photos ? photos.take() : null; // null: no photo chosen
         if (photos) photos.lock(true);
 
+        const steps = e.target.querySelectorAll('.share-step');
         const restoreButton = () => {
             if (photos) photos.lock(false);
+            steps.forEach(f => { f.disabled = false; });
             if (submitBtn) {
                 submitBtn.disabled = false;
                 submitBtn.textContent = originalLabel;
@@ -3935,9 +3938,12 @@ const app = {
             this.clearShareDraft(); // saved: a reload during the upload must not offer it again
 
             if (!photo) { finish(tr('share.done')); return; }
+            // The review is safe: say so, and hold the form still until it is cleared.
+            photos.uploading();
+            steps.forEach(f => { f.disabled = true; });
             this.sendReviewPhoto(photo, res.body && res.body.id, res.body && res.body.photoCode)
                 .then(sent => finish(tr(sent ? 'share.done-photo' : 'share.done-no-photo')));
-        }).catch(() => {
+        }, () => { // only the request itself: a later fault must not say the review was lost
             restoreButton();
             this.showToast(tr('share.offline'));
         });

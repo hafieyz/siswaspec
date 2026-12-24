@@ -619,6 +619,7 @@
   "share.err-cpu-unsure": "Not sure of your CPU? Tick \"I'm not sure\" below.",
   "spec.cpu-unknown": "CPU not stated",
   "spec.gpu-unknown": "GPU not stated",
+  "photo.uploading": "Review saved. Sending the photo…",
   "photo.ready": "Photo ready to send",
   "photo.err-type": "Choose a JPG, PNG or WebP photo.",
   "photo.err-size": "This photo is over 10 MB. Choose another one.",

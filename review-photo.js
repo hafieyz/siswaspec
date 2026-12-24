@@ -14,6 +14,7 @@
   // --- Kongsi: choose, shrink, remove -------------------------------------
   let blob = null;             // the photo that would be sent
   let job = Promise.resolve(); // settles when the newest choice is handled
+  let pending = false;         // the newest choice is still being shrunk
   let turn = 0;                // a newer choice (or Buang) cancels an older one
 
   function readUrl(file) {
@@ -73,15 +74,24 @@
     $('share-photo-status').textContent = blob ? tr('photo.ready') : '';
   }
 
+  // A refused file changes nothing else: the photo already chosen, or still
+  // being shrunk, stays.
+  function pick(file) {
+    showError(null);
+    if (file.type && !TYPES.test(file.type)) showError('photo.err-type');
+    else if (file.size > MAX_FILE) showError('photo.err-size');
+    else job = choose(file);
+  }
+
+  // Resolves to whether this file became the photo.
   async function choose(file) {
     const mine = ++turn;
-    showError(null);
-    if (file.type && !TYPES.test(file.type)) return showError('photo.err-type');
-    if (file.size > MAX_FILE) return showError('photo.err-size');
+    pending = true;
     $('share-photo-status').textContent = tr('common.loading');
     let made = null;
     try { made = await shrink(file); } catch (e) { made = null; }
-    if (mine !== turn) return undefined;
+    if (mine !== turn) return false;
+    pending = false;
     if (made) {
       blob = made.out;
       const preview = $('share-photo-preview');
@@ -94,11 +104,12 @@
     if (!made) showError('photo.err-read');
     // The focused button just went away; anyone who moved on is left alone.
     else if (onAdd) $('share-photo-change').focus();
-    return undefined;
+    return !!made;
   }
 
   function clear() {
     turn++;
+    pending = false;
     blob = null;
     job = Promise.resolve();
     showError(null);
@@ -116,7 +127,7 @@
       // would lose the message it has just been given.
       e.stopPropagation();
       const file = input.files && input.files[0];
-      if (file) job = choose(file);
+      if (file) pick(file);
       input.value = ''; // so the same file can be picked again
     });
   }
@@ -126,11 +137,18 @@
     ['share-photo-add', 'share-photo-change', 'share-photo-remove'].forEach((id) => { $(id).disabled = on; });
   }
 
-  // null when no photo was chosen; otherwise the finished photo, or null
-  // inside the promise when it could not be read.
+  // null when no photo was chosen; otherwise a promise of the photo. When the
+  // newest choice turns out unreadable it gives null, never the photo that the
+  // student was replacing.
   function take() {
-    if (!blob && !$('share-photo-status').textContent) return null;
-    return job.then(() => blob);
+    if (pending) return job.then((ok) => (ok ? blob : null));
+    return blob ? Promise.resolve(blob) : null;
+  }
+
+  // Shown once the review itself is saved.
+  function uploading() {
+    showError(null);
+    $('share-photo-status').textContent = tr('photo.uploading');
   }
 
   // --- Teroka: the card photo and the large view --------------------------
@@ -145,7 +163,7 @@
 
   function cardButton(s) {
     const img = app.el('img', { loading: 'lazy', decoding: 'async', alt: altText(s) });
-    const button = app.el('button', { type: 'button', class: 'card-photo', 'aria-haspopup': 'dialog' }, [img]);
+    const button = app.el('button', { type: 'button', class: 'card-photo', 'data-photo': s.id, 'aria-haspopup': 'dialog' }, [img]);
     img.addEventListener('error', () => button.remove());
     button.addEventListener('click', () => open(s, button));
     img.src = photoUrl(s, 'card');
@@ -172,8 +190,12 @@
     dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
     dialog.addEventListener('close', () => {
       img.removeAttribute('src');
-      if (returnTo) returnTo.focus();
+      // The cards may have been drawn again meanwhile: find the same one.
+      const id = returnTo && returnTo.getAttribute('data-photo');
+      const back = returnTo && !returnTo.isConnected
+        ? [...document.querySelectorAll('.card-photo')].find((b) => b.getAttribute('data-photo') === id) : returnTo;
       returnTo = null;
+      if (back) back.focus();
     });
     img.addEventListener('load', () => { img.hidden = false; status.textContent = ''; });
     img.addEventListener('error', () => { if (dialog.open) status.textContent = tr('photo.err-open'); });
@@ -194,6 +216,11 @@
     img.src = photoUrl(s, 'full');
   }
 
-  root.ReviewPhoto = { init, clear, current: () => blob, ready: () => job, take, lock, cardButton, open };
+  function closeView() {
+    const dialog = $('photo-view');
+    if (dialog && dialog.open) dialog.close();
+  }
+
+  root.ReviewPhoto = { init, clear, current: () => blob, ready: () => job, take, uploading, lock, cardButton, open, closeView };
   init();
 })(window);

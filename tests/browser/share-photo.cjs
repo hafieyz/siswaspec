@@ -183,6 +183,61 @@ const toast = (p) => p.evaluate(() => [...document.querySelectorAll('#toast, [da
     await ctx.close();
   }));
 
+  // Changing the photo and sending at once (review of PR C).
+  const slowShrink = (p) => p.evaluate(() => { const real = HTMLCanvasElement.prototype.toBlob; HTMLCanvasElement.prototype.toBlob = function (cb, ...a) { real.call(this, (b) => setTimeout(cb, 1500, b), ...a); }; });
+  {
+    const { ctx, p, sent } = await open(browser);
+    await choose(p, png, 'a.png', 'image/png');
+    await slowShrink(p);
+    // An unreadable second photo that takes a while to find out about.
+    await p.evaluate(() => { const real = FileReader.prototype.readAsDataURL; FileReader.prototype.readAsDataURL = function (x) { setTimeout(() => real.call(this, x), 1000); }; });
+    await p.setInputFiles('#share-photo', { name: 'b.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') });
+    await send(p, FAILED);
+    check(sent.length === 1 && (await toast(p)).includes(FAILED), `a replaced photo is never sent when the new one fails (${sent.map((x) => x.path).join(', ')})`);
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await open(browser);
+    await slowShrink(p);
+    await p.setInputFiles('#share-photo', { name: 'a.png', mimeType: 'image/png', buffer: png });
+    await p.waitForTimeout(150);
+    await p.setInputFiles('#share-photo', { name: 'b.heic', mimeType: 'image/heic', buffer: Buffer.from('x') });
+    await p.waitForTimeout(2200);
+    const s = await state(p);
+    check(s.blob && s.status === 'Gambar sedia dihantar' && s.error === 'Pilih gambar JPG, PNG atau WebP.', `a refused file leaves the photo being prepared alone (${s.blob}, ${s.status}, ${s.error})`);
+    await ctx.close();
+  }
+  {
+    const { ctx, p, sent } = await open(browser);
+    await p.setInputFiles('#share-photo', { name: 'b.heic', mimeType: 'image/heic', buffer: Buffer.from('x') });
+    await send(p, 'Spesifikasi anda berjaya dikongsi!');
+    check(sent.length === 1 && (await toast(p)).includes('berjaya dikongsi'), 'only a refused file: sent as a review without a photo');
+    await ctx.close();
+  }
+  // While the photo uploads: it says the review is saved, and nothing can be typed into a form about to be cleared.
+  {
+    let release; const hold = new Promise((r) => { release = r; });
+    const { ctx, p, sent } = await open(browser, { api: { hold } });
+    await choose(p, png, 'a.png', 'image/png');
+    await p.click('#share-submit');
+    for (let i = 0; i < 60 && sent.length < 2; i++) await p.waitForTimeout(50);
+    const mid = await p.evaluate(() => ({ status: document.getElementById('share-photo-status').textContent, off: document.getElementById('share-review').matches(':disabled') }));
+    check(mid.status === 'Ulasan disimpan. Menghantar gambar…' && mid.off, `during the upload: "${mid.status}", fields off (${mid.off})`);
+    release();
+    await until(p, () => !document.getElementById('share-submit').disabled);
+    check(await p.$eval('#share-review', (e) => !e.matches(':disabled')) && (await state(p)).status === '', 'and the form works again after it');
+    await ctx.close();
+  }
+  // A fault after the review is saved must not say it was lost.
+  {
+    const { ctx, p } = await open(browser);
+    await p.evaluate(() => { app.renderAll = () => { throw new Error('forced'); }; });
+    await p.click('#share-submit'); await p.waitForTimeout(700);
+    const t = await toast(p);
+    check(/berjaya dikongsi/.test(t) && !/Tiada sambungan/.test(t), `a fault after saving never says the review was not sent (${t})`);
+    await ctx.close();
+  }
+
   // Look: both languages, light and dark, narrow phones.
   for (const [url, width, scheme] of [['/', 320, 'light'], ['/', 390, 'dark'], ['/en/', 390, 'light'], ['/en/', 1280, 'dark']]) {
     const { ctx, p } = await open(browser, { url, width, height: 844, scheme });
