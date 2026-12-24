@@ -54,6 +54,10 @@ documents or bank details, and it says so.
 - After sending, the form is replaced by "Permohonan diterima. Kami akan semak
   dan hubungi anda melalui WhatsApp." The Instagram step was removed by the
   owner.
+  The owner wanted this moment livelier: the mascot (the existing 10 KB still)
+  pops up with a tick, one burst of confetti plays, and three steps show
+  "Dihantar", "Kami semak", "WhatsApp". It plays once, in CSS only, in under 4
+  seconds. With reduced motion the finished picture shows at once, no confetti.
 - A limit per connection and for everyone, plus a hidden field for bots.
 - A repeated phone or SSM number is marked for the owner. The sender is not
   told, so the form can't be used to find out who has applied.
