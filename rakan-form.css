@@ -1,0 +1,33 @@
+/* The application form on Jadi Rakan (rakan-form.js). */
+.rakan-form { margin-top: var(--space-sm); }
+.rf { padding: 1.1rem; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--card); color: var(--ink); }
+.doc-main .rf h3, .doc-main .rf h4 { margin: 1.5rem 0 0.75rem; font-size: var(--text-md); }
+.doc-main .rf p { margin: 0 0 0.75rem; }
+.doc-main .rf-note { font-size: var(--text-sm); color: var(--ink-2); }
+.doc-main .rf > .rf-note:last-child { margin: 0.75rem 0 0; }
+.rf-pair { display: grid; grid-template-columns: 1fr 1fr; align-items: start; column-gap: 0.75rem; }
+.rf-field { display: grid; gap: 0.3rem; margin: 0 0 1rem; }
+.rf-field label, .rf legend { font-size: var(--text-sm); font-weight: 600; }
+.rf-field input { box-sizing: border-box; min-height: 46px; padding: 0.6rem 0.8rem; font-size: 1rem; width: 100%; border: 1px solid var(--control-border); border-radius: var(--radius); background: var(--card); color: var(--ink); font-family: inherit; }
+.rf-field small { font-size: 0.8125rem; color: var(--ink-2); }
+.rf fieldset { min-width: 0; margin: 0 0 1rem; padding: 0; border: 0; }
+.rf legend { padding: 0 0 0.25rem; }
+.rf-services { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1rem; }
+.rf-tick { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; font-size: var(--text-sm); line-height: 1.4; cursor: pointer; }
+.rf-tick input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent-deep); }
+.rf-tick input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; box-shadow: none; }
+.doc-main .rf .rf-error { margin: 0; font-size: 0.8125rem; font-weight: 600; color: var(--danger); }
+.doc-main .rf .rf-tick + .rf-error { margin: 0 0 0.75rem 1.9rem; }
+.rf [aria-invalid="true"] { border-color: var(--danger); }
+.rf-summary { margin: 0 0 1.25rem; padding: 0.9rem 1rem; border: 1px solid var(--danger); border-radius: var(--radius); }
+.rf-summary:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
+.doc-main .rf-summary strong { display: block; margin-bottom: 0.25rem; color: var(--danger); }
+.doc-main .rf-summary ul { margin: 0; padding: 0; list-style: none; }
+.doc-main .rf-summary li { margin: 0; }
+.doc-main .rf-summary li a { display: inline-flex; align-items: center; min-height: 44px; }
+.doc-main .rf .rf-summary p { margin: 0; }
+.rf button[type="submit"] { width: 100%; min-height: 48px; margin-top: 0.5rem; }
+.doc-main .rf a { text-decoration: underline; text-underline-offset: 3px; }
+.rf-website { position: absolute; left: -9999px; }
+@media (min-width: 561px) { .rf button[type="submit"] { width: auto; min-width: 16rem; } }
+@media (max-width: 560px) { .rf-services, .rf-pair { grid-template-columns: 1fr; } }

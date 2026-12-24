@@ -5,14 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Jadi Rakan SiswaSpecs | Untuk kedai komputer</title>
     <!-- For shop owners (rakan shops plan, 2026-12-24). Malay first, English
-         below at #english. The button moves to WhatsApp once there is a
-         business number. -->
+         below at #english. rakan-form.js puts the form where the Instagram
+         buttons are; without JavaScript those buttons stay. -->
     <meta name="description" content="Untuk kedai komputer berdekatan kampus: tawaran, syarat dan cara menjadi rakan SiswaSpecs.">
     <link rel="canonical" href="https://siswaspecs.com/jadi-rakan.html">
     <meta name="theme-color" content="#fbf6ef">
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
     <script src="/theme.js"></script>
     <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/celebrate.css">
+    <link rel="stylesheet" href="/rakan-form.css">
+    <script src="/celebrate.js" defer></script>
+    <script src="/rakan-form.js" defer></script>
 </head>
 <body class="doc-page">
     <header class="doc-bar">
@@ -25,6 +29,7 @@
             <div class="rakan-offer">
                 <p><strong>3 bulan percuma untuk 3 kedai pertama.</strong></p>
                 <p>Selepas itu, anda pilih sendiri sama ada mahu teruskan. Harga cadangan RM30 sebulan atau RM300 setahun, bayar melalui pindahan bank atau DuitNow. Tiada caj automatik dan tiada komisen jualan.</p>
+                <p><a href="#mohon">Terus ke borang</a></p>
             </div>
 
             <h2>Apa yang kedai anda dapat</h2>
@@ -38,7 +43,7 @@
             </ul>
             <p>Senarai biasa kekal percuma untuk semua kedai, sama ada menjadi rakan atau tidak.</p>
 
-            <h2>Syarat menjadi rakan</h2>
+            <h2 id="syarat">Syarat menjadi rakan</h2>
             <ul>
                 <li>Berdaftar dengan SSM</li>
                 <li>Alamat kedai yang boleh disahkan</li>
@@ -54,9 +59,11 @@
             </ul>
             <p>Kami tidak menjanjikan bilangan pelanggan. Tempoh percuma ini untuk kita lihat hasilnya bersama.</p>
 
-            <h2>Berminat?</h2>
+            <h2 id="mohon">Mohon jadi rakan</h2>
+            <div class="rakan-form">
             <p>Hantar mesej dengan nama kedai, kawasan dan servis yang anda tawarkan.</p>
             <p><a class="btn-primary doc-home rakan-ask" href="https://www.instagram.com/siswaspecs/" target="_blank" rel="noopener noreferrer">Mesej kami di Instagram</a></p>
+            </div>
         </section>
 
         <section id="english" lang="en">
@@ -65,6 +72,7 @@
             <div class="rakan-offer">
                 <p><strong>3 months free for the first 3 shops.</strong></p>
                 <p>After that, you decide whether to continue. The suggested price is RM30 a month or RM300 a year, paid by bank transfer or DuitNow. There are no automatic charges and no sales commission.</p>
+                <p><a href="#apply">Go to the form</a></p>
             </div>
 
             <h3>What your shop gets</h3>
@@ -78,7 +86,7 @@
             </ul>
             <p>The ordinary list stays free for every shop, partner or not.</p>
 
-            <h3>To become a partner</h3>
+            <h3 id="terms">To become a partner</h3>
             <ul>
                 <li>Registered with SSM</li>
                 <li>A shop address we can check</li>
@@ -94,9 +102,11 @@
             </ul>
             <p>We can't promise how many customers you will get. The free months are for us to see the results together.</p>
 
-            <h3>Interested?</h3>
+            <h3 id="apply">Apply to become a partner</h3>
+            <div class="rakan-form">
             <p>Send us a message with your shop name, area and the services you offer.</p>
             <p><a class="btn-primary doc-home rakan-ask" href="https://www.instagram.com/siswaspecs/" target="_blank" rel="noopener noreferrer">Message us on Instagram</a></p>
+            </div>
         </section>
 
         <p class="doc-back"><a class="doc-home" href="/">Kembali ke laman utama</a></p>

@@ -1,6 +1,6 @@
 // "Jadi Rakan SiswaSpecs" (rakan shops plan, 2026-12-24): one plain page for
 // shop owners, Malay first with an English section. It carries the offer, the
-// joining rules and the trust rules, and one button to reach us.
+// joining rules, the trust rules and the application form (rakan-form.cjs).
 const { chromium } = require('playwright');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const failures = [];
@@ -34,13 +34,14 @@ const SAYS = [
       const en = document.getElementById('english'); const ms = document.querySelector('main section[lang="ms"]');
       return { lang: document.documentElement.lang, h1: document.querySelector('h1')?.textContent.trim(), ms: ms?.innerText || '', en: en?.innerText || '', enLang: en?.lang,
         canonical: document.querySelector('link[rel="canonical"]')?.href, theme: document.documentElement.dataset.theme || '',
-        ask: [...document.querySelectorAll('a.rakan-ask')].map((a) => [a.href, a.target, a.rel, a.getBoundingClientRect().height]),
+        forms: [...document.querySelectorAll('.rakan-form')].map((b) => [b.previousElementSibling.id, b.closest('section').lang, !!b.querySelector('form')]),
+        jumps: [...document.querySelectorAll('.rakan-offer a, .rf-tick a[href^="#"]')].map((a) => !!document.querySelector(a.getAttribute('href'))),
         overflow: document.documentElement.scrollWidth > innerWidth, home: !!document.querySelector('a[href="/"]') };
     });
     const at = `${scheme} ${width}px:`;
     check(s.lang === 'ms' && s.h1 === 'Jadi Rakan SiswaSpecs' && s.enLang === 'en' && s.canonical === 'https://siswaspecs.com/jadi-rakan.html', `${at} Malay page with an English section`);
     for (const [what, ms, en] of SAYS) check(ms.test(s.ms) && en.test(s.en), `${at} both languages: ${what}`);
-    check(s.ask.length === 2 && s.ask.every(([h, t, r, px]) => h === 'https://www.instagram.com/siswaspecs/' && t === '_blank' && /noopener/.test(r) && px >= 44), `${at} one button per language opens our Instagram`);
+    check(JSON.stringify(s.forms) === '[["mohon","ms",true],["apply","en",true]]' && s.jumps.length === 4 && s.jumps.every(Boolean), `${at} one form per language, and links to it and to the rules work`);
     check(!/[—·]|afiliat|affiliate/i.test(s.ms + s.en), `${at} plain wording`);
     check(!s.overflow && s.home && (scheme !== 'dark' || s.theme === 'dark'), `${at} fits the screen, follows dark mode, has a way home`);
     check(errors.length === 0, `${at} no console errors (${errors.join(' | ')})`);
