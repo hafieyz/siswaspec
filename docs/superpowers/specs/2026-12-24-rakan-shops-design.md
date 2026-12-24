@@ -64,10 +64,14 @@ masalah". On computers the three buttons line up with the "Servis dan harga" row
 closed.
 
 **Photo:** closed, a small shop photo sits beside the name. Open, the same photo
-fills the top of the card behind the name, offer and buttons, with a dark layer
+fills the top of the card behind the name, address and buttons, with a dark layer
 so white text stays readable on any photo (at least 4.5:1 on a pure white one).
 Prices, the code and hours stay on the plain card. A shop with no photo gets the
 same card without it, never an empty box. No movement under reduced motion.
+
+**Offer:** shown once. Closed, it is one line under the address. Open, that line
+is hidden and the offer box ("Tawaran pelajar", the offer, the code) takes over.
+On computers the buttons must not move when the card opens or closes.
 
 **More photos:** a shop may have up to 5. The closed card shows "5 foto" on the
 cover. The open card shows a round thumbnail for each. Tapping the cover (closed)
