@@ -170,7 +170,7 @@ const parts = {
     check(before === api.writes.length && /for good\?/.test(await box.textContent()), 'Delete asks first');
     await box.locator('.rk-ask').getByRole('button', { name: 'Delete', exact: true }).click();
     check(await says(p, 'Application deleted.') && api.writes.at(-1).path === 'applications/a3/delete' && await box.count() === 0, 'and then deletes');
-    check((await p.textContent('#log')).includes('Publish shop'), 'the log has words for Rakan actions');
+    check(await p.waitForFunction(() => document.querySelector('#log').textContent.includes('Publish shop')).then(() => true, () => false), 'the log has words for Rakan actions');
     await clean(p, errors, 'applications');
     await press(p, 'Sign out');
     await p.waitForSelector('#login:not([hidden])');
@@ -193,7 +193,7 @@ const parts = {
   async shop(browser) {
     const api = fakeApi({ partners: [partner('rk-1', { draft: { ...structuredClone(EMPTY), name: 'Laptop Contoh' } })] });
     const { ctx, p, errors } = await open(browser, api);
-    check(await p.locator('.rk-empty img').evaluate((i) => i.complete && i.naturalWidth > 0) && /No applications waiting/.test(await p.textContent('.rk-empty')), 'an empty list shows the mascot and what to expect');
+    check(await p.locator('.rk-empty img').evaluate((i) => i.decode().then(() => i.naturalWidth > 0, () => false)) && /No applications waiting/.test(await p.textContent('.rk-empty')), 'an empty list shows the mascot and what to expect');
     await p.getByRole('button', { name: 'Partners', exact: true }).click();
     const row = p.locator('.rk-open');
     check(/Still needed: area, opening hours, services/.test(await row.textContent()), `the list says what is missing (${await row.textContent()})`);
@@ -329,12 +329,14 @@ for (const [width, scheme] of [[320, 'light'], [390, 'dark'], [1280, 'light'], [
       await go();
       const s = await p.evaluate(() => {
         const shown = (e) => e.getClientRects().length > 0;
+        const pen = document.createElement('canvas').getContext('2d');
+        const words = (e) => { pen.font = getComputedStyle(e).font; return pen.measureText(e.placeholder).width; };
         const box = [...document.querySelectorAll('#rakan button, #rakan a, #rakan select, #rakan summary, #rakan input:not([type=checkbox], [type=radio]), #rakan .rk-tick, .tabs button')].filter(shown);
         return {
           over: document.documentElement.scrollWidth - innerWidth,
           small: box.filter((e) => e.getBoundingClientRect().height < 43.5).map((e) => e.textContent || e.type),
           wrapped: box.filter((e) => e.matches('.rk-acts > *, .tabs button') && [...e.childNodes].some((n) => { const r = document.createRange(); r.selectNodeContents(n); return new Set([...r.getClientRects()].map((x) => Math.round(x.top / 8))).size > 1; }) && e.getBoundingClientRect().height > 60).map((e) => e.textContent),
-          cut: [...document.querySelectorAll('#rakan .badge')].filter((e) => shown(e) && e.getBoundingClientRect().height > 34).map((e) => e.textContent).concat([...document.querySelectorAll('.rk-rm input')].filter((e) => shown(e) && e.clientWidth < 84).map(() => 'price box')),
+          cut: [...document.querySelectorAll('#rakan .badge')].filter((e) => shown(e) && e.getBoundingClientRect().height > 34).map((e) => e.textContent).concat([...document.querySelectorAll('.rk-rm input')].filter((e) => shown(e) && e.clientWidth < words(e)).map(() => 'price box')),
           gold: [...document.querySelectorAll('#rakan .primary')].filter(shown).length,
         };
       });
