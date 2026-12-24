@@ -143,6 +143,31 @@ with a "Minta sambung" button, and this month's and last month's totals:
 card opened, code shown, WhatsApp, Arah, Telefon. Never another shop's figures,
 never the owner's notes. No online payment.
 
+### States every screen needs
+
+Drawn in the mockup after the Hallmark audit (2026-12-24):
+
+- Form: errors listed at the top and beside each field; nothing typed is lost.
+- Login: wrong details, too many tries, first password, dead link, forgotten.
+- Shop page: a new shop's checklist (5 parts, sending is off until all are
+  done), a rejected change with its reason, editing prices, editing photos.
+- Admin: one list per tab, and an empty state that says what to expect.
+
+Not drawn, but needed: loading (grey rows in the shape of the content) and
+"could not load, try again" on the shop page and in admin.
+
+Rules from the audit:
+
+- One gold button on a screen at most. Requests has none, because each request
+  matters equally.
+- Yellow only means "waiting". Live is green with a tick, rejected is red, and a
+  changed price says "Changed". Never colour alone.
+- Links in text are underlined. Password boxes have "Lihat".
+- Reject opens a reason and a second button. Reject and Dismiss can be undone
+  until the owner leaves the list. A rejected shop is told only when the owner
+  sends the WhatsApp message.
+- Button words stay on one line at 320 pixels.
+
 ### When a partnership ends
 
 The card leaves the student page. For 12 months the shop can log in, see its
