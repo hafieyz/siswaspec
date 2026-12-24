@@ -23,8 +23,9 @@ students somewhere they could not use.
      or the × closes it, and × puts focus back on the button.
 3. **Badges**:
    Beside the MakaKami badge: Ko-fi's button (docs/adr/0020-kofi-button.md).
-4. **Bottom line**: © current year SiswaSpecs, and the "not a seller"
-   disclaimer.
+4. **Bottom line**: © current year SiswaSpecs, "Ikuti kami" with Instagram and
+   Threads icons (owner, 2026-12-24; right end on desktop, own row above the ©
+   line on phones), and the "not a seller" disclaimer.
 
 The GitHub "halaman isu projek" link is removed (approved by the owner).
 

@@ -3485,8 +3485,15 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2xs) var(--space-lg);
-    align-items: baseline;
+    align-items: center;
 }
+/* "Ikuti kami": right end of the © line. The -12px puts the last icon, not its
+   44px tap area, on the footer's edge. */
+.footer-social { display: flex; align-items: center; gap: 2px; margin: 0 -12px 0 auto; }
+.footer-social-label { margin-right: var(--space-2xs); font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
+.footer-social a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius); color: var(--ink); }
+.footer-social a:hover { color: var(--accent-deep); }
+:root[data-theme="dark"] .footer-social a:hover { color: var(--accent); }
 .footer-copy { font-size: var(--text-xs); color: var(--ink-2); font-weight: 600; }
 /* MakaKami badge: under the contact line on desktop, after the trust rows on
    phones (two copies, one shown), and one image per theme. 2px above and
@@ -3507,6 +3514,7 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
 [data-theme="dark"] .footer-badge-light { display: none !important; }
 [data-theme="dark"] .footer-badge-dark { display: block !important; }
 .footer-note {
+    flex-basis: 100%;
     font-size: var(--text-xs);
     color: var(--muted);
 }
@@ -3518,6 +3526,7 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
     /* Two columns of links; Tentang gets its own row under them. */
     .footer-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .footer-about { grid-column: 1 / -1; }
+    .footer-social { order: -1; flex-basis: 100%; margin: 0; }
     .footer-about ul { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-lg); }
     .footer-about button { min-height: 44px; padding: 0; }
     .footer-info { padding: var(--space-md); scroll-margin-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + var(--space-md)); }
