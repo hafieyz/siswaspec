@@ -28,8 +28,8 @@ SiswaSpecs badge, or one shop can see or change another's page.
 
 ## The journey
 
-1. The shop sends the form on Jadi Rakan. The thank-you screen asks it to
-   message our Instagram (WhatsApp once there is a business number).
+1. The shop sends the form on Jadi Rakan. A short message says it arrived and
+   that we will reply on WhatsApp. Nothing more is asked of the shop.
 2. The owner sees it under **Permohonan** in admin, checks SSM and the address,
    and picks Approve, Reject, Need more information or Waiting list.
 3. The admin opens WhatsApp with the message written. The owner presses send.
@@ -47,8 +47,11 @@ number; SSM number; services (ticks, the fixed ten); two ticks: agrees to the
 joining rules, agrees that we keep these details. Nothing else: no IC,
 documents or bank details, and it says so.
 
-- Shops anywhere may apply. Outside Cheras the thank-you screen reads "Kami
-  bermula di Cheras. Kami simpan permohonan anda."
+- Shops anywhere may apply. The top of the form says we start in Cheras and
+  keep applications from other areas.
+- After sending, the form is replaced by "Permohonan diterima. Kami akan semak
+  dan hubungi anda melalui WhatsApp." The Instagram step was removed by the
+  owner.
 - A limit per connection and for everyone, plus a hidden field for bots.
 - A repeated phone or SSM number is marked for the owner. The sender is not
   told, so the form can't be used to find out who has applied.
@@ -56,7 +59,8 @@ documents or bank details, and it says so.
 
 ### Permohonan in admin
 
-- The count waiting is on the overview. The site sends no alerts.
+- The count waiting is on the overview. The site sends no alerts, so the owner
+  only learns of an application by opening admin.
 - Reasons for Reject: outside the area, SSM not confirmed, address not
   confirmed, details missing. The shop may apply again at any time.
 - Approve needs SSM and the address both ticked as checked by the owner.
@@ -182,4 +186,4 @@ reviews, website widget.
 
 - One SQL file for each part, run on Railway.
 - A WhatsApp Business number. Until then the owner sends links from their own
-  WhatsApp and the form points to Instagram.
+  WhatsApp.
