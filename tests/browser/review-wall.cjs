@@ -119,6 +119,16 @@ async function axe(p) {
     const pic = await p.$eval('#review-view .card-photo img', (i) => { const r = i.getBoundingClientRect(); return [r.width / r.height, i.naturalWidth / i.naturalHeight, r.height / innerHeight]; });
     check(Math.abs(pic[0] - pic[1]) < 0.03 && pic[2] < 0.6, `the whole photo, not cropped (${pic.map((n) => n.toFixed(2))})`);
     if (SHOTS) { await p.waitForTimeout(400); await p.screenshot({ path: path.join(SHOTS, 'review-1280-light.png') }); }
+    // The window is not a button: nothing in it lifts under the mouse, and a
+    // click on its text and then a key (a screenshot, say) draws no ring round it.
+    await p.hover('#review-view .card-review'); await p.waitForTimeout(400);
+    const lift = await p.$eval('#review-view .laptop-card', (c) => { const s = getComputedStyle(c); return [s.transform, s.boxShadow].join(' '); });
+    check(lift === 'none none', `the open review stays flat under the mouse (${lift})`);
+    await p.click('#review-view .card-review'); await p.keyboard.press('Shift');
+    const ring = await p.evaluate(() => [document.activeElement.id, getComputedStyle(document.activeElement).outlineStyle].join(' '));
+    check(ring === 'review-view none', `no ring round the whole window (${ring})`);
+    await p.keyboard.press('Tab');
+    check(await p.evaluate(() => document.activeElement.id !== 'review-view' && getComputedStyle(document.activeElement).outlineStyle === 'solid'), 'its buttons still show theirs');
     const dup = await p.evaluate(() => { const all = [...document.querySelectorAll('[id]')].map((e) => e.id); return all.filter((x, i) => all.indexOf(x) !== i); });
     check(dup.length === 0, `no id is used twice (${dup})`);
     const bad = await axe(p); check(bad.length === 0, `axe, review open (${bad})`);
@@ -188,6 +198,10 @@ async function axe(p) {
       const q = await p.$eval('#review-view .card-review', (e) => e.scrollHeight <= e.clientHeight + 1);
       check(q && await shown(p, '#review-view .specs-list') && !await shown(p, '#review-view .read-more'), 'phone: the open review is not shortened');
       check(await p.$eval('#review-view', (e) => e.scrollWidth <= e.clientWidth && e.getBoundingClientRect().right <= innerWidth), 'phone: it fits');
+      const at2 = await p.$eval('#review-view .card-review', (e) => { const r = e.getBoundingClientRect(); return [r.x + 20, r.y + 10]; });
+      await p.mouse.move(...at2); await p.mouse.down(); await p.waitForTimeout(250);
+      const press = await p.$eval('#review-view .laptop-card', (c) => getComputedStyle(c).transform); await p.mouse.up();
+      check(press === 'none', `phone: it does not shrink under a finger (${press})`);
       if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'review-390-dark.png') });
       void at;
     }

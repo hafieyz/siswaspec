@@ -4951,7 +4951,13 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
     border: 1px solid var(--rule); border-radius: var(--radius-lg);
 }
 #review-view::backdrop { background: var(--scrim); }
-#review-view .laptop-card { padding: 0; border: 0; border-radius: 0; }
+/* The window is not a button: no lift or press like the cards in the list. */
+#review-view .laptop-card, #review-view .laptop-card:hover, #review-view .laptop-card:active {
+    padding: 0; border: 0; border-radius: 0; transform: none; box-shadow: none;
+}
+/* A click on its text focuses the window itself, which is no control: its
+   buttons keep their own ring. */
+#review-view:focus-visible, #photo-view:focus-visible { outline: none; }
 /* The whole photo, whatever its shape. */
 #review-view .card-photo { width: fit-content; max-width: 100%; margin: 0 auto; aspect-ratio: auto; border-radius: var(--radius); }
 #review-view .card-photo img { width: auto; height: auto; max-width: 100%; max-height: 50dvh; }
