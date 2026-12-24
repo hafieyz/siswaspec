@@ -58,7 +58,7 @@ untuk view yang dipapar (`applyRoute`).
 3. **Quick Match** (`#/quickmatch`): wizard 3 langkah, keluar top 3 dengan skor kesesuaian. Bajet ialah **tapisan keras**, bukan pemberat: apa-apa di atas bajet dikeluarkan sebelum pemarkahan
 4. **Bandingkan** (`#/compare`): sehingga 3 laptop side-by-side, boleh dikongsi melalui pautan
 5. **Leaderboard** (`#/leaderboard`): podium top 3, statistik, Leaderboard universiti dan tips. Skor `(count x 3) + (helpful x 2) + (avgRating x 10)`, formula didedah pada UI, ambang sampel minimum 3 sumbangan (`LEADERBOARD_MIN_SAMPLE`); kedudukan 1–10 dipapar, selebihnya di bawah "Lihat semua universiti". Bila belum ada ulasan, baris statistik (0, 0, –) disembunyikan dan kad "Belum ada ulasan graduan" yang ajak berkongsi
-6. **Kongsi** (`#/share`, menu Komuniti): borang 3 langkah untuk ulasan laptop, star rating
+6. **Kongsi** (`#/share`, menu Komuniti): borang 3 langkah untuk ulasan laptop, star rating. Selepas dihantar: ucapan terima kasih dengan kad ulasan (`celebrate.js`)
 7. **Q&A** (`#/qa`, menu Komuniti): soal jawab komuniti per kategori
 
 ## Tanya SiswaSpecs (AI)

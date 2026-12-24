@@ -69,7 +69,7 @@ const state = (p) => p.evaluate(async () => {
   const px2 = c.getContext('2d').getImageData(Math.round(c.width * 0.9), Math.round(c.height * 0.1), 1, 1).data;
   return { ...out, type: blob.type, size: blob.size, w: c.width, h: c.height, secret: new TextDecoder('latin1').decode(bytes).includes('SECRETGPS'), topLeftRed: px[0] > 180 && px[1] < 40, topRightRed: px2[0] > 180 && px2[1] < 40 };
 });
-const toast = (p) => p.evaluate(() => [...document.querySelectorAll('#toast, [data-sonner-toast]')].map((e) => e.textContent).join(' '));
+const toast = (p) => p.evaluate(() => [...document.querySelectorAll('#toast, [data-sonner-toast], #share-done .celebrate')].map((e) => e.textContent).join(' '));
 
 (async () => {
   const browser = await chromium.launch();
@@ -137,13 +137,14 @@ const toast = (p) => p.evaluate(() => [...document.querySelectorAll('#toast, [da
   }
 
   // Sending.
+  const DONE = 'Ulasan anda sudah dipaparkan. Pelajar baru';
   const WITH = 'Ulasan anda sudah dipaparkan. Gambar akan muncul selepas disemak.';
   const FAILED = 'Ulasan anda sudah dipaparkan, tetapi gambar tidak dapat dihantar.';
-  const send = async (p, want) => { await p.click('#share-submit'); await until(p, (t) => [...document.querySelectorAll('#toast, [data-sonner-toast]')].some((e) => e.textContent.includes(t)), want); };
+  const send = async (p, want) => { await p.click('#share-submit'); await until(p, (t) => [...document.querySelectorAll('#toast, [data-sonner-toast], #share-done .celebrate')].some((e) => e.textContent.includes(t)), want); };
   {
     const { ctx, p, sent } = await open(browser);
-    await send(p, 'Spesifikasi anda berjaya dikongsi!');
-    check((await toast(p)).includes('Spesifikasi anda berjaya dikongsi!') && sent.length === 1, `no photo: one request and today's message (${sent.length})`);
+    await send(p, DONE);
+    check((await toast(p)).includes(DONE) && sent.length === 1, `no photo: one request and today's message (${sent.length})`);
     await ctx.close();
   }
   {
@@ -154,7 +155,7 @@ const toast = (p) => p.evaluate(() => [...document.querySelectorAll('#toast, [da
     for (let i = 0; i < 60 && sent.length < 2; i++) await p.waitForTimeout(100);
     check(await p.$eval('#share-submit', (e) => e.disabled), 'the button stays off until the photo is sent too');
     release();
-    await until(p, (t) => [...document.querySelectorAll('#toast, [data-sonner-toast]')].some((e) => e.textContent.includes(t)), WITH);
+    await until(p, (t) => [...document.querySelectorAll('#toast, [data-sonner-toast], #share-done .celebrate')].some((e) => e.textContent.includes(t)), WITH);
     check((await toast(p)).includes(WITH), `with a photo: "${await toast(p)}"`);
     const up = sent[1] || { body: Buffer.alloc(0) };
     check(sent.length === 2 && sent[0].path === '/api/submissions' && up.path === '/api/submissions/server-1/photo', `review first, then the photo (${sent.map((x) => x.path).join(', ')})`);
@@ -210,8 +211,8 @@ const toast = (p) => p.evaluate(() => [...document.querySelectorAll('#toast, [da
   {
     const { ctx, p, sent } = await open(browser);
     await p.setInputFiles('#share-photo', { name: 'b.heic', mimeType: 'image/heic', buffer: Buffer.from('x') });
-    await send(p, 'Spesifikasi anda berjaya dikongsi!');
-    check(sent.length === 1 && (await toast(p)).includes('berjaya dikongsi'), 'only a refused file: sent as a review without a photo');
+    await send(p, DONE);
+    check(sent.length === 1 && (await toast(p)).includes(DONE), 'only a refused file: sent as a review without a photo');
     await ctx.close();
   }
   // While the photo uploads: it says the review is saved, and nothing can be typed into a form about to be cleared.
@@ -234,7 +235,7 @@ const toast = (p) => p.evaluate(() => [...document.querySelectorAll('#toast, [da
     await p.evaluate(() => { app.renderAll = () => { throw new Error('forced'); }; });
     await p.click('#share-submit'); await p.waitForTimeout(700);
     const t = await toast(p);
-    check(/berjaya dikongsi/.test(t) && !/Tiada sambungan/.test(t), `a fault after saving never says the review was not sent (${t})`);
+    check(t.includes(DONE) && !/Tiada sambungan/.test(t), `a fault after saving never says the review was not sent (${t})`);
     await ctx.close();
   }
 
