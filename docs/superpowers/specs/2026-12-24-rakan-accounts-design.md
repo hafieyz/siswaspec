@@ -286,3 +286,14 @@ reviews, website widget.
   senior's laptop is shared successfully, show the mascot, tick and confetti
   there too. Part A's site work builds it as one shared piece, not tied to the
   form, so Kongsi can reuse it. Remind the owner when Part A is live.
+
+## Calls made while building the API (B1, 2026-12-24)
+
+- The number on the student card stays the owner's to change, like the login number. When the owner changes the login number from a request, the card's number changes too if it was the same one.
+- "Tutup hari ini" and closing dates are separate. "Buka semula" clears today's sign and a closing that has already begun, but keeps one that has not started. Closing dates can end at most 120 days ahead.
+- Two current shops can't log in with the same number. Making a second link is refused with a reason.
+- One number can make at most 3 password requests a day.
+- A shop past its end date, and an ended shop, can look and ask to continue, nothing else.
+- A shop's totals count only the days when the listing was its own.
+- A dismissed request can be put back. A finished one can't, because the number may already have changed.
+- Changing the login number stops a link that was already sent.
