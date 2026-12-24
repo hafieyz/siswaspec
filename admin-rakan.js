@@ -108,7 +108,7 @@
     const name = app.shopName;
     const again = 'Anda boleh hantar permohonan semula di siswaspecs.com/jadi-rakan.html.';
     return {
-      approved: `Hai, permohonan ${name} untuk menjadi rakan SiswaSpecs sudah diluluskan. Kami akan sediakan kad kedai anda. Sila hantar di sini: waktu buka, harga bermula bagi setiap servis, satu tawaran pelajar (jika ada) dan foto depan kedai yang menunjukkan papan tanda. Kami tunjukkan kad itu kepada anda sebelum memaparkannya.`,
+      approved: `Hai, permohonan ${name} untuk menjadi rakan SiswaSpecs sudah diluluskan. Kami akan sediakan kad kedai anda. Sila hantar di sini: waktu buka, harga upah bermula bagi setiap servis, satu tawaran pelajar (jika ada) dan foto depan kedai yang menunjukkan papan tanda. Kami tunjukkan kad itu kepada anda sebelum memaparkannya.`,
       info: `Hai, terima kasih kerana memohon menjadi rakan SiswaSpecs untuk ${name}. Sebelum kami boleh luluskan, kami perlukan: `,
       waitlist: `Hai, terima kasih kerana memohon menjadi rakan SiswaSpecs untuk ${name}. Tempat rakan di kawasan anda sudah penuh buat masa ini. Permohonan anda ada dalam senarai menunggu dan kami simpan selama 12 bulan. Kami akan hubungi anda apabila ada tempat.`,
       area: `Hai, terima kasih kerana memohon menjadi rakan SiswaSpecs untuk ${name}. Buat masa ini kami belum sampai ke kawasan kedai anda. Kami simpan permohonan anda selama 12 bulan dan akan hubungi anda jika kami buka di sana.`,
@@ -827,7 +827,7 @@
       add(card, element('h3', 'Shop card'), element('p', 'What students see. Saving does not publish.', 'quiet'),
         add(element('div', null, 'rk-pair'), name.node, place.node), add(element('div', null, 'rk-pair'), chat.node, ring.node),
         group('Opening hours', ...days.map(d => d.node), hoursError),
-        group('Services and prices, up to 6', element('p', 'The lowest price a student pays. Leave it empty for “By quote”.', 'quiet'), ...services.map(s => s.node), servicesError),
+        group('Services and prices, up to 6', element('p', 'The starting price for labour only. Students are told parts are not included. Leave it empty for “By quote”.', 'quiet'), ...services.map(s => s.node), servicesError),
         pricesOn.node,
         group('Student offer', offer.node, offerEn.node, code.node),
         group('Photos, up to 5', element('p', 'The main photo should show the shop sign. Avoid faces, screens with personal data and price posters.', 'quiet'), strip, adding, photoNote),
