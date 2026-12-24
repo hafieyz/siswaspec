@@ -48,6 +48,8 @@ function fakeApi(opts = {}) {
       return json(route, 200, api.lists[url.searchParams.get('list')]);
     }
     if (p === 'photos') return json(route, 200, { waiting: [], approved: [] });
+    if (p === 'applications') return json(route, 200, { waiting: [], rejected: [] });
+    if (p === 'partners') return json(route, 200, []);
     if (p === 'log') return json(route, 200, api.log);
     if (p === 'overview') return json(route, 200, OVERVIEW);
     const m = p.match(/^posts\/(\w+)\/(\w+)\/(hide|unhide)$/);

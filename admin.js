@@ -11,7 +11,10 @@
   const tabs = [...document.querySelectorAll('[role="tab"]')];
   const empty = { reported: 'Nothing reported. All clear.', hidden: 'No hidden posts.', latest: 'No posts yet.' };
   const kinds = { submission: 'Review', question: 'Question', answer: 'Answer' };
-  const actions = { login: 'Sign in', logout: 'Sign out', hide: 'Hide', unhide: 'Unhide', 'photo-approve': 'Approve photo', 'photo-reject': 'Reject photo', 'photo-remove': 'Remove photo' };
+  const actions = { login: 'Sign in', logout: 'Sign out', hide: 'Hide', unhide: 'Unhide', 'photo-approve': 'Approve photo', 'photo-reject': 'Reject photo', 'photo-remove': 'Remove photo',
+    'application-approve': 'Approve application', 'application-status': 'Change application', 'application-delete': 'Delete application',
+    'partner-create': 'Add shop', 'partner-details': 'Change shop details', 'partner-draft': 'Save shop card', 'partner-photo': 'Add shop photo',
+    'partner-publish': 'Publish shop', 'partner-hide': 'Take shop off site', 'partner-term': 'Change shop period', 'partner-end': 'End partnership', 'partner-delete': 'Delete shop' };
   const ended = 'Signed out. Please sign in again.';
   const clock = { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
   const time = new Intl.DateTimeFormat('en-GB', clock);
@@ -41,12 +44,14 @@
     return node;
   }
 
+  // body: an object, sent as JSON, or a photo (a Blob), sent as it is.
   async function request(path, body) {
     const headers = { 'X-Admin': '1' };
-    if (body) headers['Content-Type'] = 'application/json';
+    const file = body instanceof Blob;
+    if (body) headers['Content-Type'] = file ? body.type : 'application/json';
     const response = await fetch('/admin-api/' + path, {
       method: body ? 'POST' : 'GET', headers, credentials: 'same-origin',
-      cache: 'no-store', body: JSON.stringify(body), signal: session?.signal
+      cache: 'no-store', body: file ? body : JSON.stringify(body), signal: session?.signal
     });
     if (!response.ok) {
       const error = new Error(response.statusText);
@@ -54,6 +59,9 @@
       // 429 is either the lockout ({detail: 'Locked', until}) or the per-IP
       // rate limit ({detail: 'Too many requests'}, no until).
       if (response.status === 429) error.until = await response.json().then(data => data.until, () => undefined);
+      if (response.status === 409 || response.status === 422 || response.status === 503) {
+        error.detail = await response.json().then(data => data.detail, () => undefined);
+      }
       throw error;
     }
     if (response.status !== 204) return response.json();
@@ -97,6 +105,7 @@
     saving = false;
     posts = {};
     photos = null;
+    rakan.clear();
     measure.disconnect();
     form.reset();
     showPassword(false);
@@ -142,6 +151,7 @@
       if (credentials) tabs[0].focus();
       for (const list of [...Object.keys(empty), 'log']) load(list);
       loadPhotos();
+      rakan.load();
     } catch (error) {
       $('#login').hidden = false;
       if (error.status === 401 && checking) {
@@ -541,6 +551,17 @@
     });
   }
 
+  // Applications and partner shops: admin-rakan.js.
+  const rakan = window.RakanAdmin.start({ element, timestamp, authenticated, notify, logged: () => load('log') });
+
+  function renderPartnersDue(data) {
+    const panel = $('#partners-due .body');
+    if (!data) return panel.replaceChildren(note('No Rakan data yet.'));
+    const many = (count, one, more) => countText(count) + ' ' + (count === 1 ? one : more);
+    panel.replaceChildren(element('strong', many(data.waiting, 'application', 'applications'), data.waiting ? 'waiting' : ''),
+      element('span', ` waiting, ${countText(data.endingSoon)} ending soon, ${many(data.priceChecks, 'price check', 'price checks')} due`));
+  }
+
   function renderLog(entries) {
     const log = $('#log');
     if (!entries.length) {
@@ -900,6 +921,7 @@
       renderShopTaps(data.shopTaps, new Map((shopDoc?.shops || []).map(shop => [shop.id, shop.name])));
       renderListings(listings, now);
       renderQueue(data.moderation);
+      renderPartnersDue(data.rakan);
       renderUnlisted(data.universities, officialNamesFrom(uniDoc));
       if (changes !== version) syncQueue();
       panels.hidden = false;
@@ -915,12 +937,15 @@
   }
 
   refresh.addEventListener('click', loadOverview);
-  $('#moderation a').addEventListener('click', event => {
-    event.preventDefault();
-    activate(tabs[0]);
-    tabs[0].focus({ preventScroll: true });
-    tabs[0].scrollIntoView({ block: 'start' });
-  });
+  for (const link of document.querySelectorAll('.shortcuts a[href^="#tab-"]')) {
+    link.addEventListener('click', event => {
+      event.preventDefault();
+      const tab = $(link.getAttribute('href'));
+      activate(tab);
+      tab.focus({ preventScroll: true });
+      tab.scrollIntoView({ block: 'start' });
+    });
+  }
 
   signIn();
 })();

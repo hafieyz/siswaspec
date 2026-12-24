@@ -7,6 +7,8 @@
   <title>Admin · SiswaSpecs</title>
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <link rel="stylesheet" href="/admin.css">
+  <script src="/review-photo.js" defer></script>
+  <script src="/admin-rakan.js" defer></script>
   <script src="/admin.js" defer></script>
 </head>
 <body>
@@ -162,6 +164,14 @@
               <div class="body"></div>
               <a href="#tab-reported" class="destination">View reported →</a>
             </section>
+            <section class="card" id="partners-due">
+              <header>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v10h16V10M3 10l2-6h14l2 6q-2 3-4.500 0q-2.300 3-4.500 0q-2.300 3-4.500 0Q5 13 3 10zM10 20v-5h4v5"/></svg>
+                <h3>Rakan</h3>
+              </header>
+              <div class="body"></div>
+              <a href="#tab-rakan" class="destination">View Rakan →</a>
+            </section>
             <section class="card" id="traffic">
               <header>
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m5 7H2"/></svg>
@@ -173,17 +183,19 @@
         </div>
       </section>
 
-      <div class="tabs" role="tablist" aria-label="Posts">
+      <div class="tabs" role="tablist" aria-label="Lists">
         <button id="tab-reported" role="tab" aria-selected="true" aria-controls="reported">Reported <span></span></button>
         <button id="tab-hidden" role="tab" aria-selected="false" aria-controls="hidden" tabindex="-1">Hidden <span></span></button>
         <button id="tab-latest" role="tab" aria-selected="false" aria-controls="latest" tabindex="-1">Latest 50</button>
         <button id="tab-photos" role="tab" aria-selected="false" aria-controls="photos" tabindex="-1">Photos <span></span></button>
+        <button id="tab-rakan" role="tab" aria-selected="false" aria-controls="rakan" tabindex="-1">Rakan <span></span></button>
       </div>
       <p id="status" aria-live="polite"></p>
       <div id="reported" role="tabpanel" aria-labelledby="tab-reported" tabindex="0"></div>
       <div id="hidden" role="tabpanel" aria-labelledby="tab-hidden" tabindex="0" hidden></div>
       <div id="latest" role="tabpanel" aria-labelledby="tab-latest" tabindex="0" hidden></div>
       <div id="photos" role="tabpanel" aria-labelledby="tab-photos" tabindex="0" hidden></div>
+      <div id="rakan" role="tabpanel" aria-labelledby="tab-rakan" tabindex="0" hidden></div>
 
       <section aria-labelledby="log-title">
         <h2 id="log-title">Admin log</h2>

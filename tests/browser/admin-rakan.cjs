@@ -1,0 +1,358 @@
+// Admin page, Rakan tab: applications from Jadi Rakan and partner shops.
+// Every /admin-api call and the photo bucket are faked, in the API's shapes.
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require('playwright');
+const axe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const SITE = process.env.SITE || 'http://127.0.0.1:8765';
+const BUCKET = 'https://contained-briefcase-c7syhq.t3.storageapi.dev';
+const CSP = fs.readFileSync(path.join(__dirname, '../../_headers'), 'utf8').match(/Content-Security-Policy:\s*(.+)/)[1].trim();
+const OVERVIEW = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/admin-overview.json'), 'utf8')).healthy.body;
+const failures = [];
+const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+const XSS = '<img src=x onerror=window.__pwned=1>';
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+const SHOPS = [{ id: 'o-n1', name: 'Bintang Komputer', lat: 3.1277, lon: 101.7375, city: 'Kuala Lumpur', state: 'Kuala Lumpur' }, { id: 'o-n2', name: 'Laptop Jaya', lat: 3.2, lon: 101.7, city: 'Gombak', state: 'Selangor' }];
+const app = (id, extra) => ({ id, shopName: 'Kedai Komputer Bintang', address: '12, Jalan Contoh, Cheras', area: 'Cheras', contactName: 'Contoh', contactPhone: '60123456789', ssm: '202601012345', services: ['windows', 'ssd'], status: 'new', reason: null, repeat: false, createdAt: '2026-12-24T03:14:00Z', ...extra });
+const TAPS = { open: 0, code: 0, whatsapp: 0, directions: 0, phone: 0 };
+const EMPTY = { name: null, place: null, hours: null, phone: null, whatsapp: '60123456789', services: [], pricesOn: null, offer: null, photos: [] };
+const FULL = { name: 'Laptop Contoh', place: 'Cheras, Kuala Lumpur', hours: 'Mo-Sa 10:00-19:00; Su off', phone: '60391234567', whatsapp: '60123456789', services: [{ key: 'windows', priceRm: 50 }, { key: 'screen', priceRm: null }], pricesOn: '2026-09-01', offer: { ms: '10% diskaun', en: null, code: 'UPTM10' }, photos: [{ id: 'a'.repeat(32), label: 'front' }, { id: 'b'.repeat(32), label: 'counter' }] };
+const partner = (id, extra) => ({ id, shopId: null, state: 'draft', rev: 1, contactName: 'Contoh', contactPhone: '60123456789', ssm: '202601012345', address: '12, Jalan Contoh', lat: 3.13, lon: 101.74, notes: '', agreedOn: '2026-12-20', ssmCheckedOn: '2026-12-21', addressCheckedOn: '2026-12-21', plan: 'trial', amountRm: null, paidOn: null, startsOn: null, endsOn: null, endedOn: null, draft: structuredClone(EMPTY), live: null, taps: { thisMonth: { ...TAPS }, lastMonth: { ...TAPS } }, ...extra });
+const live = (id, extra) => partner(id, { state: 'live', rev: 4, startsOn: '2026-12-01', endsOn: '2027-03-01', draft: structuredClone(FULL), live: structuredClone(FULL), taps: { thisMonth: { ...TAPS, open: 86 }, lastMonth: { open: 61, code: 5, whatsapp: 9, directions: 17, phone: 4 } }, ...extra });
+
+// The API keeps numbers as digits from 60.
+const digits = (v) => v && v.replace(/\D/g, '').replace(/^0/, '60');
+const missing = (c) => [...['name', 'place', 'hours', 'whatsapp'].filter((k) => !c[k]), ...(c.services.length ? [] : ['services']), ...(!c.pricesOn && c.services.some((s) => s.priceRm) ? ['pricesOn'] : [])];
+
+function fakeApi(over = {}) {
+  const api = { signedIn: false, writes: [], fail: null, off: false, down: false, waiting: [], rejected: [], partners: [], ...over };
+  const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+  api.handle = async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const p = url.pathname.replace('/admin-api/', '');
+    if (p === 'login') { api.signedIn = true; return route.fulfill({ status: 204 }); }
+    if (p === 'logout') { api.signedIn = false; return route.fulfill({ status: 204 }); }
+    if (!api.signedIn) return json(route, 401, {});
+    if (p === 'session') return json(route, 200, { expiresAt: '2026-12-24T10:00:00Z' });
+    if (p === 'posts' || p === 'log') return json(route, 200, p === 'log' ? [{ at: '2026-12-24T03:05:00Z', action: 'partner-publish', ok: true, kind: 'partner', postId: 'rk-1', detail: '' }] : []);
+    if (p === 'photos') return json(route, 200, { waiting: [], approved: [] });
+    if (p === 'overview') return json(route, 200, { ...OVERVIEW, rakan: { waiting: 2, endingSoon: 1, priceChecks: 1 } });
+    if (/^(applications|partners)$/.test(p) && req.method() === 'GET') {
+      if (api.off) return json(route, 503, { detail: 'Rakan not available' });
+      if (api.down) return json(route, 500, {});
+      return json(route, 200, p === 'applications' ? { waiting: api.waiting, rejected: api.rejected }
+        : api.partners.map((x) => ({ ...x, changed: !same(x.draft, x.live), missing: missing(x.draft), photoUrls: Object.fromEntries([...x.draft.photos, ...(x.live?.photos || [])].map((f) => [f.id, { full: `${BUCKET}/partners/${f.id}-full.webp`, card: `${BUCKET}/partners/${f.id}-card.webp` }])) })));
+    }
+    if (req.method() !== 'POST') return json(route, 404, {});
+    const photo = p.endsWith('/photos');
+    const body = photo ? null : req.postDataJSON();
+    api.writes.push({ path: p + url.search, body, admin: req.headers()['x-admin'], type: req.headers()['content-type'], bytes: photo ? req.postDataBuffer() : null });
+    if (api.fail) { const [s, b] = api.fail; api.fail = null; return json(route, s, b); }
+    const [kind, id, action] = p.split('/');
+    if (kind === 'applications') {
+      const all = [...api.waiting, ...api.rejected];
+      const a = all.find((x) => x.id === id);
+      if (!a) return json(route, 404, { detail: 'not found' });
+      api.waiting = api.waiting.filter((x) => x !== a); api.rejected = api.rejected.filter((x) => x !== a);
+      if (action === 'approve') { api.partners.unshift(partner('rk-new', { shopId: body.shopId, lat: body.lat, lon: body.lon, draft: { ...EMPTY, name: a.shopName, place: a.area, services: a.services.map((key) => ({ key, priceRm: null })) } })); return json(route, 201, { id: 'rk-new' }); }
+      if (action === 'status') (body.status === 'rejected' ? api.rejected : api.waiting).push({ ...a, status: body.status, reason: body.reason || null });
+      return json(route, 200, {});
+    }
+    if (!id) { api.partners.unshift(partner('rk-own', { ...body, contactPhone: digits(body.contactPhone) })); return json(route, 201, { id: 'rk-own' }); }
+    const x = api.partners.find((y) => y.id === id);
+    if (photo) { const f = { id: 'c'.repeat(32), label: url.searchParams.get('label') }; x.draft.photos.push(f); x.rev++; return json(route, 201, { id: f.id, rev: x.rev }); }
+    if (body.rev != null && body.rev !== x.rev) return json(route, 409, { detail: 'stale' });
+    if (action === 'draft') { x.draft = { ...body.content, phone: digits(body.content.phone), whatsapp: digits(body.content.whatsapp) }; x.rev++; return json(route, 200, { rev: x.rev }); }
+    if (action === 'publish') Object.assign(x, { state: 'live', live: structuredClone(x.draft), startsOn: '2026-12-24', endsOn: '2027-03-24' });
+    if (action === 'hide') Object.assign(x, { state: 'draft', live: null });
+    if (action === 'end') Object.assign(x, { state: 'ended', live: null, endedOn: '2026-12-24' });
+    if (action === 'term' || action === 'details') Object.assign(x, body, body.contactPhone && { contactPhone: digits(body.contactPhone) });
+    if (action === 'delete') api.partners = api.partners.filter((y) => y !== x);
+    return json(route, 200, {});
+  };
+  return api;
+}
+
+async function open(browser, api, { width = 1280, scheme = 'light', reduce = true } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme, reducedMotion: reduce ? 'reduce' : 'no-preference' });
+  await ctx.route('**/admin-api/**', api.handle);
+  await ctx.route('**/data/shops.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ shops: SHOPS }) }));
+  await ctx.route(BUCKET + '/**', (r) => r.fulfill({ contentType: 'image/png', body: PNG }));
+  await ctx.route(/\/admin\.html$/, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': CSP } }); });
+  const p = await ctx.newPage();
+  p.setDefaultTimeout(5000);
+  const errors = [];
+  p.on('pageerror', (e) => errors.push(e.message));
+  p.on('console', (m) => { if (m.type() === 'error' && !/status of (401|404|409|422|500|503)/.test(m.text())) errors.push(m.text()); });
+  await p.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI)); });
+  await p.clock.install({ time: new Date('2026-12-24T04:30:00Z') });
+  await p.goto(SITE + '/admin.html');
+  await p.fill('#password', 'not-the-real-password');
+  await p.fill('#code', '123456');
+  await p.click('button.primary');
+  await p.waitForSelector('#dashboard:not([hidden])');
+  await p.click('#tab-rakan');
+  await p.waitForFunction(() => !document.querySelector('.rk-loading'));
+  return { ctx, p, errors };
+}
+const tab = (p) => p.$eval('#tab-rakan', (e) => e.textContent.replace(/\s+/g, ' ').trim());
+const says = (p, text) => p.waitForFunction((t) => document.querySelector('#status').textContent === t, text, { timeout: 4000 }).then(() => true, async () => { console.log('  status: ' + await p.textContent('#status')); return false; });
+const press = (where, name) => where.getByRole('button', { name, exact: true }).click();
+const by = (where, label) => where.getByLabel(label, { exact: true });
+const clean = async (p, errors, what) => { const bad = await p.evaluate(() => [window.__csp, window.__pwned]); check(!errors.length && !bad[0].length && !bad[1], `${what}: no errors, no CSP violations (${JSON.stringify([errors, bad])})`); };
+
+const parts = {
+  async applications(browser) {
+    const api = fakeApi({ waiting: [app('a1', { address: 'javascript:alert(1)' }), app('a2', { shopName: XSS, contactName: XSS, repeat: true, address: 'https://maps.app.goo.gl/abc' }), app('a3', { shopName: 'Kedai Lama', status: 'waitlist' })] });
+    const { ctx, p, errors } = await open(browser, api);
+    check(await tab(p) === 'Rakan (2)', `the tab counts new applications only (${await tab(p)})`);
+    const due = await p.textContent('#partners-due .body');
+    check(due === '2 applications waiting, 1 ending soon, 1 price check due', `the overview says what is due (${due})`);
+    const cards = p.locator('.rk-app');
+    check(await cards.count() === 3 && await p.locator('.rk-inside:visible').count() === 1, 'one application open at a time');
+    const one = cards.nth(0);
+    check((await one.getByRole('link', { name: 'Open map' }).getAttribute('href')).startsWith('https://www.google.com/maps/search/'), 'an address that is not a Google Maps link is only searched for');
+    const approve = one.getByRole('button', { name: 'Approve', exact: true });
+    check(await approve.isDisabled() && /tick the SSM check, tick the address check, add the position/.test(await one.textContent()), 'Approve waits, and says for what');
+    await by(one, 'SSM checked').check(); await by(one, 'Address confirmed').check();
+    check(await approve.isDisabled(), 'both checks without a position are not enough');
+    await by(one, 'Position on the map').fill('3.1276, 101.7374');
+    check(await approve.isEnabled() && /from UPTM\. 0 of 5 partner places used/.test(await one.textContent()), 'with both checks and a position Approve opens');
+    check(await one.getByLabel(/^Yes, Bintang Komputer, \d+ m away$/).isChecked(), 'the same shop in our list is suggested');
+    api.fail = [409, { detail: 'full' }];
+    await approve.click();
+    check(await says(p, 'A campus near this shop already has 5 partners. Use the waiting list.') && await approve.isEnabled(), 'a full campus is explained');
+    await approve.click();
+    await one.locator('.rk-done').waitFor();
+    const w = api.writes.at(-1);
+    check(w.path === 'applications/a1/approve' && w.admin === '1' && same(w.body, { ssmChecked: true, addressChecked: true, shopId: 'o-n1', lat: 3.1276, lon: 101.7374 }), `Approve sends the checks, listing and position (${JSON.stringify(w.body)})`);
+    check(/Approved\. Students cannot see it yet\./.test(await one.textContent()) && /Not published/.test(await one.textContent()) && await tab(p) === 'Rakan (1)', 'approved is not published, and the count drops');
+    const wa = await one.getByRole('link', { name: 'Open in WhatsApp' }).evaluate((a) => [a.href.slice(0, 40), a.target, a.rel]);
+    check(wa[0].startsWith('https://wa.me/60123456789?text=Hai') && wa[1] === '_blank' && /noopener/.test(wa[2]), `the message opens in WhatsApp (${wa[0]})`);
+    await press(one, 'Fill in the shop page');
+    await p.locator('.rk-title').waitFor();
+    check(await p.textContent('.rk-title') === 'Kedai Komputer Bintang', 'the shop page opens from there');
+    await press(p, 'Back to partners');
+    await p.getByRole('button', { name: /^Applications/ }).click();
+
+    const two = cards.nth(0);
+    check(await two.locator('h3').textContent() === XSS && /also in another application/.test(await two.textContent()), 'names are shown as text; a repeat is pointed out');
+    check(await two.getByRole('link', { name: 'Open map' }).getAttribute('href') === 'https://maps.app.goo.gl/abc', 'a Google Maps link opens as it is');
+    await press(two, 'Reject');
+    check(api.writes.length === 2, 'Reject asks for a reason first');
+    await two.locator('select').selectOption('ssm');
+    await press(two, 'Reject application');
+    await two.locator('.rk-done').waitFor();
+    check(same(api.writes.at(-1).body, { status: 'rejected', reason: 'ssm' }) && /nombor SSM/.test(await two.locator('.rk-bubble').textContent()) && await tab(p) === 'Rakan (0)', 'a rejection sends its reason and writes the Malay message');
+    await press(two, 'Undo');
+    await two.getByRole('button', { name: 'Reject', exact: true }).waitFor();
+    check(same(api.writes.at(-1).body, { status: 'new' }) && await tab(p) === 'Rakan (1)', 'a rejection can be undone');
+    await press(two, 'Ask for more');
+    await two.locator('.rk-done').waitFor();
+    check(same(api.writes.at(-1).body, { status: 'info' }) && /Asked for more/.test(await two.textContent()), 'Ask for more keeps it, marked');
+    api.fail = [500, {}];
+    await press(two, 'Undo');
+    check(await says(p, "Couldn't save. Try again.") && await two.getByRole('button', { name: 'Undo' }).isEnabled(), 'a failed save says so and can be tried again');
+    await press(cards.nth(1).locator('h3'), 'Kedai Lama');
+    check(await p.locator('.rk-inside:visible').count() === 1 && /Waiting list/.test(await cards.nth(1).textContent()), 'opening another closes the first');
+    await press(cards.nth(1), 'Reject'); await press(cards.nth(1), 'Reject application');
+    await cards.nth(1).locator('.rk-done').waitFor();
+    await p.getByRole('button', { name: 'Partners', exact: true }).click();
+    await p.getByRole('button', { name: /^Applications/ }).click();
+    const box = p.locator('.rk-rejected');
+    await box.locator('summary').click();
+    check(/Rejected \(1\)/.test(await box.textContent()) && /Outside our area, Cheras/.test(await box.textContent()), 'rejected applications have their own list');
+    await press(box, 'Delete');
+    const before = api.writes.length;
+    check(before === api.writes.length && /for good\?/.test(await box.textContent()), 'Delete asks first');
+    await box.locator('.rk-ask').getByRole('button', { name: 'Delete', exact: true }).click();
+    check(await says(p, 'Application deleted.') && api.writes.at(-1).path === 'applications/a3/delete' && await box.count() === 0, 'and then deletes');
+    check((await p.textContent('#log')).includes('Publish shop'), 'the log has words for Rakan actions');
+    await clean(p, errors, 'applications');
+    await press(p, 'Sign out');
+    await p.waitForSelector('#login:not([hidden])');
+    check(await p.$eval('#rakan', (e) => e.childElementCount) === 0, 'signing out clears the shops from the page');
+    await ctx.close();
+  },
+
+  async full(browser) {
+    const api = fakeApi({ waiting: [app('a1', { address: 'https://www.google.com/maps/place/X/@3.1,101.7,17z/data=!3d3.1276!4d101.7374' })], partners: [1, 2, 3, 4, 5].map((n) => live('rk-' + n)) });
+    const { ctx, p } = await open(browser, api);
+    const one = p.locator('.rk-app');
+    await by(one, 'SSM checked').check(); await by(one, 'Address confirmed').check();
+    check(await by(one, 'Position on the map').inputValue() === '3.1276, 101.7374', 'the position is read from a full Google Maps link');
+    check(await one.getByRole('button', { name: 'Approve', exact: true }).isDisabled() && /already has 5 partners within 10 km\. Use the waiting list\./.test(await one.textContent()), 'five partners near a campus: Approve stays shut and says why');
+    await press(one, 'Waiting list'); await one.locator('.rk-done').waitFor();
+    check(same(api.writes.at(-1).body, { status: 'waitlist' }), 'and the waiting list works');
+    await ctx.close();
+  },
+
+  async shop(browser) {
+    const api = fakeApi({ partners: [partner('rk-1', { draft: { ...structuredClone(EMPTY), name: 'Laptop Contoh' } })] });
+    const { ctx, p, errors } = await open(browser, api);
+    check(await p.locator('.rk-empty img').evaluate((i) => i.complete && i.naturalWidth > 0) && /No applications waiting/.test(await p.textContent('.rk-empty')), 'an empty list shows the mascot and what to expect');
+    await p.getByRole('button', { name: 'Partners', exact: true }).click();
+    const row = p.locator('.rk-open');
+    check(/Still needed: area, opening hours, services/.test(await row.textContent()), `the list says what is missing (${await row.textContent()})`);
+    await row.click();
+    const publish = p.getByRole('button', { name: 'Publish', exact: true });
+    check(await publish.isDisabled(), 'an unfinished page cannot be published');
+    check(await p.evaluate(() => document.activeElement.className) === 'rk-title', 'focus moves to the shop name');
+    await by(p, 'Area').fill('Cheras');
+    for (const d of ['Monday', 'Tuesday']) await by(p, d).check();
+    await by(p, 'Tuesday closes').fill('09:00');
+    await by(p, 'Format and install Windows').check(); await by(p, 'Install SSD').check();
+    await by(p, 'Format and install Windows, price from, RM').fill('RM50');
+    await by(p, 'Offer in Malay').fill('10% diskaun'); await by(p, 'Code').fill('ut');
+    await by(p, 'Phone number to call').fill('123');
+    await press(p, 'Save shop card');
+    const said = await p.locator('.rk-error:visible').allTextContents();
+    check(same(said, ['Enter a Malaysian phone number.', 'Closing time must be after opening time, on the same day.', 'Enter a code of 3 to 12 letters and numbers.']) && !api.writes.length, `mistakes are named beside the field, nothing is sent (${said.join(' / ')})`);
+    await by(p, 'Tuesday closes').fill('18:00'); await by(p, 'Code').fill('uptm10'); await by(p, 'Phone number to call').fill('03-9123 4567');
+
+    await by(p, 'What the new photo shows').selectOption('counter');
+    const big = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 2400; c.height = 1200; c.getContext('2d').fillRect(0, 0, 2400, 1200); return c.toDataURL('image/png').split(',')[1]; });
+    await by(p, 'Add a photo').setInputFiles({ name: 'x.png', mimeType: 'image/png', buffer: Buffer.from(big, 'base64') });
+    await p.waitForFunction(() => document.querySelector('.rk-photos img'));
+    const up = api.writes.at(-1);
+    check(up.path === 'partners/rk-1/photos?label=counter' && up.type === 'image/jpeg' && up.bytes[0] === 0xff && up.bytes[1] === 0xd8 && up.admin === '1', 'a photo is shrunk to a JPEG and sent with its label');
+    check(await by(p, 'Area').inputValue() === 'Cheras', 'adding a photo keeps what was being typed');
+    await press(p, 'Back to partners');
+    check(/Leave without saving/.test(await p.locator('.rk-ask:visible').textContent()), 'leaving with unsaved changes asks first');
+    await press(p, 'Stay');
+    await press(p, 'Save shop card');
+    check(await says(p, 'Shop card saved.'), 'the shop card is saved');
+    const d = api.writes.at(-1).body;
+    check(d.rev === 2 && same(d.content, { name: 'Laptop Contoh', place: 'Cheras', hours: 'Mo 10:00-19:00; Tu 10:00-18:00; We-Su off', phone: '03-9123 4567', whatsapp: '012-345 6789', services: [{ key: 'windows', priceRm: 50 }, { key: 'ssd', priceRm: null }], pricesOn: null, offer: { ms: '10% diskaun', en: null, code: 'UPTM10' }, photos: [{ id: 'c'.repeat(32), label: 'counter' }] }), `exactly what was typed is sent (${JSON.stringify(d)})`);
+    check(/To publish, add: date the prices were confirmed/.test(await p.textContent('#rakan')) && await publish.isDisabled(), 'prices need the date they were confirmed');
+    await by(p, 'Date the shop confirmed these prices').fill('2026-12-23');
+    check(/Save the shop card first/.test(await p.textContent('#rakan')), 'unsaved changes cannot be published');
+    await press(p, 'Save shop card'); await says(p, 'Shop card saved.');
+    await p.waitForFunction(() => [...document.querySelectorAll('#rakan .primary')].some((b) => !b.disabled));
+    api.partners[0].rev++;
+    await publish.click();
+    check(await says(p, 'This shop was changed in another tab. Go back and open it again.'), 'a change made in another tab is not overwritten');
+    await press(p, 'Back to partners');
+    await p.waitForSelector('.rk-open');
+    api.partners[0].rev--;
+    await row.click(); await publish.click();
+    check(await says(p, 'Published.') && same(api.writes.at(-1).body, { rev: 4 }), `Publish sends the version on screen (${JSON.stringify(api.writes.at(-1).body)})`);
+    check(/Free until 24 Mar 2027/.test(await p.textContent('#rakan')) && await publish.count() === 0, 'then it is live, with nothing left to publish');
+    await clean(p, errors, 'shop page');
+    await ctx.close();
+  },
+
+  async period(browser) {
+    const api = fakeApi({ partners: [live('rk-1'), partner('rk-2', { state: 'ended', endedOn: '2026-12-01' })] });
+    const { ctx, p, errors } = await open(browser, api);
+    await p.getByRole('button', { name: 'Partners', exact: true }).click();
+    check(/Free until 1 Mar 2027\. Ask if the prices are still right/.test(await p.locator('.rk-open').first().textContent()), 'prices confirmed 3 months ago are pointed out');
+    await p.locator('.rk-open').first().click();
+    check(await by(p, 'Sunday').isChecked() === false && await by(p, 'Saturday closes').inputValue() === '19:00' && await by(p, 'Phone number to call').inputValue() === '03-9123 4567', 'a saved card fills the form');
+    const report = decodeURIComponent(await p.getByRole('link', { name: "Send last month's report" }).getAttribute('href'));
+    check(/laporan November 2026 untuk Laptop Contoh/.test(report) && /Kad dibuka: 61\. WhatsApp: 9\. Arah: 17\. Telefon: 4\. Kod dilihat: 5\./.test(report), `last month's report is ready to send (${report.slice(30, 110)})`);
+    await p.locator('.rk-photos li').nth(1).getByRole('button', { name: 'Make main' }).click();
+    await press(p, 'Save shop card'); await says(p, 'Shop card saved.');
+    check(same(api.writes.at(-1).body.content.photos.map((x) => x.id[0]), ['b', 'a']) && same({ ...api.writes.at(-1).body.content, photos: 0, phone: 0, whatsapp: 0 }, { ...FULL, photos: 0, phone: 0, whatsapp: 0 }), 'another photo can be the main one, the rest stays as it was');
+    await p.getByRole('button', { name: 'Publish changes' }).waitFor();
+    check(/Students see the old version until you publish/.test(await p.textContent('#rakan')), 'a live card keeps its old version until published');
+    await by(p, 'Plan').selectOption('paid');
+    await press(p, 'Save period');
+    check(same(await p.locator('.rk-error:visible').allTextContents(), ['Enter the amount.', 'Choose the date.']), 'a paid period needs an amount and a date');
+    await by(p, 'Amount paid, RM').fill('30'); await by(p, 'Paid on').fill('2026-12-24'); await by(p, 'Last day').fill('2027-04-01');
+    await press(p, 'Save period'); await says(p, 'Period saved.');
+    check(same(api.writes.at(-1).body, { plan: 'paid', endsOn: '2027-04-01', amountRm: 30, paidOn: '2026-12-24' }) && /Paid until 1 Apr 2027/.test(await p.textContent('#rakan')), 'and is saved');
+    await by(p, 'Your notes').fill('Hubungi pagi'); await press(p, 'Save details'); await says(p, 'Details saved.');
+    check(api.writes.at(-1).body.notes === 'Hubungi pagi' && api.writes.at(-1).body.lat === 3.13 && api.writes.at(-1).body.shopId === null, 'private details are saved');
+    await press(p, 'End partnership');
+    const n = api.writes.length;
+    await p.locator('.rk-ask:visible').getByRole('button', { name: 'End partnership' }).click();
+    check(await says(p, 'Partnership ended.') && api.writes.length === n + 1, 'ending asks first');
+    await press(p, 'Delete everything');
+    await p.locator('.rk-ask:visible').getByRole('button', { name: 'Delete everything' }).click();
+    check(await says(p, 'Shop deleted.') && await p.locator('.rk-open').count() === 1, 'an ended shop can be deleted');
+
+    await press(p, 'Add a shop yourself');
+    const go = p.getByRole('button', { name: 'Add this shop' });
+    check(await go.isDisabled(), 'adding a shop needs both checks');
+    await by(p, 'SSM checked').check(); await by(p, 'Address confirmed').check();
+    await go.click();
+    check(await p.locator('.rk-error:visible').count() === 5, 'and every detail');
+    for (const [k, v] of [['Contact name', 'A'], ['Contact WhatsApp number', '012-345 6789'], ['SSM number', '202601012345'], ['Address', 'Jalan 1'], ['Position on the map', '3.13, 101.74']]) await by(p, k).fill(v);
+    await go.click();
+    check(await says(p, 'Shop added. It is not published yet.') && same(api.writes.at(-1).body, { contactName: 'A', contactPhone: '012-345 6789', ssm: '202601012345', address: 'Jalan 1', lat: 3.13, lon: 101.74, shopId: null, notes: '', ssmChecked: true, addressChecked: true, agreedOn: '2026-12-24' }), 'then the shop is added');
+    await clean(p, errors, 'period');
+    await ctx.close();
+  },
+
+  async trouble(browser) {
+    const off = await open(browser, fakeApi({ off: true }));
+    check(await off.p.textContent('#rakan') === 'Rakan is not set up yet.' && await tab(off.p) === 'Rakan', 'before the database step: "Rakan is not set up yet."');
+    await off.ctx.close();
+    const api = fakeApi({ down: true, waiting: [app('a1')] });
+    const { ctx, p } = await open(browser, api);
+    check(/Couldn't load\./.test(await p.textContent('#rakan')), 'a failed load says so');
+    api.down = false;
+    await press(p.locator('#rakan'), 'Try again');
+    await p.locator('.rk-app').waitFor();
+    check(await tab(p) === 'Rakan (1)', 'and can be tried again');
+    api.waiting = [];
+    await press(p, 'Waiting list');
+    check(await says(p, 'That was already handled. The list has been loaded again.') && await p.locator('.rk-empty').waitFor().then(() => true, () => false), 'an application handled elsewhere reloads the list');
+    await ctx.close();
+  },
+
+  async motion(browser) {
+    const { ctx, p } = await open(browser, fakeApi({ waiting: [app('a1')] }), { reduce: false });
+    const loops = await p.evaluate(() => document.getAnimations().filter((a) => a.effect.getComputedTiming().iterations === Infinity).length);
+    check(loops === 0 && await p.evaluate(() => document.getAnimations().some((a) => /^rk-/.test(a.animationName || ''))), 'things move once and nothing loops');
+    await ctx.close();
+    const still = await open(browser, fakeApi({ waiting: [app('a1')] }));
+    check(await still.p.evaluate(() => document.getAnimations().filter((a) => /^rk-/.test(a.animationName || '')).length) === 0, 'reduced motion: nothing moves');
+    await still.ctx.close();
+  },
+};
+for (const [width, scheme] of [[320, 'light'], [390, 'dark'], [1280, 'light'], [1280, 'dark']]) {
+  parts[`look ${width} ${scheme}`] = async (browser) => {
+    const api = fakeApi({ waiting: [app('a1'), app('a2', { shopName: 'Kedai Komputer Dengan Nama Yang Sangat Panjang Sekali Sdn Bhd', status: 'info' })], rejected: [app('a3', { status: 'rejected', reason: 'details' })], partners: [live('rk-1'), partner('rk-2')] });
+    const { ctx, p } = await open(browser, api, { width, scheme });
+    const steps = {
+      applications: async () => { await p.locator('.rk-rejected summary').click(); await press(p.locator('.rk-app').first(), 'Reject'); },
+      approved: async () => { const c = p.locator('.rk-app').first(); await press(c, 'Keep it'); await by(c, 'SSM checked').check(); await by(c, 'Address confirmed').check(); await by(c, 'Position on the map').fill('3.1276, 101.7374'); await press(c, 'Approve'); await c.locator('.rk-done').waitFor(); },
+      partners: async () => { await p.getByRole('button', { name: 'Partners', exact: true }).click(); },
+      shop: async () => { await p.locator('.rk-open', { hasText: 'Laptop Contoh' }).click(); await p.locator('.rk-photos img').first().waitFor(); },
+    };
+    for (const [name, go] of Object.entries(steps)) {
+      await go();
+      const s = await p.evaluate(() => {
+        const shown = (e) => e.getClientRects().length > 0;
+        const box = [...document.querySelectorAll('#rakan button, #rakan a, #rakan select, #rakan summary, #rakan input:not([type=checkbox], [type=radio]), #rakan .rk-tick, .tabs button')].filter(shown);
+        return {
+          over: document.documentElement.scrollWidth - innerWidth,
+          small: box.filter((e) => e.getBoundingClientRect().height < 43.5).map((e) => e.textContent || e.type),
+          wrapped: box.filter((e) => e.matches('.rk-acts > *, .tabs button') && [...e.childNodes].some((n) => { const r = document.createRange(); r.selectNodeContents(n); return new Set([...r.getClientRects()].map((x) => Math.round(x.top / 8))).size > 1; }) && e.getBoundingClientRect().height > 60).map((e) => e.textContent),
+          cut: [...document.querySelectorAll('#rakan .badge')].filter((e) => shown(e) && e.getBoundingClientRect().height > 34).map((e) => e.textContent).concat([...document.querySelectorAll('.rk-rm input')].filter((e) => shown(e) && e.clientWidth < 84).map(() => 'price box')),
+          gold: [...document.querySelectorAll('#rakan .primary')].filter(shown).length,
+        };
+      });
+      check(s.over <= 0 && !s.small.length && !s.wrapped.length && !s.cut.length && s.gold <= 1, `${width} ${scheme} ${name}: fits, 44px targets, one-line buttons, one gold at most (${JSON.stringify(s)})`);
+      if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/admin-${name}-${width}-${scheme}.png`, fullPage: true });
+      await p.evaluate(axe);
+      const bad = await p.evaluate(() => axe.run('#rakan', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] }).then((r) => r.violations.map((v) => v.id + ' ' + v.nodes[0].target + ' ' + v.nodes[0].failureSummary)));
+      check(!bad.length, `${width} ${scheme} ${name}: axe finds nothing (${bad.join(' | ')})`);
+    }
+    await ctx.close();
+  };
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const only = process.env.ONLY;
+  await Promise.all(Object.entries(parts).filter(([n]) => !only || n.includes(only)).map(([name, run]) => run(browser).catch((e) => check(false, `${name} stopped: ${e.message.split('\n').slice(0, 4).join(' ')}`))));
+  await browser.close();
+  console.log(failures.length ? `\n${failures.length} failure(s)` : '\nall ok');
+  process.exit(failures.length ? 1 : 0);
+})();

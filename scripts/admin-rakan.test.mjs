@@ -1,0 +1,78 @@
+// The Rakan tab's rules that need no page (admin-rakan.js): opening hours,
+// map positions, the shop already in our list, room near a campus, messages.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+const sandbox = { window: {}, URL, Intl, Date };
+vm.runInNewContext(read('shop-info.js'), sandbox);
+vm.runInNewContext(read('admin-rakan.js'), sandbox);
+const R = sandbox.window.RakanAdmin;
+const plain = (v) => JSON.parse(JSON.stringify(v));
+const { campuses } = JSON.parse(read('data/campuses.json'));
+
+test('opening hours go to the week form and back unchanged', () => {
+  for (const raw of ['Mo-Sa 10:00-19:00; Su off', 'Mo-Su 11:00-21:00', 'Mo-Fr 09:00-18:00; Sa 10:00-14:00; Su off', 'Mo off; Tu-Su 10:00-20:00', 'Mo 10:00-18:00; Tu off; We-Su 10:00-18:00']) {
+    assert.equal(R.hoursFrom(R.week(raw)), raw);
+    assert.ok(sandbox.window.ShopInfo.hoursText(raw, 'ms'), raw + ' is readable on the student page');
+  }
+  assert.equal(R.hoursFrom(R.week('We-Mo 11:00-20:00')), 'Mo 11:00-20:00; Tu off; We-Su 11:00-20:00');
+});
+
+test('a week with no open day has no hours', () => {
+  assert.equal(R.week(null).filter((d) => d.open).length, 0);
+  assert.equal(R.hoursFrom(R.week(null)), null);
+});
+
+test('a map position is read from numbers and full Google Maps links', () => {
+  const at = { lat: 3.1276, lon: 101.7374 };
+  for (const text of ['3.1276, 101.7374', '(3.1276,101.7374)', 'https://www.google.com/maps/place/X/@3.1,101.7,17z/data=!3d3.1276!4d101.7374', 'https://www.google.com/maps/@3.1276,101.7374,17z', 'https://maps.google.com/?q=3.1276,101.7374']) assert.deepEqual(plain(R.position(text)), at, text);
+  for (const text of ['', '12, Jalan Contoh', 'https://maps.app.goo.gl/abc', '101.7374, 3.1276', '51.5, -0.12']) assert.equal(R.position(text), null, text);
+});
+
+test('only Google Maps links are opened as given; anything else is searched for', () => {
+  assert.equal(R.mapUrl('https://maps.app.goo.gl/abc'), 'https://maps.app.goo.gl/abc');
+  assert.equal(R.mapUrl('https://www.google.com/maps/place/X'), 'https://www.google.com/maps/place/X');
+  for (const bad of ['javascript:alert(1)', 'https://evil.example/maps', 'https://www.google.com.evil.example/maps', 'https://www.google.com/url?q=https://evil.example', 'http://maps.app.goo.gl/abc', '12, Jalan A & B']) {
+    assert.equal(R.mapUrl(bad), 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(bad));
+  }
+});
+
+test('a shop already in our list is suggested by name and distance', () => {
+  const shops = [
+    { id: 'a', name: 'Bintang Komputer', lat: 3.1277, lon: 101.7375 }, { id: 'b', name: 'Laptop Jaya', lat: 3.1300, lon: 101.7374 },
+    { id: 'c', name: 'Bintang Laptop Centre', lat: 1.5, lon: 103.7 }, { id: 'd', name: 'Next Door IT', lat: 3.12765, lon: 101.7374 }];
+  const at = { lat: 3.1276, lon: 101.7374 };
+  assert.deepEqual(plain(R.similar('Kedai Komputer Bintang', at, shops, []).map((s) => [s.shop.id, s.same])), [['a', true], ['d', false]]);
+  assert.deepEqual(plain(R.similar('Kedai Komputer Bintang', null, shops, []).map((s) => s.shop.id)), ['a', 'c']);
+  assert.deepEqual(plain(R.similar('Kedai Komputer Bintang', at, shops, ['a']).map((s) => s.shop.id)), ['d'], 'a listing another partner has is left out');
+  assert.deepEqual(plain(R.similar('Kedai Komputer', null, shops, [])), [], 'words every shop uses match nothing');
+});
+
+test('room near a campus: five drafts or live partners fill it', () => {
+  const at = { lat: 3.1276, lon: 101.7374 };
+  const p = (state, id) => ({ id, state, lat: 3.13, lon: 101.74 });
+  const four = ['draft', 'live', 'live', 'draft'].map((s, i) => p(s, 'p' + i));
+  const some = R.room(at, [...four, p('ended', 'x'), p('stopped', 'y')], campuses);
+  assert.equal(some.nearest.id, 'uptm');
+  assert.equal(some.used, 4);
+  assert.equal(some.full, null);
+  assert.equal(R.room(at, [...four, p('live', 'z')], campuses).full.id !== undefined, true);
+  const far = R.room({ lat: 5.9, lon: 116.1 }, four, campuses.filter((c) => c.id === 'uptm'));
+  assert.ok(far.km > 10 && far.full === null);
+});
+
+test('every message is in Malay, names the shop and needs nothing Part B adds', () => {
+  const app = { shopName: 'Kedai A & B', contactPhone: '60123456789' };
+  for (const kind of ['approved', 'info', 'waitlist', 'area', 'ssm', 'address', 'details']) {
+    const text = R.message(kind, app);
+    assert.ok(text.includes('Kedai A & B') && /^Hai/.test(text), kind);
+    assert.ok(!/undefined|kata laluan|—|·/.test(text), kind);
+    assert.equal(new URL(R.whatsapp(app.contactPhone, text)).searchParams.get('text'), text);
+  }
+  assert.equal(R.phone('60123456789'), '012-345 6789');
+  assert.equal(R.phone('601123456789'), '011-2345 6789');
+  assert.equal(R.phone('60391234567'), '03-9123 4567');
+});

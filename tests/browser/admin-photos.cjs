@@ -34,6 +34,8 @@ function fakeApi() {
     if (p === 'posts/submission/p2/hide') return json(route, 200, { status: 'rejected' });
     if (p === 'log') return json(route, 200, api.log);
     if (p === 'overview') return json(route, 200, OVERVIEW);
+    if (p === 'applications') return json(route, 200, { waiting: [], rejected: [] });
+    if (p === 'partners') return json(route, 200, []);
     if (p === 'photos') { api.calls++; return api.off ? json(route, 503, {}) : json(route, 200, api.photos); }
     const m = p.match(/^photos\/(\w+)\/(approve|delete)$/);
     if (!m || req.method() !== 'POST') return json(route, 404, {});
@@ -94,10 +96,10 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     if (await tab(p) === 'no tab') { await browser.close(); console.log('\nno Photos tab'); process.exit(1); }
     await p.focus('#tab-reported');
     await p.keyboard.press('End');
-    check(await p.evaluate(() => document.activeElement.id) === 'tab-photos', 'End reaches the Photos tab');
+    check(await p.evaluate(() => document.activeElement.id) === 'tab-rakan', 'End reaches the last tab');
     await p.keyboard.press('ArrowRight');
     check(await p.evaluate(() => document.activeElement.id) === 'tab-reported', 'the arrow key wraps to Reported');
-    await p.keyboard.press('ArrowLeft');
+    await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft');
     check(await p.$eval('#photos', (e) => !e.hidden), 'the arrow key opens the Photos panel');
 
     let now = await list(p);
