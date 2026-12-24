@@ -70,6 +70,19 @@ so white text stays readable on any photo (at least 4.5:1 on a pure white one).
 Prices, the code and hours stay on the plain card. A shop with no photo gets the
 same card without it, never an empty box. No movement under reduced motion.
 
+**More photos:** a shop may have up to 5. The closed card shows "5 foto" on the
+cover. The open card shows a round thumbnail for each. Tapping the cover (closed)
+or a thumbnail (open) opens a large carousel: arrows, round thumbnails, swipe,
+arrow keys, a label and "foto 2 daripada 5". The next photo opens in a circle.
+It never plays by itself, and has no movement under reduced motion. One photo
+means no arrows or thumbnails. The carousel shows the whole photo, never
+cropped (the mockup crops its drawings). Large photos load only when opened.
+Labels: Depan kedai, Kaunter, Ruang servis, Laptop dijual, Alat ganti,
+Lain-lain. The cover shows the shop front with its signboard. No customers'
+faces, screens with personal data, or price posters that can go out of date.
+Plain CSS and JavaScript, based on the look of the owner's example (21st.dev,
+carousel-circular-image-gallery), not its React code.
+
 **Badge:** gold only. It tilts and shines with the mouse, shines once on
 phones, and stays still under reduced motion. Tapping it goes to the note about
 what a partner is. The full list uses the small "Rakan" version. Plain CSS and
@@ -85,7 +98,7 @@ case.
 | Group | Fields |
 |---|---|
 | Shop | name, link to an existing listing or a map position, place, hours, WhatsApp, phone |
-| Photo | one, cleaned and stored like review photos |
+| Photos | up to 5, each with a label from a fixed list; the first is the cover; order can be changed; cleaned and stored like review photos |
 | Services | up to 6 from a fixed list, each a starting price or "Ikut sebut harga", with the date confirmed |
 | Offer | text in Malay (English optional) and one code |
 | Checks | SSM number, date checked, address confirmed, date the shop agreed (listing and photo) |
