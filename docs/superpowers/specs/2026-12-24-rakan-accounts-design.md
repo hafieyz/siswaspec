@@ -199,6 +199,10 @@ Rules from the design critique (2026-12-24):
   line fills. "Ya, masih betul" becomes a tick and a thank you. Photos pop in and
   shrink out. Sending the page for checking uses the mascot celebration.
   The page can be used while it moves; nothing loops. Reduced motion: none.
+- Admin moves as well (owner asked, 2026-12-24), shorter because it is a work
+  screen: the tab marker slides, counts drop as work is done, the new price
+  slides in, Approve wakes when both checks are ticked, and each finished action
+  shows a tick with what changed. The empty list shows the mascot. Same rules.
 
 ### When a partnership ends
 
