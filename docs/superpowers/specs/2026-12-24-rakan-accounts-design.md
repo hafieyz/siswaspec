@@ -1,7 +1,7 @@
 # Rakan shops: application, approval and shop login
 
-Status: the owner answered all 23 questions on 2026-12-24. Waiting for approval
-of this document and its mockup. Nothing is built.
+Status: the owner answered all 23 questions on 2026-12-24. The document and
+mockup were approved on 2026-12-24. Part A is being built.
 Mockup: `2026-12-24-rakan-accounts-mockup-21st.html`, chosen by the owner on
 2026-12-24 (all shops in it are made up). `2026-12-24-rakan-accounts-mockup.html`
 is the earlier look, kept for reference.
@@ -212,8 +212,10 @@ are deleted. The free listing stays.
 
 ## Privacy and safety
 
-- Kept privately: contact name, WhatsApp number, SSM number, check dates,
-  payment dates. Never sent to the student page.
+- Kept privately: contact name, contact WhatsApp number, SSM number, check dates,
+  payment dates. Never sent to the student page. The card's WhatsApp button needs
+  a number too, so the card has its own; it starts as a copy of the contact one
+  and the shop may give another (found while building, 2026-12-24).
 - Rejected applications are deleted after 90 days; those outside the area or on
   the waiting list after 12 months; sooner if asked. The privacy page says so.
 - A shop login and the admin login share nothing. Every shop request is tied to
