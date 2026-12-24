@@ -381,5 +381,15 @@
   "share.autofilled": "Diisi automatik, sila semak",
   "share.err-cpu-unsure": "Tak pasti CPU anda? Tandakan \"Saya tak pasti\" di bawah.",
   "spec.cpu-unknown": "CPU tidak dinyatakan",
-  "spec.gpu-unknown": "GPU tidak dinyatakan"
+  "spec.gpu-unknown": "GPU tidak dinyatakan",
+  "photo.uploading": "Ulasan disimpan. Menghantar gambar…",
+  "photo.ready": "Gambar sedia dihantar",
+  "photo.err-type": "Pilih gambar JPG, PNG atau WebP.",
+  "photo.err-size": "Gambar melebihi 10 MB. Pilih gambar lain.",
+  "photo.err-read": "Gambar ini tidak dapat dibaca. Cuba gambar lain, atau hantar ulasan tanpa gambar.",
+  "photo.err-open": "Gambar tidak dapat dibuka.",
+  "photo.alt": "Gambar {laptop} oleh {name}",
+  "photo.by": "Gambar oleh {name}, {university}",
+  "share.done-photo": "Ulasan anda sudah dipaparkan. Gambar akan muncul selepas disemak.",
+  "share.done-no-photo": "Ulasan anda sudah dipaparkan, tetapi gambar tidak dapat dihantar."
 }

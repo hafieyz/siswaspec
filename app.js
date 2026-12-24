@@ -623,7 +623,8 @@ const app = {
                 rating: this.cleanInt(s.rating, 1, 5, 3),
                 reviewText: this.cleanStr(s.reviewText, 500),
                 helpfulCount: this.cleanInt(s.helpfulCount, 0, 1000000, 0),
-                createdAt: this.cleanStr(s.createdAt, 40)
+                createdAt: this.cleanStr(s.createdAt, 40),
+                hasPhoto: s.hasPhoto === true
             };
         }).filter(Boolean);
         // An empty list is a real answer (no reviews yet). A non-empty list in
@@ -706,7 +707,7 @@ const app = {
         // which can hang for a minute or more. A slow API must degrade to the
         // local copy quickly, not freeze the UI.
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+        const timer = setTimeout(() => controller.abort(), (options && options.timeoutMs) || API_TIMEOUT_MS);
 
         return fetch(API_BASE + path, Object.assign({
             signal: controller.signal,
@@ -1845,6 +1846,7 @@ const app = {
         // Every route change closes an open sheet, Back included: a sheet left
         // open inside a hidden view would lock the page with no way out.
         if (this._openSheet) this.closeSheet();
+        if (typeof ReviewPhoto !== 'undefined') ReviewPhoto.closeView();
         const tab = this.ROUTES[tabName] ? tabName : this.DEFAULT_TAB;
         const view = document.getElementById(`view-${tab}`);
         const btn = document.getElementById(`tab-${tab}`);
@@ -2656,6 +2658,7 @@ const app = {
             checkbox.checked = isCompared;
 
             grid.appendChild(this.el('div', { class: 'laptop-card' }, [
+                s.hasPhoto && typeof ReviewPhoto !== 'undefined' ? ReviewPhoto.cardButton(s) : null,
                 this.el('div', { class: 'card-header' }, [
                     this.el('span', { class: 'brand-badge', text: s.laptopBrand }),
                     this.el('span', { class: 'card-price', text: this.formatPrice(s.priceRm) })
@@ -3709,7 +3712,7 @@ const app = {
         p.hidden = true; p.textContent = '';
         const field = id === 'share-rating' ? document.getElementById('share-rating-input') : document.getElementById(id);
         if (field) field.removeAttribute('aria-invalid');
-        if (!document.querySelector('#share-form .field-error:not([hidden])')) {
+        if (!document.querySelector('#share-form .field-error:not([hidden]):not(#err-share-photo)')) {
             document.getElementById('share-error-summary').hidden = true;
         }
     },
@@ -3817,6 +3820,22 @@ const app = {
         if (typeof hero !== 'undefined') hero.markShared();
     },
 
+    // Sends the photo of a review that is already saved. Resolves to whether
+    // it arrived; never rejects, so a photo can't make a saved review look lost.
+    sendReviewPhoto: function(photo, id, code) {
+        // A phone can take very long to hand over a picture; don't wait forever.
+        const late = new Promise(resolve => setTimeout(resolve, 20000, null));
+        return Promise.race([photo, late]).then(blob => {
+            if (!blob || !id || typeof code !== 'string' || !code) return false;
+            return this.apiFetch(`/api/submissions/${encodeURIComponent(id)}/photo`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'image/jpeg', 'X-Photo-Code': code, 'Accept': 'application/json' },
+                body: blob,
+                timeoutMs: 75000 // the API waits up to 60 s for a slow phone
+            }).then(res => res.ok);
+        }).catch(() => false);
+    },
+
     handleFormSubmit: function(e) {
         e.preventDefault();
         // Enter in a field of step 1 or 2 means "Seterusnya", not submit.
@@ -3867,7 +3886,14 @@ const app = {
             submitBtn.textContent = tr('common.sending');
         }
 
+        const photos = typeof ReviewPhoto !== 'undefined' ? ReviewPhoto : null;
+        const photo = photos ? photos.take() : null; // null: no photo chosen
+        if (photos) photos.lock(true);
+
+        const steps = e.target.querySelectorAll('.share-step');
         const restoreButton = () => {
+            if (photos) photos.lock(false);
+            steps.forEach(f => { f.disabled = false; });
             if (submitBtn) {
                 submitBtn.disabled = false;
                 submitBtn.textContent = originalLabel;
@@ -3896,9 +3922,8 @@ const app = {
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
             body: JSON.stringify(payload)
         }).then(res => {
-            restoreButton();
-
             if (!res.ok) {
+                restoreButton();
                 this.showToast(this.writeErrorMessage(res));
                 return;
             }
@@ -3910,9 +3935,25 @@ const app = {
             this.state.allSubmissions.unshift(newSub);
             this.saveToStorage();
             this.markShared();
-            this.showToast(tr('share.done'));
+            this.clearShareDraft(); // saved: a reload during the upload must not offer it again
+
+            if (!photo) { finish(tr('share.done')); return; }
+            // The review is safe: say so, and hold the form still until it is cleared.
+            photos.uploading();
+            steps.forEach(f => { f.disabled = true; });
+            this.sendReviewPhoto(photo, res.body && res.body.id, res.body && res.body.photoCode)
+                .then(sent => finish(tr(sent ? 'share.done-photo' : 'share.done-no-photo')));
+        }, () => { // only the request itself: a later fault must not say the review was lost
+            restoreButton();
+            this.showToast(tr('share.offline'));
+        });
+
+        const finish = message => {
+            restoreButton();
+            this.showToast(message);
 
             e.target.reset();
+            if (photos) photos.clear();
             this.syncSpecUnsure();
             this.clearAutofillNote();
             this._warnAck = null;
@@ -3925,11 +3966,10 @@ const app = {
             this.showShareStep(1, false);
 
             this.renderAll();
+            // An upload can take a while: whoever went elsewhere stays there.
+            if (photo && document.getElementById('view-share').classList.contains('hidden')) return;
             setTimeout(() => this.switchTab('explore'), 1000);
-        }).catch(() => {
-            restoreButton();
-            this.showToast(tr('share.offline'));
-        });
+        };
     },
 
     // One place that turns a failed write into something a human can act on.

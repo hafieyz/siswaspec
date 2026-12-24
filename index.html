@@ -673,6 +673,23 @@
                                 <small id="char-count" data-i18n="html.share-form.0-500-aksara">0/500 aksara</small>
                                 <p class="field-error" id="err-share-review" hidden></p>
                             </div>
+                            <!-- Optional photo: review-photo.js. It is never part of the draft. -->
+                            <div class="form-group full-width" id="share-photo-field" role="group" aria-labelledby="share-photo-label" aria-describedby="share-photo-hint">
+                                <p class="share-photo-label" id="share-photo-label"><span data-i18n="html.share-form.gambar-laptop-anda">Gambar laptop anda</span> <span class="label-optional" data-i18n="html.share-form.pilihan">(pilihan)</span></p>
+                                <input type="file" id="share-photo" accept="image/jpeg,image/png,image/webp" hidden>
+                                <button type="button" class="btn-secondary share-photo-add" id="share-photo-add" aria-describedby="share-photo-limits err-share-photo" data-i18n="html.share-form.tambah-gambar">Tambah gambar</button>
+                                <div class="share-photo-chosen" id="share-photo-chosen" hidden>
+                                    <canvas id="share-photo-preview" width="1" height="1" role="img" aria-label="Gambar yang anda pilih" data-i18n-attr="aria-label:html.share-form.gambar-yang-dipilih"></canvas>
+                                    <div class="share-photo-actions">
+                                        <button type="button" class="btn-secondary" id="share-photo-change" aria-label="Tukar gambar" data-i18n="html.share-form.tukar" data-i18n-attr="aria-label:html.share-form.tukar-gambar">Tukar</button>
+                                        <button type="button" class="btn-secondary" id="share-photo-remove" aria-label="Buang gambar" data-i18n="html.share-form.buang" data-i18n-attr="aria-label:html.share-form.buang-gambar">Buang</button>
+                                    </div>
+                                </div>
+                                <p class="field-hint" id="share-photo-status" role="status"></p>
+                                <p class="field-error" id="err-share-photo" role="alert" hidden></p>
+                                <p class="field-hint" id="share-photo-limits" data-i18n="html.share-form.jpg-png-webp">JPG, PNG atau WebP, sehingga 10 MB</p>
+                                <p class="field-hint" id="share-photo-hint" data-i18n="html.share-form.elakkan-muka">Elakkan muka, kad pelajar atau skrin peribadi. Gambar disemak dahulu sebelum dipaparkan.</p>
+                            </div>
                         </div>
                     </fieldset>
 
@@ -1028,6 +1045,7 @@
     <script defer src="motion.js"></script>
     <script defer src="universities.js"></script>
     <script defer src="spec-suggest.js"></script>
+    <script defer src="review-photo.js"></script>
     <script defer src="app.js"></script>
     <script defer src="advisor.js"></script>
     <script defer src="review-strip.js"></script>
