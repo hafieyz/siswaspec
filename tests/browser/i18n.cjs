@@ -167,6 +167,7 @@ async function open(browser, url, opts = {}) {
     const attrib = await p.textContent('#shop-attrib');
     check(attrib === (lang === 'en' ? SHOPS.attribution_en : SHOPS.attribution), `${lang}: shop data attribution (${attrib})`);
     const cloud = SHOPS.shops.find((x) => x.id === 'c-cloud-tech-computer');
+    await p.click('.shop-more > summary');
     await p.fill('#shop-search', cloud.name);
     await p.waitForTimeout(400);
     const notes = await p.$$eval('#shop-list .shop-extra', (e) => e.map((x) => x.textContent));

@@ -426,23 +426,45 @@
 
             <!-- Kedai Berdekatan -->
             <div id="pane-shops" class="hidden" role="tabpanel" aria-labelledby="subtab-shops">
-                <div class="filter-bar glass-panel">
-                    <input type="text" id="shop-search" placeholder="Cari nama kedai atau bandar..."
-                           data-act="shop-search" autocomplete="off" spellcheck="false"
-                           aria-label="Cari kedai komputer" data-i18n-attr="aria-label:html.explore.cari-kedai-komputer;placeholder:html.explore.cari-nama-kedai">
-                    <select id="shop-state" data-act="shop-search" aria-label="Tapis mengikut negeri" data-i18n-attr="aria-label:html.explore.tapis-mengikut-negeri">
-                        <option value="all" data-i18n="html.explore.semua-negeri">Semua Negeri</option>
-                    </select>
-                    <button class="btn-secondary" data-act="shop-locate" id="btn-locate" data-i18n="html.explore.guna-lokasi-saya">
-                        Guna Lokasi Saya
-                    </button>
+                <!-- Starts from a campus, not from a search: a student wants
+                     the nearest shop, and most won't share their location. -->
+                <div class="shop-find glass-panel">
+                    <label><span data-i18n="html.shops.dekat-kampus">Dekat kampus</span>
+                        <select id="shop-campus" data-act="shop-campus">
+                            <option value="" data-i18n="html.shops.pilih-kampus">Pilih kampus</option>
+                            <option value="uptm" selected>UPTM, Cheras</option>
+                        </select>
+                    </label>
+                    <button type="button" class="btn-secondary" data-act="shop-locate" id="btn-locate" data-i18n="html.explore.guna-lokasi-saya">Guna Lokasi Saya</button>
+                    <p class="shop-origin-note" id="shop-origin-note" role="status"></p>
+                    <details class="shop-more">
+                        <summary><span class="pill-more"><span data-i18n="html.shops.cari-kawasan-lain">Cari kawasan lain</span><b><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></b></span></summary>
+                        <div>
+                            <label><span data-i18n="html.shops.nama-kedai-atau-bandar">Nama kedai atau bandar</span>
+                                <input type="text" id="shop-search" placeholder="Contoh: Shah Alam" data-act="shop-search"
+                                       autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:html.shops.contoh-shah-alam">
+                            </label>
+                            <label><span data-i18n="html.shops.negeri">Negeri</span>
+                                <select id="shop-state" data-act="shop-search">
+                                    <option value="all" data-i18n="html.explore.semua-negeri">Semua Negeri</option>
+                                </select>
+                            </label>
+                        </div>
+                    </details>
                 </div>
+
+                <h2 id="shop-heading" class="shop-heading" data-i18n="html.shops.semua-kedai-uptm">Semua kedai, terdekat dari UPTM</h2>
+                <p class="muted-note shop-tip" data-i18n="html.shops.hubungi-dahulu">Jika ada nombor telefon, hubungi dahulu sebelum pergi. Waktu buka boleh berubah.</p>
+                <p class="shop-far" id="shop-far" hidden></p>
 
                 <!-- Outside the scroll container on purpose: an overlay
                      scrollbar paints nothing until the user scrolls, so the
                      clipped card at the bottom edge was the only hint that the
                      list continued. This states the count instead. -->
                 <p class="muted-note" id="shop-count" aria-live="polite"></p>
+
+                <!-- Phones only: the list comes first, the map when asked for. -->
+                <button type="button" class="btn-secondary shop-map-toggle" id="shop-map-toggle" data-act="shop-map" aria-expanded="false" aria-controls="shop-map"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span data-i18n="html.shops.lihat-peta">Lihat peta</span></button>
 
                 <div class="shops-layout">
                     <!-- Every shop in the map is also listed as text beside it,
@@ -451,11 +473,12 @@
                          buttons and links inside it (audit, 2026-12-08). -->
                     <div id="shop-map" role="region"
                          aria-label="Peta kedai komputer. Senarai penuh tersedia di sebelah." data-i18n-attr="aria-label:html.explore.peta-kedai-komputer"></div>
-                    <div id="shop-list" class="shop-list" tabindex="0"
+                    <ul id="shop-list" class="shop-list" tabindex="0"
                          aria-label="Senarai kedai komputer, boleh skrol" data-i18n-attr="aria-label:html.explore.senarai-kedai-komputer">
-                        <p class="muted-note" data-i18n="html.explore.memuatkan-senarai-kedai">Memuatkan senarai kedai...</p>
-                    </div>
+                        <li class="muted-note" data-i18n="html.explore.memuatkan-senarai-kedai">Memuatkan senarai kedai...</li>
+                    </ul>
                 </div>
+                <p class="shop-join"><span data-i18n="html.shops.ada-kedai">Ada kedai komputer berdekatan kampus?</span> <a id="shop-join" href="/jadi-rakan.html" data-i18n="html.shops.jadi-rakan" data-i18n-attr="href:html.shops.jadi-rakan-href">Jadi Rakan SiswaSpecs</a></p>
                 <p class="attrib-note" id="shop-attrib"></p>
             </div>
 
@@ -962,6 +985,7 @@
                             <li><button type="button" data-act="footer-info" aria-expanded="false" aria-controls="footer-info-skor" data-i18n="html.footer.cara-skor-dikira">Cara skor dikira</button></li>
                             <li><button type="button" data-act="footer-info" aria-expanded="false" aria-controls="footer-info-data" data-i18n="html.footer.sumber-data">Sumber data</button></li>
                             <li><button type="button" data-act="footer-info" aria-expanded="false" aria-controls="footer-info-privasi" data-i18n="html.footer.nama-privasi">Nama &amp; privasi</button></li>
+                            <li><a href="/jadi-rakan.html" data-i18n="html.shops.jadi-rakan" data-i18n-attr="href:html.shops.jadi-rakan-href">Jadi Rakan SiswaSpecs</a></li>
                         </ul>
                     </div>
                 </nav>

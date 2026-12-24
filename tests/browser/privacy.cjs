@@ -54,6 +54,8 @@ const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'o
       for (const [what, ms, en] of [['photos are optional', /gambar[^.]*pilihan/, /photo[^.]*optional/], ['location details are removed', /lokasi[^.]*dibuang/, /location[^.]*removed/], ['photos are checked first', /disemak dahulu/, /checked first/], ['rejected photos are deleted', /ditolak[^.]*dipadam/, /reject[^.]*deleted/], ['a photo can be removed by email', /ulasan, gambar atau soalan/, /review, photo or question/]]) {
         check((label === 'Malay' ? ms : en).test(t), `${tag}: ${label} says ${what}`);
       }
+      // Nearby shops (2026-12-24): taps counted per shop, Arah opens Google Maps.
+      check(label === 'Malay' ? /arah dan telefon[^.]*dikira bagi setiap kedai setiap hari/.test(t) && /google maps/.test(t) : /directions and call[^.]*counted per shop per day/.test(t) && /google maps/.test(t), `${tag}: ${label} says nearby shop taps are counted and Directions opens Google Maps`);
       check(/hello@siswaspecs\.com/.test(t), `${tag}: ${label} gives the removal email`);
     }
     check(s.mail >= 2, `${tag}: the email is a mailto link in both languages (${s.mail})`);

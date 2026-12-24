@@ -223,6 +223,8 @@ const app = {
                 case 'listing-compare': this.toggleListingCompare(el.getAttribute('data-id')); break;
                 case 'shop-focus': this.focusShop(el.getAttribute('data-id')); break;
                 case 'shop-locate': this.locateMe(); break;
+                case 'shop-map': this.toggleShopMap(); break;
+                case 'shop-tap': this.countShopTap(el.getAttribute('data-id'), el.getAttribute('data-kind')); break;
                 case 'menu': this.toggleMenu(); break;
                 case 'theme': this.toggleTheme(); break;
                 case 'lang': if (window.I18n) I18n.setLang(el.getAttribute('data-lang')); break;
@@ -296,6 +298,7 @@ const app = {
                 case 'filter': this.handleFilter(); break;
                 case 'sort': this.handleSort(); break;
                 case 'shop-search': this.renderShops(); break;
+                case 'shop-campus': this.chooseCampus(); break;
                 case 'model-search': this.renderModelsFromInput(); break;
                 case 'compare': this.toggleCompare(el.getAttribute('data-id'), el.checked); break;
                 default: break;
@@ -885,7 +888,11 @@ const app = {
     loadShops: function() {
         if (this._shopsLoaded) { this.renderShops(); return; }
 
-        this.loadJson('/data/shops.json').then(data => {
+        // The shops still show if the campus list fails, just not by distance.
+        const campuses = this.loadJson('/data/campuses.json')
+            .then(d => (Array.isArray(d && d.campuses) ? d.campuses : []), () => []);
+        Promise.all([this.loadJson('/data/shops.json'), campuses]).then(([data, places]) => {
+            this.fillCampuses(places);
             const rows = Array.isArray(data && data.shops) ? data.shops : [];
             // Coordinate sanity: a bad lat/lon silently throws the whole map to
             // the wrong continent, so reject anything outside Malaysia.
@@ -913,8 +920,52 @@ const app = {
             this.renderShops();
         }).catch(() => {
             const list = document.getElementById('shop-list');
-            if (list) list.textContent = tr('shops.load-error');
+            if (list) list.replaceChildren(this.el('li', { class: 'muted-note', text: tr('shops.load-error') }));
         });
+    },
+
+    fillCampuses: function(places) {
+        this.state.campuses = places;
+        const sel = document.getElementById('shop-campus');
+        if (!sel) return;
+        const chosen = sel.value;
+        while (sel.options.length > 1) sel.remove(1);
+        places.forEach(c => sel.appendChild(this.el('option', { value: c.id, text: c.label })));
+        sel.value = places.some(c => c.id === chosen) ? chosen : '';
+        sel.disabled = !places.length;
+        // Turning a phone or widening the window can bring the map into view.
+        if (window.matchMedia) window.matchMedia('(max-width: 860px)').addEventListener('change', () => this.renderShops());
+    },
+
+    // Where distances are measured from: the visitor's position when they gave
+    // it, otherwise the chosen campus. null: no distances.
+    shopOrigin: function() {
+        if (this.state.userPos) return { lat: this.state.userPos.lat, lon: this.state.userPos.lon, name: tr('shops.you') };
+        const id = (document.getElementById('shop-campus') || {}).value;
+        return (this.state.campuses || []).find(c => c.id === id) || null;
+    },
+
+    chooseCampus: function() {
+        this._locating = null;
+        this.state.userPos = null;
+        this.setOriginNote('');
+        this.renderShops();
+    },
+
+    setOriginNote: function(text) {
+        const note = document.getElementById('shop-origin-note');
+        if (note) note.textContent = text;
+    },
+
+    // One more tap on this shop's button, once per page view. The API keeps a
+    // daily total per shop and nothing about the visitor. No body, no reply
+    // read: counting never delays the link and may fail unseen.
+    countShopTap: function(id, kind) {
+        this._shopTaps = this._shopTaps || new Set();
+        const key = id + '/tap/' + kind;
+        if (this._shopTaps.has(key) || !navigator.sendBeacon) return;
+        this._shopTaps.add(key);
+        try { navigator.sendBeacon(`${API_BASE}/api/shops/${key}`); } catch (e) { /* the link still opens */ }
     },
 
     filteredShops: function() {
@@ -928,13 +979,9 @@ const app = {
                 s.name.toLowerCase().includes(needle) ||
                 (s.city || '').toLowerCase().includes(needle));
         }
-        // If the visitor shared their location, nearest-first is the only sort
-        // that makes sense for "kedai berdekatan".
-        if (this.state.userPos) {
-            const p = this.state.userPos;
-            rows.forEach(s => { s._km = this.distanceKm(p.lat, p.lon, s.lat, s.lon); });
-            rows.sort((a, b) => a._km - b._km);
-        }
+        const from = this.shopOrigin();
+        rows.forEach(s => { s._km = from ? this.distanceKm(from.lat, from.lon, s.lat, s.lon) : undefined; });
+        if (from) rows.sort((a, b) => a._km - b._km);
         return rows;
     },
 
@@ -948,54 +995,65 @@ const app = {
         return 2 * R * Math.asin(Math.sqrt(h));
     },
 
+    shopItem: function(s, from) {
+        const place = ShopInfo.place(s);
+        const where = from ? tr('shops.km-from', { km: s._km.toFixed(1), name: from.name }) : '';
+        const note = (I18n.lang === 'en' && s.note_en) || s.note;
+        const hours = ShopInfo.hoursText(s.hours, I18n.lang);
+        const tel = ShopInfo.telHref(s.phone);
+        const action = (kind, icon, href, text, label) => this.el('a', Object.assign({
+            class: 'btn-secondary', href, 'aria-label': label, 'data-act': 'shop-tap', 'data-id': s.id, 'data-kind': kind
+        }, kind === 'directions' ? { target: '_blank', rel: 'noopener noreferrer' } : {}), [this.lineIcon(icon), text]);
+        return this.el('li', { class: 'shop-card', 'data-act': 'shop-focus', 'data-id': s.id }, [
+            this.el('h3', { class: 'shop-name', text: s.name }),
+            this.el('p', { class: 'shop-meta', text: [place, where].filter(Boolean).join(', ') }),
+            note ? this.el('p', { class: 'shop-extra', text: note }) : null,
+            hours ? this.el('p', { class: 'shop-extra', text: hours }) : null,
+            s.source === 'curated' ? this.el('span', { class: 'badge badge-trusted', text: tr('shops.checked') }) : null,
+            this.el('div', { class: 'shop-acts' }, [
+                action('directions', 'pin', ShopInfo.directionsUrl(s), tr('shops.directions'), tr('shops.directions-to', { name: s.name })),
+                tel ? action('phone', 'phone', tel, tr('shops.call'), tr('shops.call-name', { name: s.name }))
+                    : this.el('span', { class: 'shop-extra', text: tr('shops.no-phone') })
+            ])
+        ]);
+    },
+
+    // Phones start with the list; the map is drawn only once opened.
+    shopMapShown: function() {
+        const toggle = document.getElementById('shop-map-toggle');
+        return !window.matchMedia || !window.matchMedia('(max-width: 860px)').matches ||
+            !!toggle && toggle.getAttribute('aria-expanded') === 'true';
+    },
+
+    toggleShopMap: function() {
+        const toggle = document.getElementById('shop-map-toggle');
+        const open = toggle.getAttribute('aria-expanded') !== 'true';
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.querySelector('span').textContent = tr(open ? 'shops.map-hide' : 'shops.map-show');
+        this.renderShops();
+    },
+
     renderShops: function() {
         const rows = this.filteredShops();
         const list = document.getElementById('shop-list');
         if (!list) return;
 
+        const from = this.shopOrigin();
+        const heading = document.getElementById('shop-heading');
+        if (heading) heading.textContent = from ? tr('shops.heading-near', { name: from.name }) : tr('shops.heading-all');
+        // Only for the whole list: a search can leave out the shops nearby.
+        const far = document.getElementById('shop-far');
+        if (far) {
+            far.hidden = !(from && rows.length === this.state.shops.length && rows.length && rows[0]._km > 5);
+            far.textContent = far.hidden ? '' : tr('shops.none-near', { name: from.name });
+        }
+
         if (!rows.length) {
-            list.textContent = '';
-            const p = document.createElement('p');
-            p.className = 'muted-note';
-            p.textContent = tr('shops.none');
-            list.appendChild(p);
+            list.replaceChildren(this.el('li', { class: 'muted-note', text: tr('shops.none') }));
         } else {
             // Built with DOM methods, not innerHTML: shop names come from OSM,
             // which anyone can edit. textContent cannot execute markup.
-            list.textContent = '';
-            rows.slice(0, 60).forEach(s => {
-                const card = document.createElement('button');
-                card.className = 'shop-card';
-                card.setAttribute('data-act', 'shop-focus');
-                card.setAttribute('data-id', s.id);
-                card.type = 'button';
-
-                const h = document.createElement('span');
-                h.className = 'shop-name';
-                h.textContent = s.name;
-                card.appendChild(h);
-
-                const meta = document.createElement('span');
-                meta.className = 'shop-meta meta-row';
-                const bits = [s.city, s.state].filter(Boolean).join(', ');
-                this.append(meta, this.metaParts([bits, s._km !== undefined ? `${s._km.toFixed(1)} km` : null]));
-                card.appendChild(meta);
-
-                const note = (I18n.lang === 'en' && s.note_en) || s.note;
-                if (note || s.hours || s.phone) {
-                    const extra = document.createElement('span');
-                    extra.className = 'shop-extra';
-                    extra.textContent = note || s.hours || s.phone;
-                    card.appendChild(extra);
-                }
-                if (s.source === 'curated') {
-                    const b = document.createElement('span');
-                    b.className = 'badge badge-trusted';
-                    b.textContent = tr('shops.checked');
-                    card.appendChild(b);
-                }
-                list.appendChild(card);
-            });
+            list.replaceChildren(...rows.slice(0, 60).map(s => this.shopItem(s, from)));
         }
         // Say out loud how many are shown vs how many matched. The list caps at
         // 60 for render cost, which was previously invisible: a user filtering
@@ -1036,7 +1094,7 @@ const app = {
 
     renderShopMap: function(rows) {
         const el = document.getElementById('shop-map');
-        if (!el) return;
+        if (!el || !this.shopMapShown()) return;
         // Load Leaflet on first use, then draw with the latest rows. If it
         // fails to load, the text list must still work rather than throw.
         if (typeof L === 'undefined') {
@@ -1065,7 +1123,9 @@ const app = {
         this._markers.clearLayers();
         const pts = [];
         rows.slice(0, 200).forEach(s => {
-            const m = L.marker([s.lat, s.lon]).addTo(this._markers);
+            // Mouse and touch only: 84 pins would be 84 Tab stops for shops the
+            // list beside the map already gives, with links.
+            const m = L.marker([s.lat, s.lon], { alt: s.name, keyboard: false }).addTo(this._markers);
             // bindPopup accepts an HTMLElement as well as a string. Passing a
             // built element keeps third-party OSM names out of the HTML parser
             // entirely, same rule as every other render path here.
@@ -1079,6 +1139,16 @@ const app = {
             pts.push([s.lat, s.lon]);
         });
 
+        const from = this.shopOrigin();
+        if (from) {
+            // The name goes in as text, not as an HTML string.
+            const icon = L.divIcon({ className: 'shop-origin-pin', iconSize: null, html: this.el('span', { text: from.name }) });
+            L.marker([from.lat, from.lon], { icon, interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(this._markers);
+            // The nearest ten and the starting point. All 84 would show the
+            // whole country; a search shows everything it found.
+            const all = rows.length === this.state.shops.length;
+            if (pts.length) pts.splice(all ? 10 : pts.length, all ? pts.length : 0, [from.lat, from.lon]);
+        }
         this.fitShopMap(pts);
     },
 
@@ -1119,20 +1189,19 @@ const app = {
     },
 
     locateMe: function() {
-        if (!navigator.geolocation) {
-            this.showToast(tr('shops.no-geo'));
-            return;
-        }
-        this.showToast(tr('shops.locating'));
+        const refused = () => this.setOriginNote(tr(this.shopOrigin() ? 'shops.no-location' : 'shops.no-location-list'));
+        if (!navigator.geolocation) { refused(); return; }
+        this.setOriginNote(tr('shops.locating'));
+        // Choosing a campus, or asking again, makes this answer out of date.
+        const run = this._locating = {};
         navigator.geolocation.getCurrentPosition(pos => {
+            if (this._locating !== run) return;
             this.state.userPos = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-            this.showToast(tr('shops.sorted-nearest'));
+            const sel = document.getElementById('shop-campus');
+            if (sel) sel.value = '';
+            this.setOriginNote(tr('shops.sorted-nearest'));
             this.renderShops();
-        }, () => {
-            // Denied or unavailable. The list still works unsorted, so this is
-            // informational rather than an error state.
-            this.showToast(tr('shops.no-location'));
-        }, { timeout: 10000, maximumAge: 300000 });
+        }, () => { if (this._locating === run) refused(); }, { timeout: 10000, maximumAge: 300000 });
     },
 
     // Clean names ("Lenovo Legion Y9000P") from spec extraction, fetched the
@@ -2043,6 +2112,8 @@ const app = {
                     ['path', { d: 'M9 8.6c0 3 2.4 5.9 5.6 6.4l1.2-1.3-1.8-1-.9.8a4.6 4.6 0 0 1-2.4-2.4l.8-.9-1-1.8z' }]],
         check:     [['path', { d: 'M5 12.5l4.5 4.5L19 7.5' }]],
         chevron:   [['path', { d: 'M6 9l6 6 6-6' }]],
+        pin:       [['path', { d: 'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z' }], ['circle', { cx: 12, cy: 10, r: 2.5 }]],
+        phone:     [['path', { d: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z' }]],
         compare:   [['path', { d: 'M8 3v18' }], ['path', { d: 'M16 3v18' }], ['path', { d: 'M3 8h5' }], ['path', { d: 'M16 16h5' }]],
         wrench:    [['path', { d: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z' }]],
         palette:   [['path', { d: 'M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.2 0-1.1.9-2 2-2h2.3A4.7 4.7 0 0 0 21 9.8C21 6 17 3 12 3z' }],

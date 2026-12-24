@@ -762,6 +762,25 @@
     panel.append(list.children.length ? list : note('No laptop clicks yet.'));
   }
 
+  // Taps on nearby shops' Arah and Telefon buttons (API shopTaps).
+  function renderShopTaps(data, shopNames) {
+    const panel = $('#shop-taps .body');
+    panel.replaceChildren();
+    if (!data?.last30) return panel.append(note('No shop taps yet.'));
+    const summary = element('div', null, 'summary');
+    summary.append(metric('Last 7 days', countText(data.last7)), metric('Last 30 days', countText(data.last30)));
+    panel.append(summary, heading('Top shops · 30 days'));
+    const list = element('ol', null, 'laptops');
+    for (const shop of data.topShops || []) {
+      const item = element('li');
+      item.append(element('span', shopNames.get(shop.id) || String(shop.id)),
+        element('small', `${countText(shop.directions)} directions, ${countText(shop.phone)} ${shop.phone === 1 ? 'call' : 'calls'}`),
+        element('strong', countText(shop.directions + shop.phone)));
+      list.append(item);
+    }
+    panel.append(list);
+  }
+
   // The Listings figures from /data/models.json, or null when it has no Shopee rows.
   function listingsFrom(doc, now) {
     const models = Array.isArray(doc?.models) ? doc.models : [];
@@ -865,15 +884,20 @@
     const universities = fetch('/data/universities.json', { cache: 'no-store', credentials: 'same-origin', signal: session?.signal })
       .then(response => response.ok ? response.json() : null)
       .catch(() => null);
+    const shops = fetch('/data/shops.json', { credentials: 'same-origin', signal: session?.signal })
+      .then(response => response.ok ? response.json() : null)
+      .catch(() => null);
     authenticated('overview', undefined, async data => {
       const doc = await models;
       const uniDoc = await universities;
+      const shopDoc = await shops;
       if (run !== overviewRun) return;
       const now = new Date(data.generatedAt);
       listings = listingsFrom(doc, now);
       names = namesFrom(doc);
       renderAdvisor(data.advisor);
       renderClicks(data.clicks, names);
+      renderShopTaps(data.shopTaps, new Map((shopDoc?.shops || []).map(shop => [shop.id, shop.name])));
       renderListings(listings, now);
       renderQueue(data.moderation);
       renderUnlisted(data.universities, officialNamesFrom(uniDoc));
