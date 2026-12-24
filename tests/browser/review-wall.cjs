@@ -134,6 +134,10 @@ async function axe(p) {
     check(!await p.$eval('#review-view .compare-check input', (e) => e.checked) && /3/.test(await p.$eval('#review-view-status', (e) => e.innerText)), 'a fourth compare unticks and says why');
     await p.click('#review-view .btn-report'); await p.click('#review-view .report-yes'); await p.waitForTimeout(200);
     check(!await dialogOpen(p) && await p.$$eval('.wall-card[data-id="evil"]', (e) => e.length) === 0, 'a reported review closes and leaves the wall');
+    // The browser reports a close a moment later: that must not empty a review opened meanwhile.
+    const again = await p.evaluate(async () => { ReviewWall.open('photo'); ReviewWall.close(); ReviewWall.open('broken'); await new Promise((r) => setTimeout(r, 200)); const d = document.getElementById('review-view'); return d.open && d.innerText; });
+    check(/Broken 1/.test(again), 'a review opened right after closing another keeps its content');
+    await p.click('#review-view-close');
     await p.$eval(cardById('photo'), (e) => e.click());
     await p.evaluate(() => { location.hash = '#/qa'; }); await p.waitForTimeout(300);
     check(!await dialogOpen(p), 'leaving the page closes the review');

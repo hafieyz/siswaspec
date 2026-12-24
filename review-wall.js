@@ -67,6 +67,8 @@
     close.addEventListener('click', () => d.close());
     d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
     d.addEventListener('close', () => {
+      // The event comes a moment after close(): another review may be open by now.
+      if (d.open) return;
       // A loop copy has no tab stop: go back to the card it repeats.
       const back = [...document.querySelectorAll('.review-wall .wall-card:not([tabindex="-1"])')].find((b) => b.dataset.id === returnTo);
       returnTo = null;
