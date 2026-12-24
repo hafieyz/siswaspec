@@ -45,6 +45,9 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
   // Opening Kedai berdekatan loads the map once and shows it.
   await p.evaluate(() => app.switchTab('explore'));
   await p.click('#subtab-shops');
+  await p.waitForTimeout(500);
+  check(!requested.some((u) => /leaflet\.(js|css)/.test(u)), 'phones: Kedai does not download the map library until the map is opened');
+  await p.click('#shop-map-toggle');
   await p.waitForSelector('#shop-map .leaflet-tile', { state: 'attached', timeout: 10000 });
   check(await p.locator('#shop-map .leaflet-control-zoom').count() === 1, 'shop map shows with its zoom control');
   check(await p.evaluate(() => getComputedStyle(document.querySelector('#shop-map .leaflet-pane')).position === 'absolute'), 'map CSS is applied');

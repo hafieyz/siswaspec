@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Every view is a hash route (#/teroka, #/leaderboard ...), which search
-     engines treat as the home page, so the home page is the only URL in each
-     language: the build adds /en/ (scripts/build-i18n.mjs). -->
+     engines treat as the home page, so the home page is the only app URL in each
+     language: the build adds /en/ (scripts/build-i18n.mjs). Jadi Rakan is a page
+     of its own, for shop owners. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://siswaspecs.com/</loc>
+  </url>
+  <url>
+    <loc>https://siswaspecs.com/jadi-rakan.html</loc>
   </url>
 </urlset>

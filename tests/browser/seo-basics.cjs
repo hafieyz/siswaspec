@@ -21,7 +21,7 @@ const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'o
   check(sitemap.ok, `sitemap.xml is served (${sitemap.status})`);
   check(xml.startsWith('<?xml') && xml.includes('http://www.sitemaps.org/schemas/sitemap/0.9'), 'sitemap.xml is a sitemap');
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  check(locs.join(' ') === `${ORIGIN}/ ${ORIGIN}/en/`, `sitemap.xml lists the Malay and English home pages (${locs.join(', ')})`);
+  check(locs.join(' ') === `${ORIGIN}/ ${ORIGIN}/jadi-rakan.html ${ORIGIN}/en/`, `sitemap.xml lists the Malay and English home pages and Jadi Rakan (${locs.join(', ')})`);
 
   const browser = await chromium.launch();
   const p = await browser.newPage();
