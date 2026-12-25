@@ -37,7 +37,7 @@ const picture = (p, box) => p.$eval(`${box} .empty-pal canvas`, (c) => c.toDataU
 async function place(browser, { name, url, box, first, text }, width, theme) {
   const tag = `${name} ${width}px ${theme}`;
   const p = await open(browser, url, { width, theme });
-  await p.waitForSelector(`${box} .empty-pal img`, { timeout: 10000 });
+  await p.waitForSelector(`${box} .empty-pal-tap`, { timeout: 10000 }); // not its img: hidden once it moves
   check(await p.textContent(`${box} .empty-pal-say`) === first && text.test(await p.textContent(box)), `${tag}: the mascot and its first line`);
   await p.$eval(`${box} .empty-pal`, (e) => e.scrollIntoView({ block: 'center' }));
   const live = await p.waitForSelector(`${box} .empty-pal.is-live`, { timeout: 8000 }).then(() => true, () => false);
