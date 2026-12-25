@@ -29,7 +29,8 @@
             badPhone: 'Nombor ini tidak lengkap. Contoh: 012-345 6789',
             logout: 'Log keluar', noName: 'Kedai anda',
             waiting: 'Menunggu', live: 'Dipaparkan', rejected: 'Ditolak', notSent: 'Belum dihantar', notLive: 'Belum dipaparkan', ended: 'Tamat',
-            card: 'Kad anda', cardLive: 'Pelajar boleh melihatnya sekarang.', trial: (d) => `Tempoh percuma hingga ${d}.`, paid: (d) => `Dibayar hingga ${d}.`, seeCard: 'Lihat kad seperti pelajar', shopsHref: '/#/explore/shops',
+            card: 'Kad anda', cardLive: 'Pelajar boleh melihatnya sekarang.', trial: (d) => `Tempoh percuma hingga ${d}.`, paid: (d) => `Dibayar hingga ${d}.`, seeCard: 'Lihat kad seperti pelajar', shopsHref: '/#/explore/shops/',
+            farShop: 'Tiada kampus dalam senarai kami berada dalam 10 km dari kedai anda. Pelajar melihat kad ini apabila mereka cari kawasan anda atau guna lokasi sendiri berdekatan kedai anda. Kedai anda tetap ada dalam senarai penuh.',
             goOn: 'Minta sambung', goOnAsked: 'Anda sudah minta sambung. Kami akan hubungi anda melalui WhatsApp.',
             over: 'Kerjasama telah tamat', overText: (d) => `Kad anda tidak lagi dipaparkan sejak ${d}. Kedai anda kekal dalam senarai biasa, percuma.`, stopped: 'Tempoh kad anda telah tamat', stoppedText: (d) => `Tarikh akhir ialah ${d}. Kad anda tidak dipaparkan sekarang.`, overKeep: 'Anda masih boleh melihat jumlah lama di sini.',
             month: 'Bulan ini', kinds: { open: 'kad dibuka', whatsapp: 'WhatsApp', directions: 'Arah', phone: 'Telefon', code: 'kod dilihat' },
@@ -72,7 +73,8 @@
             badPhone: 'This number is not complete. Example: 012-345 6789',
             logout: 'Log out', noName: 'Your shop',
             waiting: 'Waiting', live: 'Live', rejected: 'Rejected', notSent: 'Not sent', notLive: 'Not live', ended: 'Ended',
-            card: 'Your card', cardLive: 'Students can see it now.', trial: (d) => `Free until ${d}.`, paid: (d) => `Paid until ${d}.`, seeCard: 'See the card as a student', shopsHref: '/en/#/explore/shops',
+            card: 'Your card', cardLive: 'Students can see it now.', trial: (d) => `Free until ${d}.`, paid: (d) => `Paid until ${d}.`, seeCard: 'See the card as a student', shopsHref: '/en/#/explore/shops/',
+            farShop: 'No campus on our list is within 10 km of your shop. Students see this card when they search for your area or use their own location near your shop. Your shop is still in the full list.',
             goOn: 'Ask to continue', goOnAsked: 'You have asked to continue. We will contact you on WhatsApp.',
             over: 'The partnership has ended', overText: (d) => `Your card has not been shown since ${d}. Your shop stays in the ordinary list, for free.`, stopped: "Your card's time has ended", stoppedText: (d) => `The last day was ${d}. Your card is not shown now.`, overKeep: 'You can still see your old totals here.',
             month: 'This month', kinds: { open: 'card opened', whatsapp: 'WhatsApp', directions: 'Directions', phone: 'Calls', code: 'code shown' },
@@ -449,10 +451,13 @@
     }
 
     function liveCard() {
-        return h('section', { cls: 'rs-card is-live' }, h('div', { cls: 'rs-line' }, h('h2', null, w.card), badge(w.live, 'live', 'ok')),
+        const card = h('section', { cls: 'rs-card is-live' }, h('div', { cls: 'rs-line' }, h('h2', null, w.card), badge(w.live, 'live', 'ok')),
             h('p', null, w.cardLive + (me.endsOn ? ' ' + (me.plan === 'paid' ? w.paid : w.trial)(day(me.endsOn)) : '')),
-            h('div', { cls: 'rs-links' }, h('a', { href: w.shopsHref, target: '_blank', rel: 'noopener' }, w.seeCard), !me.requests.includes('continue') && goOn('rs-link')),
+            h('div', { cls: 'rs-links' }, h('a', { href: w.shopsHref + (me.card ? encodeURIComponent(me.card.id) : ''), target: '_blank', rel: 'noopener' }, w.seeCard), !me.requests.includes('continue') && goOn('rs-link')),
             me.requests.includes('continue') && note(w.goOnAsked));
+        const words = w.farShop;
+        window.ShopPin.isFar(me).then((far) => { if (far) card.append(h('p', { cls: 'rs-n rs-far' }, words)); });
+        return card;
     }
     const goOn = (cls) => button(w.goOn, cls, (e) => run(e.currentTarget, w.sending, async () => {
         await call('requests', { kind: 'continue' });

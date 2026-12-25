@@ -228,17 +228,21 @@ const parts = {
     const one = p.locator('.rk-request').first();
     const text = await one.textContent();
     check(text.includes(XSS) && text.includes('12, Jalan Contoh') && await one.locator('.sp-still').count() === 2 && /New position: 2\.9 km from UPTM, Cheras\./.test(text) && /stays the same until you press Change address/.test(text), `old and new, each on a map (${/New position[^.]*\.\d[^.]*\./.exec(text)})`);
-    check(await by(one, 'Area students see').inputValue() === 'Cheras, Kuala Lumpur' && await p.locator('#rakan .primary').count() === 0, 'the area is filled in, and no gold button');
+    check(await by(one, 'Area students see').inputValue() === 'Cheras' && await by(one, 'State').inputValue() === 'Kuala Lumpur' && await p.locator('#rakan .primary').count() === 0, 'the area is filled in, and no gold button');
     await by(one, 'Area students see').fill('');
     await press(one, 'Change address');
     check(/Enter the area\./.test(await one.textContent()) && !api.writes.some((w) => w.path === 'requests/q1'), 'an area is needed');
     await by(one, 'Area students see').fill('Pandan Indah');
+    await by(one, 'State').selectOption('');
+    await press(one, 'Change address');
+    check(await one.locator('.rk-error:visible').allTextContents().then((t) => same(t, ['Choose the state.'])) && !api.writes.some((w) => w.path === 'requests/q1'), 'and a state');
+    await by(one, 'State').selectOption('Selangor');
     api.fail = [409, { detail: 'full' }];
     await press(one, 'Change address');
     check(await says(p, 'A campus near the new position already has 5 partners, so this shop cannot move there.'), 'a full campus is explained');
     await press(one, 'Change address');
     await one.locator('.rk-done').waitFor();
-    check(same(api.writes.at(-1).body, { status: 'done', position: { lat: 3.15, lon: 101.75, place: 'Pandan Indah' } }) && /Students see the new place now/.test(await one.textContent()), 'one press changes address, position and area');
+    check(same(api.writes.at(-1).body, { status: 'done', position: { lat: 3.15, lon: 101.75, place: 'Pandan Indah, Selangor' } }) && /Students see the new place now/.test(await one.textContent()), 'one press changes address, position and area');
     const old = p.locator('.rk-request').nth(1);
     await press(old, 'Change address');
     check(/Choose the new position/.test(await old.textContent()) && await by(old, 'Position on the map').isVisible(), 'a request without a pin asks the owner for the position');
@@ -279,10 +283,11 @@ const parts = {
     await by(p, 'Format and install Windows, price from, RM').fill('RM50');
     await by(p, 'Offer in Malay').fill('10% diskaun'); await by(p, 'Code').fill('ut');
     await by(p, 'Phone number to call').fill('123');
+    check(await by(p, 'State').inputValue() === '', 'an area saved without a state leaves the State box to choose');
     await press(p, 'Save shop card');
     const said = await p.locator('.rk-error:visible').allTextContents();
-    check(same(said, ['Enter a Malaysian phone number.', 'Closing time must be after opening time, on the same day.', 'Enter a code of 3 to 12 letters and numbers.']) && !api.writes.length, `mistakes are named beside the field, nothing is sent (${said.join(' / ')})`);
-    await by(p, 'Tuesday closes').fill('18:00'); await by(p, 'Code').fill('uptm10'); await by(p, 'Phone number to call').fill('03-9123 4567');
+    check(same(said, ['Choose the state.', 'Enter a Malaysian phone number.', 'Closing time must be after opening time, on the same day.', 'Enter a code of 3 to 12 letters and numbers.']) && !api.writes.length, `mistakes are named beside the field, nothing is sent (${said.join(' / ')})`);
+    await by(p, 'State').selectOption('Kuala Lumpur'); await by(p, 'Tuesday closes').fill('18:00'); await by(p, 'Code').fill('uptm10'); await by(p, 'Phone number to call').fill('03-9123 4567');
 
     await by(p, 'What the new photo shows').selectOption('counter');
     const big = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 2400; c.height = 1200; c.getContext('2d').fillRect(0, 0, 2400, 1200); return c.toDataURL('image/png').split(',')[1]; });
@@ -297,7 +302,7 @@ const parts = {
     await press(p, 'Save shop card');
     check(await says(p, 'Shop card saved.'), 'the shop card is saved');
     const d = api.writes.at(-1).body;
-    check(d.rev === 2 && same(d.content, { name: 'Laptop Contoh', place: 'Cheras', hours: 'Mo 10:00-19:00; Tu 10:00-18:00; We-Su off', phone: '03-9123 4567', whatsapp: '012-345 6789', services: [{ key: 'windows', priceRm: 50 }, { key: 'ssd', priceRm: null }], pricesOn: null, offer: { ms: '10% diskaun', en: null, code: 'UPTM10' }, photos: [{ id: 'c'.repeat(32), label: 'counter' }] }), `exactly what was typed is sent (${JSON.stringify(d)})`);
+    check(d.rev === 2 && same(d.content, { name: 'Laptop Contoh', place: 'Cheras, Kuala Lumpur', hours: 'Mo 10:00-19:00; Tu 10:00-18:00; We-Su off', phone: '03-9123 4567', whatsapp: '012-345 6789', services: [{ key: 'windows', priceRm: 50 }, { key: 'ssd', priceRm: null }], pricesOn: null, offer: { ms: '10% diskaun', en: null, code: 'UPTM10' }, photos: [{ id: 'c'.repeat(32), label: 'counter' }] }), `exactly what was typed is sent (${JSON.stringify(d)})`);
     check(/To publish, add: date the prices were confirmed/.test(await p.textContent('#rakan')) && await publish.isDisabled(), 'prices need the date they were confirmed');
     await by(p, 'Date the shop confirmed these prices').fill('2026-12-23');
     check(/Save the shop card first/.test(await p.textContent('#rakan')), 'unsaved changes cannot be published');
@@ -313,6 +318,23 @@ const parts = {
     check(await says(p, 'Published.') && same(api.writes.at(-1).body, { rev: 4 }), `Publish sends the version on screen (${JSON.stringify(api.writes.at(-1).body)})`);
     check(/Free until 24 Mar 2027/.test(await p.textContent('#rakan')) && await publish.count() === 0, 'then it is live, with nothing left to publish');
     await clean(p, errors, 'shop page');
+    await ctx.close();
+  },
+
+  async far(browser) {
+    const api = fakeApi({ partners: [partner('rk-1', { lat: 5.5185, lon: 100.5349, draft: { ...structuredClone(EMPTY), name: 'Kedai Jauh' } }), live('rk-2')] });
+    const { ctx, p, errors } = await open(browser, api);
+    await p.getByRole('button', { name: 'Partners', exact: true }).click();
+    const rows = p.locator('.rk-open');
+    await rows.filter({ hasText: 'Kedai Jauh' }).click();
+    const note = await p.locator('.rk-far').textContent();
+    check(note === 'The nearest campus is USM, 31.6 km away. Students see this card when they search for its area or use their own location within 10 km of the shop.', `before publishing, a far shop says who will see it (${note})`);
+    if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/far-admin.png`, fullPage: true });
+    await press(p, 'Back to partners');
+    await rows.filter({ hasNotText: 'Kedai Jauh' }).first().click();
+    await p.locator('.rk-title').waitFor();
+    check(await p.locator('.rk-far').count() === 0, 'a shop near a campus does not');
+    await clean(p, errors, 'far shop');
     await ctx.close();
   },
 

@@ -83,3 +83,17 @@ test('shops checked against the state borders keep the right state', () => {
 test('every shop id fits the API route that counts its taps', () => {
   for (const s of shops) assert.match(s.id, /^[a-z0-9][a-z0-9-]{1,59}$/);
 });
+
+test("a partner's place is an area and a state in one line", () => {
+  const split = (t) => ({ ...S.splitPlace(t) });
+  assert.equal(S.STATES.length, 16);
+  assert.deepEqual(split('Padang Serai, Kedah'), { area: 'Padang Serai', state: 'Kedah' });
+  assert.deepEqual(split('Taman Contoh, Cheras , kuala lumpur'), { area: 'Taman Contoh, Cheras', state: 'Kuala Lumpur' });
+  assert.deepEqual(split('Padang Serai'), { area: 'Padang Serai', state: '' });
+  assert.deepEqual(split('Melaka'), { area: 'Melaka', state: 'Melaka' });
+  assert.deepEqual(split(null), { area: '', state: '' });
+  assert.equal(S.joinPlace('Cheras', 'Selangor'), 'Cheras, Selangor');
+  assert.equal(S.joinPlace('Cheras, Kuala Lumpur', 'Selangor'), 'Cheras, Selangor');
+  assert.equal(S.joinPlace('Melaka', 'Melaka'), 'Melaka');
+  for (const s of shops) assert.ok(!s.state || S.STATES.includes(s.state), s.state);
+});

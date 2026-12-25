@@ -39,6 +39,7 @@ async function drag(o, dx, dy) {
   await o.p.waitForTimeout(150);
 }
 const fill = async (f) => {
+  await f.locator('[name="state"]').selectOption('Kuala Lumpur');
   for (const [k, v] of Object.entries({ shopName: 'Kedai Contoh', address: '12, Jalan Contoh', area: 'Cheras', ssm: '202601012345', contactName: 'Contoh', whatsapp: '012-345 6789' })) await f.locator(`[name="${k}"]`).fill(v);
   await f.locator('[name="services"]').first().check();
   for (const k of ['agreeRules', 'agreeStore']) await f.locator(`[name="${k}"]`).check();
@@ -138,6 +139,8 @@ const parts = {
 for (const [width, scheme, height] of [[320, 'light', 568], [390, 'dark', 800], [1280, 'light', 800], [844, 'dark', 390]]) {
   parts[`look ${width} ${scheme}`] = async (browser) => {
     const o = await open(browser, { width, scheme, height, at: { ...UPTM, accuracy: 10 } });
+    const edges = await o.p.locator('section[lang="ms"] .sp-body').evaluate((e) => { const a = e.getBoundingClientRect(), b = e.querySelector('.sp-open').getBoundingClientRect(); return [b.left - a.left, a.right - b.right]; });
+    check(edges.every((n) => Math.abs(n) < 1), `${width} ${scheme}: the button lines up with the boxes (${edges})`);
     await o.mark.click(); await ready(o);
     for (const state of ['closed', 'ready']) {
       if (state === 'ready') { await o.p.getByRole('button', { name: 'Guna lokasi saya' }).click(); await o.p.waitForFunction(() => !document.querySelector('.sp-use').disabled); }

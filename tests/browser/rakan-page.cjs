@@ -48,7 +48,7 @@ function fakeApi(over = {}) {
     if (p === 'logout') { api.signedIn = false; return route.fulfill({ status: 204 }); }
     if (p === 'me') {
       const until = me.closedFrom && me.closedFrom <= TODAY ? me.closedTo : me.closedToday ? TODAY : null;
-      return json(route, 200, { ...me, card: null, missing: missing(me.draft), closedUntil: until, photoUrls: Object.fromEntries([...me.draft.photos, ...(me.live?.photos || [])].map((f) => [f.id, { full: `${BUCKET}/${f.id}-full.webp`, card: `${BUCKET}/${f.id}-card.webp` }])) });
+      return json(route, 200, { ...me, card: me.state === 'live' ? { id: 'rk-1' } : null, missing: missing(me.draft), closedUntil: until, photoUrls: Object.fromEntries([...me.draft.photos, ...(me.live?.photos || [])].map((f) => [f.id, { full: `${BUCKET}/${f.id}-full.webp`, card: `${BUCKET}/${f.id}-card.webp` }])) });
     }
     const both = (k, v) => { me.draft[k] = v; if (me.live) me.live[k] = v; me.rev++; return json(route, 200, { status: 'saved' }); };
     if (p === 'hours') return both('hours', body.hours);
@@ -101,6 +101,27 @@ const clean = async (p, errors, what) => { const bad = await p.evaluate(() => [w
 const image = async (p, w = 2400, h = 1800) => Buffer.from(await p.evaluate(([a, b]) => { const c = document.createElement('canvas'); c.width = a; c.height = b; c.getContext('2d').fillRect(0, 0, a, b); return c.toDataURL('image/png').split(',')[1]; }, [w, h]), 'base64');
 
 const parts = {
+  // Students get the card within 10 km only, so the link starts from the shop.
+  async near(browser) {
+    const link = (p) => p.locator('.is-live a').first().getAttribute('href');
+    const close = await open(browser, fakeApi({ me: live() }));
+    check(await link(close.p) === '/#/explore/shops/rk-1', `the link to the card names this shop (${await link(close.p)})`);
+    await close.p.waitForLoadState('networkidle');
+    check(await close.p.locator('.is-live .rs-far').count() === 0, 'a shop near a campus gets no note about distance');
+    await close.ctx.close();
+    for (const lang of ['ms', 'en']) {
+      const far = await open(browser, fakeApi({ me: live({ lat: 5.5185, lon: 100.5349 }) }), { lang, width: 320 });
+      await far.p.locator('.is-live .rs-far').waitFor();
+      const text = await far.p.textContent('.is-live .rs-far');
+      check(lang === 'ms' ? /Tiada kampus .* 10 km/.test(text) : /No campus .* 10 km/.test(text), `${lang}: a shop far from every campus is told who sees the card (${text})`);
+      check(await link(far.p) === (lang === 'ms' ? '/#/explore/shops/rk-1' : '/en/#/explore/shops/rk-1'), `${lang}: the link keeps the language`);
+      check(await far.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${lang}: nothing sticks out at 320`);
+      if (process.env.SHOTS) await far.p.screenshot({ path: `${process.env.SHOTS}/far-shop-${lang}.png` });
+      await clean(far.p, far.errors, `far shop ${lang}`);
+      await far.ctx.close();
+    }
+  },
+
   async login(browser) {
     const api = fakeApi({ me: live(), signedIn: false });
     const { ctx, p, errors } = await open(browser, api);

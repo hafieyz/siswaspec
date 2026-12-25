@@ -58,5 +58,20 @@
 
     const place = (s) => Array.from(new Set([s.city, s.state].filter(Boolean))).join(', ');
 
-    window.ShopInfo = { hoursText, telHref, directionsUrl, place };
+    // Spelled as in data/shops.json, so the state filter finds every shop.
+    const STATES = ['Johor', 'Kedah', 'Kelantan', 'Kuala Lumpur', 'Labuan', 'Melaka', 'Negeri Sembilan', 'Pahang', 'Perak', 'Perlis',
+        'Pulau Pinang', 'Putrajaya', 'Sabah', 'Sarawak', 'Selangor', 'Terengganu'];
+
+    // A partner's place is one line, "Padang Serai, Kedah". state is '' when
+    // the line does not end in one; "Kuala Lumpur" alone is both.
+    const splitPlace = (text) => {
+        const parts = String(text || '').split(',').map((x) => x.trim()).filter(Boolean);
+        const state = STATES.find((s) => s.toLowerCase() === (parts[parts.length - 1] || '').toLowerCase()) || '';
+        if (state && parts.length > 1) parts.pop();
+        return { area: parts.join(', '), state };
+    };
+    // An area that already ends in a state gets the chosen one instead.
+    const joinPlace = (area, state) => place({ city: splitPlace(area).area, state });
+
+    window.ShopInfo = { hoursText, telHref, directionsUrl, place, STATES, splitPlace, joinPlace };
 })();

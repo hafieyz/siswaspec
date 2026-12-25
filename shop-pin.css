@@ -5,6 +5,8 @@
 .sp-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
 .sp-body small { font-size: 0.8125rem; line-height: 1.5; color: var(--ink-2); }
 .sp-open { gap: 0.5rem; width: 100%; min-height: 48px; }
+/* The site's own button leaves room for a neighbour. */
+.sp-body > .sp-open { margin: 0; }
 .sp-i { display: inline-grid; flex: none; }
 .sp-i svg { width: 18px; height: 18px; }
 .sp-done { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-size: 0.875rem; }

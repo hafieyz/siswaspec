@@ -12,7 +12,7 @@ const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'o
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 const WANT = {
-  website: '', shopName: '<b>Kedai</b> Contoh', address: '12, Jalan Contoh', area: 'Cheras', contactName: 'Contoh',
+  website: '', shopName: '<b>Kedai</b> Contoh', address: '12, Jalan Contoh', area: 'Cheras, Selangor', contactName: 'Contoh',
   whatsapp: '012-345 6789', ssm: '202601012345', services: ['windows', 'used-check'], agreeRules: true, agreeStore: true, lat: 3.13, lon: 101.74,
 };
 
@@ -37,7 +37,8 @@ async function open(browser, { width = 390, scheme = 'light', reduce = false, js
 
 const fill = async (p, lang, skip = []) => {
   const f = p.locator(`section[lang="${lang}"] form`);
-  for (const k of ['shopName', 'address', 'area', 'ssm', 'contactName', 'whatsapp']) if (!skip.includes(k)) await f.locator(`[name="${k}"]`).fill(WANT[k]);
+  for (const k of ['shopName', 'address', 'area', 'ssm', 'contactName', 'whatsapp']) if (!skip.includes(k)) await f.locator(`[name="${k}"]`).fill(k === 'area' ? 'Cheras' : WANT[k]);
+  if (!skip.includes('state')) await f.locator('[name="state"]').selectOption('Selangor');
   for (const v of WANT.services) if (!skip.includes('services')) await f.locator(`[name="services"][value="${v}"]`).check();
   for (const k of ['agreeRules', 'agreeStore']) if (!skip.includes(k)) await f.locator(`[name="${k}"]`).check();
   if (!skip.includes('pin')) await mark(p, f);
@@ -66,7 +67,7 @@ const messages = (f) => f.locator('.rf-error:not([hidden])').allTextContents();
     check(await f.locator('[name="services"]').count() === 10, `${lang}: ten services`);
 
     await send.click();
-    check(await f.locator('.rf-error:not([hidden])').count() === 10 && api.sent.length === 0, `${lang}: an empty form lists all ten problems and sends nothing (${await f.locator('.rf-error:not([hidden])').count()})`);
+    check(await f.locator('.rf-error:not([hidden])').count() === 11 && await f.locator('[name="state"] option').count() === 17 && api.sent.length === 0, `${lang}: an empty form lists all eleven problems and sends nothing (${await f.locator('.rf-error:not([hidden])').count()})`);
 
     await fill(p, lang, ['whatsapp', 'agreeRules']);
     await f.locator('[name="whatsapp"]').fill('012-345');
