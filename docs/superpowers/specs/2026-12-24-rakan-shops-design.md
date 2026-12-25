@@ -117,7 +117,7 @@ end a listing early from the Rakan tab ("ended").
 | Shop | name, link to an existing listing or a map position, place, hours, WhatsApp, phone |
 | Photos | up to 5, each with a label from a fixed list; the first is the cover; order can be changed; cleaned and stored like review photos |
 | Services | up to 6 from a fixed list, each a starting price or "Ikut sebut harga", with the date confirmed |
-| Offer | text in Malay (English optional) and one code |
+| Offer (optional since 25 December) | text in Malay (English optional) and one code |
 | Checks | SSM number, date checked, address confirmed, date the shop agreed (listing and photo) |
 | Money | trial or paid, amount, date paid, end date |
 

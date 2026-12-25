@@ -318,3 +318,5 @@ The owner checks a position instead of looking it up.
 - The state filter lists states that have a shop, partners included.
 - A search shows the cards of the partners it found, at most five, nearest first; with no starting point the order changes each day. This replaces "a search hides the partner section". Without a search, 10 km still decides.
 - The link on a partner's own page opens the list from the shop's position. A shop with no campus within 10 km is told so, and so is the owner before publishing.
+
+- The student offer is optional. The checklist counts 4 parts: name, hours, services, photos.
