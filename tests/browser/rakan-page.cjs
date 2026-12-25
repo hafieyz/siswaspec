@@ -21,7 +21,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const TAPS = { open: 0, code: 0, whatsapp: 0, directions: 0, phone: 0 };
 const EMPTY = { name: 'Kedai Komputer Contoh', place: 'Cheras, Kuala Lumpur', hours: null, phone: null, whatsapp: '60123456789', services: [{ key: 'windows', priceRm: null }, { key: 'ssd', priceRm: null }], pricesOn: null, offer: null, photos: [] };
 const FULL = { ...EMPTY, hours: 'Mo-Sa 10:00-19:00; Su off', phone: '60391000000', services: [{ key: 'windows', priceRm: 50 }, { key: 'ssd', priceRm: 40 }, { key: 'screen', priceRm: null }], pricesOn: '2026-09-20', offer: { ms: '10% diskaun upah servis', en: null, code: 'UPTM10' }, photos: ['front', 'counter', 'service'].map((label, i) => ({ id: 'abc'[i].repeat(32), label })) };
-const shop = (extra) => ({ state: 'draft', canEdit: true, rev: 1, draft: copy(EMPTY), live: null, sentAt: null, rejectReason: null, askPrices: false, closedToday: false, closedFrom: null, closedTo: null, address: '12, Jalan Contoh, Cheras', loginPhone: '60123456789', plan: 'trial', endsOn: null, endedOn: null, requests: [], taps: { thisMonth: { ...TAPS }, lastMonth: { ...TAPS } }, ...extra });
+const shop = (extra) => ({ state: 'draft', canEdit: true, rev: 1, draft: copy(EMPTY), live: null, sentAt: null, rejectReason: null, askPrices: false, closedToday: false, closedFrom: null, closedTo: null, address: '12, Jalan Contoh, Cheras', lat: 3.13, lon: 101.74, loginPhone: '60123456789', plan: 'trial', endsOn: null, endedOn: null, requests: [], taps: { thisMonth: { ...TAPS }, lastMonth: { ...TAPS } }, ...extra });
 const live = (extra) => shop({ state: 'live', rev: 7, draft: copy(FULL), live: copy(FULL), endsOn: '2027-03-24', taps: { thisMonth: { open: 86, whatsapp: 14, directions: 23, phone: 6, code: 9 }, lastMonth: { open: 61, whatsapp: 9, directions: 17, phone: 4, code: 5 } }, ...extra });
 const TODAY = '2026-12-24';
 const digits = (v) => v && v.replace(/\D/g, '').replace(/^0/, '60');
@@ -74,9 +74,10 @@ function fakeApi(over = {}) {
 }
 
 async function open(browser, api, { width = 390, scheme = 'light', reduce = true, hash = '', wait = true, lang } = {}) {
-  const ctx = await browser.newContext({ viewport: { width, height: 844 }, colorScheme: scheme, reducedMotion: reduce ? 'reduce' : 'no-preference' });
+  const ctx = await browser.newContext({ geolocation: { latitude: 3.15, longitude: 101.75 }, permissions: ['geolocation'], viewport: { width, height: 844 }, colorScheme: scheme, reducedMotion: reduce ? 'reduce' : 'no-preference' });
   await ctx.route('**/rakan-api/**', api.handle);
   await ctx.route(BUCKET + '/**', (r) => r.fulfill({ contentType: 'image/png', body: PNG }));
+  await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ contentType: 'image/png', body: PNG }));
   await ctx.route(/\/rakan\.html$/, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': CSP } }); });
   const p = await ctx.newPage();
   p.setDefaultTimeout(5000);
@@ -301,6 +302,18 @@ const parts = {
     await row(p, 'Alamat').click();
     await press(p, 'Hantar permintaan');
     check(await says(p, 'Isi alamat baharu, tidak lebih 300 aksara.'), 'an address request needs an address');
+    await by(p, 'Alamat baharu').fill('https://maps.app.goo.gl/abc');
+    await press(p, 'Hantar permintaan');
+    check(await says(p, 'Tulis alamat penuh, bukan pautan. Tandakan lokasi pada peta di bawah.') && await says(p, 'Tandakan lokasi baharu di peta.'), 'not a link, and the new place on the map');
+    await by(p, 'Alamat baharu').fill('88, Jalan Baharu');
+    await press(p, 'Tandakan di peta');
+    await p.locator('.sp-pick .leaflet-tile-loaded').first().waitFor();
+    check(await p.locator('.sp-use').isDisabled(), 'the map opens at the old place, which is not a choice yet');
+    await p.locator('.sp-me').click();
+    await p.locator('.sp-use:enabled').click();
+    await press(p, 'Hantar permintaan');
+    await h1(p, 'Kedai Komputer Contoh');
+    check(same(api.writes.at(-1).body, { kind: 'address', address: '88, Jalan Baharu', lat: 3.15, lon: 101.75 }), `address and pin are sent together (${JSON.stringify(api.writes.at(-1).body)})`);
     await clean(p, errors, 'home');
     await ctx.close();
   },
