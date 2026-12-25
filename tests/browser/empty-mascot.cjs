@@ -44,6 +44,12 @@ async function place(browser, { name, url, box, first, text }, width, theme) {
   const a = await picture(p, box); await p.waitForTimeout(700);
   check(live && a !== await picture(p, box), `${tag}: it moves`);
   check(p.sheets.length === 1, `${tag}: one mood downloaded (${p.sheets.length})`);
+  // Owner, 2026-12-25: the words stay on one row.
+  const rows = () => p.$eval(`${box} .empty-pal-say`, (e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; });
+  const n = [await rows()];
+  for (let i = 0; i < 2; i++) { await p.click(`${box} .empty-pal-tap`); await p.waitForTimeout(350); n.push(await rows()); }
+  check(n.every((x) => x === 1), `${tag}: every line fits on one row (${n})`);
+  await p.click(`${box} .empty-pal-tap`); await p.waitForTimeout(350);
   await p.click(`${box} .empty-pal-tap`);
   check(await p.textContent(`${box} .empty-pal-say`) !== first, `${tag}: a tap changes the words`);
   const m = await p.evaluate((b) => { const t = document.querySelector(b + ' .empty-pal-tap').getBoundingClientRect(), s = document.querySelector(b + ' .empty-pal-say').getBoundingClientRect(); return { tap: Math.min(t.width, t.height), over: document.documentElement.scrollWidth - document.documentElement.clientWidth, in: s.left >= 0 && s.right <= innerWidth, gold: [...document.querySelectorAll('.view-section:not(.hidden) .btn-primary, .not-found .btn-primary')].filter((e) => e.offsetParent).length }; }, box);
