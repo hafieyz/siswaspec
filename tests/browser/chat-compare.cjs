@@ -121,7 +121,7 @@ module.exports = { A, B, C, X, compare };
         const c = document.querySelector(sel), b = c.getBoundingClientRect();
         const over = [...c.querySelectorAll('*')].filter((e) => { const q = e.getBoundingClientRect(); return q.width > 1 && (q.right > b.right + 1 || q.left < b.left - 1 || e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline'); }).map((e) => e.className || e.tagName);
         const small = [...c.querySelectorAll('a, button')].filter((e) => e.getBoundingClientRect().height < 43.5).length;
-        const oneLine = (e) => { const g = document.createRange(); g.selectNodeContents([...e.childNodes].find((k) => k.nodeType === 3)); return g.getClientRects().length === 1 && g.getBoundingClientRect().right <= e.closest('th, td').getBoundingClientRect().right + 0.5; };
+        const oneLine = (e) => { const g = document.createRange(); g.selectNodeContents([...e.childNodes].find((k) => k.nodeType === 3) || [...e.querySelectorAll('span')].find((k) => k.offsetWidth)); return g.getClientRects().length === 1 && g.getBoundingClientRect().right <= e.closest('th, td').getBoundingClientRect().right + 0.5; };
         const split = [...c.querySelectorAll('.ai-cmp-shop, .ai-cmp-best')].filter((e) => !oneLine(e)).length;
         const tiny = [...c.querySelectorAll('*')].filter((e) => e.childNodes.length && [...e.childNodes].some((k) => k.nodeType === 3 && k.data.trim()) && !e.closest('.sr-only') && parseFloat(getComputedStyle(e).fontSize) < 13).length;
         return { page: document.documentElement.scrollWidth <= innerWidth, over, small, split, tiny, roles: c.querySelectorAll('[role="columnheader"]').length };

@@ -1080,7 +1080,8 @@ const advisor = {
                 photo.addEventListener('error', () => photo.replaceWith(this.thumbPlaceholder()));
             }
             const link = href ? app.el('a', { class: 'ai-cmp-shop', href, target: '_blank', rel: 'noopener noreferrer nofollow sponsored',
-                'aria-label': tr('models.open-on-aria', { name, shopLabel }) }, [app.shopIcon(shop, 20), n === 3 ? shopLabel : tr('ai.view-on', { shopLabel })])
+                'aria-label': tr('models.open-on-aria', { name, shopLabel }) }, [app.shopIcon(shop, 20),
+                    n === 3 ? null : app.el('span', { class: 'ai-cmp-long', text: tr('ai.view-on', { shopLabel }) }), app.el('span', { class: 'ai-cmp-short', text: shopLabel })])
                 : app.el('span', { class: 'ai-cmp-shop' }, [app.shopIcon(shop, 20), shopLabel]);
             if (href) {
                 const counted = () => this.track(`card_${shop}_click`, l.id.slice(0, 120));

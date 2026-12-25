@@ -4930,8 +4930,11 @@ a.ai-cmp-shop { color: var(--accent-deep); text-decoration: underline; text-unde
     .ai-cmp-tag { align-items: flex-start; }
     .ai-cmp-open { flex: 1 1 100%; }
 }
+.ai-cmp:not(.is-three) .ai-cmp-long + .ai-cmp-short { display: none; }
 /* The smallest phones: "Shopee" and "Cheapest" need every pixel of a third. */
 @media (max-width: 359px) {
+    .ai-cmp .ai-cmp-long { display: none; }
+    .ai-cmp:not(.is-three) .ai-cmp-long + .ai-cmp-short { display: inline; }
     .ai-cmp.is-three td, .ai-cmp.is-three th { padding-inline: 5px; }
 }
 /* Plays once, when the card arrives (advisor.js takes .is-new off after). */
