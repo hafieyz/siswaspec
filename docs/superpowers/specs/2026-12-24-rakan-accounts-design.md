@@ -310,3 +310,11 @@ The owner checks a position instead of looking it up.
 - The admin sees the pin, can move it, and still ticks "Address confirmed" by hand. A pin never approves anything.
 - An address request uses the same map. One press changes address, position and area, on the live card too.
 - Only the confirmed pin is sent, never the phone's location.
+
+## Added 25 December: state, search and the card link
+
+- The form and the admin ask for the state from a list of 16, saved as "Padang Serai, Kedah". It is never guessed from the pin.
+- A shop without a state keeps its live card; its card cannot be saved in admin until a state is chosen.
+- The state filter lists states that have a shop, partners included.
+- A search shows the cards of the partners it found, at most five, nearest first; with no starting point the order changes each day. This replaces "a search hides the partner section". Without a search, 10 km still decides.
+- The link on a partner's own page opens the list from the shop's position. A shop with no campus within 10 km is told so, and so is the owner before publishing.
