@@ -100,7 +100,9 @@ async function open(browser, api, { width = 1280, height = 860, scheme = 'light'
   await p.fill('#code', '123456');
   await p.click('button.primary');
   await p.waitForSelector('#dashboard:not([hidden])');
-  if (!hash) await p.waitForFunction(() => !/Checking/.test(document.querySelector('#lead').textContent) && document.querySelector('#pulse').childElementCount);
+  // Today counts up as each list arrives, so wait for all of them.
+  if (!hash) await p.waitForFunction(() => !/Checking/.test(document.querySelector('#lead').textContent) && document.querySelector('#pulse').childElementCount
+    && !document.querySelector('.rk-loading') && ![...document.querySelectorAll('#dashboard .notice')].some((e) => e.textContent === 'Loading…'));
   return { ctx, p, errors };
 }
 const lead = (p) => p.textContent('#lead');
