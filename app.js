@@ -492,17 +492,22 @@ const app = {
         return this.state.allSubmissions.find(s => s.id === id) || null;
     },
 
-    // Called by the advisor's add_to_compare tool with card data from the
-    // advisor service. Returns true when the listing is now in Bandingkan.
-    addListingToCompare: function(listing) {
-        if (!listing || typeof listing !== 'object') return false;
+    // An advisor card as a Bandingkan row, its shop and photo included.
+    advisorListing: function(listing) {
         const specs = listing.specs && typeof listing.specs === 'object' ? listing.specs : {};
-        const clean = this.coerceCompareListing({
+        return this.coerceCompareListing({
             id: this.COMPARE_LISTING_PREFIX + String(listing.id || ''),
             name: listing.name, priceRm: listing.priceRm, url: listing.url, shop: listing.shop,
             imageUrl: listing.imageUrl,
             cpu: specs.cpu, gpu: specs.gpu, ramGb: specs.ramGb, storageGb: specs.storageGb
         });
+    },
+
+    // Called by the advisor's add_to_compare tool with card data from the
+    // advisor service. Returns true when the listing is now in Bandingkan.
+    addListingToCompare: function(listing) {
+        if (!listing || typeof listing !== 'object') return false;
+        const clean = this.advisorListing(listing);
         if (!clean) return false;
         if (this.state.compareList.includes(clean.id)) {
             this.showToast(tr('compare.already'));
@@ -518,8 +523,8 @@ const app = {
         return true;
     },
 
-    // The chat's "Bandingkan N ini" chip (motion round spec, A1; owner's
-    // choice (a)): Bandingkan shows exactly these laptops. If it held others,
+    // The chat comparison's "Buka di Bandingkan" (docs/specs/compare-in-chat.md):
+    // Bandingkan shows exactly these laptops. If it held others,
     // a Batal button in the toast puts the previous list back as it was.
     replaceCompareWithListings: function(listings) {
         if (!Array.isArray(listings)) return false;
@@ -528,12 +533,7 @@ const app = {
         const nextListings = {};
         listings.forEach(listing => {
             if (!listing || typeof listing !== 'object' || next.length >= this.COMPARE_MAX) return;
-            const specs = listing.specs && typeof listing.specs === 'object' ? listing.specs : {};
-            const clean = this.coerceCompareListing({
-                id: this.COMPARE_LISTING_PREFIX + String(listing.id || ''),
-                name: listing.name, priceRm: listing.priceRm, url: listing.url,
-                cpu: specs.cpu, gpu: specs.gpu, ramGb: specs.ramGb, storageGb: specs.storageGb
-            });
+            const clean = this.advisorListing(listing);
             if (!clean || next.includes(clean.id)) return;
             next.push(clean.id);
             nextListings[clean.id] = clean;
@@ -2222,6 +2222,8 @@ const app = {
         monitor:   [['rect', { x: 3, y: 4, width: 18, height: 12, rx: 1 }], ['path', { d: 'M8 20h8M12 16v4' }]],
         external:  [['path', { d: 'M14 4h6v6' }], ['path', { d: 'M20 4l-9 9' }], ['path', { d: 'M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5' }]],
         thumb:     [['path', { d: 'M7 10v11' }], ['path', { d: 'M7 10l4-8a3 3 0 0 1 3 3v4h5.5a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.1 21H7' }], ['path', { d: 'M3 10h4v11H3z' }]],
+        star:      [['path', { d: 'M12 3l2.6 5.8 6.4.7-4.8 4.3 1.4 6.2L12 16.8 6.4 20l1.4-6.2L3 9.5l6.4-.7z' }]],
+        swap:      [['path', { d: 'M7 7h11l-3-3M17 17H6l3 3' }]],
         moon:      [['path', { d: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z' }]],
         sun:       [['circle', { cx: 12, cy: 12, r: 4 }], ['path', { d: 'M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4' }]],
         // Quick Match course and priority icons (docs/specs/quickmatch-premium.md),

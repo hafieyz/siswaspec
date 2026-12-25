@@ -82,8 +82,10 @@ const advisor = {
         this.state.items = ok ? raw.items.filter(it => it && (
             ((it.kind === 'user' || it.kind === 'assistant') && typeof it.text === 'string')
             || (it.kind === 'cards' && it.payload && Array.isArray(it.payload.listings))
+            || (it.kind === 'compare' && this.comparePayload(it.payload))
             || (it.kind === 'peers' && this.peersPayload(it.payload))
         )).slice(-this.MAX_ITEMS).map(it => (it.kind === 'peers' ? { kind: 'peers', payload: this.peersPayload(it.payload) }
+            : it.kind === 'compare' ? { kind: 'compare', payload: this.comparePayload(it.payload) }
             : it.kind === 'cards' ? { kind: 'cards', payload: it.payload } // never still held after a reload
             : it.text ? { ...it, text: it.text.slice(0, 4000) } : it)) : [];
     },
@@ -154,8 +156,7 @@ const advisor = {
         const snap = had ? {
             threadId: this.state.threadId,
             items: this.state.items.filter(it => it.kind !== 'notice' && !it.partial),
-            followups: this.state.followups,
-            followupCards: this._followupCards
+            followups: this.state.followups
         } : null;
         this.state.threadId = this.uuid();
         this.state.items = [];
@@ -190,7 +191,6 @@ const advisor = {
         this.renderLog();
         if (snap.followups && snap.followups.length) {
             this.state.followups = snap.followups;
-            this._followupCards = snap.followupCards || null;
             this.renderLog();
         }
         this.scrollToLatest();
@@ -394,6 +394,14 @@ const advisor = {
             .map((it, i) => ({ id: 'm' + i, role: it.kind, content: it.text }));
     },
 
+    // The laptops on the latest cards or comparison, so "bandingkan 3 laptop
+    // ini" means those (docs/specs/compare-in-chat.md). Ids only.
+    shownIds: function() {
+        const last = this.state.items.filter(it => it.kind === 'cards' || it.kind === 'compare').pop();
+        const ids = last ? last.payload.listings.map(l => l && l.id).filter(id => typeof id === 'string' && id).slice(0, 3) : [];
+        return ids.length ? { shownIds: ids } : {};
+    },
+
     run: function() {
         if (!ADVISOR_BASE) { this.setStatus('unavailable'); return; }
         this._runId = (this._runId || 0) + 1;
@@ -402,7 +410,7 @@ const advisor = {
         const timer = setTimeout(() => controller.abort(), this.RUN_TIMEOUT_MS);
         const body = {
             threadId: this.state.threadId, runId: this.uuid(), state: {},
-            messages: this.messages(), tools: [], context: [], forwardedProps: { phone: this.isPhone(), lang: I18n.lang }
+            messages: this.messages(), tools: [], context: [], forwardedProps: { phone: this.isPhone(), lang: I18n.lang, ...this.shownIds() }
         };
         // need/cards: what this run asked for (ask_for) or showed (show_laptops),
         // used to pick the follow-up chips once it finishes.
@@ -508,7 +516,6 @@ const advisor = {
                 ctx.finished = true;
                 this.releaseCards(ctx);
                 this.state.followups = this.followupsFor(ctx);
-                this._followupCards = ctx.cards || null;
                 this.setStatus('ready');
                 if (this.state.followups.length) this.renderLog();
                 this.announce(ctx);
@@ -537,6 +544,14 @@ const advisor = {
             this.state.items.push(item);
             this.save();
             this.renderLog();
+        } else if (name === 'show_comparison') {
+            const p = this.comparePayload(payload);
+            if (!p) return;
+            const item = { kind: 'compare', payload: p, held: true, fresh: true }; // reply first, like the cards
+            if (ctx) { ctx.compared = p; (ctx.held = ctx.held || []).push(item); } else delete item.held;
+            this.state.items.push(item);
+            this.save();
+            this.renderLog();
         } else if (name === 'show_peers') {
             // Peer summary (docs/specs/peer-summary.md): once per chat, from
             // the advisor's counts, never from the AI's text.
@@ -558,6 +573,20 @@ const advisor = {
         ctx.replyAfterCards = false;
         this.save();
         this.renderLog();
+    },
+
+    // The show_comparison payload (docs/specs/compare-in-chat.md): 2 or 3
+    // different laptops with a name and a price, or nothing at all. A pick
+    // counts only when the course is known.
+    comparePayload: function(p) {
+        if (!p || typeof p !== 'object' || !Array.isArray(p.listings)) return null;
+        const seen = new Set();
+        const listings = p.listings.filter(l => l && typeof l === 'object' && typeof l.id === 'string' && l.id
+            && typeof l.name === 'string' && l.name && Number(l.priceRm) > 0 && !seen.has(l.id) && seen.add(l.id)).slice(0, 3);
+        if (listings.length < 2) return null;
+        const category = typeof p.category === 'string' && p.category ? p.category.slice(0, 40) : null;
+        return { listings, category, pick: category && listings.some(l => l.id === p.pick) ? p.pick : null,
+            pricesAsOf: p.pricesAsOf, pricesAsOfByShop: p.pricesAsOfByShop };
     },
 
     // The show_peers payload, checked like anything from the network.
@@ -632,7 +661,7 @@ const advisor = {
     // showed (show_laptops). Kept in memory only: a restored chat has none.
     FOLLOWUPS: {
         cards: [
-            { action: 'compare-all' },
+            { compare: true },
             { label: tr('ai.chip-cheaper'), prompt: tr('ai.chip-cheaper-prompt'), hideWhenOverBudget: true },
             { label: tr('ai.chip-lighter'), prompt: tr('ai.chip-lighter-prompt') }
         ],
@@ -649,6 +678,12 @@ const advisor = {
     },
 
     followupsFor: function(ctx) {
+        const compared = ctx && ctx.compared;
+        if (compared) {
+            if (!compared.category) return this.FOLLOWUPS.course.slice(0, 3);
+            const over = compared.listings.some(l => l.overBudget === true);
+            return this.FOLLOWUPS.cards.filter(c => !c.compare && !(c.hideWhenOverBudget && over));
+        }
         const cards = ctx && Array.isArray(ctx.cards) ? ctx.cards.filter(l => l && typeof l === 'object') : null;
         if (cards && cards.length) {
             // Nothing fit (tanya-decision-flow spec): keep the budget, or raise
@@ -664,10 +699,10 @@ const advisor = {
             }
             const over = cards.some(l => l.overBudget === true);
             return this.FOLLOWUPS.cards.filter(c => {
-                if (c.action === 'compare-all') return cards.length >= 2;
+                if (c.compare) return cards.length >= 2;
                 return !(c.hideWhenOverBudget && over);
-            }).map(c => c.action === 'compare-all'
-                ? { action: c.action, label: tr('ai.compare-these', { n: cards.length }) }
+            }).map(c => c.compare
+                ? { label: tr('ai.compare-these', { n: cards.length }), prompt: tr('ai.compare-these-prompt', { n: cards.length }) }
                 : { label: c.label, prompt: c.prompt }).slice(0, 3);
         }
         const need = ctx && ctx.need;
@@ -679,7 +714,6 @@ const advisor = {
     clearFollowups: function() {
         const had = !!(this.state.followups && this.state.followups.length);
         this.state.followups = null;
-        this._followupCards = null;
         const box = document.querySelector('#ai-log .ai-followups');
         if (box) box.remove();
         return had;
@@ -689,16 +723,8 @@ const advisor = {
         const chips = this.state.followups || [];
         const chip = chips[i];
         if (!chip) return;
-        const cards = this._followupCards;
         this.track('followup_chip_click');
         this.clearFollowups();
-        if (chip.action === 'compare-all') {
-            if (cards && cards.length) {
-                app.replaceCompareWithListings(cards);
-                app.switchTab('compare');
-            }
-            return;
-        }
         this.ask(chip.prompt);
     },
 
@@ -728,6 +754,7 @@ const advisor = {
         if (!live) return;
         let text = ctx.reply && ctx.reply.text ? ctx.reply.text.slice(0, 300) : '';
         if (ctx.cards && ctx.cards.length) text += (text ? ' ' : '') + ctx.cards.length + tr('ai.cards-announce');
+        if (ctx.compared) text += (text ? ' ' : '') + tr('ai.cmp-announce', { n: ctx.compared.listings.length });
         live.textContent = text;
     },
 
@@ -875,6 +902,7 @@ const advisor = {
     turnKey: function(turn) {
         return turn.map(it => {
             if (it.kind === 'cards') return 'c' + (it.held ? 'h' : '') + it.payload.listings.map(l => (l && l.id) || '').join(',');
+            if (it.kind === 'compare') return 'm' + (it.held ? 'h' : '') + it.payload.listings.map(l => l.id).join(',');
             if (it.kind === 'peers') return 'g' + it.payload.scope + (it.payload.students || 0);
             return it.kind[0] + (it.text || '').length + (it.partial ? 'p' : '') + (it.cut ? 'x' : '');
         }).join('|');
@@ -889,10 +917,11 @@ const advisor = {
         const q = turn[0] && turn[0].kind === 'user' ? turn[0] : null;
         const node = app.el('div', { class: 'ai-turn', 'data-turn': String(index) });
         if (q) node.appendChild(app.el('p', { class: 'ai-question' }, [app.el('span', { class: 'sr-only', text: tr('ai.you') }), q.text]));
-        const waiting = turn.some(it => it.kind === 'cards' && it.held);
+        const waiting = turn.some(it => it.held);
         turn.forEach(it => { if (it !== q && it.kind === 'assistant') node.appendChild(app.el('p', { class: 'ai-reply', text: it.text })); });
         if (waiting) return node;
         turn.forEach(it => { if (it.kind === 'cards') node.appendChild(this.buildCards(it.payload, 'ai-why-t' + index + '-')); });
+        turn.forEach(it => { if (it.kind === 'compare') { node.appendChild(this.buildCompare(it.payload, it.fresh)); delete it.fresh; } });
         turn.forEach(it => { if (it.kind === 'peers') node.appendChild(this.buildPeers(it.payload)); });
         return node;
     },
@@ -926,7 +955,7 @@ const advisor = {
         // The cards' own note already says to check the shop; the bottom line
         // then only says the AI can be wrong.
         const disc = box.querySelector('.ai-disclaimer');
-        if (disc) disc.textContent = latest.some(it => it.kind === 'cards') ? this.DISCLAIMER_SHORT : this.DISCLAIMER;
+        if (disc) disc.textContent = latest.some(it => it.kind === 'cards' || it.kind === 'compare') ? this.DISCLAIMER_SHORT : this.DISCLAIMER;
         if (typeof hero !== 'undefined') hero.syncCompact();
         const input = document.getElementById('hero-input');
         const asked = latest[0] && latest[0].kind === 'user';
@@ -1014,6 +1043,76 @@ const advisor = {
         return wrap;
     },
 
+    // The best value in a comparison row, per laptop: none when a value is
+    // unknown or all are the same; a tie marks each of them.
+    bestOf: function(values, lowest) {
+        if (values.some(v => !Number.isFinite(v)) || values.every(v => v === values[0])) return values.map(() => false);
+        const best = lowest ? Math.min(...values) : Math.max(...values);
+        return values.map(v => v === best);
+    },
+
+    // Two or three laptops side by side (docs/specs/compare-in-chat.md). Values
+    // and marks come from the payload, never the AI's text. The roles keep it a
+    // table for screen readers when phones lay the rows out as a grid.
+    buildCompare: function(p, fresh) {
+        const ls = p.listings, n = ls.length, at = ls.findIndex(l => l.id === p.pick);
+        const spec = l => (l.specs && typeof l.specs === 'object' ? l.specs : {});
+        const level = (l, k) => (l.levels && typeof l.levels === 'object' && typeof l.levels[k] === 'number' ? l.levels[k] : NaN);
+        const gb = v => (typeof v === 'number' && v > 0 ? v : NaN);
+        const text = v => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 60) : '');
+        const unknown = tr('ai.cmp-unknown');
+        const pick = i => (i === at ? ' is-pick' : '');
+        const rows = [
+            ['price', tr('spec.price'), l => app.priceText(Number(l.priceRm), l.priceFrom === true), l => Number(l.priceRm), tr('ai.cmp-cheapest')],
+            ['ram', 'RAM', l => (gb(spec(l).ramGb) ? this.formatGb(spec(l).ramGb) : unknown), l => gb(spec(l).ramGb), tr('ai.cmp-largest')],
+            ['storage', tr('spec.storage'), l => (gb(spec(l).storageGb) ? this.formatGb(spec(l).storageGb) : unknown), l => gb(spec(l).storageGb), tr('ai.cmp-largest')],
+            ['cpu', 'CPU', l => text(spec(l).cpu) || unknown, l => level(l, 'cpu'), tr('ai.cmp-faster')],
+            ['gpu', 'GPU', l => text(spec(l).gpu) || tr('ai.cmp-built-in'), l => level(l, 'gpu'), tr('ai.cmp-stronger')]
+        ];
+        const tagged = at >= 0 || ls.some(l => l.substituteFor);
+        const head = ls.map((l, i) => {
+            const shop = app.shopOf(l), shopLabel = shop === 'lazada' ? 'Lazada' : 'Shopee', href = app.safeShopUrl(l.url, shop);
+            const name = this.cardTitle(l.displayName, l.name.slice(0, 300));
+            const thumb = app.compareImageUrl({ imageUrl: l.imageUrl }, shop);
+            let photo = this.thumbPlaceholder();
+            if (thumb) {
+                photo = app.el('img', { class: 'ai-cmp-photo', src: thumb, alt: '', loading: 'lazy', decoding: 'async', width: 72, height: 60 });
+                photo.addEventListener('error', () => photo.replaceWith(this.thumbPlaceholder()));
+            }
+            const link = href ? app.el('a', { class: 'ai-cmp-shop', href, target: '_blank', rel: 'noopener noreferrer nofollow sponsored',
+                'aria-label': tr('models.open-on-aria', { name, shopLabel }) }, [app.shopIcon(shop, 20), n === 3 ? shopLabel : tr('ai.view-on', { shopLabel })])
+                : app.el('span', { class: 'ai-cmp-shop' }, [app.shopIcon(shop, 20), shopLabel]);
+            if (href) {
+                const counted = () => this.track(`card_${shop}_click`, l.id.slice(0, 120));
+                link.addEventListener('click', counted);
+                link.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
+            }
+            return app.el('th', { scope: 'col', role: 'columnheader', class: 'ai-cmp-col' + pick(i) }, app.el('div', { class: 'ai-cmp-top', style: `--c:${i}` }, [
+                tagged ? app.el('div', { class: 'ai-cmp-tags' }, [
+                    i === at ? app.el('p', { class: 'ai-cmp-tag' }, [app.lineIcon('star'), tr('ai.cmp-pick')]) : null,
+                    l.substituteFor ? app.el('p', { class: 'ai-cmp-tag is-sub' }, [app.lineIcon('swap'), tr('ai.cmp-substitute')]) : null]) : null,
+                photo, app.el('span', { class: 'ai-cmp-name', text: name }), link]));
+        });
+        const body = rows.map(([key, label, show, value, word], r) => {
+            const best = this.bestOf(ls.map(value), key === 'price');
+            return app.el('tr', { role: 'row', class: 'ai-cmp-' + key, style: `--r:${r}` }, [app.el('th', { scope: 'row', role: 'rowheader', text: label }),
+                ls.map((l, i) => app.el('td', { role: 'cell', class: pick(i).trim() || null }, [app.el('span', { class: 'ai-cmp-value', text: show(l) }),
+                    best[i] ? app.el('span', { class: 'ai-cmp-best' }, [app.lineIcon('check'), word]) : null,
+                    key === 'price' && l.overBudget === true ? app.el('span', { class: 'ai-cmp-over', text: tr('ai.over-budget') }) : null]))]);
+        });
+        const asOf = typeof p.pricesAsOf === 'string' ? p.pricesAsOf.slice(0, 10) : '';
+        const open = app.el('button', { type: 'button', class: 'btn-secondary ai-cmp-open' }, [app.lineIcon('compare'), tr('ai.cmp-open')]);
+        open.addEventListener('click', () => { app.replaceCompareWithListings(ls); app.switchTab('compare'); });
+        const card = app.el('div', { class: 'ai-cmp' + (n === 3 ? ' is-three' : '') + (at >= 0 ? ' has-pick' : '') + (fresh ? ' is-new' : ''), style: `--n:${n};--at:${at}` }, [
+            app.el('table', { role: 'table', 'aria-label': tr('ai.cmp-aria', { n }) }, [
+                app.el('thead', { role: 'rowgroup' }, app.el('tr', { role: 'row' }, [app.el('th', { scope: 'col', role: 'columnheader' }, app.el('span', { class: 'sr-only', text: tr('compare.specs') })), head])),
+                app.el('tbody', { role: 'rowgroup' }, body)]),
+            app.el('div', { class: 'ai-cmp-foot' }, [app.el('p', { text: this.cardsNote(ls, asOf, p.pricesAsOfByShop) }), open])]);
+        // The entrance is over: coming back to this page never plays it again.
+        if (fresh) setTimeout(() => card.classList.remove('is-new'), 2000);
+        return card;
+    },
+
     // opts lets Quick Match reuse the card (UI/UX spec, Phase 3a) without
     // clashing with the chat: its own element ids, its own button actions
     // (the chat's handlers only exist when the AI is on) and its own count
@@ -1030,12 +1129,7 @@ const advisor = {
 
         // Image and link go through the Teroka grid's own allowlists: a Shopee
         // CDN hash, or a Lazada image on an allowed host; a link on that shop.
-        let thumb = null;
-        if (shop === 'lazada') {
-            thumb = app.modelImageUrl({ shop: 'lazada', imageUrl: l.imageUrl });
-        } else if (typeof l.imageUrl === 'string' && l.imageUrl.startsWith(app.MODEL_IMAGE_HOST)) {
-            thumb = app.modelImageUrl(l.imageUrl.slice(app.MODEL_IMAGE_HOST.length));
-        }
+        const thumb = app.compareImageUrl({ imageUrl: l.imageUrl }, shop);
         const href = app.safeShopUrl(l.url, shop);
         const head = app.el(href ? 'a' : 'div', {
             class: 'ai-card-head',

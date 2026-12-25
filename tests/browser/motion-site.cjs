@@ -148,14 +148,14 @@ const running = (p, sel) => p.evaluate((s) => {
     await t.ctx.close();
   }
   {
-    const t = await page(browser, { width: 1366, bodies: [require('./motion-chat.cjs').run(require('./motion-chat.cjs').tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('3')] }), require('./motion-chat.cjs').say('Ini dia.'))] });
+    const t = await page(browser, { width: 1366, bodies: [require('./motion-chat.cjs').run(require('./motion-chat.cjs').tool('c1', 'show_comparison', { listings: [L('1'), L('2'), L('3')] }), require('./motion-chat.cjs').say('Ini dia.'))] });
     await spy(t.ctx);
     await t.p.evaluate(() => advisor.ask('Kejuruteraan RM3000'));
     await t.p.waitForFunction(() => advisor.state.status !== 'streaming', null, { timeout: 15000 }).catch(() => {});
     await t.p.waitForTimeout(200);
-    await t.p.click('.ai-followups .ai-chip:has-text("Bandingkan 3 ini")');
+    await t.p.click('.ai-cmp-open');
     await t.p.waitForTimeout(1000);
-    ok(await t.p.evaluate(() => !document.getElementById('view-compare').classList.contains('hidden') && document.querySelectorAll('#compare-tbody tr').length > 0), '"Bandingkan 3 ini" lands on a filled compare table');
+    ok(await t.p.evaluate(() => !document.getElementById('view-compare').classList.contains('hidden') && document.querySelectorAll('#compare-tbody tr').length > 0), '"Buka di Bandingkan" lands on a filled compare table');
     await t.ctx.close();
   }
   {
