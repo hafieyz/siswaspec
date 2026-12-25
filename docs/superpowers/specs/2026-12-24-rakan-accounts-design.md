@@ -297,3 +297,16 @@ reviews, website widget.
 - A shop's totals count only the days when the listing was its own.
 - A dismissed request can be put back. A finished one can't, because the number may already have changed.
 - Changing the login number stops a link that was already sent.
+
+## Added 25 December: the shop marks itself on the map
+
+The owner checks a position instead of looking it up.
+
+- The form asks for a pin. If the map cannot load, the application still goes without one and the owner adds the position by hand.
+- The pin is placed with "Guna lokasi saya" or by moving the map under a fixed pin. There is no address search service. The map starts at UPTM Cheras.
+- "Guna lokasi ini" needs a map that was moved and is at street level.
+- The address box takes a written address only, never a link.
+- More than 10 km from every campus is still accepted, with a line about the waiting list.
+- The admin sees the pin, can move it, and still ticks "Address confirmed" by hand. A pin never approves anything.
+- An address request uses the same map. One press changes address, position and area, on the live card too.
+- Only the confirmed pin is sent, never the phone's location.
