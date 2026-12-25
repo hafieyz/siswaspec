@@ -1,6 +1,6 @@
 // Admin Overview (docs/specs/admin-dashboard-v2.md, "3. Site"): the panels at
 // the top of /admin for the DeepSeek balance and Tanya activity, shop taps,
-// listing freshness, moderation and traffic. Every /admin-api call and
+// listing freshness and traffic. Every /admin-api call and
 // /data/models.json are faked here with page.route; no real API is called.
 // The overview states come from tests/browser/fixtures/admin-overview.json.
 const fs = require('fs');
@@ -66,13 +66,13 @@ async function open(browser, api, opts = {}) {
   await ctx.route('**/admin-api/**', api.handle);
   await ctx.route('**/data/models.json*', api.handleModels);
   if (opts.universitiesFail) await ctx.route('**/data/universities.json*', (r) => r.fulfill({ status: 500, body: '' }));
-  await ctx.route(/\/admin\.html$/, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': CSP } }); });
+  await ctx.route(/\/admin\.html/, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': CSP } }); });
   const p = await ctx.newPage();
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error' && !/status of (401|500|503)/.test(m.text())) errors.push(m.text()); });
   await p.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI)); });
-  await p.goto(SITE + '/admin.html');
+  await p.goto(SITE + '/admin.html#numbers');
   await p.waitForSelector('#login:not([hidden])');
   await p.fill('#password', 'not-the-real-password');
   await p.fill('#code', '123456');
@@ -130,7 +130,6 @@ async function scenario(browser, overview, fn, opts) {
     check(!/Overdue/.test(shopee) && /4 h ago/.test(shopee), `Shopee (4 h) is not Overdue ("${shopee}")`);
     check(lines.includes('Prices over 48 h old: 1 of 3'), `"Prices over 48 h old: 1 of 3" (${lines.join(' / ')})`);
     check(await text(p, '#listings > small') === 'Prices over 48 h old are hidden from students.', 'the listings note says stale prices are hidden');
-    check(await text(p, '#moderation .body') === '1 reported waiting · 3 hidden', `moderation counts ("${await text(p, '#moderation .body')}")`);
     const req = api.modelsRequests[0];
     check(api.modelsRequests.length === 1 && new URL(req.url()).pathname === '/data/models.json', 'models.json is fetched once from the same origin');
     const links = await p.$$eval('#overview a[target]', (els) => els.map((a) => [a.textContent.replace(/\s+/g, ' ').trim(), a.href, a.target, a.rel]));
@@ -142,11 +141,6 @@ async function scenario(browser, overview, fn, opts) {
     check(await p.$$eval('#overview img', (els) => els.length) === 0, 'no img element was made from the data');
     const short = await p.$$eval('#overview button, #overview a', (els) => els.filter((e) => e.getBoundingClientRect().height > 0 && e.getBoundingClientRect().height < 44).map((e) => e.textContent.trim()));
     check(short.length === 0, `overview buttons and links are at least 44px tall (${short.join(', ')})`);
-
-    // The moderation shortcut picks the Reported tab.
-    await p.click('#tab-hidden');
-    await p.click('#moderation a');
-    check(await p.$eval('#tab-reported', (e) => e.getAttribute('aria-selected')) === 'true' && await p.evaluate(() => document.activeElement.id) === 'tab-reported', 'View reported selects and focuses the Reported tab');
 
     // Refresh: disabled while loading, then the new time.
     api.delay = 400;
@@ -212,13 +206,13 @@ async function scenario(browser, overview, fn, opts) {
   // from the overview minus the official names in /data/universities.json.
   await scenario(browser, 'healthy', async (p) => {
     const rows = await p.$$eval('#unlisted .body li', (els) => els.map((li) => li.querySelector('span').textContent + ' | ' + li.querySelector('strong').textContent));
-    check(JSON.stringify(rows) === JSON.stringify(['UPTM | 2 siaran', 'Kolej X | 1 siaran', '<b>Kolej</b> Y | 1 siaran']),
+    check(JSON.stringify(rows) === JSON.stringify(['UPTM | 2 posts', 'Kolej X | 1 post', '<b>Kolej</b> Y | 1 post']),
       `unlisted: names not on the list with counts, "Universiti Malaya" left out (${JSON.stringify(rows)})`);
     check(await p.$$eval('#unlisted .body b', (els) => els.length) === 0, 'unlisted: a name with HTML stays text');
-    check(await text(p, '#unlisted h3') === 'Nama universiti belum dalam senarai', `unlisted: heading ("${await text(p, '#unlisted h3')}")`);
+    check(await text(p, '#unlisted h3') === 'University names not in the list', `unlisted: heading ("${await text(p, '#unlisted h3')}")`);
   });
   await scenario(browser, (() => { const o = clone(FIXTURES.healthy); o.body.universities = [{ name: 'Universiti Malaya', count: 3 }]; return o; })(), async (p) => {
-    check(await text(p, '#unlisted .body') === 'Semua nama universiti ada dalam senarai.', `unlisted, all on the list: empty state ("${await text(p, '#unlisted .body')}")`);
+    check(await text(p, '#unlisted .body') === 'Every university name is in the list.', `unlisted, all on the list: empty state ("${await text(p, '#unlisted .body')}")`);
   });
   await scenario(browser, 'empty', async (p) => {
     check(await text(p, '#unlisted .body') === 'No university data yet.', `unlisted, panel null: "No university data yet." ("${await text(p, '#unlisted .body')}")`);
@@ -232,7 +226,6 @@ async function scenario(browser, overview, fn, opts) {
   await scenario(browser, 'empty', async (p) => {
     check(await text(p, '#advisor .body') === 'No advisor data yet.', `empty: "No advisor data yet." ("${await text(p, '#advisor .body')}")`);
     check(await text(p, '#clicks .body') === 'No click data yet.', 'empty: "No click data yet."');
-    check(await text(p, '#moderation .body') === 'No moderation data yet.', 'empty: "No moderation data yet."');
     check(!(await visible(p, '#health')), 'empty: no badge');
   });
 
@@ -268,7 +261,9 @@ async function scenario(browser, overview, fn, opts) {
   await scenario(browser, 'error', async (p, api) => {
     check(await text(p, '#updated') === "Overview couldn't load.", `500: "Overview couldn't load." ("${await text(p, '#updated')}")`);
     check(await text(p, '#refresh') === 'Retry' && !(await visible(p, '#panels')), 'with Retry and no panels');
-    check((await texts(p, '#tab-reported')).length === 1 && await visible(p, '#reported'), 'moderation stays usable');
+    await p.click('#menu a[href="#posts"]');
+    check((await texts(p, '#tab-reported')).length === 1 && await visible(p, '#reported'), 'the posts stay usable');
+    await p.click('#menu a[href="#numbers"]');
     api.overview = 'healthy';
     await p.click('#refresh');
     await waitFor(p, () => /^Updated/.test(document.querySelector('#updated').textContent));
@@ -299,14 +294,13 @@ async function scenario(browser, overview, fn, opts) {
       const tag = `390px ${scheme}`;
       check(await p.evaluate(() => document.documentElement.scrollWidth) <= 390, `${tag}: no sideways scroll (${await p.evaluate(() => document.documentElement.scrollWidth)})`);
       const order = await p.evaluate(() => {
-        const ids = ['advisor', 'clicks', 'listings', 'moderation', 'traffic'].map((id) => document.getElementById(id));
-        const tabs = document.querySelector('.tabs');
-        const all = [...ids, tabs];
+        const ids = ['advisor', 'clicks', 'listings', 'traffic'].map((id) => document.getElementById(id));
+        const all = ids;
         const tops = all.map((e) => e.getBoundingClientRect().top);
         const domOk = all.every((e, i) => i === 0 || (all[i - 1].compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING));
         return { domOk, visualOk: tops.every((t, i) => i === 0 || t > tops[i - 1]) };
       });
-      check(order.domOk && order.visualOk, `${tag}: order is advisor, clicks, listings, moderation, traffic, tabs (${JSON.stringify(order)})`);
+      check(order.domOk && order.visualOk, `${tag}: order is advisor, clicks, listings, traffic (${JSON.stringify(order)})`);
       const short = await p.$$eval('#overview button, #overview a', (els) => els.filter((e) => e.getBoundingClientRect().height > 0 && e.getBoundingClientRect().height < 44).map((e) => e.textContent.trim()));
       check(short.length === 0, `${tag}: overview targets at least 44px tall (${short.join(', ')})`);
       backgrounds[scheme] = await p.evaluate(() => [getComputedStyle(document.body).backgroundColor, getComputedStyle(document.querySelector('#advisor')).backgroundColor]);
