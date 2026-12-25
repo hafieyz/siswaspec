@@ -75,7 +75,7 @@ const parts = {
     check(await o.use.isEnabled(), 'Change opens on the pin that is there');
     await o.p.getByRole('button', { name: 'Tutup peta' }).click();
     check(/Lokasi ditanda/.test(await o.f.textContent()), 'closing keeps it');
-    await send(o.f); await o.p.locator('.celebrate').waitFor();
+    await send(o.f); await o.p.locator('section[lang="ms"] .celebrate').waitFor();
     const s = o.net.sent[0];
     check(s.lon > 101.7374 && s.lon < 101.742 && s.lat > 3.1276 && s.lat < 3.13 && Object.keys(s).length === 12, `the pin goes with the form (${s.lat}, ${s.lon})`);
     check(o.net.leaflet === 1 && !o.errors.length, `the map code loads once, no errors under the real CSP (${o.errors.join(' | ')})`);
@@ -101,7 +101,7 @@ const parts = {
     await o.p.waitForFunction(() => !document.querySelector('.sp-use').disabled);
     check(/Semak:/.test(await says(o)), 'my location moves the map and asks to check the door');
     await o.use.click();
-    await fill(o.f); await send(o.f); await o.p.locator('.celebrate').waitFor();
+    await fill(o.f); await send(o.f); await o.p.locator('section[lang="ms"] .celebrate').waitFor();
     check(Math.abs(o.net.sent[0].lat - 3.139) < 1e-5 && Math.abs(o.net.sent[0].lon - 101.6869) < 1e-5, 'unmoved, the pin is where the phone was');
     await o.ctx.close();
     for (const [what, at] of [['refused', null], ['abroad', { latitude: 1.29, longitude: 98 }]]) {
@@ -119,7 +119,7 @@ const parts = {
     await o.p.waitForFunction(() => !document.querySelector('.sp-use').disabled);
     await o.use.click();
     await o.f.locator('.sp-far').waitFor();
-    await fill(o.f); await send(o.f); await o.p.locator('.celebrate').waitFor();
+    await fill(o.f); await send(o.f); await o.p.locator('section[lang="ms"] .celebrate').waitFor();
     check(o.net.sent[0].lat === 4.2, 'far from every campus: told about the waiting list, and still accepted');
     await o.ctx.close();
   },
@@ -130,7 +130,7 @@ const parts = {
       await o.p.waitForFunction(() => !document.querySelector('.sp-pick') && /Peta tidak dapat dimuatkan/.test(document.querySelector('section[lang="ms"] form').textContent));
       check(await o.mark.isVisible(), `${what}: said, and it can be tried again`);
       if (extra.script) { o.net.script = 'ok'; await o.mark.click(); await ready(o); check(true, 'the second try works'); await o.p.keyboard.press('Escape'); }
-      await fill(o.f); await send(o.f); await o.p.locator('.celebrate').waitFor();
+      await fill(o.f); await send(o.f); await o.p.locator('section[lang="ms"] .celebrate').waitFor();
       check(!('lat' in o.net.sent[0]) && Object.keys(o.net.sent[0]).length === 10, `${what}: the form still goes, without a pin`);
       await o.ctx.close();
     }
@@ -159,8 +159,8 @@ for (const [width, scheme, height] of [[320, 'light', 568], [390, 'dark', 800], 
     await o.use.click();
     await o.f.locator('.sp-still .leaflet-tile-loaded').first().waitFor();
     await o.p.evaluate(axe);
-    const bad = await o.p.evaluate(() => axe.run('.sp-field', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] }).then((r) => r.violations.map((v) => v.id + ' ' + v.nodes[0].target)));
-    const fit = await o.p.evaluate(() => [document.documentElement.scrollWidth <= innerWidth, [...document.querySelectorAll('.sp-field button')].every((e) => e.getBoundingClientRect().height >= 44)]);
+    const bad = await o.p.evaluate(() => axe.run('section[lang="ms"] .sp-field', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] }).then((r) => r.violations.map((v) => v.id + ' ' + v.nodes[0].target)));
+    const fit = await o.p.evaluate(() => [document.documentElement.scrollWidth <= innerWidth, [...document.querySelectorAll('section[lang="ms"] .sp-field button')].every((e) => e.getBoundingClientRect().height >= 44)]);
     check(!bad.length && fit.every(Boolean), `${width} ${scheme} marked: fits, axe finds nothing (${bad.join(' | ')} ${fit})`);
     if (SHOTS) await o.f.locator('.sp-field').screenshot({ path: `${SHOTS}/pin-marked-${width}.png` });
     await o.ctx.close();

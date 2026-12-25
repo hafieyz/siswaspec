@@ -2,7 +2,10 @@
    .rakan-form box holds an Instagram button, which stays if this script does
    not run. The API checks everything again (siswaspec-api, rakan_rules.py);
    the checks here only save a trip. A shop is never told that its number is
-   already known: the API answers the same either way. */
+   already known: the API answers the same either way.
+
+   One language shows at a time. When it changes, rakan-join.js calls
+   RakanForm.carry, and what was typed moves to the other form. */
 (function () {
     // Same address as API_BASE in app.js, which this page does not load.
     const API = 'https://api-production-60dc.up.railway.app/api/partner-applications';
@@ -68,6 +71,9 @@
     const ORDER = ['shopName', 'address', 'pin', 'area', 'state', 'ssm', 'services', 'contactName', 'whatsapp', 'agreeRules', 'agreeStore'];
     const FILL = { shopName: 'organization', address: 'street-address', contactName: 'name', whatsapp: 'tel' };
 
+    const forms = {};
+    let sending = false;
+
     // Every word below is ours; nothing a visitor typed is ever put in HTML.
     function markup(w, lang, h) {
         const id = (k) => `rf-${lang}-${k}`;
@@ -98,7 +104,7 @@
     function start(box) {
         const lang = box.closest('[lang]').lang === 'en' ? 'en' : 'ms';
         const w = WORDS[lang];
-        const heading = lang === 'en' ? 'h4' : 'h3';
+        const heading = 'h3';
         const form = document.createElement('form');
         form.className = 'rf';
         form.noValidate = true;
@@ -156,7 +162,7 @@
 
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (button.disabled) return;
+            if (sending) return;
             const bad = ORDER.filter((k) => { const ok = good(k); mark(k, ok); return !ok; });
             if (bad.length) {
                 const list = document.createElement('ul');
@@ -171,9 +177,10 @@
                 show(w.fix(bad.length), list);
                 return;
             }
-            summary.hidden = true;
-            button.disabled = true;
-            button.textContent = w.sending;
+            // The same form in both languages: they wait, fail and finish together.
+            const all = Object.values(forms);
+            sending = true;
+            all.forEach((f) => f.wait());
             const body = { website: form.elements.website.value, services: services(), agreeRules: true, agreeStore: true };
             for (const k of TEXT) body[k] = at(k).value.trim();
             body.area = window.ShopInfo.joinPlace(body.area, at('state').value);
@@ -184,19 +191,49 @@
                 method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: stop.signal
             }).then((r) => r.status, () => 0);
             clearTimeout(timer);
-            if (status === 201) {
-                const done = window.Celebrate({ tag: heading, icon: 'chat', ...w.done });
-                box.replaceChildren(done);
-                done.focus();
-                done.scrollIntoView({ block: 'center' });
-                return;
-            }
-            button.disabled = false;
-            button.textContent = w.send;
-            if (status === 429) failed(w.busy, w.busyText);
-            else failed(w.failed, w.failedText);
+            sending = false;
+            all.forEach((f) => f.answer(status));
         });
+
+        forms[lang] = {
+            form, pin,
+            wait() {
+                summary.hidden = true;
+                button.disabled = true;
+                button.textContent = w.sending;
+            },
+            answer(status) {
+                if (status === 201) {
+                    const done = window.Celebrate({ tag: heading, icon: 'chat', ...w.done });
+                    delete forms[lang];
+                    box.replaceChildren(done);
+                    done.focus();
+                    done.scrollIntoView({ block: 'center' });
+                    return;
+                }
+                button.disabled = false;
+                button.textContent = w.send;
+                if (status === 429) failed(w.busy, w.busyText);
+                else failed(w.failed, w.failedText);
+            },
+            copy(from) {
+                const mine = form.querySelectorAll('[name]'); // the same boxes in the same order
+                from.form.querySelectorAll('[name]').forEach((e, i) => {
+                    if (e.type === 'checkbox') mine[i].checked = e.checked;
+                    else mine[i].value = e.value;
+                });
+                pin.copy(from.pin);
+                ORDER.forEach((k) => mark(k, true));
+                summary.hidden = true;
+            }
+        };
     }
 
     document.querySelectorAll('.rakan-form').forEach(start);
+    window.RakanForm = {
+        carry(to) {
+            const from = forms[to === 'en' ? 'ms' : 'en'];
+            if (forms[to] && from) forms[to].copy(from);
+        }
+    };
 })();

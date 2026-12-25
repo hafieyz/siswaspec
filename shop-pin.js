@@ -250,18 +250,26 @@
         const self = {
             node, value: null, broken: false,
             focus() { node.querySelector('button').focus(); },
-            complain(text) { error.textContent = text || ''; error.hidden = !text; }
+            complain(text) { error.textContent = text || ''; error.hidden = !text; },
+            // Take over what another field holds (the same form in the other language).
+            copy(from) { self.broken = from.broken; place(from.value); }
         };
         let map = null;
+        let placed = 0;
 
         async function open() {
             const got = await pick({ lang, at: self.value, start });
-            if (got.at) { self.value = got.at; self.broken = false; } else if (got.broken) self.broken = true;
-            if (got.at || got.broken) { self.complain(''); draw(); changed(); }
+            if (got.at || got.broken) { self.broken = !got.at; place(got.at || self.value); changed(); }
             self.focus();
-            if (!got.at || !warnFar) return;
-            const far = await isFar(got.at);
-            if (self.value === got.at && far) body.append(make('div', 'sp-far', w.far));
+        }
+        async function place(at) {
+            self.value = at;
+            self.complain('');
+            draw();
+            const mine = ++placed; // only the latest answer counts
+            if (!at || !warnFar) return;
+            const far = await isFar(at);
+            if (mine === placed && far) body.append(make('div', 'sp-far', w.far));
         }
         function draw() {
             const go = self.value ? press('sp-change', open, w.change) : press('btn-secondary sp-open', open, icon('pin'), w.open);

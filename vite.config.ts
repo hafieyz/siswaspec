@@ -32,7 +32,11 @@ export default defineConfig({
     target: 'es2022',
     modulePreload: { polyfill: false },
     rollupOptions: {
-      input: { loader: fileURLToPath(new URL('./src/loader.ts', import.meta.url)) },
+      input: {
+        loader: fileURLToPath(new URL('./src/loader.ts', import.meta.url)),
+        // Jadi Rakan's mascot, without React.
+        'page-mascot': fileURLToPath(new URL('./src/page-mascot.ts', import.meta.url)),
+      },
       output: {
         entryFileNames: 'islands/[name].js',
         chunkFileNames: 'islands/c/[name]-[hash].js',
