@@ -68,6 +68,18 @@ function fakeApi(opts = {}) {
       api.log.unshift({ at: '2026-12-13T03:05:00Z', action, ok: true, kind, postId: id, detail: '' });
       return json(route, 200, { status });
     }
+    const d = p.match(/^posts\/(\w+)\/(\w+)\/delete$/);
+    if (d && req.method() === 'POST') {
+      api.writes.push({ path: url.pathname, method: req.method(), headers: req.headers() });
+      if (api.slow) await new Promise((r) => setTimeout(r, api.slow));
+      if (api.deleteFails) return json(route, api.deleteFails.status, { detail: api.deleteFails.detail });
+      const [, kind, id] = d;
+      const found = Object.values(api.lists).flat().find((x) => x.kind === kind && x.id === id);
+      const goes = (x) => (x.kind === kind && x.id === id) || (kind === 'question' && x.kind === 'answer' && x.questionTitle === found.title);
+      for (const name of Object.keys(api.lists)) api.lists[name] = api.lists[name].filter((x) => !goes(x));
+      api.log.unshift({ at: '2026-12-13T03:06:00Z', action: 'delete', ok: true, kind, postId: id, detail: '' });
+      return json(route, 200, { deleted: true, answers: found.answers });
+    }
     return json(route, 404, { detail: 'Not Found' });
   };
   return api;
@@ -80,7 +92,7 @@ async function open(browser, api, { width = 1280, height = 900, scheme = 'light'
   const p = await ctx.newPage();
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
-  p.on('console', (m) => { if (m.type() === 'error' && !/status of (401|429|503)/.test(m.text())) errors.push(m.text()); });
+  p.on('console', (m) => { if (m.type() === 'error' && !/status of (401|404|409|429|503)/.test(m.text())) errors.push(m.text()); });
   await p.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI)); });
   await p.goto(SITE + '/admin.html#posts');
   return { ctx, p, errors };
@@ -283,6 +295,103 @@ const settle = (p) => p.waitForFunction(() => !document.querySelector('#dashboar
     check(ph.errors.length === 0, `${tag}: no page errors (${ph.errors.join(' | ')})`);
     check((await ph.p.evaluate(() => window.__csp)).length === 0, `${tag}: no CSP violations`);
     await ph.ctx.close();
+  }
+
+  // Deleting a hidden post: only on Hidden, asked once more, and gone for good.
+  {
+    const api = fakeApi();
+    api.signedIn = true;
+    const at = { createdAt: '2026-12-13T01:00:00Z', answers: 0, hasPhoto: false };
+    const auto = post('submission', 'd1', { title: 'Dell 14', status: 'pending', reports: 3, ...at, hasPhoto: true });
+    const asked = post('question', 'd2', { title: 'Beli mana?', text: 'Di KL.', status: 'rejected', ...at, answers: 2 });
+    const plain = post('submission', 'd3', { title: 'HP 15', status: 'rejected', ...at });
+    const reply = post('answer', 'd4', { questionTitle: 'Beli mana?', text: 'Low Yat.', ...at });
+    api.lists = { reported: [], hidden: [auto, asked, plain], latest: [auto, asked, plain, reply] };
+    const { ctx, p, errors } = await open(browser, api);
+    await p.waitForSelector('#dashboard:not([hidden])');
+    await settle(p);
+    const texts = (sel) => p.$$eval(sel, (els) => els.filter((e) => e.getClientRects().length).map((e) => e.textContent));
+    const said = () => p.$eval('#status', (e) => e.textContent);
+    const card = (n) => `#hidden article:nth-child(${n})`;
+    const press = (n, name) => p.locator(card(n)).getByRole('button', { name, exact: true }).click();
+    const titles = async (list) => (await cards(p, list)).map((c) => c.title || c.context || '?');
+    check(!(await texts('#latest button')).includes('Delete'), 'Latest has no Delete');
+    await p.click('#tab-hidden');
+    check((await texts(card(1) + ' .actions button')).join() === 'Unhide,Keep hidden,Delete', `a post hidden by reports has three buttons (${await texts(card(1) + ' .actions button')})`);
+    check((await texts(card(3) + ' .actions button')).join() === 'Unhide,Delete', `one the owner hid has two (${await texts(card(3) + ' .actions button')})`);
+    check(/Hidden by 3 reports/.test(await p.textContent(card(1))) && !/Hidden by/.test(await p.textContent(card(3))), 'and only the first says "Hidden by 3 reports"');
+
+    if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, 'hidden-1280.png') });
+    await press(1, 'Keep hidden');
+    await waitFor(p, () => /Kept hidden/.test(document.querySelector('#status').textContent));
+    check(api.writes.at(-1).path === '/admin-api/posts/submission/d1/hide', `Keep hidden hides it for good (${api.writes.at(-1).path})`);
+    check((await texts(card(1) + ' .actions button')).join() === 'Unhide,Delete' && !/Hidden by/.test(await p.textContent(card(1))), 'the card stays in its place, without the note');
+    check(await p.evaluate(() => document.querySelector('#hidden article').contains(document.activeElement)), 'and keeps the focus');
+
+    const before = api.writes.length;
+    await press(1, 'Delete');
+    let sure = await p.textContent(card(1) + ' .sure');
+    check(/can't be undone/.test(sure) && /photo will be deleted too/.test(sure), `a review with a photo says so (${sure})`);
+    check(await p.evaluate(() => document.activeElement.textContent) === 'Cancel', 'the focus is on Cancel');
+    await press(1, 'Cancel');
+    check(await p.evaluate(() => document.activeElement.textContent) === 'Delete' && !(await p.locator('.sure').count()) && api.writes.length === before, 'Cancel changes nothing and goes back to Delete');
+
+    api.deleteFails = { status: 503, detail: 'bucket not reachable' };
+    await press(1, 'Delete');
+    await press(1, 'Delete for good');
+    await waitFor(p, () => /photo storage/.test(document.querySelector('#status').textContent));
+    check(/photo storage did not answer/.test(await said()) && (await titles('hidden')).length === 3, `storage down: the review stays (${await said()})`);
+    api.deleteFails = null;
+    api.slow = 300;
+    if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, 'delete-1280.png') });
+    await p.locator(card(1)).getByRole('button', { name: 'Delete for good' }).evaluate((b) => { b.click(); b.click(); });
+    await waitFor(p, () => /Deleted\./.test(document.querySelector('#status').textContent));
+    api.slow = 0;
+    const deletes = () => api.writes.filter((w) => /delete$/.test(w.path));
+    check(deletes().length === 2 && deletes()[1].path === '/admin-api/posts/submission/d1/delete' && deletes()[1].headers['x-admin'] === '1', `two taps send one delete (${deletes().map((w) => w.path)})`);
+    check((await titles('hidden')).join() === 'Beli mana?,HP 15' && !(await titles('latest')).includes('Dell 14') && await tabCount(p, 'hidden') === 'Hidden (2)', `the review leaves Hidden and Latest (${await titles('hidden')})`);
+    check(await p.evaluate(() => document.querySelector('#hidden article').contains(document.activeElement)), 'the focus goes to the next card');
+    check(!(await said()).includes('Undo') && await p.locator('#toast-do').isHidden(), 'and nothing promises an undo');
+
+    await press(1, 'Delete');
+    sure = await p.textContent(card(1) + ' .sure');
+    check(/2 answers will be deleted too/.test(sure), `a question says how many answers go (${sure})`);
+    await press(1, 'Delete for good');
+    await waitFor(p, () => /with 2 answers/.test(document.querySelector('#status').textContent));
+    await settle(p);
+    check((await titles('hidden')).join() === 'HP 15' && !/Low Yat/.test(await p.textContent('#latest')), 'its answers leave the page too');
+    check(await p.evaluate(() => !!document.activeElement.closest('#hidden')), 'and the focus stays in the list');
+
+    api.deleteFails = { status: 409, detail: 'still showing' };
+    api.lists.hidden = [];
+    await press(1, 'Delete');
+    await press(1, 'Delete for good');
+    await waitFor(p, () => /can see/.test(document.querySelector('#status').textContent));
+    await settle(p);
+    check(/Students can see this post again/.test(await said()) && (await titles('hidden')).length === 0, `shown again elsewhere: it says so and loads the lists again (${await said()})`);
+    await waitFor(p, () => /You deleted/.test(document.querySelector('#log').textContent));
+    check(/You deleted a question/.test(await p.textContent('#log')), 'the log says it');
+    check(errors.length === 0 && (await p.evaluate(() => window.__csp)).length === 0, `deleting: no page errors, no CSP violations (${errors.join(' | ')})`);
+    await ctx.close();
+
+    // Already gone: another window deleted it.
+    const gone = fakeApi();
+    gone.signedIn = true;
+    gone.lists = { reported: [], hidden: [plain], latest: [plain] };
+    gone.deleteFails = { status: 404, detail: 'not found' };
+    const g = await open(browser, gone, { width: 320, height: 700, scheme: 'dark' });
+    await g.p.waitForSelector('#dashboard:not([hidden])');
+    await settle(g.p);
+    await g.p.click('#tab-hidden');
+    const b = (name) => g.p.locator('#hidden').getByRole('button', { name, exact: true });
+    await b('Delete').click();
+    const fit = await g.p.evaluate(() => ({ wide: document.documentElement.scrollWidth, short: [...document.querySelectorAll('#hidden button')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().height < 44).length }));
+    check(fit.wide <= 320 && fit.short === 0, `320px: the question fits, with 44px buttons (${JSON.stringify(fit)})`);
+    if (process.env.SHOTS) await g.p.screenshot({ path: path.join(process.env.SHOTS, 'delete-320.png') });
+    await b('Delete for good').click();
+    await waitFor(g.p, () => /already gone/.test(document.querySelector('#status').textContent));
+    check(/No hidden posts/.test(await g.p.textContent('#hidden')) && /already gone/.test(await g.p.textContent('#status')), 'a post that was already gone leaves the list');
+    await g.ctx.close();
   }
 
   await browser.close();

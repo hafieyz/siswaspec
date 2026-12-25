@@ -301,6 +301,13 @@ article .link { margin-bottom: -10px; }
 .post .content { overflow-wrap: anywhere; }
 .post .link { align-self: flex-start; margin-bottom: 0; }
 .post .actions { margin-top: auto; padding-top: 14px; }
+/* Hidden posts: up to three buttons, and the question before deleting. */
+#hidden .actions { flex-wrap: wrap; justify-content: flex-start; gap: 10px; }
+#hidden .actions button { margin: 0; padding-inline: 14px; }
+.post .why { margin-top: 12px; font-size: .9rem; font-weight: 600; }
+.post .sure { margin-top: auto; padding-top: 14px; }
+.post .sure p { padding-top: 14px; border-top: 1px solid var(--rule); font-weight: 600; }
+.post .sure .actions { margin-top: 14px; padding-top: 0; }
 .post.off { border-style: dashed; background: var(--paper-2); }
 .post.off .badge { background: var(--card); }
 
