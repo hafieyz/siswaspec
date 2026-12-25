@@ -107,35 +107,51 @@ async function scenario(browser, overview, fn, opts) {
     check(await visible(p, '#overview #panels'), 'healthy: the Overview panels show');
     check(await text(p, '#updated') === 'Updated 14:05', `"Updated 14:05" ("${await text(p, '#updated')}")`);
     check(await text(p, '#health') === 'Healthy' && await p.$eval('#health', (e) => e.className) === 'good', `badge "Healthy", green (${await text(p, '#health')})`);
-    check((await texts(p, '#advisor .alert')).length === 0, 'healthy: no warning message');
-    const money = await p.$eval('#advisor .summary strong', (e) => e.textContent);
+    check((await texts(p, '#alerts .alert')).length === 0, 'healthy: no warning message');
+    const money = await p.$eval('#deepseek .money strong', (e) => e.textContent);
     check(money === '$4.82 USD', `balance renders as "$4.82 USD" ("${money}")`);
-    check(await text(p, '#advisor .spend') === 'Today $0.31 of $3.00 cap', `spend row "Today $0.31 of $3.00 cap" ("${await text(p, '#advisor .spend')}")`);
-    const bars = await p.$$eval('#advisor .bars li', (els) => els.map((li) => li.lastElementChild.textContent));
+    check(await text(p, '#deepseek .money small') === 'about 19 days left, checked 14:00', `days left and when it was checked ("${await text(p, '#deepseek .money small')}")`);
+    check(await text(p, '#spend .quiet') === 'The daily cap is $3.00.', `the daily cap ("${await text(p, '#spend .quiet')}")`);
+    check(await text(p, '#deepseek .lines') === 'Daily limit hits3 today, 11 in 7 days', `daily limit hits ("${await text(p, '#deepseek .lines')}")`);
+    // The big numbers count up, then stand still at the right one.
+    const tiles = () => texts(p, '#tiles strong');
+    const settled = async (want) => { await p.waitForFunction((w) => [...document.querySelectorAll('#tiles strong')].map((e) => e.textContent).join() === w, want.join(), { timeout: 3000 }).catch(() => {}); return JSON.stringify(await tiles()) === JSON.stringify(want); };
+    check(await settled(['42', '31', '58', '$0.31']), `today's four numbers (${await tiles()})`);
+    await p.evaluate(() => { window.__seen = []; new MutationObserver(() => window.__seen.push(document.querySelector('#tiles strong').textContent)).observe(document.querySelector('#tiles'), { subtree: true, childList: true, characterData: true }); });
+    await p.getByRole('button', { name: '7 days', exact: true }).click();
+    check(await settled(['260', '180', '371', '$1.78']), `the 7 day numbers (${await tiles()})`);
+    const between = await p.evaluate(() => window.__seen.map(Number));
+    check(between.some((n) => n > 42 && n < 260) && between.every((n, i) => i === 0 || n >= between[i - 1]), `they count from one to the other (${between.length} steps)`);
+    check(await p.$eval('[data-range="last7"]', (e) => e.getAttribute('aria-pressed')) === 'true' && await p.$eval('[data-range="today"]', (e) => e.getAttribute('aria-pressed')) === 'false', 'the period button is pressed');
+    await p.click('#menu a[href="#log"]');
+    await p.click('#menu a[href="#numbers"]');
+    check(await settled(['260', '180', '371', '$1.78']), 'the period stays after looking at another page');
+    const bars = await p.$$eval('#spend .bars li', (els) => els.map((li) => li.lastElementChild.textContent));
     check(bars.length === 7 && bars[6] === 'Today', `7 spend bars, the last labelled "Today" (${bars.join(', ')})`);
-    const courses = await texts(p, '#advisor .courses li');
+    const courses = await texts(p, '#deepseek .courses li');
     check(JSON.stringify(courses) === JSON.stringify(['Engineering', 'Computer Science', 'Business & Humanities']), `top courses use English names (${courses.join(', ')})`);
     const legend = await p.$$eval('#clicks .legend', (els) => [...els[1].children].map((e) => e.textContent.replace(/\s+/g, ' ').trim())).catch(() => []);
     check(JSON.stringify(legend) === JSON.stringify(['Tanya 150', 'Browse 141', 'Picks 56', 'Quick Match 24']), `place legend has Tanya, Browse, Picks, Quick Match (${legend.join(', ')})`);
     check(await p.$$eval('#clicks .strip', (els) => els[1] && els[1].children.length) === 4, 'the place strip has 4 parts');
-    const laptops = await p.$$eval('#clicks .laptops li span', (els) => els.map((e) => e.textContent));
+    const laptops = await p.$$eval('#laptops .laptops li > span', (els) => els.map((e) => e.textContent));
     check(laptops[0] === 'Lenovo IdeaPad Slim 3 15', `a top laptop name is tidied: no emoji, cut at "|" ("${laptops[0]}")`);
     check(laptops[1] === LONG.slice(0, 60).trim() && laptops[1].length <= 60, `a long name is cut at 60 characters ("${laptops[1]}")`);
     check(laptops[2] === XSS, `a laptop name with HTML stays text ("${laptops[2]}")`);
     check(laptops[3] === 'lz-404', `an unknown laptop id shows the id ("${laptops[3]}")`);
-    const lines = await texts(p, '#listings .body p');
+    const lines = await texts(p, '#listings .lines > div');
     const shopee = lines.find((l) => /^Shopee/.test(l)) || '';
     const lazada = lines.find((l) => /^Lazada/.test(l)) || '';
     check(/Overdue/.test(lazada) && /40 h ago/.test(lazada), `Lazada (40 h, over 36) is Overdue ("${lazada}")`);
     check(!/Overdue/.test(shopee) && /4 h ago/.test(shopee), `Shopee (4 h) is not Overdue ("${shopee}")`);
-    check(lines.includes('Prices over 48 h old: 1 of 3'), `"Prices over 48 h old: 1 of 3" (${lines.join(' / ')})`);
+    check(lines.includes('Prices too old to show1 of 3'), `"Prices too old to show 1 of 3" (${lines.join(' / ')})`);
     check(await text(p, '#listings > small') === 'Prices over 48 h old are hidden from students.', 'the listings note says stale prices are hidden');
     const req = api.modelsRequests[0];
     check(api.modelsRequests.length === 1 && new URL(req.url()).pathname === '/data/models.json', 'models.json is fetched once from the same origin');
     const links = await p.$$eval('#overview a[target]', (els) => els.map((a) => [a.textContent.replace(/\s+/g, ' ').trim(), a.href, a.target, a.rel]));
     check(JSON.stringify(links) === JSON.stringify([
+      ['Open DeepSeek ↗', 'https://platform.deepseek.com/', '_blank', 'noopener noreferrer'],
       ['Open Involve Asia ↗', 'https://app.involve.asia/', '_blank', 'noopener noreferrer'],
-      ['Open Cloudflare analytics ↗', 'https://dash.cloudflare.com/', '_blank', 'noopener noreferrer'],
+      ['Visitors in Cloudflare ↗', 'https://dash.cloudflare.com/', '_blank', 'noopener noreferrer'],
     ]), `outside links open in a new tab, noopener noreferrer (${JSON.stringify(links)})`);
     check(await p.evaluate(() => window.__pwned) === undefined, 'no injected script ran (window.__pwned undefined)');
     check(await p.$$eval('#overview img', (els) => els.length) === 0, 'no img element was made from the data');
@@ -162,11 +178,11 @@ async function scenario(browser, overview, fn, opts) {
   for (const [name, badge, tone, alerts] of states) {
     await scenario(browser, name, async (p) => {
       check(await text(p, '#health') === badge && await p.$eval('#health', (e) => e.className) === tone, `${name}: badge "${badge}" (${tone}) ("${await text(p, '#health')}")`);
-      const seen = await texts(p, '#advisor .alert');
+      const seen = await texts(p, '#alerts .alert');
       check(JSON.stringify(seen) === JSON.stringify(alerts), `${name}: message ${JSON.stringify(alerts)} (${JSON.stringify(seen)})`);
       if (name === 'failing_never') {
-        check(await p.$eval('#advisor .summary strong', (e) => e.textContent) === '—', 'no good reading: the balance shows "—"');
-        check(await p.$eval('#advisor .summary div:nth-child(2) strong', (e) => e.textContent) === '—', `days left null shows "—"`);
+        check(await p.$eval('#deepseek .money strong', (e) => e.textContent) === '—', 'no good reading: the balance shows "—"');
+        check(!/days/.test(await text(p, '#deepseek .money')), 'no days left are made up');
       }
     });
   }
@@ -178,10 +194,10 @@ async function scenario(browser, overview, fn, opts) {
     odd.body.advisor.spend.cap = null;
     odd.body.advisor.topCourses = ['CS', 'Foo', XSS];
     await scenario(browser, odd, async (p) => {
-      const money = await p.$eval('#advisor .summary strong', (e) => e.textContent);
+      const money = await p.$eval('#deepseek .money strong', (e) => e.textContent);
       check(money === '4.82 XYZ', `an unknown currency renders as "4.82 XYZ" ("${money}")`);
-      check(await text(p, '#advisor .spend') === 'Today $0.31', `no cap: the "of … cap" part is left out ("${await text(p, '#advisor .spend')}")`);
-      const courses = await texts(p, '#advisor .courses li');
+      check(await p.locator('#spend .quiet').count() === 0, 'no cap: nothing is said about it');
+      const courses = await texts(p, '#deepseek .courses li');
       check(JSON.stringify(courses) === JSON.stringify(['Computer Science', 'Foo', XSS]), `an unknown course key shows as is, HTML as text (${courses.join(', ')})`);
       check(await p.evaluate(() => window.__pwned) === undefined, 'the course key never ran (window.__pwned undefined)');
     });
@@ -196,9 +212,9 @@ async function scenario(browser, overview, fn, opts) {
     capped.body.advisor.spend.today = 3.0;
     capped.body.advisor.spend.cap = 3.0;
     await scenario(browser, capped, async (p) => {
-      const seen = await texts(p, '#advisor .alert');
+      const seen = await texts(p, '#alerts .alert');
       check(JSON.stringify(seen) === JSON.stringify(expected), `cap reached with ${base}: ${JSON.stringify(expected)} (${JSON.stringify(seen)})`);
-      check(await p.$eval('#advisor .alert', (e) => e.classList.contains('critical')), `cap reached with ${base}: the first message is red`);
+      check(await p.$eval('#alerts .alert', (e) => e.classList.contains('critical')), `cap reached with ${base}: the first message is red`);
     });
   }
 
@@ -209,7 +225,7 @@ async function scenario(browser, overview, fn, opts) {
     check(JSON.stringify(rows) === JSON.stringify(['UPTM | 2 posts', 'Kolej X | 1 post', '<b>Kolej</b> Y | 1 post']),
       `unlisted: names not on the list with counts, "Universiti Malaya" left out (${JSON.stringify(rows)})`);
     check(await p.$$eval('#unlisted .body b', (els) => els.length) === 0, 'unlisted: a name with HTML stays text');
-    check(await text(p, '#unlisted h3') === 'University names not in the list', `unlisted: heading ("${await text(p, '#unlisted h3')}")`);
+    check(await text(p, '#unlisted h3') === 'Universities not in the list', `unlisted: heading ("${await text(p, '#unlisted h3')}")`);
   });
   await scenario(browser, (() => { const o = clone(FIXTURES.healthy); o.body.universities = [{ name: 'Universiti Malaya', count: 3 }]; return o; })(), async (p) => {
     check(await text(p, '#unlisted .body') === 'Every university name is in the list.', `unlisted, all on the list: empty state ("${await text(p, '#unlisted .body')}")`);
@@ -224,7 +240,9 @@ async function scenario(browser, overview, fn, opts) {
 
   // Empty: every panel null.
   await scenario(browser, 'empty', async (p) => {
-    check(await text(p, '#advisor .body') === 'No advisor data yet.', `empty: "No advisor data yet." ("${await text(p, '#advisor .body')}")`);
+    check(await text(p, '#deepseek .body') === 'No advisor data yet.' && await text(p, '#spend .body') === 'No daily spend data yet.', `empty: "No advisor data yet." ("${await text(p, '#deepseek .body')}")`);
+    check((await texts(p, '#tiles strong')).join() === '—,—,—,—', `empty: no number is made up (${await texts(p, '#tiles strong')})`);
+    check(await text(p, '#laptops .body') === 'No laptop clicks yet.', 'empty: "No laptop clicks yet."');
     check(await text(p, '#clicks .body') === 'No click data yet.', 'empty: "No click data yet."');
     check(!(await visible(p, '#health')), 'empty: no badge');
   });
@@ -236,7 +254,7 @@ async function scenario(browser, overview, fn, opts) {
   for (const width of [1280, 390]) await scenario(browser, tapped, async (p) => {
     const body = await text(p, '#shop-taps .body');
     check(/Last 7 days\s*12/.test(body.replace(/\n/g, ' ')) && /Last 30 days\s*1,340/.test(body.replace(/\n/g, ' ')), `nearby shops ${width}px: 7 and 30 day totals ("${body.slice(0, 80)}")`);
-    const rows = await p.$$eval('#shop-taps .laptops li', (els) => els.map((e) => [...e.children].map((c) => c.textContent)));
+    const rows = await p.$$eval('#shop-taps .laptops li', (els) => els.map((e) => [...e.children].slice(0, 3).map((c) => c.textContent)));
     check(JSON.stringify(rows) === JSON.stringify([[REAL.name, '9 directions, 1 call', '10'], ['o-gone', '0 directions, 2 calls', '2']]), `nearby shops ${width}px: named, with each button's taps (${JSON.stringify(rows)})`);
     check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `nearby shops ${width}px: no sideways scroll`);
   }, { width });
@@ -247,8 +265,8 @@ async function scenario(browser, overview, fn, opts) {
   // models.json fails: only Listings says so; names fall back to ids.
   await scenario(browser, 'healthy', async (p) => {
     check(await text(p, '#listings .body') === "Couldn't read listings.", `models.json 500: "Couldn't read listings." ("${await text(p, '#listings .body')}")`);
-    check(await text(p, '#health') === 'Healthy' && (await texts(p, '#advisor .courses li')).length === 3, 'and the advisor panel still renders');
-    const laptops = await p.$$eval('#clicks .laptops li span', (els) => els.map((e) => e.textContent));
+    check(await text(p, '#health') === 'Healthy' && (await texts(p, '#deepseek .courses li')).length === 3, 'and the other panels still render');
+    const laptops = await p.$$eval('#laptops .laptops li > span', (els) => els.map((e) => e.textContent));
     check(laptops[0] === 'm-1:101', `and top laptops show ids (${laptops.join(', ')})`);
   }, { models: { status: 500, body: { detail: 'nope' } } });
 
@@ -262,7 +280,7 @@ async function scenario(browser, overview, fn, opts) {
     check(await text(p, '#updated') === "Overview couldn't load.", `500: "Overview couldn't load." ("${await text(p, '#updated')}")`);
     check(await text(p, '#refresh') === 'Retry' && !(await visible(p, '#panels')), 'with Retry and no panels');
     await p.click('#menu a[href="#posts"]');
-    check((await texts(p, '#tab-reported')).length === 1 && await visible(p, '#reported'), 'the posts stay usable');
+    check((await texts(p, '#tab-reported')).length === 1 && await visible(p, '#latest'), 'the posts stay usable');
     await p.click('#menu a[href="#numbers"]');
     api.overview = 'healthy';
     await p.click('#refresh');
@@ -287,25 +305,41 @@ async function scenario(browser, overview, fn, opts) {
     await s.ctx.close();
   }
 
+  // Reduced motion: the numbers are there at once.
+  {
+    const s = await open(browser, fakeApi('healthy'));
+    await s.p.emulateMedia({ reducedMotion: 'reduce' });
+    await ready(s.p);
+    await s.p.getByRole('button', { name: '7 days', exact: true }).click();
+    check((await texts(s.p, '#tiles strong')).join() === '260,180,371,$1.78', 'reduced motion: no counting');
+    await s.p.click('#logout');
+    await s.p.waitForSelector('#login:not([hidden])');
+    await s.p.waitForTimeout(900);
+    check((await texts(s.p, '#tiles strong')).join() === '—,—,—,—' && await s.p.$$eval('#panels .body > *', (els) => els.length) === 0, 'signing out clears the numbers');
+    await s.ctx.close();
+  }
+
   // Phone, both themes: no sideways scroll, phone order, 44px targets.
   const backgrounds = {};
-  for (const scheme of ['light', 'dark']) {
+  for (const [scheme, width] of [['light', 390], ['dark', 390], ['light', 320]]) {
     await scenario(browser, 'healthy', async (p) => {
-      const tag = `390px ${scheme}`;
-      check(await p.evaluate(() => document.documentElement.scrollWidth) <= 390, `${tag}: no sideways scroll (${await p.evaluate(() => document.documentElement.scrollWidth)})`);
+      const tag = `${width}px ${scheme}`;
+      check(await p.evaluate(() => document.documentElement.scrollWidth) <= width, `${tag}: no sideways scroll (${await p.evaluate(() => document.documentElement.scrollWidth)})`);
       const order = await p.evaluate(() => {
-        const ids = ['advisor', 'clicks', 'listings', 'traffic'].map((id) => document.getElementById(id));
+        const ids = ['tiles', 'spend', 'deepseek', 'clicks', 'laptops', 'listings', 'unlisted'].map((id) => document.getElementById(id));
         const all = ids;
         const tops = all.map((e) => e.getBoundingClientRect().top);
         const domOk = all.every((e, i) => i === 0 || (all[i - 1].compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING));
         return { domOk, visualOk: tops.every((t, i) => i === 0 || t > tops[i - 1]) };
       });
-      check(order.domOk && order.visualOk, `${tag}: order is advisor, clicks, listings, traffic (${JSON.stringify(order)})`);
+      check(order.domOk && order.visualOk, `${tag}: one column, in order (${JSON.stringify(order)})`);
+      const row = await p.$$eval('#overview-title, #range, #refresh', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2); }));
+      check(Math.max(...row) - Math.min(...row) <= 4, `${tag}: the name, the period and Refresh share one row (${row})`);
       const short = await p.$$eval('#overview button, #overview a', (els) => els.filter((e) => e.getBoundingClientRect().height > 0 && e.getBoundingClientRect().height < 44).map((e) => e.textContent.trim()));
       check(short.length === 0, `${tag}: overview targets at least 44px tall (${short.join(', ')})`);
-      backgrounds[scheme] = await p.evaluate(() => [getComputedStyle(document.body).backgroundColor, getComputedStyle(document.querySelector('#advisor')).backgroundColor]);
-      if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `admin-overview-390-${scheme}.png`), fullPage: true });
-    }, { width: 390, height: 844, scheme });
+      backgrounds[scheme] = await p.evaluate(() => [getComputedStyle(document.body).backgroundColor, getComputedStyle(document.querySelector('#deepseek')).backgroundColor]);
+      if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `admin-overview-${width}-${scheme}.png`), fullPage: true });
+    }, { width, height: 844, scheme });
   }
   const bg = (c) => c && c !== 'rgba(0, 0, 0, 0)' && c !== 'rgb(255, 255, 255)';
   check(bg(backgrounds.dark[0]) && backgrounds.dark[0] !== backgrounds.light[0] && backgrounds.dark[1] !== backgrounds.light[1],

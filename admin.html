@@ -17,6 +17,7 @@
   <script src="/celebrate.js" defer></script>
   <script src="/admin-rakan.js" defer></script>
   <script src="/admin-today.js" defer></script>
+  <script src="/admin-log.js" defer></script>
   <script src="/admin.js" defer></script>
   <script type="module" src="/islands/page-mascot.js"></script>
 </head>
@@ -171,45 +172,74 @@
       </section>
 
       <section data-page="posts" aria-labelledby="posts-title" hidden>
-        <h1 id="posts-title" tabindex="-1">Posts</h1>
-        <div class="tabs" role="tablist" aria-label="Lists">
-          <button id="tab-reported" role="tab" aria-selected="true" aria-controls="reported">Reported <span></span></button>
-          <button id="tab-hidden" role="tab" aria-selected="false" aria-controls="hidden" tabindex="-1">Hidden <span></span></button>
-          <button id="tab-latest" role="tab" aria-selected="false" aria-controls="latest" tabindex="-1">Latest 50</button>
-          <button id="tab-photos" role="tab" aria-selected="false" aria-controls="photos" tabindex="-1">Photos <span></span></button>
+        <div class="page-head">
+          <h1 id="posts-title" tabindex="-1">Posts</h1>
+          <div class="tabs" role="tablist" aria-label="Lists">
+            <button id="tab-latest" role="tab" aria-selected="true" aria-controls="latest">Latest</button>
+            <button id="tab-reported" role="tab" aria-selected="false" aria-controls="reported" tabindex="-1">Reported <span></span></button>
+            <button id="tab-hidden" role="tab" aria-selected="false" aria-controls="hidden" tabindex="-1">Hidden <span></span></button>
+            <button id="tab-photos" role="tab" aria-selected="false" aria-controls="photos" tabindex="-1">Photos <span></span></button>
+          </div>
         </div>
-        <div id="reported" role="tabpanel" aria-labelledby="tab-reported" tabindex="0"></div>
+        <div id="latest" role="tabpanel" aria-labelledby="tab-latest" tabindex="0"></div>
+        <div id="reported" role="tabpanel" aria-labelledby="tab-reported" tabindex="0" hidden></div>
         <div id="hidden" role="tabpanel" aria-labelledby="tab-hidden" tabindex="0" hidden></div>
-        <div id="latest" role="tabpanel" aria-labelledby="tab-latest" tabindex="0" hidden></div>
         <div id="photos" role="tabpanel" aria-labelledby="tab-photos" tabindex="0" hidden></div>
       </section>
 
       <section id="overview" data-page="numbers" aria-labelledby="overview-title" hidden>
-        <header class="overview-head">
+        <header class="page-head">
           <h1 id="overview-title" tabindex="-1">Numbers</h1>
           <span id="updated" aria-live="polite"></span>
+          <div id="range" class="tabs" role="group" aria-label="Period">
+            <button type="button" data-range="today" aria-pressed="true">Today</button>
+            <button type="button" data-range="last7" aria-pressed="false">7 days</button>
+          </div>
           <button type="button" id="refresh" class="outline">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg>
             <span>Refresh</span>
           </button>
         </header>
         <div id="panels" hidden>
-          <section class="card" id="advisor">
+          <div id="alerts" class="body"></div>
+          <div id="tiles">
+            <div class="card"><span>Tanya chats</span><strong data-tile="chats"></strong></div>
+            <div class="card"><span>Laptops recommended</span><strong data-tile="recommended"></strong></div>
+            <div class="card"><span>Shop clicks</span><strong data-tile="clicks"></strong></div>
+            <div class="card"><span>AI spend</span><strong data-tile="spend"></strong></div>
+          </div>
+          <section class="card wide" id="spend">
             <header>
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4q1 9 8 9-7 1-8 9-1-8-8-9 7 0 8-9ZM19 2v6m-3-3h6"/></svg>
-              <h3>AI advisor</h3>
-              <span id="health" hidden></span>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m5 7H2"/></svg>
+              <h3>What Tanya costs a day</h3>
             </header>
             <div class="body"></div>
           </section>
-          <section class="card" id="clicks">
+          <section class="card" id="deepseek">
+            <header>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4q1 9 8 9-7 1-8 9-1-8-8-9 7 0 8-9ZM19 2v6m-3-3h6"/></svg>
+              <h3>DeepSeek</h3>
+              <span id="health" hidden></span>
+            </header>
+            <div class="body"></div>
+            <a class="destination" target="_blank" rel="noopener noreferrer" href="https://platform.deepseek.com/">Open DeepSeek <span class="sr-only">↗</span><svg class="icon" aria-hidden="true" viewBox="0 0 20 20"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
+          </section>
+          <section class="card half" id="clicks">
             <header>
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l2 14H3zM9 10V6a3 3 0 0 1 6 0v4"/></svg>
-              <h3>Shop clicks</h3>
+              <h3>Shop clicks, 7 days</h3>
               <small>Approximate</small>
             </header>
             <div class="body"></div>
             <a class="destination" target="_blank" rel="noopener noreferrer" href="https://app.involve.asia/">Open Involve Asia <span class="sr-only">↗</span><svg class="icon" aria-hidden="true" viewBox="0 0 20 20"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
+          </section>
+          <section class="card half" id="laptops">
+            <header>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v10H5zM2 19h20"/></svg>
+              <h3>Top laptops, 7 days</h3>
+              <small>Approximate</small>
+            </header>
+            <div class="body"></div>
           </section>
           <section class="card" id="shop-taps">
             <header>
@@ -218,12 +248,12 @@
               <small>Approximate</small>
             </header>
             <div class="body"></div>
-            <small>Taps on Arah and Telefon.</small>
+            <small>Taps on Directions and Call.</small>
           </section>
           <section class="card" id="listings">
             <header>
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 9h18M8 9v11m4-5 2 2 4-5"/></svg>
-              <h3>Listings health</h3>
+              <h3>Price updates</h3>
             </header>
             <div class="body"></div>
             <small>Prices over 48 h old are hidden from students.</small>
@@ -231,24 +261,18 @@
           <section class="card" id="unlisted">
             <header>
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v5q6 4 12 0v-5"/></svg>
-              <h3>University names not in the list</h3>
+              <h3>Universities not in the list</h3>
             </header>
             <div class="body"></div>
-            <small>Names students typed that are not on the university list. Add one to the list, or merge it with SQL.</small>
+            <small>Names students typed. Add one to the list, or merge it with SQL.</small>
           </section>
-          <section class="card" id="traffic">
-            <header>
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m5 7H2"/></svg>
-              <h3>Traffic</h3>
-            </header>
-            <a class="destination" target="_blank" rel="noopener noreferrer" href="https://dash.cloudflare.com/">Open Cloudflare analytics <span class="sr-only">↗</span><svg class="icon" aria-hidden="true" viewBox="0 0 20 20"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
-          </section>
+          <a class="destination" target="_blank" rel="noopener noreferrer" href="https://dash.cloudflare.com/">Visitors in Cloudflare <span class="sr-only">↗</span><svg class="icon" aria-hidden="true" viewBox="0 0 20 20"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
         </div>
       </section>
 
       <section data-page="log" aria-labelledby="log-title" hidden>
         <h1 id="log-title" tabindex="-1">Log</h1>
-        <div class="card" id="log"></div>
+        <div id="log"></div>
       </section>
 
       <div id="toast"><p id="status" role="status"></p><button type="button" id="toast-do" hidden></button></div>

@@ -29,6 +29,17 @@ const busy = () => ({
   requests: [request('q1', 'password')], reported: [post('s1')], photos: [photo('p1')],
 });
 
+// What Posts and Log show in the pictures.
+const LONG = 'ASUS Vivobook 15 X1504VA Intel Core i5-1335U 16GB 512GB';
+const latest = () => [post('l1', { title: 'HP Victus 15', text: 'Kipas bunyi kuat bila main game, tapi laju untuk AutoCAD.', reports: 0, createdAt: '2026-12-24T03:40:00Z' }),
+  post('l2', { kind: 'question', author: 'Hakim', title: 'Laptop untuk seni bina?', text: 'Bajet RM4,000. '.repeat(40), reports: 0, createdAt: '2026-12-24T01:00:00Z' }),
+  post('l3', { kind: 'answer', title: null, text: 'Cari yang ada RAM 16GB.', questionTitle: 'Laptop untuk seni bina?', reports: 0 }),
+  post('l4', { title: LONG + 'https://example.com/a-very-long-address-that-cannot-break-by-itself', text: 'Ok.', status: 'rejected', reports: 0, createdAt: '2026-11-02T03:00:00Z' })];
+const did = (action, at, extra) => ({ action, at, ok: true, kind: null, postId: null, detail: '', ...extra });
+const log = () => [did('partner-publish', '2026-12-24T03:05:00Z', { kind: 'partner', postId: 'rk-1' }), did('hide', '2026-12-24T02:40:00Z', { kind: 'submission', postId: 'l4' }),
+  did('hide', '2026-12-24T02:39:00Z', { kind: 'submission', postId: 'l1', ok: false, detail: 'not found' }), did('application-status', '2026-12-23T08:20:00Z', { kind: 'application', postId: 'a2', detail: 'waitlist' }),
+  did('partner-delete', '2026-12-23T07:02:00Z', { kind: 'partner', postId: 'rk-gone' }), did('login', '2026-12-20T07:00:00Z', { ok: false, detail: 'wrong password' })];
+
 function fakeApi(over = {}) {
   const api = { signedIn: false, writes: [], fail: null, down: null, waiting: [], partners: [], requests: [], reported: [], hidden: [], photos: [], overview: FIXTURES.healthy.body, calls: {}, ...over };
   const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
@@ -44,6 +55,7 @@ function fakeApi(over = {}) {
     if (req.method() === 'GET') {
       const what = p === 'posts' ? url.searchParams.get('list') : p;
       if (api.down === what) return json(route, 500, {});
+      if (['applications', 'partners'].includes(what)) await api.wait;
       if (what === 'applications') return json(route, 200, { waiting: api.waiting, rejected: [] });
       if (what === 'partners') return json(route, 200, api.partners.map((x) => ({ ...x, changed: !same(x.draft, x.live), missing: [], photoUrls: {} })));
       if (what === 'photos') return json(route, 200, { waiting: api.photos, approved: [] });
@@ -101,6 +113,23 @@ const focus = (p) => p.evaluate(() => { const e = document.activeElement; return
 const clean = async (p, errors, what) => { const bad = await p.evaluate(() => [window.__csp, window.__pwned]); check(!errors.length && !bad[0].length && !bad[1], `${what}: no errors, no CSP violations (${JSON.stringify([errors, bad])})`); };
 
 const parts = {
+  // The log only has ids: names come from the lists, whichever loads first.
+  async log(browser) {
+    let arrive;
+    const api = fakeApi({ ...busy(), latest: latest(), log: log(), wait: new Promise((done) => { arrive = done; }) });
+    const { ctx, p, errors } = await open(browser, api, { hash: '#log' });
+    const read = () => p.$$eval('#log > *', (els) => els.map((e) => e.tagName === 'H2' ? '# ' + e.textContent : [...e.children].map((li) => li.querySelector('span').textContent + ' @ ' + li.querySelector('time').textContent)).flat());
+    await p.waitForFunction(() => /HP Victus 15/.test(document.querySelector('#log').textContent));
+    check((await read())[1] === 'You published a shop @ 11:05', `a name not loaded yet is left out (${(await read())[1]})`);
+    arrive();
+    await p.waitForFunction(() => /Laptop Contoh/.test(document.querySelector('#log').textContent));
+    const want = ['# Today', 'You published Laptop Contoh @ 11:05', `You hid a review of ${latest()[3].title} @ 10:40`, 'Hiding a review of HP Victus 15 failed: it was already gone @ 10:39',
+      '# Yesterday', 'You put Kedai Lama on the waiting list @ 16:20', 'You deleted a shop @ 15:02', '# Sunday 20 Dec', 'Someone could not sign in: wrong password @ 15:00'];
+    check(same(await read(), want), `sentences by day, with names (${JSON.stringify(await read())})`);
+    check(await p.locator('#log .icon.danger').count() === 2, 'what failed has a cross');
+    await clean(p, errors, 'log');
+    await ctx.close();
+  },
   async queue(browser) {
     const api = fakeApi(busy());
     const { ctx, p, errors } = await open(browser, api);
@@ -329,7 +358,8 @@ const parts = {
 for (const [width, scheme] of [[320, 'dark'], [390, 'light'], [900, 'light'], [1280, 'light'], [1280, 'dark']]) {
   parts[`look ${width} ${scheme}`] = async (browser) => {
     const bad = clone(FIXTURES.down.body);
-    const { ctx, p } = await open(browser, fakeApi({ ...busy(), overview: bad, down: 'hidden' }), { width, scheme });
+    bad.shopTaps = { last7: 12, last30: 48, topShops: [{ id: 'Laptop Contoh', directions: 20, phone: 4 }, { id: LONG, directions: 9, phone: 1 }] };
+    const { ctx, p } = await open(browser, fakeApi({ ...busy(), latest: latest(), log: log(), overview: bad, down: 'hidden' }), { width, scheme });
     const sheet = async (n) => { if (width < 700) { await p.locator('#queue button').nth(n).click(); } else await p.locator('#queue button').nth(n).click(); };
     const shut = async () => { if (width < 700) await press(p, 'Close'); };
     const steps = {
@@ -340,6 +370,7 @@ for (const [width, scheme] of [[320, 'dark'], [390, 'light'], [900, 'light'], [1
       change: async () => { await shut(); await sheet(2); },
       photo: async () => { await shut(); await sheet(4); await p.locator('#detail .approve:enabled').waitFor(); },
       posts: async () => { await shut(); await p.locator('#menu a[href="#posts"]').click(); },
+      photos: async () => { await p.click('#tab-photos'); await p.locator('#photos .approve:enabled').waitFor(); },
       numbers: async () => { await p.locator('#menu a[href="#numbers"]').click(); },
       log: async () => { await p.locator('#menu a[href="#log"]').click(); },
     };
@@ -356,7 +387,7 @@ for (const [width, scheme] of [[320, 'dark'], [390, 'light'], [900, 'light'], [1
         };
       });
       check(s.over <= 0 && !s.small.length && !s.cut.length && s.gold <= 1, `${width} ${scheme} ${name}: fits, 44px targets, nothing cut, one gold at most (${JSON.stringify(s)})`);
-      if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/today-${name}-${width}-${scheme}.png` });
+      if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/today-${name}-${width}-${scheme}.png`, fullPage: ['posts', 'photos', 'numbers', 'log'].includes(name) });
       await p.evaluate(axe);
       const found = await p.evaluate(() => axe.run('#dashboard', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] }).then((r) => r.violations.map((v) => v.id + ' ' + v.nodes[0].target + ' ' + v.nodes[0].failureSummary)));
       check(!found.length, `${width} ${scheme} ${name}: axe finds nothing (${found.join(' | ')})`);

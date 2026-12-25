@@ -98,7 +98,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     await p.keyboard.press('End');
     check(await p.evaluate(() => document.activeElement.id) === 'tab-photos', 'End reaches the last tab');
     await p.keyboard.press('ArrowRight');
-    check(await p.evaluate(() => document.activeElement.id) === 'tab-reported', 'the arrow key wraps to Reported');
+    check(await p.evaluate(() => document.activeElement.id) === 'tab-latest', 'the arrow key wraps to Latest');
     await p.keyboard.press('ArrowLeft');
     check(await p.$eval('#photos', (e) => !e.hidden), 'the arrow key opens the Photos panel');
 
@@ -123,8 +123,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     check(same(now, ['Acer Swift 3: Approve/Reject', 'Approved photos', 'HP 15: Remove photo', 'Asus Vivobook: Remove photo']) && await tab(p) === 'Photos (1)', `Approve moves the card to Approved photos (${now.join(' | ')}; ${await tab(p)})`);
     check(api.writes[0].path === 'photos/p2/approve' && api.writes[0].headers['x-admin'] === '1', `Approve sends POST photos/p2/approve with X-Admin (${api.writes[0].path})`);
     check(await p.evaluate(() => document.activeElement.textContent) === 'Approve', 'focus moves to the next waiting photo');
-    await until(p, () => /Approve photo/.test(document.querySelector('#log').textContent));
-    check(/Approve photo/.test(await p.textContent('#log')), 'the log says "Approve photo"');
+    await until(p, () => /You approved a photo of HP 15/.test(document.querySelector('#log').textContent));
+    check(/You approved a photo of HP 15/.test(await p.textContent('#log')), 'the log says "You approved a photo of HP 15"');
     check(api.calls === 1, `without reloading the list (${api.calls})`);
 
     // Hiding the review elsewhere labels its photo.
@@ -146,8 +146,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     await says(p, 'Photo deleted.');
     now = await list(p);
     check(api.writes[1].path === 'photos/p1/delete' && now[0] === 'No photos waiting.' && await tab(p) === 'Photos (0)', `Delete removes it (${now.join(' | ')}; ${await tab(p)})`);
-    await until(p, () => /Reject photo/.test(document.querySelector('#log').textContent));
-    check(/Reject photo/.test(await p.textContent('#log')), 'the log says "Reject photo"');
+    await until(p, () => /You rejected a photo/.test(document.querySelector('#log').textContent));
+    check(/You rejected a photo/.test(await p.textContent('#log')), 'the log says "You rejected a photo"');
 
     // The bucket fails: hidden already, but the files are still there.
     api.next = 503;
@@ -161,8 +161,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     await button(p, 'Asus Vivobook', 'Delete').click();
     await says(p, 'Photo deleted.');
     check((await list(p)).every((x) => !/Asus/.test(x)), 'the second try deletes it');
-    await until(p, () => /Remove photo/.test(document.querySelector('#log').textContent));
-    check(/Remove photo/.test(await p.textContent('#log')), 'the log says "Remove photo"');
+    await until(p, () => /You removed a photo/.test(document.querySelector('#log').textContent));
+    check(/You removed a photo/.test(await p.textContent('#log')), 'the log says "You removed a photo"');
 
     // Already dealt with in another window.
     api.next = 404; api.photos = { waiting: [], approved: [] };
@@ -282,7 +282,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     check(!fit.short.length && fit.photo > 100, `${width}px ${scheme}: 44px buttons, photo ${fit.photo}px tall (${fit.short.join(', ')})`);
     check(fit.tabLines <= 52, `${width}px ${scheme}: each tab name stays on one line (${fit.tabLines}px)`);
     check(fit.edge <= 1, `${width}px ${scheme}: the photo meets the card's edges, not cropped (${fit.edge}px)`);
-    if (process.env.SHOTS) await p.locator('.tabs').evaluate((e) => e.scrollIntoView()).then(() => p.screenshot({ path: path.join(process.env.SHOTS, `photos-${width}-${scheme}.png`) }));
+    if (process.env.SHOTS) await p.locator('[data-page="posts"] .tabs').evaluate((e) => e.scrollIntoView()).then(() => p.screenshot({ path: path.join(process.env.SHOTS, `photos-${width}-${scheme}.png`) }));
     await ctx.close();
   }
   await browser.close();

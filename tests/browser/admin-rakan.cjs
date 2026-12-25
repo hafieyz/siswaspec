@@ -195,7 +195,7 @@ const parts = {
     check(!/delete/.test(api.writes.at(-1).path) && /for good\?/.test(await box.textContent()), 'Delete asks first');
     await box.locator('.rk-ask').getByRole('button', { name: 'Delete', exact: true }).click();
     check(await says(p, 'Application deleted.') && api.writes.length === before + 1 && api.writes.at(-1).path === 'applications/a3/delete' && await box.count() === 0, 'and then deletes');
-    check(await p.waitForFunction(() => document.querySelector('#log').textContent.includes('Publish shop')).then(() => true, () => false), 'the log has words for Rakan actions');
+    check(await p.waitForFunction(() => document.querySelector('#log').textContent.includes('You published ')).then(() => true, () => false), 'the log has words for Rakan actions');
     await clean(p, errors, 'applications');
     await press(p, 'Sign out');
     await p.waitForSelector('#login:not([hidden])');
@@ -662,6 +662,12 @@ const parts = {
 
   async motion(browser) {
     const { ctx, p } = await open(browser, fakeApi({ partners: [live('rk-1')] }), { reduce: false });
+    const moving = () => p.evaluate(() => document.getAnimations().filter((m) => m.effect.target.closest('.rk-open')).length);
+    await p.locator('.rk-open').waitFor();
+    check(await moving() > 0, 'the rows move in when the list opens');
+    await by(p, 'Find a shop').fill('lap');
+    check(await moving() === 0, 'and stand still while you type');
+    await by(p, 'Find a shop').fill('');
     await p.locator('.rk-open').click();
     const loops = await p.evaluate(() => document.getAnimations().filter((a) => a.effect.getComputedTiming().iterations === Infinity).length);
     check(loops === 0 && await p.evaluate(() => document.getAnimations().some((a) => /^rk-/.test(a.animationName || ''))), 'things move once and nothing loops');
