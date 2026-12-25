@@ -39,6 +39,7 @@ async function drag(o, dx, dy) {
   await o.p.waitForTimeout(150);
 }
 const fill = async (f) => {
+  await f.locator('[name="state"]').selectOption('Kuala Lumpur');
   for (const [k, v] of Object.entries({ shopName: 'Kedai Contoh', address: '12, Jalan Contoh', area: 'Cheras', ssm: '202601012345', contactName: 'Contoh', whatsapp: '012-345 6789' })) await f.locator(`[name="${k}"]`).fill(v);
   await f.locator('[name="services"]').first().check();
   for (const k of ['agreeRules', 'agreeStore']) await f.locator(`[name="${k}"]`).check();
