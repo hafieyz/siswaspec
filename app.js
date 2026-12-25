@@ -886,18 +886,17 @@ const app = {
             .then(text => JSON.parse(text));
     },
 
-    loadShops: function() {
-        if (this._shopsLoaded) { this.renderShops(); return; }
-
+    // The shops, campuses and partners, for this page and for the chat's shop
+    // card. Loaded once; a failure is tried again the next time.
+    loadShopData: function() {
+        if (this._shopData) return this._shopData;
         // The shops still show if the campus list fails, just not by distance.
         const campuses = this.loadJson('/data/campuses.json')
             .then(d => (Array.isArray(d && d.campuses) ? d.campuses : []), () => []);
         // Partners get a short head start so the list does not jump down when
         // they arrive; a slow or missing answer never holds up the list.
-        const partners = this.loadPartners();
-        const soon = Promise.race([partners, new Promise(done => setTimeout(done, 1200))]);
-        partners.then(() => { if (this._shopsLoaded) this.renderShops(); });
-        Promise.all([this.loadJson('/data/shops.json'), campuses, soon]).then(([data, places]) => {
+        const soon = Promise.race([this.loadPartners(), new Promise(done => setTimeout(done, 1200))]);
+        this._shopData = Promise.all([this.loadJson('/data/shops.json'), campuses, soon]).then(([data, places]) => {
             this.fillCampuses(places);
             const rows = Array.isArray(data && data.shops) ? data.shops : [];
             // Coordinate sanity: a bad lat/lon silently throws the whole map to
@@ -906,14 +905,73 @@ const app = {
                 typeof s.lat === 'number' && typeof s.lon === 'number' &&
                 s.lat > 0.5 && s.lat < 7.6 && s.lon > 99.4 && s.lon < 119.6 &&
                 typeof s.name === 'string' && s.name.length > 0);
-            this._shopsLoaded = true;
-
             const attrib = document.getElementById('shop-attrib');
             if (attrib) attrib.textContent = (data && ((I18n.lang === 'en' && data.attribution_en) || data.attribution)) || '';
+            this._shopsReady = true;
+        });
+        this._shopData.catch(() => { this._shopData = null; });
+        return this._shopData;
+    },
+
+    loadShops: function() {
+        if (this._shopsLoaded) { this.renderShops(); return; }
+        this.loadPartners().then(() => { if (this._shopsLoaded) this.renderShops(); });
+        this.loadShopData().then(() => {
+            this._shopsLoaded = true;
             this.renderShops();
         }).catch(() => {
             const list = document.getElementById('shop-list');
             if (list) list.replaceChildren(this.el('li', { class: 'muted-note', text: tr('shops.load-error') }));
+        });
+    },
+
+    // The chat's shop card (docs/specs/shops-in-chat.md): up to 3 shops within
+    // 10 km of a campus, or the nearest within 50 km when there are none. One
+    // partner at most: within 10 km it goes first (lead), and the card says why.
+    shopsNear: function(from) {
+        const all = this.allShops().map(s => ({ ...s, km: this.distanceKm(from.lat, from.lon, s.lat, s.lon) })).sort((a, b) => a.km - b.km);
+        const near = all.filter(s => s.km <= 10);
+        const pool = near.length ? near : all.filter(s => s.km <= 50);
+        const partner = pool.find(s => s.rakan);
+        const others = pool.filter(s => !s.rakan);
+        const lead = !!partner && near.length > 0;
+        const shops = lead ? [partner, ...others] : pool.filter(s => !s.rakan || s === partner);
+        return { shops: shops.slice(0, 3), near: near.length, lead };
+    },
+
+    // What Kedai berdekatan can do with a place the student named: a state goes
+    // in the state list, a town or shop name in the search. null: neither would
+    // find anything, so the page opens as it is rather than on an empty list.
+    shopPlace: function(town) {
+        const t = String(town || '').trim().toLowerCase();
+        if (!t) return null;
+        const state = this.allShops().map(s => s.state).find(s => s && s.toLowerCase() === t);
+        if (state) return { state };
+        return this.allShops().some(s => s.name.toLowerCase().includes(t) || (s.city || '').toLowerCase().includes(t)) ? { search: String(town).trim() } : null;
+    },
+
+    // From the chat: Kedai berdekatan from this campus, or with this place
+    // already searched, and the map open on phones too.
+    openShops: function({ campus, town } = {}) {
+        this.loadShopData().catch(() => {}).then(() => {
+            const at = this._shopsReady ? this.shopPlace(town) : null;
+            this._locating = null;
+            this.state.userPos = null;
+            this.setOriginNote('');
+            this.fillStates();
+            const set = (id, v) => { const n = document.getElementById(id); if (n) n.value = v; };
+            set('shop-campus', campus || '');
+            set('shop-search', (at && at.search) || '');
+            set('shop-state', (at && at.state) || 'all');
+            const more = document.querySelector('.shop-more');
+            if (more && at) more.open = true;
+            const toggle = document.getElementById('shop-map-toggle');
+            if (toggle && toggle.getAttribute('aria-expanded') !== 'true') {
+                toggle.setAttribute('aria-expanded', 'true');
+                toggle.querySelector('span').textContent = tr('shops.map-hide');
+            }
+            this.switchTab('explore', 'shops');
+            this.switchSubtab('shops', { silent: true });
         });
     },
 
@@ -2212,6 +2270,8 @@ const app = {
         check:     [['path', { d: 'M5 12.5l4.5 4.5L19 7.5' }]],
         chevron:   [['path', { d: 'M6 9l6 6 6-6' }]],
         pin:       [['path', { d: 'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z' }], ['circle', { cx: 12, cy: 10, r: 2.5 }]],
+        go:        [['path', { d: 'M21 3L3 10.5l7.5 3L13.5 21z' }]],
+        map:       [['path', { d: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14' }]],
         phone:     [['path', { d: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z' }]],
         compare:   [['path', { d: 'M8 3v18' }], ['path', { d: 'M16 3v18' }], ['path', { d: 'M3 8h5' }], ['path', { d: 'M16 16h5' }]],
         wrench:    [['path', { d: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z' }]],
