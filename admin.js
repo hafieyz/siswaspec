@@ -114,6 +114,7 @@
     siteHealth = undefined;
     rakan.clear();
     today.clear();
+    bot.clear();
     notify('');
     measure.disconnect();
     form.reset();
@@ -1156,6 +1157,8 @@
     if (siteHealth !== undefined) today.health(siteHealth, rakan.glance());
   }
 
+  const bot = window.AdminBot({ panel: $('#openbot .body'), element, since, lines, authenticated, notify });
+
   // The overview, models.json and universities.json load in parallel; a
   // models.json failure only affects the prices panel and the laptop names,
   // a universities.json failure only the university names panel.
@@ -1198,6 +1201,7 @@
       const opening = panels.hidden;
       panels.hidden = false;
       showTiles(opening);
+      bot.load();
       updatedLine.textContent = 'Updated ' + at(now);
       refresh.disabled = false;
     }, error => {

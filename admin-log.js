@@ -79,6 +79,8 @@
       return detail === 'recovery' ? 'You signed in with a recovery code' : 'You signed in';
     }
     if (action === 'logout' && ok) return 'You signed out';
+    if (action === 'bot-key-create' && ok) return 'You made a key for OpenBot';
+    if (action === 'bot-key-revoke' && ok) return 'You revoked the key of OpenBot';
     if (Object.hasOwn(POSTS, action)) {
       const what = post(action, kind, name);
       const [done, doing] = POSTS[action];

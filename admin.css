@@ -292,6 +292,13 @@ article .link { margin-bottom: -10px; }
 #photos { grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); }
 #photos > article { align-self: start; }
 [data-page="posts"] :is(.notice, h2) { grid-column: 1 / -1; }
+/* OpenBot's key */
+#openbot .body > * + * { margin-top: 14px; }
+#openbot .bot-ask { font-weight: 600; }
+#openbot input { width: 100%; max-width: 560px; font: 400 .9rem/1.4 ui-monospace, monospace; }
+.bot-do { display: flex; flex-wrap: wrap; gap: 10px; }
+.bot-do button { padding-inline: 16px; }
+.bot-do .danger { border-color: currentColor; }
 #photos h2 { margin: 18px 0 0; }
 [data-page="posts"] article { padding: 18px; }
 [data-page="posts"] .photo { --pad: 18px; padding-top: 0; }
@@ -392,7 +399,7 @@ td:last-child { font-weight: 700; font-size: 1.1rem; }
 #panels > * { grid-column: span 2; }
 #panels > .wide { grid-column: span 4; }
 #panels > .half { grid-column: span 3; }
-#panels > :is(#alerts, #tiles) { grid-column: 1 / -1; }
+#panels > :is(#alerts, #tiles, #openbot) { grid-column: 1 / -1; }
 #panels > .destination { grid-column: 1 / -1; justify-self: start; margin: 0; }
 #panels section { display: flex; flex-direction: column; min-width: 0; padding: 18px 20px; }
 #panels header { display: flex; align-items: center; gap: 9px; margin-bottom: 14px; }
