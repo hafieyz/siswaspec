@@ -138,30 +138,25 @@ const TOAST_ACTION = ':is([data-sonner-toast][data-front="true"]:not([data-remov
     await t.ctx.close();
   }
   {
-    // "Bandingkan 3 ini" replaces Bandingkan, sends nothing, and Batal restores it exactly.
+    // "Bandingkan 3 ini" asks Tanya and leaves Bandingkan alone; what follows
+    // is chat-compare.cjs's (docs/specs/compare-in-chat.md).
     const seed = FIXTURE.submissions[0].id;
     const t = await page(browser, { storage: { siswaSpecs_compare: JSON.stringify([seed]) },
       bodies: [run(tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('3')] }), say('Ini dia.'))] });
     await askAndWait(t, 'Kejuruteraan RM3000');
     await t.p.click('.ai-followups .ai-chip:has-text("Bandingkan 3 ini")');
     await t.p.waitForTimeout(600);
-    const st = await t.p.evaluate(() => ({ tab: app.state.activeTab, list: app.state.compareList.slice(), }));
-    st.toast = (await t.p.evaluate(TOAST_NOW)).text;
-    check(st.tab === 'compare', 'Bandingkan chip switches to the compare tab (' + st.tab + ')');
-    check(st.list.length === 3 && st.list.every((id) => id.startsWith('shopee:')), 'compare now holds the 3 shown laptops ' + JSON.stringify(st.list));
-    check(t.sent.agent.length === 1, 'Bandingkan chip sends no message to the AI');
-    check(st.toast.startsWith('Bandingkan kini menunjukkan 3 laptop ini'), 'replace toast text: ' + JSON.stringify(st.toast));
+    const st = await t.p.evaluate(() => ({ tab: app.state.activeTab, list: app.state.compareList.slice() }));
+    check(st.tab === 'dashboard' && JSON.stringify(st.list) === JSON.stringify([seed]), 'Bandingkan chip stays in the chat and leaves the list alone ' + JSON.stringify(st));
+    check(t.sent.agent.length === 2 && t.sent.agent[1].messages.at(-1).content === 'Bandingkan 3 laptop ini.', 'Bandingkan chip asks Tanya');
     check(t.sent.events.some((e) => e.name === 'followup_chip_click'), 'Bandingkan chip is counted too');
-    await t.p.click(TOAST_ACTION);
-    await t.p.waitForTimeout(200);
-    check(JSON.stringify(await t.p.evaluate(() => app.state.compareList)) === JSON.stringify([seed]), 'Batal restores the previous compare list exactly');
     await t.ctx.close();
   }
   {
     // Empty Bandingkan: filled without an undo toast.
     const t = await page(browser, { bodies: [run(tool('c1', 'show_laptops', { listings: [L('1'), L('2'), L('3')] }), say('Ini dia.'))] });
     await askAndWait(t, 'Kejuruteraan RM3000');
-    await t.p.click('.ai-followups .ai-chip:has-text("Bandingkan 3 ini")');
+    await t.p.evaluate(() => { app.replaceCompareWithListings(advisor.state.items.filter((i) => i.kind === 'cards').pop().payload.listings); });
     await t.p.waitForTimeout(300);
     check(await t.p.evaluate(() => app.state.compareList.length) === 3 && !(await t.p.evaluate(TOAST_NOW)).btn, 'empty Bandingkan: filled, no Batal');
     await t.ctx.close();
@@ -200,10 +195,10 @@ const TOAST_ACTION = ':is([data-sonner-toast][data-front="true"]:not([data-remov
     const t = await page(browser, { width: 360, storage: { siswaSpecs_compare: JSON.stringify([]) },
       bodies: [run(tool('c1', 'show_laptops', { listings: [L('1'), L('2')] }), say('Ini dia.')), run(tool('c2', 'show_laptops', { listings: [L('7'), L('8'), L('9')] }), say('Lagi.'))] });
     await askAndWait(t, 'Kejuruteraan RM3000');
-    await t.p.click('.ai-followups .ai-chip:has-text("Bandingkan 2 ini")');
+    await t.p.evaluate(() => { app.replaceCompareWithListings(advisor.state.items.filter((i) => i.kind === 'cards').pop().payload.listings); });
     await t.p.waitForTimeout(300);
     await askAndWait(t, 'lagi');
-    await t.p.click('.ai-followups .ai-chip:has-text("Bandingkan 3 ini")');
+    await t.p.evaluate(() => { app.replaceCompareWithListings(advisor.state.items.filter((i) => i.kind === 'cards').pop().payload.listings); });
     await t.p.waitForTimeout(400);
     let ok = true;
     try { await t.p.click(TOAST_ACTION, { timeout: 2000 }); } catch (e) { ok = false; }

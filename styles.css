@@ -4885,6 +4885,69 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
 @media (max-width: 640px) {
     .ai-peers { min-height: 44px; }
 }
+/* Two or three laptops side by side in the chat (docs/specs/compare-in-chat.md).
+   Phones: each row's label sits above its values. */
+.ai-cmp { border: 1px solid var(--rule-strong); border-radius: 12px; background: var(--card); overflow: clip; }
+.ai-cmp table { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0; background: none; font-size: 0.875rem; }
+.ai-cmp th, .ai-cmp td { padding: 10px 12px; text-align: left; vertical-align: top; border: 0; background: none; color: var(--ink); font-size: inherit; font-weight: 400; letter-spacing: 0; text-transform: none; overflow-wrap: anywhere; }
+.ai-cmp tbody tr { border-top: 1px solid var(--rule); }
+.ai-cmp thead th:first-child, .ai-cmp tbody th { width: 92px; color: var(--ink-2); }
+.ai-cmp .is-pick { background: var(--accent-wash); }
+.ai-cmp-tags { min-height: 22px; margin: 0 0 8px; }
+.ai-cmp-tag { display: flex; align-items: center; gap: 5px; margin: 0; font: 600 0.8125rem/1.25 var(--font-body); color: var(--accent-deep); overflow-wrap: normal; }
+.ai-cmp-tag.is-sub { color: var(--ink-2); }
+.ai-cmp-tag svg { flex: none; width: 16px; height: 16px; }
+.ai-cmp-photo { display: block; width: 72px; height: 60px; object-fit: contain; }
+.ai-cmp .ai-card-ph { width: 72px; height: 60px; }
+.ai-cmp-name { display: block; margin: 6px 0 2px; font: 600 0.9375rem/1.3 var(--font-body); }
+.ai-cmp-shop { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 0.8125rem; overflow-wrap: normal; }
+a.ai-cmp-shop { color: var(--accent-deep); text-decoration: underline; text-underline-offset: 2px; }
+.ai-cmp-value { display: block; line-height: 1.35; }
+.ai-cmp-price .ai-cmp-value { font-size: 1.0625rem; font-weight: 700; }
+.ai-cmp-best { display: inline-flex; align-items: center; gap: 4px; margin-top: 3px; font-size: 0.8125rem; font-weight: 600; line-height: 1.2; color: var(--success); overflow-wrap: normal; }
+.ai-cmp-best svg { flex: none; width: 14px; height: 14px; }
+.ai-cmp-over { display: block; margin-top: 3px; font-size: 0.8125rem; font-weight: 600; line-height: 1.25; color: var(--accent-deep); }
+.ai-cmp-foot { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; border-top: 1px solid var(--rule); padding: 10px 12px; }
+.ai-cmp-foot p { flex: 1 1 220px; margin: 0; font-size: 0.8125rem; color: var(--ink-2); }
+.ai-cmp-open { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin: 0; }
+.ai-cmp-open svg { flex: none; width: 16px; height: 16px; }
+@media (max-width: 640px) {
+    .ai-cmp table, .ai-cmp thead, .ai-cmp tbody { display: block; width: 100%; }
+    .ai-cmp tr { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+    .ai-cmp thead th:first-child { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+    .ai-cmp tbody th { grid-column: 1 / -1; width: auto; padding: 7px 10px 0; font-size: 0.8125rem; }
+    .ai-cmp td, .ai-cmp .ai-cmp-col { padding: 4px 10px 9px; }
+    .ai-cmp .ai-cmp-col { padding-top: 10px; }
+    /* The tint runs behind the row labels too, so the column stays whole. */
+    .ai-cmp.has-pick tr { background: linear-gradient(var(--accent-wash), var(--accent-wash)) no-repeat calc(var(--at) / (var(--n) - 1) * 100%) 0 / calc(100% / var(--n)) 100%; }
+    .ai-cmp .is-pick { background: none; }
+    .ai-cmp.is-three td, .ai-cmp.is-three th { padding-inline: 8px; }
+    .ai-cmp.is-three .ai-cmp-shop { gap: 4px; }
+    .ai-cmp.is-three td, .ai-cmp.is-three .ai-cmp-name { font-size: 0.8125rem; }
+    .ai-cmp.is-three .ai-cmp-price .ai-cmp-value { font-size: 0.9375rem; }
+    .ai-cmp-photo, .ai-cmp .ai-card-ph { width: 56px; height: 46px; }
+    .ai-cmp-tags { min-height: 34px; }
+    .ai-cmp-tag { align-items: flex-start; }
+    .ai-cmp-open { flex: 1 1 100%; }
+}
+.ai-cmp:not(.is-three) .ai-cmp-long + .ai-cmp-short { display: none; }
+/* The smallest phones: "Shopee" and "Cheapest" need every pixel of a third. */
+@media (max-width: 359px) {
+    .ai-cmp .ai-cmp-long { display: none; }
+    .ai-cmp:not(.is-three) .ai-cmp-long + .ai-cmp-short { display: inline; }
+    .ai-cmp.is-three td, .ai-cmp.is-three th { padding-inline: 5px; }
+}
+/* Plays once, when the card arrives (advisor.js takes .is-new off after). */
+@media (prefers-reduced-motion: no-preference) {
+    .ai-cmp.is-new { animation: ai-cmp-up 0.32s var(--ease-out) both; }
+    .is-new .ai-cmp-top { animation: ai-cmp-up 0.36s var(--ease-out) calc(0.12s + var(--c) * 90ms) both; }
+    .is-new tbody tr { animation: ai-cmp-fade 0.28s calc(0.34s + var(--r) * 70ms) both; }
+    .is-new .ai-cmp-best { animation: ai-cmp-pop 0.3s cubic-bezier(0.3, 1.5, 0.5, 1) calc(0.75s + var(--r) * 90ms) both; }
+    .is-new .ai-cmp-tag { animation: ai-cmp-pop 0.34s cubic-bezier(0.3, 1.5, 0.5, 1) 1.25s both; }
+}
+@keyframes ai-cmp-up { from { opacity: 0; transform: translateY(12px); } }
+@keyframes ai-cmp-fade { from { opacity: 0; } }
+@keyframes ai-cmp-pop { from { opacity: 0; transform: scale(0.7); } }
 .ai-status { padding: var(--space-xs) 0; font-size: var(--text-sm); }
 .ai-status p { margin: 0; }
 .ai-status-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
