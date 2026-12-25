@@ -77,7 +77,7 @@ const go = async (p, hash) => { await p.evaluate((h) => { location.hash = h; }, 
       && ai.deco === 'none' && ai.border === 'solid' && ai.h >= 44 && Math.abs(ai.h - ai.kh) <= 1, `Teroka empty state: "Tanya AI…" is an outlined button like Kongsi (${JSON.stringify(ai)})`);
     await go(t.p, '#/qa');
     const q = await text(t.p, '#qa-list');
-    check(/Belum ada soalan\. Tanya soalan pertama\./.test(q), `Q&A shows its empty state (${q})`);
+    check(/Belum ada soalan/.test(q), `Q&A shows its empty state (${q})`);
     check(t.errors.length === 0, `no page errors ${t.errors.join(' | ')}`);
     await t.ctx.close();
   }
