@@ -91,6 +91,21 @@ const parts = {
       await ctx.close();
     }
   },
+  async closed(browser) {
+    const now = await browser.newPage(); const today = await now.evaluate(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }).format(new Date())); await now.close();
+    const later = new Date(Date.parse(today) + 5 * 864e5).toISOString().slice(0, 10);
+    for (const lang of ['ms', 'en']) {
+      const ms = lang === 'ms';
+      const { ctx, p } = await open(browser, { lang, width: 320, partners: [partner({ closedUntil: today }), { ...THIRD, closedUntil: later }, { ...SECOND, closedUntil: null }], ...noMotion });
+      const said = await p.locator('.rakan-card').evaluateAll((els) => els.map((e) => e.querySelector('.rakan-closed')?.textContent.trim() || null));
+      const [y, m, d] = later.split('-').map(Number);
+      const day = `${d} ${new Intl.DateTimeFormat(ms ? 'ms-MY' : 'en-GB', { month: 'long', timeZone: 'UTC' }).format(Date.UTC(y, m - 1, d))}`;
+      check(JSON.stringify(said) === JSON.stringify([ms ? 'Tutup hari ini' : 'Closed today', (ms ? 'Tutup hingga ' : 'Closed until ') + day, null]), `${lang}: a closed shop says until when, an open one says nothing (${JSON.stringify(said)})`);
+      check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${lang}: and it fits at 320px`);
+      await ctx.close();
+    }
+  },
+
   async where(browser) {
     const { ctx, p } = await open(browser, { ctxOpts: { geolocation: { latitude: 3.13, longitude: 101.74 }, permissions: ['geolocation'] } });
     const shown = () => p.isVisible('#rakan-shops');

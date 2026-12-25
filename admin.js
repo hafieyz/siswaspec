@@ -14,7 +14,8 @@
   const actions = { login: 'Sign in', logout: 'Sign out', hide: 'Hide', unhide: 'Unhide', 'photo-approve': 'Approve photo', 'photo-reject': 'Reject photo', 'photo-remove': 'Remove photo',
     'application-approve': 'Approve application', 'application-status': 'Change application', 'application-delete': 'Delete application',
     'partner-create': 'Add shop', 'partner-details': 'Change shop details', 'partner-draft': 'Save shop card', 'partner-photo': 'Add shop photo',
-    'partner-publish': 'Publish shop', 'partner-hide': 'Take shop off site', 'partner-term': 'Change shop period', 'partner-end': 'End partnership', 'partner-delete': 'Delete shop' };
+    'partner-publish': 'Publish shop', 'partner-hide': 'Take shop off site', 'partner-term': 'Change shop period', 'partner-end': 'End partnership', 'partner-delete': 'Delete shop',
+    'partner-link': 'Make login link', 'partner-logout': 'Log shop out', 'partner-reject': 'Reject shop changes', 'partner-request': 'Answer shop request' };
   const ended = 'Signed out. Please sign in again.';
   const clock = { timeZone: 'Asia/Kuala_Lumpur', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
   const time = new Intl.DateTimeFormat('en-GB', clock);
@@ -558,7 +559,8 @@
     const panel = $('#partners-due .body');
     if (!data) return panel.replaceChildren(note('No Rakan data yet.'));
     const many = (count, one, more) => countText(count) + ' ' + (count === 1 ? one : more);
-    panel.replaceChildren(element('strong', many(data.waiting, 'application', 'applications'), data.waiting ? 'waiting' : ''),
+    const due = data.waiting + data.changes + data.requests;
+    panel.replaceChildren(element('strong', `${many(data.waiting, 'application', 'applications')}, ${many(data.changes, 'change', 'changes')} and ${many(data.requests, 'request', 'requests')}`, due ? 'waiting' : ''),
       element('span', ` waiting, ${countText(data.endingSoon)} ending soon, ${many(data.priceChecks, 'price check', 'price checks')} due`));
   }
 

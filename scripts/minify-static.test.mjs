@@ -70,7 +70,7 @@ test('dist/ pages carry no HTML comments', async (t) => {
   const { existsSync, readFileSync } = await import('node:fs');
   const dist = new URL('../dist/', import.meta.url);
   if (!existsSync(new URL('index.html', dist))) return t.skip('no dist/ yet: run npm run build');
-  for (const f of ['index.html', 'en/index.html', '404.html', 'privasi.html', 'jadi-rakan.html', 'admin.html']) {
+  for (const f of ['index.html', 'en/index.html', '404.html', 'privasi.html', 'jadi-rakan.html', 'rakan.html', 'admin.html']) {
     const html = readFileSync(new URL(f, dist), 'utf8');
     assert.ok(!/<!--/.test(html), `${f} still has an HTML comment`);
     assert.ok(!/affiliat/i.test(html), `${f} mentions affiliates`);

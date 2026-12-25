@@ -15,3 +15,11 @@
   to = "https://api-production-60dc.up.railway.app/admin-api/:splat"
   status = 200
   force = true
+
+# A partner shop's own page (/rakan), forwarded for the same reason. Its cookie
+# opens nothing of the admin's.
+[[redirects]]
+  from = "/rakan-api/*"
+  to = "https://api-production-60dc.up.railway.app/rakan-api/:splat"
+  status = 200
+  force = true

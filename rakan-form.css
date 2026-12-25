@@ -31,3 +31,6 @@
 .rf-website { position: absolute; left: -9999px; }
 @media (min-width: 561px) { .rf button[type="submit"] { width: auto; min-width: 16rem; } }
 @media (max-width: 560px) { .rf-services, .rf-pair { grid-template-columns: 1fr; } }
+
+/* A link inside a sentence is not told by its colour alone. */
+.doc-main p a:not(.btn-primary) { text-decoration: underline; text-underline-offset: 3px; }
