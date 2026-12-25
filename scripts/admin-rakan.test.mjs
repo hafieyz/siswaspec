@@ -91,3 +91,17 @@ test('every message is in Malay, names the shop and keeps passwords out', () => 
   assert.equal(R.phone('601123456789'), '011-2345 6789');
   assert.equal(R.phone('60391234567'), '03-9123 4567');
 });
+
+test('months are added without running past the end of a month', () => {
+  assert.equal(R.addMonths('2027-01-31', 1), '2027-02-28');
+  assert.equal(R.addMonths('2026-12-24', 1), '2027-01-24');
+  assert.equal(R.addMonths('2028-02-29', 12), '2029-02-28');
+  assert.equal(R.addMonths('2026-08-31', 4), '2026-12-31');
+});
+
+test('the bar shows how much of the period is left', () => {
+  assert.equal(R.left('2026-12-01', '2027-03-01', '2026-12-24'), 74);
+  assert.equal(R.left('2026-12-01', '2026-12-20', '2026-12-24'), 0);
+  assert.equal(R.left('2027-01-01', '2027-02-01', '2026-12-24'), 100);
+  assert.equal(R.left('2027-01-01', '2027-01-01', '2027-01-01'), 0);
+});

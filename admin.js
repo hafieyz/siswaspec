@@ -284,7 +284,7 @@
     for (const list of [...Object.keys(empty), 'log']) load(list);
     loadPhotos();
     if (!rakan.unsaved()) return rakan.load();
-    notify('Shops were not checked: you have a shop card that is not saved.', true);
+    notify('Shops were not checked: you have changes that are not saved.', true);
   }
   $('#again').addEventListener('click', loadAll);
 
