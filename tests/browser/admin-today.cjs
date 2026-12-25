@@ -188,14 +188,12 @@ const parts = {
     await p.goBack();
     check(await p.waitForFunction(() => !document.querySelector('[data-page="log"]').hidden).then(() => true, () => false), 'the browser\'s Back works');
     await p.locator('#menu').getByRole('link', { name: /^Shops/ }).click();
-    await p.getByRole('button', { name: 'Partners', exact: true }).click();
-    const gap = await p.evaluate(() => document.querySelector('.rk-body').getBoundingClientRect().top - document.querySelector('.rk-switch').getBoundingClientRect().bottom);
-    check(gap >= 10, `the lists keep their distance from the switch (${gap}px)`);
     await p.locator('.rk-open').click();
-    await p.getByLabel('Your notes').fill('x'); await p.getByLabel('Offer in Malay').fill('RM5');
+    await p.getByRole('tab', { name: 'Shop card' }).click();
+    await p.getByLabel('Offer in Malay').fill('RM5');
     await p.locator('#menu').getByRole('link', { name: /^Today/ }).click();
     await press(p, 'Check again');
-    check(await reads(p, '#status', 'Shops were not checked: you have a shop card that is not saved.'), 'checking again leaves a shop card being edited alone');
+    check(await reads(p, '#status', 'Shops were not checked: you have changes that are not saved.'), 'checking again leaves a shop card being edited alone');
     await p.locator('#menu').getByRole('link', { name: /^Shops/ }).click();
     check(await p.getByLabel('Offer in Malay').inputValue() === 'RM5', 'and what was typed is still there');
     await p.locator('#menu').getByRole('link', { name: /^Today/ }).click();
@@ -204,7 +202,7 @@ const parts = {
     await press(d, 'Approve');
     await d.locator('.rk-bubble').waitFor();
     await press(d, 'Fill in the shop page');
-    check(await reads(p, '#status', 'Save the shop card you are editing first.') && await p.getByLabel('Offer in Malay').inputValue() === 'RM5', 'opening another shop from Today does not throw it away');
+    check(await reads(p, '#status', 'Save or discard your changes first.') && await p.getByLabel('Offer in Malay').inputValue() === 'RM5', 'opening another shop from Today does not throw it away');
     await press(p, 'Light or dark');
     check(await p.evaluate(() => document.documentElement.dataset.theme) === 'dark', 'the theme button works');
     await p.reload();
@@ -214,9 +212,10 @@ const parts = {
   },
 
   async back(browser) {
-    const api = fakeApi({ waiting: [app('a1'), app('a3', { shopName: 'Kedai Tiga' })], hidden: [], reported: [post('s1')] });
+    const api = fakeApi({ waiting: [app('a1'), app('a3', { shopName: 'Kedai Tiga', status: 'waitlist' })], hidden: [], reported: [post('s1')] });
     const { ctx, p, errors } = await open(browser, api, { hash: '#shops' });
     const shops = p.locator('#rakan');
+    await shops.locator('.rk-hold summary').click();
     await press(shops.locator('.rk-app').first(), 'Ask for more');
     await shops.locator('.rk-bubble').waitFor();
     await p.locator('#menu a[href="#log"]').click();
@@ -227,7 +226,7 @@ const parts = {
     await press(p.locator('#detail'), 'Waiting list');
     await p.locator('#detail .rk-done').waitFor();
     await p.locator('#menu a[href="#shops"]').click();
-    check(/Kedai TigaWaiting list/.test((await shops.textContent()).replace(/\s+/g, ' ')), 'what was done on Today shows on Shops');
+    check(/on hold \(2\)/.test(await shops.textContent()) && /Waiting list/.test(await shops.locator('.rk-app', { hasText: 'Kedai Komputer Bintang' }).textContent()), 'what was done on Today shows on Shops');
     await p.locator('#menu a[href="#today"]').click();
     await press(p, 'Posts');
     api.down = 'hidden';

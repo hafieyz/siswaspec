@@ -1,4 +1,5 @@
-// Admin page, Rakan tab: applications from Jadi Rakan and partner shops.
+// Admin page, partner shops: what they ask for on Today (applications, changes,
+// requests), and the Shops page (the list, one shop in four tabs, one save bar).
 // Every /admin-api call and the photo bucket are faked, in the API's shapes.
 const fs = require('fs');
 const path = require('path');
@@ -68,6 +69,7 @@ function fakeApi(over = {}) {
     if (kind === 'requests') { const r = api.requests.find((y) => y.id === id); if (!r) return json(route, 404, {}); r.status = body.status; if (body.status === 'done' && r.kind === 'number') api.partners.find((y) => y.id === r.partnerId).contactPhone = r.value; return json(route, 200, {}); }
     if (!id) { api.partners.unshift(partner('rk-own', { ...body, contactPhone: digits(body.contactPhone) })); return json(route, 201, { id: 'rk-own' }); }
     const x = api.partners.find((y) => y.id === id);
+    if (photo && api.hold) await api.hold;
     if (photo) { const f = { id: 'c'.repeat(32), label: url.searchParams.get('label') }; x.draft.photos.push(f); x.rev++; return json(route, 201, { id: f.id, rev: x.rev }); }
     if (body.rev != null && body.rev !== x.rev) return json(route, 409, { detail: 'stale' });
     if (action === 'draft') { x.draft = { ...body.content, phone: digits(body.content.phone), whatsapp: digits(body.content.whatsapp) }; x.rev++; return json(route, 200, { rev: x.rev }); }
@@ -83,7 +85,7 @@ function fakeApi(over = {}) {
   return api;
 }
 
-async function open(browser, api, { width = 1280, scheme = 'light', reduce = true } = {}) {
+async function open(browser, api, { width = 1280, scheme = 'light', reduce = true, hash = '#shops' } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme, reducedMotion: reduce ? 'reduce' : 'no-preference' });
   await ctx.route('**/admin-api/**', api.handle);
   await ctx.route('**/data/shops.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ shops: SHOPS }) }));
@@ -97,7 +99,7 @@ async function open(browser, api, { width = 1280, scheme = 'light', reduce = tru
   p.on('console', (m) => { if (m.type() === 'error' && !/status of (401|404|409|422|500|503)/.test(m.text())) errors.push(m.text()); });
   await p.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI)); });
   await p.clock.install({ time: new Date('2026-12-24T04:30:00Z') });
-  await p.goto(SITE + '/admin.html#shops');
+  await p.goto(SITE + '/admin.html' + hash);
   await p.fill('#password', 'not-the-real-password');
   await p.fill('#code', '123456');
   await p.click('button.primary');
@@ -109,17 +111,19 @@ async function open(browser, api, { width = 1280, scheme = 'light', reduce = tru
 const tab = (p) => p.$eval('#due', (e) => Number(e.textContent));
 const says = (p, text) => p.waitForFunction((t) => document.querySelector('#status').textContent === t, text, { timeout: 4000 }).then(() => true, async () => { console.log('  status: ' + await p.textContent('#status')); return false; });
 const press = (where, name) => where.getByRole('button', { name, exact: true }).click();
+const at = (p, name) => p.locator('#menu').getByRole('link', { name: new RegExp('^' + name) }).click();
+const toTab = (p, name) => p.getByRole('tab', { name, exact: true }).click();
+const TODAY = { hash: '#today' };
 const by = (where, label) => where.getByLabel(label, { exact: true });
 const clean = async (p, errors, what) => { const bad = await p.evaluate(() => [window.__csp, window.__pwned]); check(!errors.length && !bad[0].length && !bad[1], `${what}: no errors, no CSP violations (${JSON.stringify([errors, bad])})`); };
 
 const parts = {
   async applications(browser) {
     const api = fakeApi({ waiting: [app('a1', { address: 'javascript:alert(1)' }), app('a2', { shopName: XSS, contactName: XSS, repeat: true, address: 'https://maps.app.goo.gl/abc' }), app('a3', { shopName: 'Kedai Lama', status: 'waitlist' })] });
-    const { ctx, p, errors } = await open(browser, api);
+    const { ctx, p, errors } = await open(browser, api, TODAY);
     check(await tab(p) === 2, `the tab counts new applications only (${await tab(p)})`);
-    const cards = p.locator('.rk-app');
-    check(await cards.count() === 3 && await p.locator('.rk-inside:visible').count() === 1, 'one application open at a time');
-    const one = cards.nth(0);
+    const one = p.locator('#detail .rk-app');
+    check(await one.count() === 1, 'one application open at a time');
     check((await one.getByRole('link', { name: 'Open map' }).getAttribute('href')).startsWith('https://www.google.com/maps/search/'), 'an address that is not a Google Maps link is only searched for');
     const approve = one.getByRole('button', { name: 'Approve', exact: true });
     check(await approve.isDisabled() && /check the SSM number, check the address, add the position/.test(await one.textContent()), 'Approve waits, and says for what');
@@ -144,10 +148,10 @@ const parts = {
     await press(one, 'Fill in the shop page');
     await p.locator('.rk-title').waitFor();
     check(await p.textContent('.rk-title') === 'Kedai Komputer Bintang', 'the shop page opens from there');
-    await press(p, 'Back to partners');
-    await p.getByRole('button', { name: /^Applications/ }).click();
+    check(await p.getByRole('tab', { name: 'Shop card' }).getAttribute('aria-selected') === 'true', 'on the tab that has to be filled in');
+    await at(p, 'Today');
 
-    const two = cards.nth(0);
+    const two = p.locator('#detail .rk-app');
     check(await two.locator('h3').textContent() === XSS && /also in another application/.test(await two.textContent()), 'names are shown as text; a repeat is pointed out');
     check(await two.getByRole('link', { name: 'Open map' }).getAttribute('href') === 'https://maps.app.goo.gl/abc', 'a Google Maps link opens as it is');
     await press(two, 'Reject');
@@ -165,20 +169,32 @@ const parts = {
     api.fail = [500, {}];
     await press(two, 'Undo');
     check(await says(p, "Couldn't save. Try again.") && await two.getByRole('button', { name: 'Undo' }).isEnabled(), 'a failed save says so and can be tried again');
-    await press(cards.nth(1).locator('h3'), 'Kedai Lama');
-    check(await p.locator('.rk-inside:visible').count() === 1 && /Waiting list/.test(await cards.nth(1).textContent()), 'opening another closes the first');
-    await press(cards.nth(1), 'Reject'); await press(cards.nth(1), 'Reject application');
-    await cards.nth(1).locator('.rk-done').waitFor();
-    await p.getByRole('button', { name: 'Partners', exact: true }).click();
-    await p.getByRole('button', { name: /^Applications/ }).click();
+    await at(p, 'Shops');
+    await press(p, 'Back to shops');
+    const hold = p.locator('.rk-hold');
+    check(/Applications on hold \(2\)/.test(await hold.locator('summary').textContent()) && !await hold.locator('.rk-app').first().isVisible(), 'the waiting list and those asked for more stay on Shops, put away');
+    await hold.locator('summary').click();
+    const old = hold.locator('.rk-app', { hasText: 'Kedai Lama' });
+    await press(old.locator('h3'), 'Kedai Lama');
+    check(await hold.locator('.rk-inside:visible').count() === 1 && /Waiting list/.test(await old.textContent()), 'one of them open at a time');
+    await press(old, 'Reject'); await press(old, 'Reject application');
+    await old.locator('.rk-done').waitFor();
+    await p.locator('.rk-open').first().click(); await press(p, 'Back to shops');
     const box = p.locator('.rk-rejected');
     await box.locator('summary').click();
-    check(/Rejected \(1\)/.test(await box.textContent()) && /Outside our area, Cheras/.test(await box.textContent()), 'rejected applications have their own list');
+    check(/Rejected applications \(1\)/.test(await box.textContent()) && /Outside our area, Cheras/.test(await box.textContent()), 'rejected applications have their own list');
+    await press(box, 'Put back');
+    check(await says(p, 'Application put back. It is on Today.') && await tab(p) === 1 && await box.count() === 0, 'one can be put back, on Today');
+    await at(p, 'Today');
+    await press(p.locator('#detail'), 'Reject'); await press(p.locator('#detail'), 'Reject application');
+    await p.locator('#detail .rk-done').waitFor();
+    await at(p, 'Shops');
+    await box.locator('summary').click();
     await press(box, 'Delete');
     const before = api.writes.length;
-    check(before === api.writes.length && /for good\?/.test(await box.textContent()), 'Delete asks first');
+    check(!/delete/.test(api.writes.at(-1).path) && /for good\?/.test(await box.textContent()), 'Delete asks first');
     await box.locator('.rk-ask').getByRole('button', { name: 'Delete', exact: true }).click();
-    check(await says(p, 'Application deleted.') && api.writes.at(-1).path === 'applications/a3/delete' && await box.count() === 0, 'and then deletes');
+    check(await says(p, 'Application deleted.') && api.writes.length === before + 1 && api.writes.at(-1).path === 'applications/a3/delete' && await box.count() === 0, 'and then deletes');
     check(await p.waitForFunction(() => document.querySelector('#log').textContent.includes('Publish shop')).then(() => true, () => false), 'the log has words for Rakan actions');
     await clean(p, errors, 'applications');
     await press(p, 'Sign out');
@@ -189,7 +205,7 @@ const parts = {
 
   async pin(browser) {
     const api = fakeApi({ waiting: [app('a1', { lat: 3.1276, lon: 101.7374 })] });
-    const { ctx, p, errors } = await open(browser, api);
+    const { ctx, p, errors } = await open(browser, api, TODAY);
     const one = p.locator('.rk-app');
     await one.locator('.sp-still .leaflet-tile-loaded').first().waitFor();
     check(/Pin from the shop/.test(await one.textContent()) && /from UPTM\. 0 of 5/.test(await one.textContent()) && !await by(one, 'Position on the map').isVisible(), "the shop's pin on a small map; the box for numbers is put away");
@@ -221,12 +237,11 @@ const parts = {
 
   async address(browser) {
     const api = fakeApi({ partners: [live('rk-1')], requests: [request('q1', 'address', XSS, { lat: 3.15, lon: 101.75 }), request('q2', 'address', 'Jalan Lama')] });
-    const { ctx, p, errors } = await open(browser, api);
-    await p.getByRole('button', { name: /^Requests/ }).click();
-    const one = p.locator('.rk-request').first();
+    const { ctx, p, errors } = await open(browser, api, TODAY);
+    const one = p.locator('#detail .rk-request');
     const text = await one.textContent();
     check(text.includes(XSS) && text.includes('12, Jalan Contoh') && await one.locator('.sp-still').count() === 2 && /New position: 2\.9 km from UPTM, Cheras\./.test(text) && /stays the same until you press Change address/.test(text), `old and new, each on a map (${/New position[^.]*\.\d[^.]*\./.exec(text)})`);
-    check(await by(one, 'Area students see').inputValue() === 'Cheras' && await by(one, 'State').inputValue() === 'Kuala Lumpur' && await p.locator('#rakan .primary').count() === 0, 'the area is filled in, and no gold button');
+    check(await by(one, 'Area students see').inputValue() === 'Cheras' && await by(one, 'State').inputValue() === 'Kuala Lumpur' && await p.locator('#detail .primary').count() === 1, 'the area is filled in, and one gold button');
     await by(one, 'Area students see').fill('');
     await press(one, 'Change address');
     check(/Enter the area\./.test(await one.textContent()) && !api.writes.some((w) => w.path === 'requests/q1'), 'an area is needed');
@@ -241,7 +256,8 @@ const parts = {
     await press(one, 'Change address');
     await one.locator('.rk-done').waitFor();
     check(same(api.writes.at(-1).body, { status: 'done', position: { lat: 3.15, lon: 101.75, place: 'Pandan Indah, Selangor' } }) && /Students see the new place now/.test(await one.textContent()), 'one press changes address, position and area');
-    const old = p.locator('.rk-request').nth(1);
+    await press(p, 'Next thing');
+    const old = p.locator('#detail .rk-request');
     await press(old, 'Change address');
     check(/Choose the new position/.test(await old.textContent()) && await by(old, 'Position on the map').isVisible(), 'a request without a pin asks the owner for the position');
     await by(old, 'Position on the map').fill('3.14, 101.76');
@@ -253,7 +269,7 @@ const parts = {
 
   async full(browser) {
     const api = fakeApi({ waiting: [app('a1', { address: 'https://www.google.com/maps/place/X/@3.1,101.7,17z/data=!3d3.1276!4d101.7374' })], partners: [1, 2, 3, 4, 5].map((n) => live('rk-' + n)) });
-    const { ctx, p } = await open(browser, api);
+    const { ctx, p } = await open(browser, api, TODAY);
     const one = p.locator('.rk-app');
     await by(one, 'The SSM number is real').check(); await by(one, 'The address and pin match').check();
     check(await by(one, 'Position on the map').inputValue() === '3.1276, 101.7374', 'the position is read from a full Google Maps link');
@@ -266,14 +282,13 @@ const parts = {
   async shop(browser) {
     const api = fakeApi({ partners: [partner('rk-1', { draft: { ...structuredClone(EMPTY), name: 'Laptop Contoh' } })] });
     const { ctx, p, errors } = await open(browser, api);
-    check(await p.locator('.rk-empty img').evaluate((i) => i.decode().then(() => i.naturalWidth > 0, () => false)) && /No applications waiting/.test(await p.textContent('.rk-empty')), 'an empty list shows the mascot and what to expect');
-    await p.getByRole('button', { name: 'Partners', exact: true }).click();
     const row = p.locator('.rk-open');
     check(/Still needed: area, opening hours, services/.test(await row.textContent()), `the list says what is missing (${await row.textContent()})`);
     await row.click();
     const publish = p.getByRole('button', { name: 'Publish', exact: true });
     check(await publish.isDisabled(), 'an unfinished page cannot be published');
     check(await p.evaluate(() => document.activeElement.className) === 'rk-title', 'focus moves to the shop name');
+    await toTab(p, 'Shop card');
     await by(p, 'Area').fill('Cheras');
     for (const d of ['Monday', 'Tuesday']) await by(p, d).check();
     await by(p, 'Tuesday closes').fill('09:00');
@@ -282,7 +297,7 @@ const parts = {
     await by(p, 'Offer in Malay').fill('10% diskaun'); await by(p, 'Code').fill('ut');
     await by(p, 'Phone number to call').fill('123');
     check(await by(p, 'State').inputValue() === '', 'an area saved without a state leaves the State box to choose');
-    await press(p, 'Save shop card');
+    await press(p, 'Save');
     const said = await p.locator('.rk-error:visible').allTextContents();
     check(same(said, ['Choose the state.', 'Enter a Malaysian phone number.', 'Closing time must be after opening time, on the same day.', 'Enter a code of 3 to 12 letters and numbers.']) && !api.writes.length, `mistakes are named beside the field, nothing is sent (${said.join(' / ')})`);
     await by(p, 'State').selectOption('Kuala Lumpur'); await by(p, 'Tuesday closes').fill('18:00'); await by(p, 'Code').fill('uptm10'); await by(p, 'Phone number to call').fill('03-9123 4567');
@@ -294,26 +309,22 @@ const parts = {
     const up = api.writes.at(-1);
     check(up.path === 'partners/rk-1/photos?label=counter' && up.type === 'image/jpeg' && up.bytes[0] === 0xff && up.bytes[1] === 0xd8 && up.admin === '1', 'a photo is shrunk to a JPEG and sent with its label');
     check(await by(p, 'Area').inputValue() === 'Cheras', 'adding a photo keeps what was being typed');
-    await press(p, 'Back to partners');
-    check(/Leave without saving/.test(await p.locator('.rk-ask:visible').textContent()), 'leaving with unsaved changes asks first');
-    await press(p, 'Stay');
-    await press(p, 'Save shop card');
+    await press(p, 'Back to shops');
+    check(await says(p, 'Save or discard your changes first.') && await by(p, 'Area').inputValue() === 'Cheras', 'going back with unsaved changes stays here');
+    await press(p, 'Save');
     check(await says(p, 'Shop card saved.'), 'the shop card is saved');
     const d = api.writes.at(-1).body;
     check(d.rev === 2 && same(d.content, { name: 'Laptop Contoh', place: 'Cheras, Kuala Lumpur', hours: 'Mo 10:00-19:00; Tu 10:00-18:00; We-Su off', phone: '03-9123 4567', whatsapp: '012-345 6789', services: [{ key: 'windows', priceRm: 50 }, { key: 'ssd', priceRm: null }], pricesOn: null, offer: { ms: '10% diskaun', en: null, code: 'UPTM10' }, photos: [{ id: 'c'.repeat(32), label: 'counter' }] }), `exactly what was typed is sent (${JSON.stringify(d)})`);
     check(/To publish, add: date the prices were confirmed/.test(await p.textContent('#rakan')) && await publish.isDisabled(), 'prices need the date they were confirmed');
     await by(p, 'Date the shop confirmed these prices').fill('2026-12-23');
-    check(/Save the shop card first/.test(await p.textContent('#rakan')), 'unsaved changes cannot be published');
-    await press(p, 'Save shop card'); await says(p, 'Shop card saved.');
-    await p.waitForFunction(() => [...document.querySelectorAll('#rakan .primary')].some((b) => !b.disabled));
+    check(!await publish.isVisible() && /Save or discard your changes before you publish/.test(await p.textContent('#rakan')), 'unsaved changes cannot be published');
+    await press(p, 'Save'); await says(p, 'Shop card saved.');
+    await p.waitForFunction(() => [...document.querySelectorAll('main .primary')].some((b) => !b.disabled));
     api.partners[0].rev++;
     await publish.click();
-    check(await says(p, 'This shop was changed in another tab. Go back and open it again.'), 'a change made in another tab is not overwritten');
-    await press(p, 'Back to partners');
-    await p.waitForSelector('.rk-open');
-    api.partners[0].rev--;
-    await row.click(); await publish.click();
-    check(await says(p, 'Published.') && same(api.writes.at(-1).body, { rev: 4 }), `Publish sends the version on screen (${JSON.stringify(api.writes.at(-1).body)})`);
+    check(await says(p, 'This shop was changed in another tab. This is the newest version.') && api.partners[0].state === 'draft', 'a change made in another tab is not published unseen; the newest version opens');
+    await publish.click();
+    check(await says(p, 'Published.') && same(api.writes.at(-1).body, { rev: 5 }), `Publish sends the version on screen (${JSON.stringify(api.writes.at(-1).body)})`);
     check(/Free until 24 Mar 2027/.test(await p.textContent('#rakan')) && await publish.count() === 0, 'then it is live, with nothing left to publish');
     await clean(p, errors, 'shop page');
     await ctx.close();
@@ -322,13 +333,12 @@ const parts = {
   async far(browser) {
     const api = fakeApi({ partners: [partner('rk-1', { lat: 5.5185, lon: 100.5349, draft: { ...structuredClone(EMPTY), name: 'Kedai Jauh' } }), live('rk-2')] });
     const { ctx, p, errors } = await open(browser, api);
-    await p.getByRole('button', { name: 'Partners', exact: true }).click();
     const rows = p.locator('.rk-open');
     await rows.filter({ hasText: 'Kedai Jauh' }).click();
     const note = await p.locator('.rk-far').textContent();
     check(note === 'The nearest campus is USM, 31.6 km away. Students see this card when they search for its area or use their own location within 10 km of the shop.', `before publishing, a far shop says who will see it (${note})`);
     if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/far-admin.png`, fullPage: true });
-    await press(p, 'Back to partners');
+    await press(p, 'Back to shops');
     await rows.filter({ hasNotText: 'Kedai Jauh' }).first().click();
     await p.locator('.rk-title').waitFor();
     check(await p.locator('.rk-far').count() === 0, 'a shop near a campus does not');
@@ -339,24 +349,27 @@ const parts = {
   async period(browser) {
     const api = fakeApi({ partners: [live('rk-1'), partner('rk-2', { state: 'ended', endedOn: '2026-12-01' })] });
     const { ctx, p, errors } = await open(browser, api);
-    await p.getByRole('button', { name: 'Partners', exact: true }).click();
     check(/Free until 1 Mar 2027\. Ask if the prices are still right/.test(await p.locator('.rk-open').first().textContent()), 'prices confirmed 3 months ago are pointed out');
     await p.locator('.rk-open').first().click();
-    check(await by(p, 'Sunday').isChecked() === false && await by(p, 'Saturday closes').inputValue() === '19:00' && await by(p, 'Phone number to call').inputValue() === '03-9123 4567', 'a saved card fills the form');
     const report = decodeURIComponent(await p.getByRole('link', { name: "Send last month's report" }).getAttribute('href'));
+    await toTab(p, 'Shop card');
+    check(await by(p, 'Sunday').isChecked() === false && await by(p, 'Saturday closes').inputValue() === '19:00' && await by(p, 'Phone number to call').inputValue() === '03-9123 4567', 'a saved card fills the form');
     check(/laporan November 2026 untuk Laptop Contoh/.test(report) && /Kad dibuka: 61\. WhatsApp: 9\. Arah: 17\. Telefon: 4\. Kod dilihat: 5\./.test(report), `last month's report is ready to send (${report.slice(30, 110)})`);
     await p.locator('.rk-photos li').nth(1).getByRole('button', { name: 'Make main' }).click();
-    await press(p, 'Save shop card'); await says(p, 'Shop card saved.');
+    await press(p, 'Save'); await says(p, 'Shop card saved.');
     check(same(api.writes.at(-1).body.content.photos.map((x) => x.id[0]), ['b', 'a']) && same({ ...api.writes.at(-1).body.content, photos: 0, phone: 0, whatsapp: 0 }, { ...FULL, photos: 0, phone: 0, whatsapp: 0 }), 'another photo can be the main one, the rest stays as it was');
     await p.getByRole('button', { name: 'Publish changes' }).waitFor();
     check(/Students see the old version until you publish/.test(await p.textContent('#rakan')), 'a live card keeps its old version until published');
+    await toTab(p, 'Period');
     await by(p, 'Plan').selectOption('paid');
-    await press(p, 'Save period');
-    check(same(await p.locator('.rk-error:visible').allTextContents(), ['Enter the amount.', 'Choose the date.']), 'a paid period needs an amount and a date');
+    await by(p, 'Last day').fill('');
+    await press(p, 'Save');
+    check(same(await p.locator('.rk-error:visible').allTextContents(), ['Enter the amount.', 'Choose the date.', 'Choose the last day.']), 'a paid period needs an amount and a date');
     await by(p, 'Amount paid, RM').fill('30'); await by(p, 'Paid on').fill('2026-12-24'); await by(p, 'Last day').fill('2027-04-01');
-    await press(p, 'Save period'); await says(p, 'Period saved.');
+    await press(p, 'Save'); await says(p, 'Period saved.');
     check(same(api.writes.at(-1).body, { plan: 'paid', endsOn: '2027-04-01', amountRm: 30, paidOn: '2026-12-24' }) && /Paid until 1 Apr 2027/.test(await p.textContent('#rakan')), 'and is saved');
-    await by(p, 'Your notes').fill('Hubungi pagi'); await press(p, 'Save details'); await says(p, 'Details saved.');
+    await toTab(p, 'Private');
+    await by(p, 'Your notes').fill('Hubungi pagi'); await press(p, 'Save'); await says(p, 'Details saved.');
     check(api.writes.at(-1).body.notes === 'Hubungi pagi' && api.writes.at(-1).body.lat === 3.13 && api.writes.at(-1).body.shopId === null, 'private details are saved');
     await press(p, 'End partnership');
     const n = api.writes.length;
@@ -366,7 +379,7 @@ const parts = {
     await p.locator('.rk-ask:visible').getByRole('button', { name: 'Delete everything' }).click();
     check(await says(p, 'Shop deleted.') && await p.locator('.rk-open').count() === 1, 'an ended shop can be deleted');
 
-    await press(p, 'Add a shop yourself');
+    await press(p, 'Add a shop');
     const go = p.getByRole('button', { name: 'Add this shop' });
     check(await go.isDisabled(), 'adding a shop needs both checks');
     await by(p, 'SSM checked').check(); await by(p, 'Address confirmed').check();
@@ -385,13 +398,11 @@ const parts = {
       live('rk-1', { sentAt: '2026-12-24T03:02:00Z', draft, hasPassword: true }),
       partner('rk-2', { sentAt: '2026-12-24T03:30:00Z', draft: { ...structuredClone(FULL), name: 'Kedai Baharu' }, contactPhone: '60199999999' }),
       live('rk-3')] });
-    const { ctx, p, errors } = await open(browser, api);
+    const { ctx, p, errors } = await open(browser, api, TODAY);
     check(await tab(p) === 2, 'the tab counts changes too');
-    await p.getByRole('button', { name: /^Changes/ }).click();
-    const cards = p.locator('.rk-change');
-    const one = cards.nth(0);
+    const one = p.locator('#detail .rk-change');
     const rows = () => one.locator('.rk-diff tbody tr:visible').evaluateAll((trs) => trs.map((r) => [...r.cells].map((c) => c.textContent)));
-    check(await cards.count() === 2 && same(await rows(), [['Shop nameChanged', 'Laptop Contoh', XSS], ['Format and install WindowsChanged', 'RM50', 'RM55'], ['Install SSDNew', 'Not listed', 'RM45']]), `old and new side by side, only what changed, as text (${JSON.stringify(await rows())})`);
+    check(await one.count() === 1 && same(await rows(), [['Shop nameChanged', 'Laptop Contoh', XSS], ['Format and install WindowsChanged', 'RM50', 'RM55'], ['Install SSDNew', 'Not listed', 'RM45']]), `old and new side by side, only what changed, as text (${JSON.stringify(await rows())})`);
     await press(one, 'See all 3 prices');
     check((await rows()).length === 4 && await one.getByRole('button', { name: 'Show only what changed' }).getAttribute('aria-expanded') === 'true', 'the other prices are one tap away');
     check(await one.locator('.rk-photos').count() === 2 && /Service area, New/.test(await one.textContent()), 'both sets of photos, the new one marked');
@@ -409,30 +420,25 @@ const parts = {
     await press(one, 'Approve');
     await one.locator('.rk-done').waitFor();
     check(same(api.writes.at(-1).body, { rev: 4 }) && api.partners[0].live.services[0].priceRm === 55 && /Students see the new version now/.test(await one.textContent()), 'Approve publishes the version on screen');
-    const two = cards.nth(1);
-    await press(two.locator('h3'), 'Kedai Baharu');
-    check(await one.locator('.rk-inside:visible').count() === 0, 'one change open at a time');
+    await press(p, 'Next thing');
+    const two = one;
+    check(await two.locator('h3').textContent() === 'Kedai Baharu', 'then the next change');
     check(/New page, sent/.test(await two.textContent()) && await two.locator('.rk-diff thead th').count() === 1 && /Opening hours/.test(await two.textContent()) && /starts the 3 free months/.test(await two.textContent()), 'a new shop shows everything it filled in');
     api.partners[1].rev++;
     await press(two, 'Approve');
-    check(await says(p, 'The shop changed this again. The list has been loaded again.') && await cards.count() === 1, 'a page changed in the meantime is not published unseen');
-    await press(cards.nth(0), 'Approve');
-    await cards.nth(0).locator('.rk-done').waitFor();
-    check(/kini dipaparkan/.test(await cards.nth(0).locator('.rk-bubble').textContent()) && await tab(p) === 0, 'a new shop is told that its card is live');
-    await p.getByRole('button', { name: 'Partners', exact: true }).click();
-    await p.getByRole('button', { name: /^Changes/ }).click();
-    check(/No changes waiting/.test(await p.textContent('.rk-empty')), 'the empty list says what comes here');
+    check(await says(p, 'The shop changed this again. The list has been loaded again.') && await tab(p) === 1, 'a page changed in the meantime is not published unseen');
+    await press(two, 'Approve');
+    await two.locator('.rk-done').waitFor();
+    check(/kini dipaparkan/.test(await two.locator('.rk-bubble').textContent()) && await tab(p) === 0, 'a new shop is told that its card is live');
     await clean(p, errors, 'changes');
     await ctx.close();
   },
 
   async requests(browser) {
     const api = fakeApi({ partners: [live('rk-1', { hasPassword: true })], requests: [request('q1', 'password', null, { shopName: XSS }), request('q2', 'number', '601123456789'), request('q3', 'address', 'javascript:alert(1)'), request('q4', 'continue', null)] });
-    const { ctx, p, errors } = await open(browser, api);
-    await p.getByRole('button', { name: /^Requests/ }).click();
-    const cards = p.locator('.rk-request');
-    check(await tab(p) === 4 && await cards.count() === 4 && await p.locator('#rakan .primary').count() === 0, 'every request, and no gold button');
-    const one = cards.nth(0);
+    const { ctx, p, errors } = await open(browser, api, TODAY);
+    const one = p.locator('#detail .rk-request');
+    check(await tab(p) === 4 && await one.count() === 1 && await p.locator('#detail .primary').count() === 1, 'every request counts; one open, with one gold button');
     check((await one.textContent()).includes(XSS) && /goes to 012-345 6789, the number you confirmed/.test(await one.textContent()), 'a forgotten password: which number the link goes to');
     await press(one, 'Dismiss');
     await one.locator('.rk-done').waitFor();
@@ -446,7 +452,8 @@ const parts = {
     const wa = one.getByRole('link', { name: 'Open in WhatsApp' });
     const href = decodeURIComponent(await wa.getAttribute('href'));
     check(href.startsWith('https://wa.me/60123456789?text=') && href.endsWith(`#${CODE}.k`) && /abaikan mesej ini/.test(href) && await tab(p) === 3, 'the new link goes to the confirmed number; a failure can be tried again');
-    const two = cards.nth(1);
+    await press(p, 'Next thing');
+    const two = one;
     check(/012-345 6789/.test(await two.textContent()) && /011-2345 6789/.test(await two.textContent()) && /Call the old number/.test(await two.textContent()), 'a new number: old and new, and a reminder to call');
     api.fail = [409, { detail: 'number in use' }];
     await press(two, 'Change number');
@@ -454,10 +461,13 @@ const parts = {
     await press(two, 'Change number');
     await two.locator('.rk-done').waitFor();
     check(same(api.writes.at(-1).body, { status: 'done' }) && /now logs in with 011-2345 6789/.test(await two.textContent()), 'then it is changed');
-    check((await cards.nth(2).getByRole('link', { name: 'Search the address' }).getAttribute('href')).startsWith('https://www.google.com/maps/search/'), 'an address is only searched for');
-    await press(cards.nth(3), 'Open shop page');
+    await press(p, 'Next thing');
+    check((await one.getByRole('link', { name: 'Search the address' }).getAttribute('href')).startsWith('https://www.google.com/maps/search/'), 'an address is only searched for');
+    await p.locator('#queue').getByRole('button', { name: /Wants to continue/ }).click();
+    await press(one, 'Open shop page');
     await p.locator('.rk-title').waitFor();
     check(await p.textContent('.rk-title') === 'Laptop Contoh', 'the shop page opens from a request');
+    await toTab(p, 'Private');
 
     const login = p.locator('#rakan .card', { has: p.getByRole('heading', { name: 'Login', exact: true }) });
     check(/logs in with 011-2345 6789 and its own password/.test(await login.textContent()), 'the shop page says how the shop logs in');
@@ -475,61 +485,229 @@ const parts = {
     const off = await open(browser, fakeApi({ off: true }));
     check(await off.p.textContent('#rakan') === 'Rakan is not set up yet.' && await tab(off.p) === 0, 'before the database step: "Rakan is not set up yet."');
     await off.ctx.close();
-    const api = fakeApi({ down: true, waiting: [app('a1')] });
+    const api = fakeApi({ down: true, waiting: [app('a1', { status: 'info' })] });
     const { ctx, p } = await open(browser, api);
     check(/Couldn't load\./.test(await p.textContent('#rakan')), 'a failed load says so');
     api.down = false;
     await press(p.locator('#rakan'), 'Try again');
-    await p.locator('.rk-app').waitFor();
-    check(await tab(p) === 1, 'and can be tried again');
+    await p.locator('.rk-hold summary').click();
+    check(await p.locator('.rk-app').isVisible(), 'and can be tried again');
     api.waiting = [];
     await press(p, 'Waiting list');
-    check(await says(p, 'That was already handled. The list has been loaded again.') && await p.locator('.rk-empty').waitFor().then(() => true, () => false), 'an application handled elsewhere reloads the list');
+    check(await says(p, 'That was already handled. The list has been loaded again.') && await p.waitForFunction(() => !document.querySelector('.rk-loading, .rk-hold')).then(() => true, () => false), 'an application handled elsewhere reloads the list');
+    await ctx.close();
+  },
+
+  async list(browser) {
+    const api = fakeApi({ waiting: [app('a1')], partners: [live('rk-1'),
+      live('rk-2', { endsOn: '2027-01-05', draft: { ...structuredClone(FULL), name: 'Teknik Bangi', place: 'Bangi, Selangor' }, live: { ...structuredClone(FULL), name: 'Teknik Bangi', place: 'Bangi, Selangor', pricesOn: '2026-12-01' } }),
+      partner('rk-3', { draft: { ...structuredClone(EMPTY), name: XSS } }),
+      live('rk-4', { state: 'stopped', endsOn: '2026-12-01', draft: { ...structuredClone(FULL), name: 'Lama Satu' }, live: { ...structuredClone(FULL), name: 'Lama Satu' } }),
+      partner('rk-5', { state: 'ended', endedOn: '2026-12-02', draft: { ...structuredClone(FULL), name: 'Lama Dua' } })] });
+    const { ctx, p, errors } = await open(browser, api);
+    const names = () => p.locator('.rk-names strong').evaluateAll((e) => e.map((x) => x.textContent));
+    const row = (n) => p.locator('.rk-open').nth(n);
+    check((await names()).length === 5 && /Laptop Contoh.*Cheras, Kuala Lumpur.*Live.*Free until 1 Mar 2027\. Ask if the prices are still right.*86 opened.*this month/.test(await row(0).textContent()), `a shop in one row (${await row(0).textContent()})`);
+    check((await names())[2] === XSS && /Still needed: area/.test(await row(2).textContent()), 'a name is shown as text');
+    const left = await p.locator('.rk-life').evaluateAll((e) => e.map((x) => [Math.round(100 * x.firstChild.getBoundingClientRect().width / x.getBoundingClientRect().width), x.classList.contains('soon')]));
+    check(same(left, [[74, false], [34, true]]), `how much time is left, red near the end (${JSON.stringify(left)})`);
+    check(/1 thing from shops waits on Today/.test(await p.textContent('#rakan')), 'what waits on Today is pointed out');
+    const find = by(p, 'Find a shop');
+    await find.fill('  BANGI ');
+    check(same(await names(), ['Teknik Bangi']) && await p.textContent('#rakan [role=status]') === '1 shop', 'searching by area, whatever the case');
+    await find.fill('contoh');
+    check(same(await names(), ['Laptop Contoh']) && await find.evaluate((e) => e === document.activeElement), 'and by name, without losing the box');
+    await find.fill('zzz');
+    check(/No shop matches\./.test(await p.textContent('.rk-partners')), 'nothing found says so');
+    await press(p, 'Show all shops');
+    check((await names()).length === 5 && await find.inputValue() === '' && await find.evaluate((e) => e === document.activeElement), 'and shows everything again');
+    const group = p.getByRole('group', { name: 'Shops shown' });
+    for (const [name, want] of [['Live', ['Laptop Contoh', 'Teknik Bangi']], ['Ending soon', ['Teknik Bangi']], ['Not published', [XSS]], ['Ended', ['Lama Satu', 'Lama Dua']]]) {
+      await press(group, name);
+      check(same(await names(), want) && await group.getByRole('button', { name, exact: true }).getAttribute('aria-pressed') === 'true', `${name}: ${await names()}`);
+    }
+    await press(group, 'Ending soon');
+    await row(0).click();
+    check(await p.textContent('.rk-title') === 'Teknik Bangi' && !await p.getByRole('button', { name: 'Add a shop' }).isVisible(), 'the shop opens');
+    await press(p, 'Back to shops');
+    check(same(await names(), ['Teknik Bangi']) && await row(0).evaluate((e) => e === document.activeElement), 'going back keeps the filter and the place');
+    await p.getByRole('link', { name: 'Open Today' }).click();
+    check(await p.locator('#detail .rk-app').waitFor().then(() => true, () => false), 'the line leads to Today');
+    await clean(p, errors, 'list');
+    await ctx.close();
+    const none = await open(browser, fakeApi());
+    check(await none.p.locator('.rk-empty img').evaluate((i) => i.decode().then(() => i.naturalWidth > 0, () => false)) && /No partner shops yet/.test(await none.p.textContent('.rk-empty')) && await none.p.getByLabel('Find a shop').count() === 0 && await none.p.getByRole('button', { name: 'Add a shop' }).isVisible(), 'no shops yet: the mascot, what to expect, and how to add one');
+    await none.ctx.close();
+  },
+
+  async tabs(browser) {
+    const api = fakeApi({ partners: [live('rk-1', { hasPassword: true, sentAt: '2026-12-24T03:02:00Z' }), partner('rk-2')] });
+    const { ctx, p, errors } = await open(browser, api);
+    await p.locator('.rk-open').first().click();
+    const on = () => p.getByRole('tab', { selected: true }).textContent();
+    check(same(await p.getByRole('tab').allTextContents(), ['Summary', 'Shop card', 'Period', 'Private']) && await on() === 'Summary', 'four tabs, Summary first');
+    const sum = await p.locator('.rk-versus').innerText();
+    check(/Opened\s+86\s+\/ 61/.test(sum) && /Code views\s+0\s+\/ 5/.test(sum) && /Up from last month/.test(await p.textContent('#rakan')), `this month beside last month (${sum.replace(/\s+/g, ' ')})`);
+    check(/sent changes/.test(await p.textContent('#rakan')) && await p.getByRole('link', { name: 'Check them on Today' }).getAttribute('href') === '#today', 'changes the shop sent are pointed out');
+    check(await p.getByRole('link', { name: "Send last month's report" }).count() === 1 && await p.getByLabel('Shop name').count() === 0, 'the rest waits in its own tab');
+    await p.getByRole('link', { name: 'Check them on Today' }).click();
+    await press(p.locator('#detail'), 'Approve'); await p.locator('#detail .rk-done').waitFor();
+    await p.waitForFunction(() => document.querySelector('#due').hidden);
+    await p.waitForTimeout(300);
+    check(await p.locator('#detail .rk-done').isVisible(), 'approving keeps you on Today');
+    await at(p, 'Shops');
+    check(await p.waitForFunction(() => /Laptop Contoh/.test(document.querySelector('.rk-title').textContent) && !/sent changes/.test(document.querySelector('#rakan').textContent)).then(() => true, () => false), 'approved there, the shop page here is up to date');
+    await p.getByRole('tab', { name: 'Summary' }).focus();
+    await p.keyboard.press('ArrowRight');
+    check(await on() === 'Shop card' && await p.evaluate(() => document.activeElement.textContent) === 'Shop card' && await by(p, 'Shop name').isVisible(), 'the arrow keys move between tabs');
+    await p.keyboard.press('End'); check(await on() === 'Private', 'End goes to the last');
+    check(await p.getByRole('tab').evaluateAll((e) => e.filter((x) => x.tabIndex === 0).length) === 1 && await p.getByRole('tabpanel').getAttribute('aria-labelledby') === await p.getByRole('tab', { selected: true }).getAttribute('id'), 'one stop for the Tab key; the panel is named');
+    await toTab(p, 'Summary');
+    await press(p, 'Edit the card');
+    check(await on() === 'Shop card', 'Edit the card opens its tab');
+    await press(p, 'Back to shops');
+    await p.locator('.rk-open').nth(1).click();
+    check(/Numbers start when the shop goes live/.test(await p.textContent('#rakan')) && await p.locator('.rk-versus').count() === 0, 'a new shop has no numbers yet');
+    await clean(p, errors, 'tabs');
+    await ctx.close();
+  },
+
+  async preview(browser) {
+    const api = fakeApi({ partners: [live('rk-1'), partner('rk-2', { draft: { ...structuredClone(FULL), pricesOn: '2026-08-23' } })] });
+    const { ctx, p, errors } = await open(browser, api);
+    await p.locator('.rk-open').first().click(); await toTab(p, 'Shop card');
+    const see = p.locator('.rk-preview');
+    const text = () => see.innerText().then((t) => t.replace(/\s+/g, ' '));
+    check(/Laptop Contoh Cheras, Kuala Lumpur/.test(await text()) && /10% diskaun/.test(await text()) && /Format and install Windows RM50 Replace screen By quote/.test(await text()) && /WhatsApp Directions Call/.test(await text()) && /Monday to Saturday/.test(await text()), `the card as students see it (${await text()})`);
+    check((await see.locator('img').getAttribute('src')).endsWith('a'.repeat(32) + '-card.webp'), 'with its main photo');
+    await by(p, 'Shop name').fill(XSS);
+    check(await see.locator('h3').textContent() === XSS && await see.locator('img').count() === 1, 'typing changes it at once, always as text');
+    await by(p, 'Format and install Windows, price from, RM').fill('65');
+    await by(p, 'Offer in English').fill('10% off labour');
+    await by(p, 'Phone number to call').fill('');
+    await by(p, 'Replace screen').uncheck(); await by(p, 'State').selectOption('Selangor');
+    const now = await text();
+    check(/RM65/.test(now) && /10% off labour/.test(now) && !/diskaun/.test(now) && !/Call/.test(now) && !/Replace screen/.test(now) && /Cheras, Selangor/.test(now), `so do prices, the offer, buttons and place (${now})`);
+    await by(p, 'Offer in English').fill(''); await by(p, 'Offer in Malay').fill('');
+    check(await see.locator('.rk-offer').count() === 0, 'no offer, no box');
+    await p.locator('.rk-photos li').nth(1).getByRole('button', { name: 'Make main' }).click();
+    check((await see.locator('img').getAttribute('src')).endsWith('b'.repeat(32) + '-card.webp'), 'another main photo shows too');
+    check(await see.locator('a, button').count() === 0 && !api.writes.length, 'nothing in the preview can be pressed, nothing was sent');
+    await press(p, 'Discard'); await press(p, 'Back to shops');
+    await p.locator('.rk-open').nth(1).click();
+    check(/Format and install Windows Ask the shop/.test(await text()), `prices older than 4 months are not shown, as on the site (${await text()})`);
+    await clean(p, errors, 'preview');
+    await ctx.close();
+  },
+
+  async save(browser) {
+    const api = fakeApi({ partners: [live('rk-1', { hasPassword: true, endsOn: '2027-01-31' }), live('rk-2', { draft: { ...structuredClone(FULL), name: 'Kedai Dua' } })] });
+    const { ctx, p, errors } = await open(browser, api);
+    const bar = p.locator('.rk-save');
+    const box = by(p, 'Shop name');
+    await p.locator('.rk-open').first().click(); await toTab(p, 'Shop card');
+    check(!await bar.isVisible(), 'no save bar while nothing changed');
+    await box.fill('Nama Baharu');
+    check(await bar.isVisible() && /Not saved yet/.test(await bar.textContent()) && await p.locator('main .primary:visible').count() === 1, 'one change and it is there, with the only gold button');
+    await toTab(p, 'Period');
+    check(await says(p, 'Save or discard your changes first.') && await box.inputValue() === 'Nama Baharu' && await p.getByRole('tab', { selected: true }).textContent() === 'Shop card', 'another tab waits');
+    const apart = await p.evaluate(() => document.querySelector('#toast').getBoundingClientRect().bottom <= document.querySelector('.rk-save').getBoundingClientRect().top);
+    check(apart, 'the message does not cover the bar');
+    await at(p, 'Today'); check(!await bar.isVisible(), 'the bar stays on Shops');
+    await at(p, 'Shops'); check(await bar.isVisible() && await box.inputValue() === 'Nama Baharu', 'and so does what was typed');
+    await press(p, 'Discard');
+    check(!await bar.isVisible() && await box.inputValue() === 'Laptop Contoh' && await p.locator('.rk-preview h3').textContent() === 'Laptop Contoh' && !api.writes.length && await p.evaluate(() => document.activeElement.getAttribute('role')) === 'tab', 'Discard puts everything back');
+    await box.fill('Nama Baharu');
+    api.fail = [500, {}]; await press(p, 'Save');
+    check(await says(p, "Couldn't save. Try again.") && await bar.isVisible() && await box.inputValue() === 'Nama Baharu', 'a failed save keeps it');
+    api.partners[0].rev++;
+    await press(p, 'Save');
+    check(await says(p, 'This shop was changed in another tab. Discard your changes to see the newest version.') && await box.inputValue() === 'Nama Baharu', 'changed in another tab: nothing is overwritten');
+    await press(p, 'Discard'); await box.fill('Nama Baharu'); await press(p, 'Save');
+    check(await says(p, 'Shop card saved.') && api.writes.at(-1).body.rev === 5 && await p.textContent('.rk-title') === 'Nama Baharu' && await p.getByRole('tab', { selected: true }).textContent() === 'Shop card' && !await bar.isVisible(), 'saved, still on the same tab');
+
+    let arrive;
+    api.hold = new Promise((done) => { arrive = done; });
+    await by(p, 'Add a photo').setInputFiles({ name: 'x.png', mimeType: 'image/png', buffer: PNG });
+    await toTab(p, 'Period');
+    check(await says(p, 'Wait until the photo is added.') && await box.isVisible(), 'a photo on its way keeps the page here');
+    arrive();
+    await p.waitForFunction(() => document.querySelectorAll('.rk-photos li').length === 3);
+    check(await p.getByRole('button', { name: 'Publish changes' }).isVisible() && !await bar.isVisible(), 'then it is there, saved by itself');
+
+    const gap = await p.evaluate(() => document.querySelector('.rk-panel > *').getBoundingClientRect().top - document.querySelector('.rk-tabs').getBoundingClientRect().bottom);
+    check(gap >= 12 && gap <= 20, `one even gap under the tabs (${gap}px)`);
+    await toTab(p, 'Period');
+    await press(p, 'Add 1 month');
+    check(await by(p, 'Last day').inputValue() === '2027-02-28' && await by(p, 'Plan').inputValue() === 'paid' && await by(p, 'Amount paid, RM').inputValue() === '30' && await by(p, 'Paid on').inputValue() === '2026-12-24' && await bar.isVisible() && api.writes.at(-1).path.includes('photos'), '1 month more is filled in, not sent');
+    await press(p, 'Discard'); await press(p, 'Add 1 year'); await press(p, 'Save');
+    check(await says(p, 'Period saved.') && same(api.writes.at(-1).body, { plan: 'paid', endsOn: '2028-01-31', amountRm: 300, paidOn: '2026-12-24' }), 'or a year');
+    await toTab(p, 'Private');
+    await by(p, 'Your notes').fill('x');
+    await press(p, 'Back to shops');
+    check(await says(p, 'Save or discard your changes first.') && await p.locator('.rk-title').isVisible(), 'Back waits too');
+    check(await p.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); dispatchEvent(e); return e.defaultPrevented; }), 'closing the page asks first');
+    await press(p, 'Discard');
+    await press(p, 'Back to shops');
+    await press(p, 'Add a shop');
+    await by(p, 'Contact name').fill('A');
+    await press(p, 'Back to shops');
+    check(/Leave without saving/.test(await p.locator('.rk-ask:visible').textContent()) && !await bar.isVisible(), 'the form for a new shop asks before it goes');
+    await press(p, 'Stay'); check(await by(p, 'Contact name').inputValue() === 'A', 'Stay keeps it');
+    await press(p, 'Back to shops'); await press(p, 'Leave');
+    check(await p.locator('.rk-open').count() === 2, 'Leave goes back');
+    await clean(p, errors, 'save');
     await ctx.close();
   },
 
   async motion(browser) {
-    const { ctx, p } = await open(browser, fakeApi({ waiting: [app('a1')] }), { reduce: false });
+    const { ctx, p } = await open(browser, fakeApi({ partners: [live('rk-1')] }), { reduce: false });
+    await p.locator('.rk-open').click();
     const loops = await p.evaluate(() => document.getAnimations().filter((a) => a.effect.getComputedTiming().iterations === Infinity).length);
     check(loops === 0 && await p.evaluate(() => document.getAnimations().some((a) => /^rk-/.test(a.animationName || ''))), 'things move once and nothing loops');
     await ctx.close();
-    const still = await open(browser, fakeApi({ waiting: [app('a1')] }));
+    const still = await open(browser, fakeApi({ partners: [live('rk-1')] }));
+    await still.p.locator('.rk-open').click();
     check(await still.p.evaluate(() => document.getAnimations().filter((a) => /^rk-/.test(a.animationName || '')).length) === 0, 'reduced motion: nothing moves');
     await still.ctx.close();
   },
 };
-for (const [width, scheme] of [[320, 'light'], [390, 'dark'], [1280, 'light'], [1280, 'dark']]) {
+for (const [width, scheme] of [[320, 'light'], [390, 'dark'], [900, 'light'], [1280, 'light'], [1280, 'dark']]) {
   parts[`look ${width} ${scheme}`] = async (browser) => {
-    const api = fakeApi({ waiting: [app('a1', { lat: 3.1276, lon: 101.7374 }), app('a2', { shopName: 'Kedai Komputer Dengan Nama Yang Sangat Panjang Sekali Sdn Bhd', status: 'info' })], rejected: [app('a3', { status: 'rejected', reason: 'details' })], partners: [live('rk-1'), partner('rk-2'), live('rk-4', { draft: { ...structuredClone(FULL), name: 'Kedai Tukar', services: [{ key: 'windows', priceRm: 55 }], photos: [FULL.photos[1]] }, sentAt: '2026-12-24T03:02:00Z' }), partner('rk-5', { draft: { ...structuredClone(FULL), name: 'Kedai Baharu' }, sentAt: '2026-12-24T03:12:00Z' })], requests: [request('q1', 'password'), request('q2', 'number', '601123456789'), request('q3', 'address', '88, Jalan Baharu yang Panjang Sekali Namanya, Taman Contoh, 56100 Cheras', { lat: 3.14, lon: 101.75 }), request('q4', 'continue')] });
+    const api = fakeApi({ waiting: [app('a1', { lat: 3.1276, lon: 101.7374 }), app('a2', { shopName: 'Kedai Komputer Dengan Nama Yang Sangat Panjang Sekali Sdn Bhd', status: 'info', lat: 3.1276, lon: 101.7374 })], rejected: [app('a3', { status: 'rejected', reason: 'details' })], partners: [live('rk-1'), partner('rk-2'), live('rk-4', { draft: { ...structuredClone(FULL), name: 'Kedai Tukar', services: [{ key: 'windows', priceRm: 55 }], photos: [FULL.photos[1]] }, sentAt: '2026-12-24T03:02:00Z' }), partner('rk-5', { draft: { ...structuredClone(FULL), name: 'Kedai Baharu' }, sentAt: '2026-12-24T03:12:00Z' })], requests: [request('q1', 'password'), request('q2', 'number', '601123456789'), request('q3', 'address', '88, Jalan Baharu yang Panjang Sekali Namanya, Taman Contoh, 56100 Cheras', { lat: 3.14, lon: 101.75 }), request('q4', 'continue')] });
     const { ctx, p } = await open(browser, api, { width, scheme });
     const steps = {
-      applications: async () => { await p.locator('.rk-rejected summary').click(); await press(p.locator('.rk-app').first(), 'Edit position'); await press(p.locator('.rk-app').first(), 'Reject'); },
-      approved: async () => { const c = p.locator('.rk-app').first(); await press(c, 'Keep it'); await by(c, 'The SSM number is real').check(); await by(c, 'The address and pin match').check(); await by(c, 'Position on the map').fill('3.1276, 101.7374'); await press(c, 'Approve'); await c.locator('.celebrate').waitFor(); },
-      changes: async () => { await p.getByRole('button', { name: /^Changes/ }).click(); await press(p.locator('.rk-change').first(), 'Reject'); },
-      'new page': async () => { await press(p.locator('.rk-change').nth(1).locator('h3'), 'Kedai Baharu'); },
-      requests: async () => { await p.getByRole('button', { name: /^Requests/ }).click(); },
-      partners: async () => { await p.getByRole('button', { name: 'Partners', exact: true }).click(); },
-      shop: async () => { await p.locator('.rk-open', { hasText: 'Laptop Contoh' }).click(); await p.locator('.rk-photos img').first().waitFor(); },
+      list: async () => { await p.locator('.rk-hold summary').click(); await p.locator('.rk-rejected summary').click(); await press(p.locator('.rk-app').first(), 'Edit position'); await press(p.locator('.rk-app').first(), 'Reject'); },
+      'no match': async () => { await by(p, 'Find a shop').fill('zzz'); },
+      summary: async () => { await press(p, 'Show all shops'); await p.locator('.rk-open', { hasText: 'Laptop Contoh' }).click(); await p.locator('.rk-preview img').waitFor(); },
+      card: async () => { await toTab(p, 'Shop card'); await p.locator('.rk-photos img').first().waitFor(); },
+      unsaved: async () => { await by(p, 'Shop name').fill('Laptop Contoh Dengan Nama Panjang'); },
+      period: async () => { await press(p, 'Discard'); await toTab(p, 'Period'); await press(p, 'Add 1 year'); },
+      private: async () => { await press(p, 'Discard'); await toTab(p, 'Private'); await press(p, 'End partnership'); },
+      draft: async () => { await press(p, 'Back to shops'); await p.locator('.rk-open', { hasText: 'No name yet' }).click(); },
+      add: async () => { await press(p, 'Back to shops'); await press(p, 'Add a shop'); },
+      today: async () => { await at(p, 'Today'); await p.locator('#queue button').first().click(); },
     };
     for (const [name, go] of Object.entries(steps)) {
       await go();
       const s = await p.evaluate(() => {
-        const shown = (e) => e.getClientRects().length > 0;
+        const shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible';
         const pen = document.createElement('canvas').getContext('2d');
         const words = (e) => { pen.font = getComputedStyle(e).font; return pen.measureText(e.placeholder).width; };
-        const box = [...document.querySelectorAll('#rakan button, #rakan a, #rakan select, #rakan summary, #rakan input:not([type=checkbox], [type=radio]), #rakan .rk-tick')].filter(shown);
+        const box = [...document.querySelectorAll(':is(#shops-page, #detail) :is(button, a, select, summary, input:not([type=checkbox], [type=radio]), .rk-tick)')].filter(shown);
         return {
           over: document.documentElement.scrollWidth - innerWidth,
           small: box.filter((e) => e.getBoundingClientRect().height < 43.5).map((e) => e.textContent || e.type),
           wrapped: box.filter((e) => e.matches('.rk-acts > *') && [...e.childNodes].some((n) => { const r = document.createRange(); r.selectNodeContents(n); return new Set([...r.getClientRects()].map((x) => Math.round(x.top / 8))).size > 1; }) && e.getBoundingClientRect().height > 60).map((e) => e.textContent),
-          cut: [...document.querySelectorAll('#rakan .badge')].filter((e) => shown(e) && e.getBoundingClientRect().height > 34).map((e) => e.textContent).concat([...document.querySelectorAll('.rk-rm input')].filter((e) => shown(e) && e.clientWidth < words(e)).map(() => 'price box')),
-          gold: [...document.querySelectorAll('#rakan .primary')].filter(shown).length,
+          cut: [...document.querySelectorAll(':is(#rakan, #detail) .badge')].filter((e) => shown(e) && e.getBoundingClientRect().height > 34).map((e) => e.textContent).concat([...document.querySelectorAll('.rk-rm input')].filter((e) => shown(e) && e.clientWidth < words(e)).map(() => 'price box')),
+          hidden: [...document.querySelectorAll('.rk-filter, .rk-tabs')].filter((e) => shown(e) && e.scrollWidth > e.clientWidth + 1).length,
+          gold: [...document.querySelectorAll('main .primary')].filter(shown).length,
         };
       });
-      check(s.over <= 0 && !s.small.length && !s.wrapped.length && !s.cut.length && s.gold <= 1, `${width} ${scheme} ${name}: fits, 44px targets, one-line buttons, one gold at most (${JSON.stringify(s)})`);
+      check(s.over <= 0 && !s.small.length && !s.wrapped.length && !s.cut.length && !s.hidden && s.gold <= 1, `${width} ${scheme} ${name}: fits, 44px targets, one-line buttons, one gold at most (${JSON.stringify(s)})`);
       if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/admin-${name}-${width}-${scheme}.png`, fullPage: true });
       await p.evaluate(axe);
-      const bad = await p.evaluate(() => axe.run('#rakan', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] }).then((r) => r.violations.map((v) => v.id + ' ' + v.nodes[0].target + ' ' + v.nodes[0].failureSummary)));
+      const bad = await p.evaluate(() => axe.run(document.querySelector('[data-page]:not([hidden])'), { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] }).then((r) => r.violations.map((v) => v.id + ' ' + v.nodes[0].target + ' ' + v.nodes[0].failureSummary)));
       check(!bad.length, `${width} ${scheme} ${name}: axe finds nothing (${bad.join(' | ')})`);
     }
     await ctx.close();
