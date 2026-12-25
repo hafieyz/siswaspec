@@ -968,7 +968,8 @@
         node.dataset.only = key;
         group.append(node);
       }
-      box.addEventListener('input', () => { find = box.value; draw(); });
+      // The rows only move in when the list opens, not at every letter.
+      box.addEventListener('input', () => { find = box.value; rows.classList.add('still'); draw(); });
       draw();
       return add(element('div', null, 'rk-tools'), add(element('div', null, 'rk-find'), icon('find'), box), group, said);
     }
@@ -1537,6 +1538,13 @@
       glance,
       state: () => state,
       unsaved: () => unsaved,
+      // For the log: the name of a shop or an application, if it is still here.
+      nameOf(kind, id) {
+        if (!data) return '';
+        if (kind === 'application') return [...data.waiting, ...data.rejected].find(app => app.id === id)?.shopName;
+        const p = data.partners.find(item => item.id === id);
+        return p && (p.draft.name || p.live?.name);
+      },
       // Drawn again only if something changed on Today, so a message that is
       // not sent yet stays. One open shop stays open.
       shown() { if (!data) return; if (paged) renew?.(); else if (stale) show(); },

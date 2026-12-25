@@ -113,9 +113,9 @@ const settle = (p) => p.waitForFunction(() => !document.querySelector('#dashboar
   const html = res.ok ? await res.text() : '';
   check(/<meta name="robots" content="noindex, nofollow">/.test(html), 'the page asks search engines to stay away (noindex, nofollow)');
   check(!/<script(?![^>]*\bsrc=)[^>]*>/.test(html) && !/<style/.test(html) && !/\sstyle="/.test(html), 'no inline script, style block or style attribute');
-  // The Overview's two outside links open in a new tab; nothing is loaded from them.
-  const links = /href="https:\/\/(app\.involve\.asia|dash\.cloudflare\.com)\/"/g;
-  check(!/https?:\/\//.test(html.replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '').replace(links, '')), 'no outside hosts in the page (apart from the two Overview links)');
+  // Three outside links on Numbers open in a new tab; nothing is loaded from them.
+  const links = /href="https:\/\/(app\.involve\.asia|dash\.cloudflare\.com|platform\.deepseek\.com)\/"/g;
+  check(!/https?:\/\//.test(html.replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '').replace(links, '')), 'no outside hosts in the page (apart from the three links on Numbers)');
 
   const browser = await chromium.launch();
 
@@ -174,11 +174,14 @@ const settle = (p) => p.waitForFunction(() => !document.querySelector('#dashboar
   check(!(await visible(p, '#login')), 'signed in: the sign-in form is gone');
   check(await p.textContent('#expiry') === 'Signed in until 18:00', `"Signed in until 18:00" ("${await p.textContent('#expiry')}")`);
   check(api.logins.length === 0, 'the login was sent');
+  check(await visible(p, '#latest') && !(await visible(p, '#reported')), 'Posts opens on Latest');
+  check((await cards(p, 'latest')).filter((c) => c.badge === 'Hidden').length === await p.locator('#latest .post.off').count(), 'a hidden post is set back');
+  check(await p.$eval('#latest time', (e) => e.title) === '12 Dec 2026, 13:00', `a post says how long ago, with the full time on hover (${await p.$eval('#latest time', (e) => e.title)})`);
+  await p.click('#tab-reported');
   const reported = await cards(p, 'reported');
   check(JSON.stringify(reported.map((c) => c.reports)) === JSON.stringify(['3 reports', '2 reports', '1 report']), `Reported lists the posts in order with counts (${reported.map((c) => c.reports).join(', ')})`);
   check(reported[0].title === 'Acer Aspire 5' && reported[2].title === 'Which laptop for CS?', 'Reported keeps the API order (s1, a1, q1)');
   check(await tabCount(p, 'reported') === 'Reported (3)' && await tabCount(p, 'hidden') === 'Hidden (1)', `tabs show counts (${await tabCount(p, 'reported')}, ${await tabCount(p, 'hidden')})`);
-  check(/Latest 50/.test(await tabCount(p, 'latest')), 'a Latest 50 tab');
   check(await p.$eval('#reported article:nth-child(2) .context', (e) => e.textContent) === 'On: Which laptop for CS?', 'an answer names its question');
 
   // Review Focus 5: students' text is text.
@@ -192,7 +195,7 @@ const settle = (p) => p.waitForFunction(() => !document.querySelector('#dashboar
 
   // Admin log.
   const logText = await p.textContent('#log');
-  check(/Sign in/.test(logText) && /Time/.test(logText), `the admin log lists the sign-in ("${logText.slice(0, 60)}")`);
+  check(/You signed in/.test(logText) && /11:00/.test(logText), `the admin log lists the sign-in ("${logText.slice(0, 60)}")`);
 
   // Hide s1.
   await p.click('#reported article:first-child .actions button');
@@ -226,7 +229,11 @@ const settle = (p) => p.waitForFunction(() => !document.querySelector('#dashboar
   latest = await cards(p, 'latest');
   const back = latest.find((c) => c.title === 'Acer Aspire 5');
   check(back && back.badge === 'Showing' && back.button === 'Hide', `Latest shows it again with Hide (${back && back.badge})`);
-  check(await p.evaluate(() => /Unhide/.test(document.querySelector('#log').textContent)), 'the admin log reloads with the Unhide');
+  await waitFor(p, () => /You let students see a review of Acer Aspire 5/.test(document.querySelector('#log').textContent));
+  const said = await p.$$eval('#log li > span', (els) => els.map((e) => e.textContent));
+  check(JSON.stringify(said) === JSON.stringify(['You let students see a review of Acer Aspire 5', 'You hid a review of Acer Aspire 5', 'You signed in']), `the log says what was done, newest first (${said.join(' | ')})`);
+  await p.click('#menu a[href="#log"]');
+  check(await p.$$eval('#log h2', (els) => els.length) === 1 && await p.$$eval('#log ul', (els) => els.length) === 1, 'one heading for each day');
 
   // Sign out.
   await p.click('#logout');
@@ -263,6 +270,9 @@ const settle = (p) => p.waitForFunction(() => !document.querySelector('#dashboar
     await signIn(ph.p);
     await ph.p.waitForSelector('#dashboard:not([hidden])');
     await settle(ph.p);
+    await ph.p.click('#menu a[href="#log"]');
+    check(!(await fit(ph.p)).overflow, `${tag} log: no sideways scroll`);
+    await ph.p.click('#menu a[href="#posts"]');
     for (const tab of ['reported', 'hidden', 'latest']) {
       await ph.p.click('#tab-' + tab);
       f = await fit(ph.p);

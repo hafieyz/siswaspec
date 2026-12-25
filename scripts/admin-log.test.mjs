@@ -1,0 +1,95 @@
+// The sentences of the admin log (admin-log.js).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const window = {};
+vm.runInNewContext(readFileSync(new URL('../admin-log.js', import.meta.url), 'utf8'), { window, Intl, Date });
+const { sentence, days, ago } = window.AdminLog;
+
+const NAMES = {
+  'submission:s1': 'HP Victus 15', 'question:q1': 'Laptop untuk seni bina?', 'answer:a1': 'Laptop untuk seni bina?',
+  'partner:p1': 'Laptop Contoh', 'application:x1': 'Kedai Baharu'
+};
+const nameOf = (kind, id) => NAMES[kind + ':' + id];
+const say = (action, kind, postId, more) => sentence({ action, kind, postId, ok: true, detail: '', ...more }, nameOf);
+
+test('posts and photos are named', () => {
+  assert.equal(say('hide', 'submission', 's1'), 'You hid a review of HP Victus 15');
+  assert.equal(say('hide', 'question', 'q1'), 'You hid the question “Laptop untuk seni bina?”');
+  assert.equal(say('hide', 'answer', 'a1'), 'You hid an answer to “Laptop untuk seni bina?”');
+  assert.equal(say('photo-approve', 'submission', 's1'), 'You approved a photo of HP Victus 15');
+  assert.equal(say('photo-reject', 'submission', 's1'), 'You rejected a photo of HP Victus 15');
+  assert.equal(say('photo-remove', 'submission', 's1'), 'You removed a photo of HP Victus 15');
+});
+
+// The API writes "unhide" for Unhide and for Keep it, so the words fit both.
+test('unhide reads right for a reported post that was kept', () => {
+  assert.equal(say('unhide', 'submission', 's1'), 'You let students see a review of HP Victus 15');
+});
+
+test('shops are named', () => {
+  assert.equal(say('application-approve', 'partner', 'p1'), 'You approved Laptop Contoh');
+  assert.equal(say('application-status', 'application', 'x1', { detail: 'waitlist' }), 'You put Kedai Baharu on the waiting list');
+  assert.equal(say('application-status', 'application', 'x1', { detail: 'info' }), 'You asked Kedai Baharu for more');
+  assert.equal(say('application-status', 'application', 'x1', { detail: 'new' }), 'You put the application from Kedai Baharu back');
+  assert.equal(say('application-status', 'application', 'x1', { detail: 'rejected ssm' }), 'You rejected Kedai Baharu: SSM not confirmed');
+  assert.equal(say('partner-draft', 'partner', 'p1'), 'You saved the card of Laptop Contoh');
+  assert.equal(say('partner-publish', 'partner', 'p1'), 'You published Laptop Contoh');
+  assert.equal(say('partner-term', 'partner', 'p1', { detail: 'trial until 2027-03-01' }), 'You set the period of Laptop Contoh: free until 1 Mar 2027');
+  assert.equal(say('partner-term', 'partner', 'p1', { detail: 'paid until 2027-03-01' }), 'You set the period of Laptop Contoh: paid until 1 Mar 2027');
+  assert.equal(say('partner-reject', 'partner', 'p1'), 'You rejected the changes from Laptop Contoh');
+  assert.equal(say('partner-reject', 'partner', 'p1', { detail: 'undone' }), 'You took back the rejection of Laptop Contoh');
+  assert.equal(say('partner-request', 'partner', 'p1', { detail: 'done' }), 'You finished a request from Laptop Contoh');
+  assert.equal(say('partner-request', 'partner', 'p1', { detail: 'dismissed' }), 'You dismissed a request from Laptop Contoh');
+  assert.equal(say('partner-request', 'partner', 'p1', { detail: 'open' }), 'You opened a request from Laptop Contoh again');
+});
+
+test('something deleted still makes a sentence', () => {
+  assert.equal(say('hide', 'submission', 'gone'), 'You hid a review');
+  assert.equal(say('hide', 'question', 'gone'), 'You hid a question');
+  assert.equal(say('hide', 'answer', 'gone'), 'You hid an answer');
+  assert.equal(say('photo-approve', 'submission', 'gone'), 'You approved a photo');
+  assert.equal(say('partner-delete', 'partner', 'gone'), 'You deleted a shop');
+  assert.equal(say('application-delete', 'application', 'gone'), 'You deleted an application');
+  assert.equal(say('application-status', 'application', 'gone', { detail: 'rejected area' }), 'You rejected an application: outside our area');
+  assert.equal(say('application-status', 'application', 'gone', { detail: 'new' }), 'You put an application back');
+  assert.equal(say('hide', null, 'odd'), 'You hid a post');
+});
+
+test('what failed says so, and why', () => {
+  assert.equal(say('hide', 'submission', 's1', { ok: false, detail: 'not found' }), 'Hiding a review of HP Victus 15 failed: it was already gone');
+  assert.equal(say('photo-reject', 'submission', 's1', { ok: false, detail: 'bucket not reachable' }), 'Deleting a photo of HP Victus 15 failed: the photo storage did not answer');
+  assert.equal(say('photo-approve', 'submission', 'gone', { ok: false }), 'Approving a photo failed');
+  assert.equal(say('login', null, null, { ok: false, detail: 'wrong password' }), 'Someone could not sign in: wrong password');
+  assert.equal(say('something-new', null, null, { ok: false }), 'something-new failed');
+});
+
+test('signing in, and an action this page does not know', () => {
+  assert.equal(say('login', null, null, { detail: 'step' }), 'You signed in');
+  assert.equal(say('login', null, null, { detail: 'recovery' }), 'You signed in with a recovery code');
+  assert.equal(say('logout', null, null), 'You signed out');
+  assert.equal(say('something-new', null, null), 'something-new');
+  assert.equal(say('constructor', null, null), 'constructor');
+});
+
+test('every action the API writes has words', () => {
+  for (const action of ['login', 'logout', 'hide', 'unhide', 'photo-approve', 'photo-reject', 'photo-remove', 'application-approve', 'application-status', 'application-delete',
+    'partner-create', 'partner-details', 'partner-draft', 'partner-photo', 'partner-publish', 'partner-hide', 'partner-term', 'partner-end', 'partner-delete',
+    'partner-link', 'partner-logout', 'partner-reject', 'partner-request']) assert.match(say(action, 'partner', 'p1'), /^You /, action);
+});
+
+test('days are Kuala Lumpur days', () => {
+  const at = value => ({ at: value });
+  // 14 Dec 2026, 00:30 in Kuala Lumpur.
+  const groups = days([at('2026-12-13T16:10:00Z'), at('2026-12-13T15:50:00Z'), at('2026-12-12T03:00:00Z'), at('2026-12-12T02:00:00Z')], new Date('2026-12-13T16:30:00Z'));
+  assert.deepEqual(JSON.parse(JSON.stringify(groups.map(g => [g.name, g.entries.length]))), [['Today', 1], ['Yesterday', 1], ['Saturday 12 Dec', 2]]);
+});
+
+test('how long ago', () => {
+  const now = new Date('2026-12-14T06:00:00Z');
+  const back = minutes => ago(new Date(now - minutes * 60000).toISOString(), now);
+  assert.deepEqual([back(0), back(-5), back(20), back(60), back(23 * 60), back(24 * 60), back(3 * 24 * 60), back(8 * 24 * 60), back(400 * 24 * 60)],
+    ['Just now', 'Just now', '20 min ago', '1 h ago', '23 h ago', '1 day ago', '3 days ago', '6 Dec', '9 Nov 2025']);
+});
