@@ -65,7 +65,7 @@ const places = (p) => p.$$eval('.podium-island .podium-place', (els) => els.map(
     await p.waitForTimeout(1500);
     check(await p.$eval('.podium-island', (e) => e.dataset.podiumState).catch(() => null) === 'empty', `${tag}: with no ranking it shows the empty podium`);
     let ps = await places(p);
-    check(ps.length === 3 && ps.every((x) => x.badge === '?' && !x.uni), `${tag}: three empty places with "?" badges and no university (${JSON.stringify(ps.map((x) => x.badge))})`);
+    check(ps.length === 3 && ps.every((x) => !x.uni) && !ps[0].badge && ps[1].badge === '?' && ps[2].badge === '?', `${tag}: the mascot's place and two "?" badges, no university (${JSON.stringify(ps.map((x) => x.badge))})`);
     check(ps.length === 3 && /Tempat pertama/.test(ps[0].said) && /belum ada/i.test(ps[0].said), `${tag}: screen readers hear "Tempat pertama: belum ada" (${ps[0] && ps[0].said})`);
     // Critique follow-up (owner, 2026-12-08): the empty podium shows only the
     // "?" badges; "Belum ada" and "–" are for screen readers, not repeated on screen.
@@ -86,8 +86,8 @@ const places = (p) => p.$$eval('.podium-island .podium-place', (els) => els.map(
       return { title: b('#leaderboard-page-title'), podium: r('[data-island="podium"]'), stats: st.offsetParent ? r('#view-leaderboard .stats-row') : null }; });
     check(top.podium >= top.title && top.podium - top.title < 80 && (top.stats === null || top.podium < top.stats), `${tag}: the podium is right under the page title, above the stats (${JSON.stringify(top)})`);
     // No empty band above the empty podium: it holds only the height it needs.
-    const gap = await p.evaluate(() => Math.round(document.querySelector('.podium-crown').getBoundingClientRect().top - document.getElementById('leaderboard-page-title').getBoundingClientRect().bottom));
-    check(gap < 70, `${tag}: the empty podium starts close under the title (crown ${gap}px below it)`);
+    const gap = await p.evaluate(() => Math.round(document.querySelector('.podium-pal').getBoundingClientRect().top - document.getElementById('leaderboard-page-title').getBoundingClientRect().bottom));
+    check(gap < 70, `${tag}: the empty podium starts close under the title (${gap}px below it)`);
 
     // A real top 3 arrives.
     await seed(p, TOP3);

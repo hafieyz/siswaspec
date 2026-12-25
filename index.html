@@ -246,6 +246,12 @@
                  fallback. The top of the page, under the title and above the
                  stats (owner, 2026-12-08). -->
             <div class="podium-host" data-island="podium"><div class="podium-section" id="podium"></div></div>
+            <!-- While the podium is empty (styles.css hides it with a real top 3).
+                 The 3 is app.LEADERBOARD_MIN_SAMPLE. -->
+            <div class="podium-open">
+                <p data-i18n="html.leaderboard.podium-terbuka">Podium terbuka bila 3 universiti ada sekurang-kurangnya 3 sumbangan setiap satu.</p>
+                <button type="button" class="btn-secondary" data-act="tab" data-arg="share" data-i18n="html.leaderboard.kongsi-laptop-saya">Kongsi laptop saya</button>
+            </div>
             <div class="stats-row">
                 <div class="stat-card">
                     <div class="stat-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/></svg></div>
