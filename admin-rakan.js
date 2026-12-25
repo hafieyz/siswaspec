@@ -192,6 +192,32 @@
       if (value) input.value = value;
       return { node: add(node, name, input), input };
     }
+    // "Padang Serai, Kedah" as two boxes. read() gives the line, or null with
+    // the missing box marked; first is the box to go to.
+    function areaBox(label, value, hint) {
+      const was = window.ShopInfo.splitPlace(value);
+      const area = field(label, was.area, { maxLength: 60, hint });
+      const state = select('State', { '': 'Choose the state', ...Object.fromEntries(window.ShopInfo.STATES.map(s => [s, s])) }, was.state);
+      const error = element('p', 'Choose the state.', 'rk-error');
+      error.id = state.input.id + '-error';
+      error.hidden = true;
+      state.input.setAttribute('aria-describedby', error.id);
+      const mark = bad => { error.hidden = !bad; if (bad) state.input.setAttribute('aria-invalid', 'true'); else state.input.removeAttribute('aria-invalid'); };
+      state.input.addEventListener('change', () => mark(!state.input.value));
+      state.node.append(error);
+      const box = {
+        area, state, first: area.input,
+        read() {
+          const noArea = !area.value;
+          const noState = !state.input.value;
+          area.complain(noArea ? 'Enter the area.' : '');
+          mark(noState);
+          box.first = noArea ? area.input : state.input;
+          return noArea || noState ? null : window.ShopInfo.joinPlace(area.value, state.input.value);
+        }
+      };
+      return box;
+    }
     function group(title, ...children) {
       const node = element('fieldset');
       return add(node, element('legend', title), ...children);
@@ -797,14 +823,15 @@
           where.textContent = near ? `New position: ${distance(near.km)} from ${near.nearest.label}.` : '';
         };
         const spot = spotter({ pinned: r.lat == null ? null : { lat: r.lat, lon: r.lon }, known: position(r.value), start: now, changed: say });
-        const area = field('Area students see', r.place, { maxLength: 80 });
+        const area = areaBox('Area students see', r.place);
         const go = button('Change address', 'outline', async b => {
           const place = spot.at;
-          if (!area.value) { area.complain('Enter the area.'); area.input.focus(); }
+          const line = area.read();
+          if (!line) area.first.focus();
           if (!place) spot.complain('Choose the new position on the map, or paste the two numbers.');
-          if (!area.value || !place) return;
+          if (!line || !place) return;
           try {
-            await save(node, b, 'Changing…', path, { status: 'done', position: { ...place, place: area.value } });
+            await save(node, b, 'Changing…', path, { status: 'done', position: { ...place, place: line } });
           } catch (error) {
             if (error.detail !== 'full') return failed(error, b);
             notify('A campus near the new position already has 5 partners, so this shop cannot move there.', true);
@@ -821,7 +848,7 @@
         return [add(element('div', null, 'rk-sides'),
           side('Now', element('p', r.address), add(element('div', null, 'rk-map'), window.ShopPin.still('en', now).node)),
           side('Shop wants', add(element('p'), element('b', r.value)), spot.frame)),
-        where, add(spot.links, link('Search the address', mapUrl(r.value))), spot.panel, area.node, [go]];
+        where, add(spot.links, link('Search the address', mapUrl(r.value))), spot.panel, add(element('div', null, 'rk-pair'), area.area.node, area.state.node), [go]];
       }
       const visit = () => button('Open shop page', 'outline', () => { const p = data.partners.find(item => item.id === r.partnerId); if (p) partnerPage(p); });
 
@@ -998,7 +1025,7 @@
       };
       publishState();
       const near = p.state !== 'ended' && room(p, data.partners, data.campuses, p.id);
-      const far = near && near.nearest && near.km > NEAR_KM && element('p', `The nearest campus is ${near.nearest.name}, ${distance(near.km)} away. Students see this card only when they use their own location within ${NEAR_KM} km of the shop.`, 'quiet rk-far');
+      const far = near && near.nearest && near.km > NEAR_KM && element('p', `The nearest campus is ${near.nearest.name}, ${distance(near.km)} away. Students see this card when they search for its area or use their own location within ${NEAR_KM} km of the shop.`, 'quiet rk-far');
       const totals = (name, t) => [name, `${t.open} opened, ${t.whatsapp} WhatsApp, ${t.directions} directions, ${t.phone} calls, ${t.code} code views`];
       const last = p.taps.lastMonth;
       const [y, m] = today().split('-').map(Number);
@@ -1014,7 +1041,7 @@
       const c = p.draft;
       const card = element('section', null, 'card');
       const name = field('Shop name', c.name, { maxLength: 80 });
-      const place = field('Area', c.place, { maxLength: 80, hint: 'Shown under the name, for example: Cheras, Kuala Lumpur' });
+      const place = areaBox('Area', c.place, 'Shown under the name with the state, for example: Cheras');
       const ring = field('Phone number to call', c.phone && phone(c.phone), { type: 'tel', maxLength: 30, hint: 'Leave empty to show no call button.' });
       const chat = field('WhatsApp number on the card', c.whatsapp && phone(c.whatsapp), { type: 'tel', maxLength: 30, hint: 'Students see this one. Ask the shop if it should differ from the contact number.' });
 
@@ -1110,6 +1137,8 @@
       function read() {
         const bad = [];
         const complain = (box, text) => { box.complain(text); bad.push(box.input); };
+        const line = place.read();
+        if (!line) bad.push(place.first);
         for (const box of [ring, chat]) if (box.value && !phoneOk(box.value)) complain(box, 'Enter a Malaysian phone number.');
         const wrong = days.find(d => { const v = d.read(); return v.open && !(v.from && v.to && v.to > v.from); });
         hoursError.textContent = wrong ? 'Closing time must be after opening time, on the same day.' : '';
@@ -1127,7 +1156,7 @@
         if (bad.length) { bad[0].focus(); return null; }
         const prices = chosen.some(s => s.price.value);
         return {
-          name: name.value || null, place: place.value || null, hours: hoursFrom(days.map(d => d.read())),
+          name: name.value || null, place: line, hours: hoursFrom(days.map(d => d.read())),
           phone: ring.value || null, whatsapp: chat.value || null,
           services: chosen.map(s => ({ key: s.key, priceRm: s.price.value ? Number(s.price.value) : null })),
           pricesOn: prices && pricesOn.value || null,
@@ -1144,7 +1173,7 @@
       for (const kindOf of ['input', 'change']) card.addEventListener(kindOf, event => { if (event.target !== file && event.target !== kind.input) changed(); });
       drawPhotos();
       add(card, element('h3', 'Shop card'), element('p', 'What students see. Saving does not publish.', 'quiet'),
-        add(element('div', null, 'rk-pair'), name.node, place.node), add(element('div', null, 'rk-pair'), chat.node, ring.node),
+        name.node, add(element('div', null, 'rk-pair'), place.area.node, place.state.node), add(element('div', null, 'rk-pair'), chat.node, ring.node),
         group('Opening hours', ...days.map(d => d.node), hoursError),
         group('Services and prices, up to 6', element('p', 'The starting price for labour only. Students are told parts are not included. Leave it empty for “By quote”.', 'quiet'), ...services.map(s => s.node), servicesError),
         pricesOn.node,

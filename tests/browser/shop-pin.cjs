@@ -138,6 +138,8 @@ const parts = {
 for (const [width, scheme, height] of [[320, 'light', 568], [390, 'dark', 800], [1280, 'light', 800], [844, 'dark', 390]]) {
   parts[`look ${width} ${scheme}`] = async (browser) => {
     const o = await open(browser, { width, scheme, height, at: { ...UPTM, accuracy: 10 } });
+    const edges = await o.p.locator('section[lang="ms"] .sp-body').evaluate((e) => { const a = e.getBoundingClientRect(), b = e.querySelector('.sp-open').getBoundingClientRect(); return [b.left - a.left, a.right - b.right]; });
+    check(edges.every((n) => Math.abs(n) < 1), `${width} ${scheme}: the button lines up with the boxes (${edges})`);
     await o.mark.click(); await ready(o);
     for (const state of ['closed', 'ready']) {
       if (state === 'ready') { await o.p.getByRole('button', { name: 'Guna lokasi saya' }).click(); await o.p.waitForFunction(() => !document.querySelector('.sp-use').disabled); }

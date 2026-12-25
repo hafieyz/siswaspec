@@ -16,6 +16,7 @@
     const hover = window.matchMedia('(hover: hover)');
 
     const shown = new Set(); // shops whose code this visitor has opened
+    const chosen = new Map(); // cards this visitor opened or closed: kept through a search
     let drawn = '';          // what is on the page now, so a redraw of the list leaves the cards alone
 
     const photoUrl = (p, ph, size) => `${API_BASE}/api/partners/${encodeURIComponent(p.id)}/photo/${encodeURIComponent(ph.id)}?size=${size}`;
@@ -172,7 +173,7 @@
     }
 
     function card(p, from, note, startOpen) {
-        const place = [ShopInfo.place({ city: p.place }), tr('shops.km-from', { km: p.km.toFixed(1), name: from.name })].filter(Boolean).join(', ');
+        const place = [ShopInfo.place({ city: p.place }), from ? tr('shops.km-from', { km: p.km.toFixed(1), name: from.name }) : ''].filter(Boolean).join(', ');
         const offer = p.offer && ((I18n.lang === 'en' && p.offer.en) || p.offer.ms);
         const hours = ShopInfo.hoursText(p.hours, I18n.lang);
         const closed = closedText(p);
@@ -210,6 +211,7 @@
         summary.addEventListener('click', (e) => {
             e.preventDefault();
             set(!details.open);
+            chosen.set(p.id, details.open);
             if (details.open) count(p, 'open');
         });
         details.addEventListener('toggle', () => { if (details.open !== node.classList.contains('is-open')) set(details.open); }); // find in page opens it too
@@ -234,16 +236,17 @@
     }
 
     // partners: within reach of `from`, nearest first, each with its km.
-    function render(box, partners, from, feePaid) {
+    // searched: these answer a search, so they are not "near" the starting point.
+    function render(box, partners, from, feePaid, searched) {
         box.hidden = !partners.length;
         if (!partners.length) return;
-        const key = JSON.stringify([from.name, partners.map((p) => [p.id, p.km, closedText(p)]), feePaid]);
+        const key = JSON.stringify([from && from.name, searched, partners.map((p) => [p.id, p.km, closedText(p)]), feePaid]);
         if (key === drawn) return;
         drawn = key;
         const note = el('p', { class: 'rakan-note', tabindex: '-1', text: tr(feePaid ? 'rakan.paid' : 'rakan.trial') });
         box.replaceChildren(
-            el('h2', { id: 'rakan-heading', text: tr('rakan.near', { name: from.name }) }), note,
-            ...partners.map((p, i) => card(p, from, note, !i && wide.matches)));
+            el('h2', { id: 'rakan-heading', text: searched ? tr('rakan.found') : tr('rakan.near', { name: from.name }) }), note,
+            ...partners.map((p, i) => card(p, from, note, chosen.has(p.id) ? chosen.get(p.id) : !i && wide.matches)));
         box.setAttribute('data-ready', '');
     }
 

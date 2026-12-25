@@ -52,6 +52,42 @@ const isOpen = (c) => c.locator('details').evaluate((d) => d.open);
 const noMotion = { ctxOpts: { reducedMotion: 'reduce' } };
 
 const parts = {
+  // "Cari kawasan lain": the partners a search finds, on the list, on the map
+  // and as cards, wherever the student starts from.
+  async search(browser) {
+    const KEDAH = partner({ id: 'rk-k', lat: 5.5185, lon: 100.5349, name: 'Contoh Kedah', place: 'Padang Serai, Kedah' });
+    const PERAK = partner({ id: 'rk-p', lat: 4.6, lon: 101.08, name: 'Contoh Perak', place: 'Ipoh, Perak' });
+    for (const [lang, width] of [['ms', 1280], ['en', 320]]) {
+      const ms = lang === 'ms';
+      const { ctx, p, errors } = await open(browser, { lang, width, partners: [partner(), KEDAH, PERAK] });
+      const states = await p.$$eval('#shop-state option', (o) => o.map((x) => x.value));
+      check(states.includes('Perak') && !states.includes('Melaka') && states.slice(1).join() === states.slice(1).sort().join(), `${lang}: the filter has every state with a shop, partners' too (${states})`);
+      await p.click('.shop-more > summary');
+      await p.selectOption('#shop-state', 'Kedah'); await p.fill('#shop-search', 'Padang Serai');
+      check(JSON.stringify(await names(p)) === '["Contoh Kedah"]' && (await p.textContent('#rakan-shops h2')) === (ms ? 'Kedai rakan dalam carian anda' : 'Partner shops in your search') && await p.isVisible('.rakan-note'), `${lang}: area and state find the partner's card, with the partner note`);
+      check((await p.locator('#shop-list .shop-card').count()) === 1 && (await p.textContent('#shop-list .shop-meta')).startsWith('Padang Serai, Kedah'), `${lang}: and its place in the list`);
+      if (width > 860) check(await p.locator('.leaflet-marker-icon.rakan-pin').count() === 1, 'and on the map');
+      check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${lang}: nothing sticks out at ${width}`);
+      if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/search-${width}.png` });
+      await p.selectOption('#shop-campus', '');
+      check(JSON.stringify(await names(p)) === '["Contoh Kedah"]' && !/km/.test(await p.textContent('.rakan-card .shop-meta')), `${lang}: with no starting point the card gives no distance`);
+      await p.fill('#shop-search', 'zzzz');
+      check(!(await p.isVisible('#rakan-shops')), `${lang}: a search that finds no partner shows no section`);
+      check(!errors.length, `${lang}: no errors (${errors})`);
+      await ctx.close();
+    }
+    const many = Array.from({ length: 7 }, (_, i) => partner({ id: 'rk-m' + i, lat: 5.5 + i / 10, lon: 100.5, name: 'Ramai ' + i, place: 'Sungai Petani, Kedah' }));
+    const { ctx, p } = await open(browser, { partners: many, delay: 1 });
+    await p.waitForFunction(() => window.RakanCards && app.state.partners);
+    await p.click('.shop-more > summary'); await p.selectOption('#shop-state', 'Kedah');
+    check(JSON.stringify(await names(p)) === JSON.stringify([0, 1, 2, 3, 4].map((i) => 'Ramai ' + i)) && await p.locator('#shop-list .rakan-mark').count() === 7, `five cards at most, nearest first; the list has them all (${await names(p)})`);
+    await p.selectOption('#shop-campus', '');
+    const order = await names(p);
+    await p.selectOption('#shop-campus', 'uptm'); await p.selectOption('#shop-campus', '');
+    check(order.length === 5 && JSON.stringify(order) === JSON.stringify(await names(p)), 'with no starting point: five, in the same order all day');
+    await ctx.close();
+  },
+
   // The link on a partner's own page: students near UPTM do not get this card.
   async own(browser) {
     for (const [lang, delay, width] of [['ms', 0, 1280], ['en', 1800, 320]]) {
@@ -144,7 +180,7 @@ const parts = {
     await p.selectOption('#shop-campus', 'uptm');
     await p.locator('.rakan-card').nth(2).locator('summary').click();
     await p.click('.shop-more > summary'); await p.fill('#shop-search', 'a');
-    check(!(await shown()), 'searching elsewhere puts the results first');
+    check((await p.textContent('#rakan-shops h2')) === 'Kedai rakan dalam carian anda', 'a search shows the partners it found');
     await p.fill('#shop-search', '');
     check(await shown() && await isOpen(p.locator('.rakan-card').nth(2)), 'clearing the search brings the cards back as they were');
     await p.selectOption('#shop-state', 'Kuala Lumpur');

@@ -19,6 +19,7 @@
             linkAddress: 'Tulis alamat penuh, bukan pautan. Tandakan lokasi pada peta di bawah.',
             pin: ['Lokasi di peta', 'Tandakan lokasi kedai di peta.'],
             area: ['Kawasan', 'Contoh: Cheras', '', 'Isi kawasan kedai.'],
+            state: ['Negeri', 'Pilih negeri', '', 'Pilih negeri kedai.'],
             ssm: ['Nombor SSM', 'Contoh: 202601012345', 'Untuk semakan kami sahaja. Tidak dipaparkan.', 'Isi nombor SSM. Contoh: 202601012345'],
             contactName: ['Nama', '', '', 'Isi nama orang untuk dihubungi.'],
             whatsapp: ['Nombor WhatsApp', 'Contoh: 012-345 6789', 'Kami hubungi anda di nombor ini.', 'Nombor WhatsApp tidak lengkap. Contoh: 012-345 6789'],
@@ -42,6 +43,7 @@
             linkAddress: 'Write the full address, not a link. Mark the location on the map below.',
             pin: ['Location on the map', "Mark the shop's location on the map."],
             area: ['Area', 'Example: Cheras', '', "Enter the shop's area."],
+            state: ['State', 'Choose the state', '', "Choose the shop's state."],
             ssm: ['SSM number', 'Example: 202601012345', 'Only for our checks. Never shown.', 'Enter the SSM number. Example: 202601012345'],
             contactName: ['Name', '', '', 'Enter the name of the person to contact.'],
             whatsapp: ['WhatsApp number', 'Example: 012-345 6789', 'We contact you on this number.', 'The WhatsApp number is not complete. Example: 012-345 6789'],
@@ -62,8 +64,8 @@
     const phoneOk = (v) => /^60(1\d{8,9}|[3-9]\d{7,8})$/.test(v.replace(/[\s()+.-]/g, '').replace(/^0/, '60'));
     const ssmOk = (v) => (v.match(/[0-9]/g) || []).length >= 5;
     const TEXT = ['shopName', 'address', 'area', 'ssm', 'contactName', 'whatsapp'];
-    const LONGEST = { shopName: 80, address: 300, area: 80, ssm: 40, contactName: 80, whatsapp: 30 };
-    const ORDER = ['shopName', 'address', 'pin', 'area', 'ssm', 'services', 'contactName', 'whatsapp', 'agreeRules', 'agreeStore'];
+    const LONGEST = { shopName: 80, address: 300, area: 60, ssm: 40, contactName: 80, whatsapp: 30 };
+    const ORDER = ['shopName', 'address', 'pin', 'area', 'state', 'ssm', 'services', 'contactName', 'whatsapp', 'agreeRules', 'agreeStore'];
     const FILL = { shopName: 'organization', address: 'street-address', contactName: 'name', whatsapp: 'tel' };
 
     // Every word below is ours; nothing a visitor typed is ever put in HTML.
@@ -77,10 +79,13 @@
                 + `<input id="${id(k)}" name="${k}" type="${k === 'whatsapp' ? 'tel' : 'text'}" maxlength="${LONGEST[k]}" placeholder="${example}" autocomplete="${FILL[k] || 'off'}" aria-describedby="${about}">`
                 + (hint ? `<small id="${id(k)}-hint">${hint}</small>` : '') + error(k) + '</div>';
         };
+        const states = `<div class="rf-field"><label for="${id('state')}">${w.state[0]}</label>`
+            + `<select id="${id('state')}" name="state" aria-describedby="${id('state')}-error"><option value="">${w.state[1]}</option>`
+            + window.ShopInfo.STATES.map((s) => `<option>${s}</option>`).join('') + `</select>${error('state')}</div>`;
         const tick = (k) => `<label class="rf-tick"><input id="${id(k)}" type="checkbox" name="${k}" aria-describedby="${id(k)}-error"><span>${w[k][0]}</span></label>${error(k)}`;
         return `<div class="rf-summary" tabindex="-1" role="alert" hidden></div>
             <p class="rf-note">${w.intro}</p>
-            <${h}>${w.shop}</${h}>${field('shopName')}${field('address')}<div class="rf-map"></div><div class="rf-pair">${field('area')}${field('ssm')}</div>
+            <${h}>${w.shop}</${h}>${field('shopName')}${field('address')}<div class="rf-map"></div><div class="rf-pair">${field('area')}${states}</div>${field('ssm')}
             <fieldset id="${id('services')}" tabindex="-1" aria-describedby="${id('services')}-error"><legend>${w.services[0]}</legend><div class="rf-services">${SERVICES.map((s, i) =>
         `<label class="rf-tick"><input type="checkbox" name="services" value="${s}"><span>${w.names[i]}</span></label>`).join('')}</div>${error('services')}</fieldset>
             <${h}>${w.person}</${h}><div class="rf-pair">${field('contactName')}${field('whatsapp')}</div>
@@ -171,6 +176,7 @@
             button.textContent = w.sending;
             const body = { website: form.elements.website.value, services: services(), agreeRules: true, agreeStore: true };
             for (const k of TEXT) body[k] = at(k).value.trim();
+            body.area = window.ShopInfo.joinPlace(body.area, at('state').value);
             if (pin.value) Object.assign(body, pin.value);
             const stop = new AbortController();
             const timer = setTimeout(() => stop.abort(), TIMEOUT_MS);

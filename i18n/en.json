@@ -679,6 +679,7 @@
   "wall.moving": "Show moving reviews",
   "wall.by": "Review by {name}",
   "rakan.near": "Partner shops near {name}",
+  "rakan.found": "Partner shops in your search",
   "rakan.trial": "These shops are on a free trial with SiswaSpecs. This does not change the order of nearest shops, reviews or laptop recommendations.",
   "rakan.paid": "Partner shops pay a fee to be shown here. Payment does not change the order of nearest shops, reviews or laptop recommendations.",
   "rakan.badge": "Partner shop",

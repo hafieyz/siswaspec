@@ -910,19 +910,6 @@ const app = {
 
             const attrib = document.getElementById('shop-attrib');
             if (attrib) attrib.textContent = (data && ((I18n.lang === 'en' && data.attribution_en) || data.attribution)) || '';
-
-            // Populate the state filter from the data, not a hardcoded list, so
-            // it can never drift from what is actually present.
-            const sel = document.getElementById('shop-state');
-            if (sel && sel.options.length <= 1) {
-                const states = Array.from(new Set(this.state.shops.map(s => s.state).filter(Boolean))).sort();
-                states.forEach(st => {
-                    const o = document.createElement('option');
-                    o.value = st;
-                    o.textContent = st;
-                    sel.appendChild(o);
-                });
-            }
             this.renderShops();
         }).catch(() => {
             const list = document.getElementById('shop-list');
@@ -965,29 +952,45 @@ const app = {
     allShops: function() {
         const partners = this.state.partners || [];
         if (!partners.length) return this.state.shops;
-        const details = p => ({ name: p.name, lat: p.lat, lon: p.lon, phone: p.phone ? '+' + p.phone : null, hours: p.hours, rakan: true });
+        const details = p => {
+            const { area, state } = ShopInfo.splitPlace(p.place);
+            return { name: p.name, lat: p.lat, lon: p.lon, phone: p.phone ? '+' + p.phone : null, hours: p.hours, rakan: true,
+                ...(state ? { city: area, state } : {}) };
+        };
         const listed = new Map(partners.filter(p => p.shopId).map(p => [p.shopId, p]));
-        const states = new Set(this.state.shops.map(s => s.state));
         const known = new Set(this.state.shops.map(s => s.id));
         return this.state.shops.map(s => (listed.has(s.id) ? { ...s, ...details(listed.get(s.id)) } : s))
-            .concat(partners.filter(p => !known.has(p.shopId)).map(p => {
-                const parts = String(p.place || '').split(',').map(x => x.trim()).filter(Boolean);
-                const state = states.has(parts[parts.length - 1]) ? parts.pop() : null;
-                return { id: p.shopId || p.id, city: parts.join(', '), state, ...details(p) };
-            }));
+            .concat(partners.filter(p => !known.has(p.shopId)).map(p => ({ id: p.shopId || p.id, city: p.place, state: null, ...details(p) })));
     },
 
-    renderPartners: function(from) {
+    // Only states that have a shop, partners' included, so none leads nowhere.
+    fillStates: function() {
+        const sel = document.getElementById('shop-state');
+        if (!sel) return;
+        const states = Array.from(new Set(this.allShops().map(s => s.state).filter(Boolean))).sort();
+        if (states.join() === Array.from(sel.options).slice(1).map(o => o.value).join()) return;
+        const chosen = sel.value;
+        while (sel.options.length > 1) sel.remove(1);
+        states.forEach(st => sel.appendChild(this.el('option', { value: st, text: st })));
+        sel.value = states.includes(chosen) ? chosen : 'all';
+    },
+
+    // Within 10 km of the starting point, nearest first. A search looks
+    // somewhere else: then the partners it found, at most 5, nearest first or,
+    // with no starting point, in an order that changes each day.
+    renderPartners: function(from, rows) {
         const box = document.getElementById('rakan-shops');
         if (!box || !window.RakanCards) return;
         const value = id => (document.getElementById(id) || {}).value || '';
-        // A name or state search looks somewhere else: its results come first.
-        const searching = value('shop-search').trim() || (value('shop-state') || 'all') !== 'all';
-        const near = !from || searching ? [] : (this.state.partners || [])
-            .map(p => ({ ...p, km: this.distanceKm(from.lat, from.lon, p.lat, p.lon) }))
-            .filter(p => p.km <= 10)
-            .sort((a, b) => a.km - b.km);
-        window.RakanCards.render(box, near, from, this.state.partnersPay);
+        const searching = !!value('shop-search').trim() || (value('shop-state') || 'all') !== 'all';
+        const day = Math.floor((Date.now() + 8 * 3600000) / 86400000);
+        const turn = id => Array.from(id + day).reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+        const found = new Set(rows.map(s => s.id));
+        const cards = (this.state.partners || [])
+            .map(p => (from ? { ...p, km: this.distanceKm(from.lat, from.lon, p.lat, p.lon) } : p))
+            .filter(p => (searching ? found.has(p.shopId || p.id) : from && p.km <= 10))
+            .sort((a, b) => (from ? a.km - b.km : turn(a.id) - turn(b.id)));
+        window.RakanCards.render(box, searching ? cards.slice(0, 5) : cards, from, this.state.partnersPay, searching);
     },
 
     fillCampuses: function(places) {
@@ -1116,12 +1119,13 @@ const app = {
     },
 
     renderShops: function() {
+        this.fillStates();
         const rows = this.filteredShops();
         const list = document.getElementById('shop-list');
         if (!list) return;
 
         const from = this.shopOrigin();
-        this.renderPartners(from);
+        this.renderPartners(from, rows);
         const heading = document.getElementById('shop-heading');
         if (heading) heading.textContent = from ? tr('shops.heading-near', { name: from.name }) : tr('shops.heading-all');
         // Only for the whole list: a search can leave out the shops nearby.
