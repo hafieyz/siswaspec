@@ -23,7 +23,7 @@ const partner = (id, extra) => ({ id, shopId: null, state: 'draft', rev: 1, cont
 const live = (id, extra) => partner(id, { state: 'live', rev: 4, startsOn: '2026-12-01', endsOn: '2027-03-01', draft: structuredClone(FULL), live: structuredClone(FULL), taps: { thisMonth: { ...TAPS, open: 86 }, lastMonth: { open: 61, code: 5, whatsapp: 9, directions: 17, phone: 4 } }, ...extra });
 
 const CODE = 'k3nYz-0123456789_abcdefghijk';
-const request = (id, kind, value, extra) => ({ id, kind, value, status: 'open', partnerId: 'rk-1', shopName: 'Laptop Contoh', contactPhone: '60123456789', address: '12, Jalan Contoh', endsOn: '2027-03-01', createdAt: '2026-12-24T01:12:00Z', ...extra });
+const request = (id, kind, value, extra) => ({ id, kind, value, status: 'open', lat: null, lon: null, nowLat: 3.13, nowLon: 101.74, place: 'Cheras, Kuala Lumpur', partnerId: 'rk-1', shopName: 'Laptop Contoh', contactPhone: '60123456789', address: '12, Jalan Contoh', endsOn: '2027-03-01', createdAt: '2026-12-24T01:12:00Z', ...extra });
 
 // The API keeps numbers as digits from 60.
 const digits = (v) => v && v.replace(/\D/g, '').replace(/^0/, '60');
@@ -88,6 +88,7 @@ async function open(browser, api, { width = 1280, scheme = 'light', reduce = tru
   await ctx.route('**/admin-api/**', api.handle);
   await ctx.route('**/data/shops.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ shops: SHOPS }) }));
   await ctx.route(BUCKET + '/**', (r) => r.fulfill({ contentType: 'image/png', body: PNG }));
+  await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ contentType: 'image/png', body: PNG }));
   await ctx.route(/\/admin\.html$/, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': CSP } }); });
   const p = await ctx.newPage();
   p.setDefaultTimeout(5000);
@@ -185,6 +186,66 @@ const parts = {
     await press(p, 'Sign out');
     await p.waitForSelector('#login:not([hidden])');
     check(await p.$eval('#rakan', (e) => e.childElementCount) === 0, 'signing out clears the shops from the page');
+    await ctx.close();
+  },
+
+  async pin(browser) {
+    const api = fakeApi({ waiting: [app('a1', { lat: 3.1276, lon: 101.7374 })] });
+    const { ctx, p, errors } = await open(browser, api);
+    const one = p.locator('.rk-app');
+    await one.locator('.sp-still .leaflet-tile-loaded').first().waitFor();
+    check(/Pin from the shop/.test(await one.textContent()) && /from UPTM\. 0 of 5/.test(await one.textContent()) && !await by(one, 'Position on the map').isVisible(), "the shop's pin on a small map; the box for numbers is put away");
+    check((await one.getByRole('link', { name: 'Open pin' }).getAttribute('href')).endsWith('query=3.1276%2C%20101.7374'), 'the pin opens in Google Maps');
+    const approve = one.getByRole('button', { name: 'Approve', exact: true });
+    check(await approve.isDisabled() && /To approve: tick the SSM check, tick the address check\./.test(await one.textContent()) && !await by(one, 'Address confirmed').isChecked(), 'a pin does not confirm the address');
+    await by(one, 'SSM checked').check(); await by(one, 'Address confirmed').check();
+    check(await approve.isEnabled(), 'nothing has to be typed');
+    const edit = one.getByRole('button', { name: 'Edit position' });
+    check(await edit.getAttribute('aria-expanded') === 'false', 'Edit position says it is closed');
+    await edit.click();
+    await press(one, 'Move the pin');
+    const box = p.locator('.sp-pick');
+    await box.locator('.leaflet-tile-loaded').first().waitFor();
+    check(await box.locator('.sp-me').count() === 0 && !/phone/.test(await box.textContent()) && await box.locator('.sp-use').isEnabled(), "the owner's map opens on the pin, without \"my location\"");
+    await box.locator('.sp-use').click();
+    check(await by(one, 'Position on the map').inputValue() === '3.1276, 101.7374' && /Pin from the shop/.test(await one.textContent()), 'looked at and not moved, it stays exactly what the shop sent');
+    await press(one, 'Move the pin');
+    await box.locator('.leaflet-tile-loaded').first().waitFor();
+    await box.locator('.sp-map').focus(); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(150);
+    await box.locator('.sp-use').click();
+    check(await box.count() === 0 && /Position you set/.test(await one.textContent()), 'moved: no longer called the pin from the shop');
+    await approve.click(); await one.locator('.rk-done').waitFor();
+    const sent = api.writes.find((x) => x.path === 'applications/a1/approve').body;
+    check(Math.abs(sent.lat - 3.1276) < 1e-5 && sent.lon > 101.7374 && sent.lon < 101.74, `the position the owner left is approved (${sent.lat}, ${sent.lon})`);
+    await clean(p, errors, 'pin');
+    await ctx.close();
+  },
+
+  async address(browser) {
+    const api = fakeApi({ partners: [live('rk-1')], requests: [request('q1', 'address', XSS, { lat: 3.15, lon: 101.75 }), request('q2', 'address', 'Jalan Lama')] });
+    const { ctx, p, errors } = await open(browser, api);
+    await p.getByRole('button', { name: /^Requests/ }).click();
+    const one = p.locator('.rk-request').first();
+    const text = await one.textContent();
+    check(text.includes(XSS) && text.includes('12, Jalan Contoh') && await one.locator('.sp-still').count() === 2 && /New position: 2\.9 km from UPTM, Cheras\./.test(text) && /stays the same until you press Change address/.test(text), `old and new, each on a map (${/New position[^.]*\.\d[^.]*\./.exec(text)})`);
+    check(await by(one, 'Area students see').inputValue() === 'Cheras, Kuala Lumpur' && await p.locator('#rakan .primary').count() === 0, 'the area is filled in, and no gold button');
+    await by(one, 'Area students see').fill('');
+    await press(one, 'Change address');
+    check(/Enter the area\./.test(await one.textContent()) && !api.writes.some((w) => w.path === 'requests/q1'), 'an area is needed');
+    await by(one, 'Area students see').fill('Pandan Indah');
+    api.fail = [409, { detail: 'full' }];
+    await press(one, 'Change address');
+    check(await says(p, 'A campus near the new position already has 5 partners, so this shop cannot move there.'), 'a full campus is explained');
+    await press(one, 'Change address');
+    await one.locator('.rk-done').waitFor();
+    check(same(api.writes.at(-1).body, { status: 'done', position: { lat: 3.15, lon: 101.75, place: 'Pandan Indah' } }) && /Students see the new place now/.test(await one.textContent()), 'one press changes address, position and area');
+    const old = p.locator('.rk-request').nth(1);
+    await press(old, 'Change address');
+    check(/Choose the new position/.test(await old.textContent()) && await by(old, 'Position on the map').isVisible(), 'a request without a pin asks the owner for the position');
+    await by(old, 'Position on the map').fill('3.14, 101.76');
+    await press(old, 'Change address'); await old.locator('.rk-done').waitFor();
+    check(same(api.writes.at(-1).body.position, { lat: 3.14, lon: 101.76, place: 'Cheras, Kuala Lumpur' }), 'and takes pasted numbers');
+    await clean(p, errors, 'address');
     await ctx.close();
   },
 
@@ -373,9 +434,7 @@ const parts = {
     await press(two, 'Change number');
     await two.locator('.rk-done').waitFor();
     check(same(api.writes.at(-1).body, { status: 'done' }) && /now logs in with 011-2345 6789/.test(await two.textContent()), 'then it is changed');
-    check((await cards.nth(2).getByRole('link', { name: 'Open map' }).getAttribute('href')).startsWith('https://www.google.com/maps/search/'), 'an address is only searched for');
-    await press(cards.nth(2), 'Mark as done');
-    await cards.nth(2).locator('.rk-done').waitFor();
+    check((await cards.nth(2).getByRole('link', { name: 'Search the address' }).getAttribute('href')).startsWith('https://www.google.com/maps/search/'), 'an address is only searched for');
     await press(cards.nth(3), 'Open shop page');
     await p.locator('.rk-title').waitFor();
     check(await p.textContent('.rk-title') === 'Laptop Contoh', 'the shop page opens from a request');
@@ -421,10 +480,10 @@ const parts = {
 };
 for (const [width, scheme] of [[320, 'light'], [390, 'dark'], [1280, 'light'], [1280, 'dark']]) {
   parts[`look ${width} ${scheme}`] = async (browser) => {
-    const api = fakeApi({ waiting: [app('a1'), app('a2', { shopName: 'Kedai Komputer Dengan Nama Yang Sangat Panjang Sekali Sdn Bhd', status: 'info' })], rejected: [app('a3', { status: 'rejected', reason: 'details' })], partners: [live('rk-1'), partner('rk-2'), live('rk-4', { draft: { ...structuredClone(FULL), name: 'Kedai Tukar', services: [{ key: 'windows', priceRm: 55 }], photos: [FULL.photos[1]] }, sentAt: '2026-12-24T03:02:00Z' }), partner('rk-5', { draft: { ...structuredClone(FULL), name: 'Kedai Baharu' }, sentAt: '2026-12-24T03:12:00Z' })], requests: [request('q1', 'password'), request('q2', 'number', '601123456789'), request('q3', 'address', '88, Jalan Baharu yang Panjang Sekali Namanya, Taman Contoh, 56100 Cheras'), request('q4', 'continue')] });
+    const api = fakeApi({ waiting: [app('a1', { lat: 3.1276, lon: 101.7374 }), app('a2', { shopName: 'Kedai Komputer Dengan Nama Yang Sangat Panjang Sekali Sdn Bhd', status: 'info' })], rejected: [app('a3', { status: 'rejected', reason: 'details' })], partners: [live('rk-1'), partner('rk-2'), live('rk-4', { draft: { ...structuredClone(FULL), name: 'Kedai Tukar', services: [{ key: 'windows', priceRm: 55 }], photos: [FULL.photos[1]] }, sentAt: '2026-12-24T03:02:00Z' }), partner('rk-5', { draft: { ...structuredClone(FULL), name: 'Kedai Baharu' }, sentAt: '2026-12-24T03:12:00Z' })], requests: [request('q1', 'password'), request('q2', 'number', '601123456789'), request('q3', 'address', '88, Jalan Baharu yang Panjang Sekali Namanya, Taman Contoh, 56100 Cheras', { lat: 3.14, lon: 101.75 }), request('q4', 'continue')] });
     const { ctx, p } = await open(browser, api, { width, scheme });
     const steps = {
-      applications: async () => { await p.locator('.rk-rejected summary').click(); await press(p.locator('.rk-app').first(), 'Reject'); },
+      applications: async () => { await p.locator('.rk-rejected summary').click(); await press(p.locator('.rk-app').first(), 'Edit position'); await press(p.locator('.rk-app').first(), 'Reject'); },
       approved: async () => { const c = p.locator('.rk-app').first(); await press(c, 'Keep it'); await by(c, 'SSM checked').check(); await by(c, 'Address confirmed').check(); await by(c, 'Position on the map').fill('3.1276, 101.7374'); await press(c, 'Approve'); await c.locator('.rk-done').waitFor(); },
       changes: async () => { await p.getByRole('button', { name: /^Changes/ }).click(); await press(p.locator('.rk-change').first(), 'Reject'); },
       'new page': async () => { await press(p.locator('.rk-change').nth(1).locator('h3'), 'Kedai Baharu'); },

@@ -54,7 +54,7 @@
             photoTitle: 'Foto kedai', photoNote: 'Foto utama perlu menunjukkan papan tanda. Ia muncul pada kad sebelum dibuka.', labels: ['Depan kedai', 'Kaunter', 'Ruang servis', 'Laptop dijual', 'Alat ganti', 'Lain-lain'], ofFive: (n) => `${n} daripada 5 foto`, pickMain: 'Pilih foto utama', main: 'Foto utama', changeMain: 'Tukar foto utama', cancel: 'Batal', pick: 'Pilih', makeMain: (l) => `Jadikan ${l} foto utama`, dropPhoto: (l) => `Buang foto ${l}`, labelOf: (n) => `Label foto ${n}`, addPhoto: 'Tambah foto', adding: 'Menambah foto…', dropped: (l) => `Foto ${l} dibuang.`, putBack: 'Kembalikan', photoCare: 'Elakkan wajah pelanggan, skrin dengan data peribadi dan poster harga.', badPhoto: 'Foto ini tidak dapat dibaca. Pilih foto JPG, PNG atau WebP.', needPhoto: 'Tambah sekurang-kurangnya satu foto.', noPhotos: 'Foto tidak dapat ditambah sekarang. Cuba lagi nanti.', noPreview: 'Tiada pratonton',
             offerNote: 'Satu tawaran dan satu kod. Pelajar tunjuk kod ini di kedai.', offerMs: 'Tawaran', offerEg: '10% diskaun upah servis', offerEn: 'Tawaran dalam bahasa Inggeris (tidak wajib)', offerEnEg: '10% off labour', code: 'Kod', codeHint: '3 hingga 12 huruf besar dan nombor sahaja.', needOffer: 'Isi tawaran.', needCode: 'Isi kod, 3 hingga 12 huruf dan nombor.',
             closing: 'Tarikh tutup', closingNote: 'Untuk cuti atau hari kedai tidak dibuka. Kad anda memberitahu pelajar, dan kembali biasa selepas hari terakhir.', firstDay: 'Hari pertama', lastDay: 'Hari terakhir', needDates: 'Pilih kedua-dua tarikh.', badDates: 'Hari terakhir mesti hari ini atau kemudian, dan tidak sebelum hari pertama.', farDates: 'Pilih hari terakhir dalam masa 120 hari dari sekarang.', clear: 'Buang tarikh tutup', cleared: 'Tarikh tutup dibuang.',
-            askAddress: 'Minta ubah alamat', askAddressNote: 'Kami semak alamat baharu, kemudian ubah kad dan kedudukan pada peta.', current: 'Sekarang', newAddress: 'Alamat baharu atau pautan Google Maps', needAddress: 'Isi alamat baharu, tidak lebih 300 aksara.',
+            askAddress: 'Minta ubah alamat', askAddressNote: 'Kami semak alamat baharu, kemudian ubah kad dan kedudukan pada peta.', current: 'Sekarang', newAddress: 'Alamat baharu', linkAddress: 'Tulis alamat penuh, bukan pautan. Tandakan lokasi pada peta di bawah.', needPin: 'Tandakan lokasi baharu di peta.', needAddress: 'Isi alamat baharu, tidak lebih 300 aksara.',
             askNumber: 'Minta ubah nombor WhatsApp', askNumberNote: 'Anda juga log masuk dengan nombor ini. Kami telefon nombor lama untuk pengesahan sebelum mengubahnya.', newNumber: 'Nombor baharu', askSend: 'Hantar permintaan', askSent: 'Permintaan dihantar. Kami akan hubungi anda melalui WhatsApp.'
         },
         en: {
@@ -97,7 +97,7 @@
             photoTitle: 'Shop photos', photoNote: 'The main photo should show the shop sign. It appears on the card before it is opened.', labels: ['Shop front', 'Counter', 'Service area', 'Laptops for sale', 'Parts', 'Other'], ofFive: (n) => `${n} of 5 photos`, pickMain: 'Choose the main photo', main: 'Main photo', changeMain: 'Change main photo', cancel: 'Cancel', pick: 'Choose', makeMain: (l) => `Make ${l} the main photo`, dropPhoto: (l) => `Remove photo ${l}`, labelOf: (n) => `Label of photo ${n}`, addPhoto: 'Add a photo', adding: 'Adding the photo…', dropped: (l) => `Photo ${l} removed.`, putBack: 'Put it back', photoCare: "Avoid customers' faces, screens with personal data and price posters.", badPhoto: "This photo can't be read. Choose a JPG, PNG or WebP photo.", needPhoto: 'Add at least one photo.', noPhotos: "Photos can't be added right now. Try again later.", noPreview: 'No preview',
             offerNote: 'One offer and one code. Students show this code in the shop.', offerMs: 'Offer in Malay', offerEg: '10% diskaun upah servis', offerEn: 'Offer in English (optional)', offerEnEg: '10% off labour', code: 'Code', codeHint: '3 to 12 capital letters and numbers only.', needOffer: 'Enter the offer.', needCode: 'Enter a code of 3 to 12 letters and numbers.',
             closing: 'Closing dates', closingNote: 'For holidays or days the shop is not open. Your card tells students, and goes back to normal after the last day.', firstDay: 'First day', lastDay: 'Last day', needDates: 'Choose both dates.', badDates: 'The last day must be today or later, and not before the first day.', farDates: 'Choose a last day within 120 days from now.', clear: 'Remove the closing dates', cleared: 'Closing dates removed.',
-            askAddress: 'Ask to change the address', askAddressNote: 'We check the new address, then change the card and the position on the map.', current: 'Now', newAddress: 'New address or Google Maps link', needAddress: 'Enter the new address, at most 300 characters.',
+            askAddress: 'Ask to change the address', askAddressNote: 'We check the new address, then change the card and the position on the map.', current: 'Now', newAddress: 'New address', linkAddress: 'Write the full address, not a link. Mark the location on the map below.', needPin: 'Mark the new location on the map.', needAddress: 'Enter the new address, at most 300 characters.',
             askNumber: 'Ask to change the WhatsApp number', askNumberNote: 'You also log in with this number. We call the old number to confirm before we change it.', newNumber: 'New number', askSend: 'Send the request', askSent: 'Request sent. We will contact you on WhatsApp.'
         }
     };
@@ -866,11 +866,17 @@
             }, w.saved)];
         },
 
-        address(p) {
+        address(p, touch) {
             const next = field(w.newAddress, { maxlength: '300', autocomplete: 'street-address' });
-            return [p.back, h('h1', null, w.askAddress), note(w.askAddressNote), h('section', { cls: 'rs-card' }, h('p', null, h('strong', null, w.current + ': '), me.address), next.node), p.ask(() => {
-                if (next.value) return { kind: 'address', address: next.value };
-                next.complain(w.needAddress); next.input.focus(); return null;
+            const pin = window.ShopPin.field({ lang, id: 'rs-pin', errorClass: 'rs-error', start: { lat: me.lat, lon: me.lon }, changed: touch });
+            return [p.back, h('h1', null, w.askAddress), note(w.askAddressNote), h('section', { cls: 'rs-card' }, h('p', null, h('strong', null, w.current + ': '), me.address), next.node, pin.node), p.ask(() => {
+                const wrong = !next.value ? w.needAddress : window.ShopPin.isLink(next.value) ? w.linkAddress : '';
+                const unmarked = !pin.value && !pin.broken;
+                next.complain(wrong);
+                pin.complain(unmarked ? w.needPin : '');
+                if (!wrong && !unmarked) return { kind: 'address', address: next.value, ...pin.value };
+                (wrong ? next.input : pin).focus();
+                return null;
             })];
         },
 

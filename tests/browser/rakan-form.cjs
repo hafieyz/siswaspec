@@ -10,13 +10,14 @@ const CSP = fs.readFileSync(path.join(__dirname, '../../_headers'), 'utf8').matc
 const failures = [];
 const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 const WANT = {
   website: '', shopName: '<b>Kedai</b> Contoh', address: '12, Jalan Contoh', area: 'Cheras', contactName: 'Contoh',
-  whatsapp: '012-345 6789', ssm: '202601012345', services: ['windows', 'used-check'], agreeRules: true, agreeStore: true,
+  whatsapp: '012-345 6789', ssm: '202601012345', services: ['windows', 'used-check'], agreeRules: true, agreeStore: true, lat: 3.13, lon: 101.74,
 };
 
 async function open(browser, { width = 390, scheme = 'light', reduce = false, js = true } = {}) {
-  const ctx = await browser.newContext({ viewport: { width, height: 800 }, colorScheme: scheme, reducedMotion: reduce ? 'reduce' : 'no-preference', javaScriptEnabled: js });
+  const ctx = await browser.newContext({ geolocation: { latitude: WANT.lat, longitude: WANT.lon }, permissions: ['geolocation'], viewport: { width, height: 800 }, colorScheme: scheme, reducedMotion: reduce ? 'reduce' : 'no-preference', javaScriptEnabled: js });
   const api = { sent: [], reply: 201, hold: null };
   await ctx.route(/railway\.app/, async (r) => {
     api.sent.push({ url: r.request().url(), method: r.request().method(), body: r.request().postDataJSON() });
@@ -24,6 +25,7 @@ async function open(browser, { width = 390, scheme = 'light', reduce = false, js
     if (api.reply === 'down') return r.abort();
     return r.fulfill({ status: api.reply, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"accepted":true}' });
   });
+  await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ contentType: 'image/png', body: PNG }));
   await ctx.route(/jadi-rakan\.html/, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': CSP.replace('; upgrade-insecure-requests', '') } }); });
   const p = await ctx.newPage();
   const errors = [];
@@ -38,8 +40,16 @@ const fill = async (p, lang, skip = []) => {
   for (const k of ['shopName', 'address', 'area', 'ssm', 'contactName', 'whatsapp']) if (!skip.includes(k)) await f.locator(`[name="${k}"]`).fill(WANT[k]);
   for (const v of WANT.services) if (!skip.includes('services')) await f.locator(`[name="services"][value="${v}"]`).check();
   for (const k of ['agreeRules', 'agreeStore']) if (!skip.includes(k)) await f.locator(`[name="${k}"]`).check();
+  if (!skip.includes('pin')) await mark(p, f);
   return f;
 };
+// The map itself is tested in shop-pin.cjs.
+async function mark(p, f) {
+  await f.locator('.sp-open').click();
+  await p.locator('.sp-pick .leaflet-tile-loaded').first().waitFor();
+  await p.locator('.sp-me').click();
+  await p.locator('.sp-use:enabled').click();
+}
 const messages = (f) => f.locator('.rf-error:not([hidden])').allTextContents();
 
 (async () => {
@@ -56,7 +66,7 @@ const messages = (f) => f.locator('.rf-error:not([hidden])').allTextContents();
     check(await f.locator('[name="services"]').count() === 10, `${lang}: ten services`);
 
     await send.click();
-    check(await f.locator('.rf-error:not([hidden])').count() === 9 && api.sent.length === 0, `${lang}: an empty form lists all nine problems and sends nothing (${await f.locator('.rf-error:not([hidden])').count()})`);
+    check(await f.locator('.rf-error:not([hidden])').count() === 10 && api.sent.length === 0, `${lang}: an empty form lists all ten problems and sends nothing (${await f.locator('.rf-error:not([hidden])').count()})`);
 
     await fill(p, lang, ['whatsapp', 'agreeRules']);
     await f.locator('[name="whatsapp"]').fill('012-345');
@@ -72,9 +82,8 @@ const messages = (f) => f.locator('.rf-error:not([hidden])').allTextContents();
 
     await f.locator('[name="whatsapp"]').fill(WANT.whatsapp); await f.locator('[name="agreeRules"]').check();
     check((await messages(f)).length === 0, `${lang}: an error goes as soon as it is fixed`);
-    const long = 'https://www.google.com/maps/place/' + 'x'.repeat(400);
-    await f.locator('[name="address"]').fill(long); await send.click();
-    check(/terlalu panjang|too long/.test((await messages(f)).join()) && await f.locator('[name="address"]').inputValue() === long && api.sent.length === 0, `${lang}: a Maps link that is too long is explained, never cut`);
+    await f.locator('[name="address"]').fill('https://maps.app.goo.gl/abc'); await send.click();
+    check(/bukan pautan|not a link/.test((await messages(f)).join()) && api.sent.length === 0, `${lang}: a Maps link is not an address; the map is for that`);
     await f.locator('[name="address"]').fill(WANT.address);
     for (const [reply, says] of [['down', w.again], [503, w.again], [429, w.wait]]) {
       api.reply = reply;
@@ -90,7 +99,7 @@ const messages = (f) => f.locator('.rf-error:not([hidden])').allTextContents();
     release();
     const done = p.locator(`section[lang="${lang}"] .celebrate`);
     await done.waitFor();
-    check(api.sent.length === 1 && api.sent[0].method === 'POST' && api.sent[0].url.endsWith('/api/partner-applications') && same(Object.fromEntries(Object.keys(WANT).map((k) => [k, api.sent[0].body[k]])), WANT) && Object.keys(api.sent[0].body).length === 10, `${lang}: one press sends the form once, exactly (${JSON.stringify(api.sent[0]?.body)})`);
+    check(api.sent.length === 1 && api.sent[0].method === 'POST' && api.sent[0].url.endsWith('/api/partner-applications') && same(Object.fromEntries(Object.keys(WANT).map((k) => [k, api.sent[0].body[k]])), WANT) && Object.keys(api.sent[0].body).length === 12, `${lang}: one press sends the form once, exactly (${JSON.stringify(api.sent[0]?.body)})`);
     const d = await done.evaluate((e) => ({ focus: e === document.activeElement, title: e.querySelector('h3, h4').textContent, steps: [...e.querySelectorAll('li')].map((x) => x.textContent.trim()), img: e.querySelector('img').getAttribute('src'), hidden: e.querySelector('.celebrate-art').getAttribute('aria-hidden') }));
     check(d.focus && d.title === w.got && same(d.steps, w.steps) && d.hidden === 'true', `${lang}: the form becomes "${w.got}" with three steps (${JSON.stringify(d)})`);
     check(await p.locator(`section[lang="${lang}"] form`).count() === 0 && await p.locator('form').count() === 1, `${lang}: only this form is replaced`);

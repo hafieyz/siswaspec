@@ -712,3 +712,19 @@ fieldset .rk-field + .rk-field, fieldset .rk-field { margin-top: 10px; }
 @keyframes rk-draw { from { stroke-dashoffset: 1; } }
 @keyframes rk-bubble { from { opacity: 0; transform: scale(.7); } }
 @keyframes rk-hop { from { opacity: 0; transform: translateY(30px) scale(.6); } }
+
+/* The shop's pin (shop-pin.js): an application, and a new address. */
+.rk-sub { font-size: .9375rem; font-weight: 600; }
+.rk-sub + .rk-map { margin-top: 8px !important; }
+.rk-map .sp-still { height: 220px; }
+.rk-map + .rk-links { margin-top: 2px !important; }
+.rk-links { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.rk-links .link { display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0; }
+.rk-links [hidden], .rk-inside > [hidden] { display: none; }
+.rk-spot { display: grid; gap: 12px; }
+.rk-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.rk-sides > div { display: grid; grid-template-rows: auto 1fr auto; gap: 4px; min-width: 0; }
+.rk-sides p { margin: 0; overflow-wrap: anywhere; }
+.rk-sides .rk-map { margin-top: 4px; }
+.rk-sides .sp-still { height: 150px; }
+@media (max-width: 640px) { .rk-sides { grid-template-columns: minmax(0, 1fr); } }

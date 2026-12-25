@@ -43,6 +43,9 @@
     return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address);
   }
 
+  const pair = at => [at.lat, at.lon].map(n => Number.isInteger(n) ? n.toFixed(1) : String(n)).join(', ');
+  const pinUrl = at => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(pair(at));
+
   function km(a, b) {
     const rad = degrees => degrees * Math.PI / 180;
     const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2
@@ -197,6 +200,47 @@
       const list = element('dl');
       for (const [name, ...values] of rows) add(list, add(element('div'), element('dt', name), add(element('dd'), ...values)));
       return list;
+    }
+    // Where a shop is: a small map of the pin, and "Edit position" to move it
+    // or paste numbers. Without a pin the box is open, as there is nothing to
+    // check yet. pinned: what the shop marked. start: where the map opens.
+    function spotter({ pinned, known, start, changed }) {
+      const at = pinned || known;
+      const spot = field('Position on the map', at ? pair(at) : '', { hint: 'In Google Maps, right-click the shop and tap the numbers to copy them. A full Google Maps link works too.', placeholder: '3.1276, 101.7374', autocomplete: 'off' });
+      const head = element('p', null, 'rk-sub');
+      const frame = element('div', null, 'rk-map');
+      const move = button('', 'outline', async () => {
+        const got = await window.ShopPin.pick({ lang: 'en', owner: true, at: position(spot.value), start });
+        if (got.broken) notify("The map couldn't load. Paste the two numbers instead.", true);
+        if (got.at) { spot.input.value = pair(got.at); spot.complain(''); draw(); changed(); }
+        move.focus({ preventScroll: true });
+      });
+      const panel = add(element('div', null, 'rk-spot'), spot.node, add(element('div', null, 'rk-acts'), move));
+      panel.id = 'rk-' + ++serial;
+      const edit = button('Edit position', 'link', () => open(panel.hidden));
+      edit.setAttribute('aria-controls', panel.id);
+      const visit = link('Open pin', '');
+      const links = add(element('div', null, 'rk-links'), visit, edit);
+      let map = null;
+      function open(yes) {
+        panel.hidden = !yes;
+        edit.setAttribute('aria-expanded', yes);
+      }
+      function draw() {
+        const now = position(spot.value);
+        head.hidden = frame.hidden = visit.hidden = !now;
+        move.textContent = now ? 'Move the pin' : 'Choose on the map';
+        if (!now) return;
+        const theirs = pinned && now.lat === pinned.lat && now.lon === pinned.lon;
+        head.textContent = theirs ? 'Pin from the shop' : 'Position you set';
+        visit.href = pinUrl(now);
+        if (map) map.move(now); else frame.append((map = window.ShopPin.still('en', now)).node);
+      }
+      spot.input.addEventListener('input', () => { draw(); changed(); });
+      edit.hidden = !at;
+      open(!at);
+      draw();
+      return { head, frame, links, panel, get text() { return spot.value; }, get at() { return position(spot.value); }, complain(text) { open(true); spot.complain(text); spot.input.focus(); } };
     }
     function done(text) {
       const node = element('p', null, 'rk-done');
@@ -390,9 +434,7 @@
       add(node, card.head, meta, body);
       const draw = () => state.replaceChildren(badge(...STATUS[app.status]));
 
-      const spot = field('Position on the map', '', { hint: 'In Google Maps, right-click the shop and tap the numbers to copy them. A full Google Maps link works too.', placeholder: '3.1276, 101.7374', autocomplete: 'off' });
-      const known = position(app.address);
-      if (known) spot.input.value = `${known.lat}, ${known.lon}`;
+      const spot = spotter({ pinned: app.lat == null ? null : { lat: app.lat, lon: app.lon }, known: position(app.address), changed: () => { suggest(); wake(); } });
       const where = element('p', null, 'rk-where');
       const ssm = choice('checkbox', 'SSM checked', '');
       const address = choice('checkbox', 'Address confirmed', '');
@@ -405,7 +447,7 @@
       let picked; // the listing the owner chose; undefined until then
 
       function suggest() {
-        const place = position(spot.value);
+        const place = spot.at;
         const taken = data.partners.map(p => p.shopId).filter(Boolean);
         const found = similar(app.shopName, place, data.shops, taken);
         listed.replaceChildren();
@@ -421,9 +463,9 @@
         listed.append(group('Is this shop already in our list?', ...options.map(o => o.node), none.node));
       }
       function wake() {
-        const place = position(spot.value);
+        const place = spot.at;
         const spots = place && room(place, data.partners, data.campuses);
-        where.textContent = !place ? (spot.value ? 'No position found in that. Copy the two numbers from Google Maps.' : '')
+        where.textContent = !place ? (spot.text ? 'No position found in that. Copy the two numbers from Google Maps.' : '')
           : `${distance(spots.km)} from ${spots.nearest.name}. ${spots.km <= NEAR_KM ? `${spots.used} of ${MOST} partner places used.` : 'Outside our area for now.'}`;
         const left = [!ssm.input.checked && 'tick the SSM check', !address.input.checked && 'tick the address check', !place && 'add the position'].filter(Boolean);
         const full = spots && spots.full;
@@ -435,7 +477,6 @@
           : left.length ? `To approve: ${left.join(', ')}.` : 'Approving does not publish anything.';
       }
       listed.addEventListener('change', event => { picked = event.target.value === 'on' ? null : event.target.value; });
-      spot.input.addEventListener('input', () => { suggest(); wake(); });
       for (const tick of [ssm, address]) tick.input.addEventListener('change', wake);
 
       function decide(focus) {
@@ -455,7 +496,7 @@
             ['SSM number', element('span', app.ssm)],
             ['Contact', element('span', `${app.contactName}, ${phone(app.contactPhone)}`)],
             ['Services', element('span', app.services.map(key => SERVICES[key] || key).join(', '))]]),
-          group('Checks you made', ssm.node, address.node), spot.node, where, listed, acts, why, reject.node);
+          spot.head, spot.frame, spot.links, spot.panel, where, group('Checks you made', ssm.node, address.node), listed, acts, why, reject.node);
         suggest();
         wake();
         if (focus) toggle.focus({ preventScroll: true });
@@ -497,7 +538,7 @@
         const shopId = chosen && chosen.value !== 'on' ? chosen.value : null;
         let made;
         try {
-          made = await save(node, approve, 'Approving…', 'applications/' + at(app.id, 'approve'), { ssmChecked: true, addressChecked: true, shopId, ...position(spot.value) });
+          made = await save(node, approve, 'Approving…', 'applications/' + at(app.id, 'approve'), { ssmChecked: true, addressChecked: true, shopId, ...spot.at });
         } catch (error) { return failed(error, approve); }
         logged();
         if (!data) return;
@@ -745,18 +786,53 @@
           end('Link made. Finish sending it in WhatsApp.', letter);
         });
       }
+      // The address, the position and the area change together, on the live card
+      // too. The owner may have moved the pin the shop sent.
+      function newAddress() {
+        const now = { lat: r.nowLat, lon: r.nowLon };
+        const where = element('p', null, 'rk-where');
+        const say = () => {
+          const place = spot.at;
+          const near = place && room(place, data.partners, data.campuses, r.partnerId);
+          where.textContent = near ? `New position: ${distance(near.km)} from ${near.nearest.label}.` : '';
+        };
+        const spot = spotter({ pinned: r.lat == null ? null : { lat: r.lat, lon: r.lon }, known: position(r.value), start: now, changed: say });
+        const area = field('Area students see', r.place, { maxLength: 80 });
+        const go = button('Change address', 'outline', async b => {
+          const place = spot.at;
+          if (!area.value) { area.complain('Enter the area.'); area.input.focus(); }
+          if (!place) spot.complain('Choose the new position on the map, or paste the two numbers.');
+          if (!area.value || !place) return;
+          try {
+            await save(node, b, 'Changing…', path, { status: 'done', position: { ...place, place: area.value } });
+          } catch (error) {
+            if (error.detail !== 'full') return failed(error, b);
+            notify('A campus near the new position already has 5 partners, so this shop cannot move there.', true);
+            return b.focus({ preventScroll: true });
+          }
+          logged();
+          const live = data?.partners.find(p => p.id === r.partnerId)?.state === 'live';
+          drop();
+          refreshPartners().catch(() => {});
+          end(live ? 'Address changed. Students see the new place now.' : 'Address changed.');
+        });
+        say();
+        const side = (name, address, ...more) => add(element('div'), element('p', name, 'quiet'), address, ...more);
+        return [add(element('div', null, 'rk-sides'),
+          side('Now', element('p', r.address), add(element('div', null, 'rk-map'), window.ShopPin.still('en', now).node)),
+          side('Shop wants', add(element('p'), element('b', r.value)), spot.frame)),
+        where, add(spot.links, link('Search the address', mapUrl(r.value))), spot.panel, area.node, [go]];
+      }
       const visit = () => button('Open shop page', 'outline', () => { const p = data.partners.find(item => item.id === r.partnerId); if (p) partnerPage(p); });
 
       function decide(focus) {
         state.replaceChildren(badge('Waiting', 'wait', 'clock'));
-        const old = r.kind === 'number' ? phone(r.contactPhone) : r.address;
-        const wants = r.kind === 'number' ? phone(r.value) : r.value;
+        const wants = r.kind === 'number' && phone(r.value);
         const what = {
           password: () => [element('p', `The new link goes to ${phone(r.contactPhone)}, the number you confirmed. Not sure it was the shop? Ask them first.`),
             [add(button('', 'outline', newLink), icon('chat'), 'Send new link')]],
-          address: () => [facts([['Now', element('span', old)], ['Shop wants', element('b', wants), link('Open map', mapUrl(wants))]]),
-            element('p', 'Check the new address. Then change it, the map position and the area on the shop page, and mark this as done.'), [visit(), button('Mark as done', 'outline', finish('Marked as done.'))]],
-          number: () => [facts([['Now', element('span', old)], ['Shop wants', element('b', wants)]]),
+          address: newAddress,
+          number: () => [facts([['Now', element('span', phone(r.contactPhone))], ['Shop wants', element('b', wants)]]),
             element('p', 'Call the old number to confirm before you change it.'),
             [button('Change number', 'outline', finish(`Number changed. The shop now logs in with ${wants}.`, () => refreshPartners().catch(() => {})))]],
           continue: () => [element('p', r.endsOn ? `Its last day is ${day(r.endsOn)}. Agree on the payment in WhatsApp, then set the new period on the shop page.` : 'It has no last day yet.'),
@@ -764,6 +840,7 @@
         }[r.kind]();
         const acts = add(element('div', null, 'rk-acts'), ...what.pop(), button('Dismiss', 'outline', dismiss));
         body.replaceChildren(...what, acts);
+        if (r.kind === 'address') body.append(element('p', 'The live card stays the same until you press Change address.', 'quiet'));
         if (focus) acts.querySelector('button').focus({ preventScroll: true });
       }
       decide();

@@ -15,12 +15,13 @@
             intro: 'Semua ruangan perlu diisi, kira-kira 3 minit.',
             shop: 'Kedai anda', person: 'Orang untuk dihubungi',
             shopName: ['Nama kedai', '', '', 'Isi nama kedai.'],
-            address: ['Alamat atau pautan Google Maps', 'Contoh: 12, Jalan Cheras, Kuala Lumpur', '', 'Isi alamat kedai atau pautan Google Maps.'],
+            address: ['Alamat kedai', 'Contoh: 12, Jalan Cheras, Kuala Lumpur', '', 'Isi alamat kedai.'],
+            linkAddress: 'Tulis alamat penuh, bukan pautan. Tandakan lokasi pada peta di bawah.',
+            pin: ['Lokasi di peta', 'Tandakan lokasi kedai di peta.'],
             area: ['Kawasan', 'Contoh: Cheras', '', 'Isi kawasan kedai.'],
             ssm: ['Nombor SSM', 'Contoh: 202601012345', 'Untuk semakan kami sahaja. Tidak dipaparkan.', 'Isi nombor SSM. Contoh: 202601012345'],
             contactName: ['Nama', '', '', 'Isi nama orang untuk dihubungi.'],
             whatsapp: ['Nombor WhatsApp', 'Contoh: 012-345 6789', 'Kami hubungi anda di nombor ini.', 'Nombor WhatsApp tidak lengkap. Contoh: 012-345 6789'],
-            longAddress: 'Pautan ini terlalu panjang. Di Google Maps, tekan Kongsi dan salin pautan pendek.',
             services: ['Servis yang anda tawarkan', 'Pilih sekurang-kurangnya satu servis.'],
             names: ['Format dan pasang Windows', 'Pasang SSD', 'Tambah RAM', 'Tukar bateri', 'Tukar skrin', 'Tukar papan kekunci', 'Cuci dan tukar pes haba', 'Pulihkan data', 'Periksa laptop terpakai', 'Bantuan perisian'],
             agreeRules: ['Saya setuju dengan <a href="#syarat">syarat menjadi rakan</a>.', 'Tandakan kotak syarat untuk meneruskan.'],
@@ -37,12 +38,13 @@
             intro: 'Please fill in every box. It takes about 3 minutes.',
             shop: 'Your shop', person: 'Who we should contact',
             shopName: ['Shop name', '', '', 'Enter the shop name.'],
-            address: ['Address or Google Maps link', 'Example: 12, Jalan Cheras, Kuala Lumpur', '', 'Enter the shop address or a Google Maps link.'],
+            address: ['Shop address', 'Example: 12, Jalan Cheras, Kuala Lumpur', '', 'Enter the shop address.'],
+            linkAddress: 'Write the full address, not a link. Mark the location on the map below.',
+            pin: ['Location on the map', "Mark the shop's location on the map."],
             area: ['Area', 'Example: Cheras', '', "Enter the shop's area."],
             ssm: ['SSM number', 'Example: 202601012345', 'Only for our checks. Never shown.', 'Enter the SSM number. Example: 202601012345'],
             contactName: ['Name', '', '', 'Enter the name of the person to contact.'],
             whatsapp: ['WhatsApp number', 'Example: 012-345 6789', 'We contact you on this number.', 'The WhatsApp number is not complete. Example: 012-345 6789'],
-            longAddress: 'This link is too long. In Google Maps, tap Share and copy the short link.',
             services: ['Services you offer', 'Choose at least one service.'],
             names: ['Format and install Windows', 'Install an SSD', 'Add RAM', 'Replace the battery', 'Replace the screen', 'Replace the keyboard', 'Clean and change thermal paste', 'Recover data', 'Check a used laptop', 'Software help'],
             agreeRules: ['I agree to the <a href="#terms">partner conditions</a>.', 'Tick the conditions box to continue.'],
@@ -60,9 +62,8 @@
     const phoneOk = (v) => /^60(1\d{8,9}|[3-9]\d{7,8})$/.test(v.replace(/[\s()+.-]/g, '').replace(/^0/, '60'));
     const ssmOk = (v) => (v.match(/[0-9]/g) || []).length >= 5;
     const TEXT = ['shopName', 'address', 'area', 'ssm', 'contactName', 'whatsapp'];
-    const LONGEST = { shopName: 80, address: 2000, area: 80, ssm: 40, contactName: 80, whatsapp: 30 };
-    const ADDRESS_MOST = 300; // the API's limit. A copied Maps address can be longer, and cutting it would break it.
-    const ORDER = ['shopName', 'address', 'area', 'ssm', 'services', 'contactName', 'whatsapp', 'agreeRules', 'agreeStore'];
+    const LONGEST = { shopName: 80, address: 300, area: 80, ssm: 40, contactName: 80, whatsapp: 30 };
+    const ORDER = ['shopName', 'address', 'pin', 'area', 'ssm', 'services', 'contactName', 'whatsapp', 'agreeRules', 'agreeStore'];
     const FILL = { shopName: 'organization', address: 'street-address', contactName: 'name', whatsapp: 'tel' };
 
     // Every word below is ours; nothing a visitor typed is ever put in HTML.
@@ -79,7 +80,7 @@
         const tick = (k) => `<label class="rf-tick"><input id="${id(k)}" type="checkbox" name="${k}" aria-describedby="${id(k)}-error"><span>${w[k][0]}</span></label>${error(k)}`;
         return `<div class="rf-summary" tabindex="-1" role="alert" hidden></div>
             <p class="rf-note">${w.intro}</p>
-            <${h}>${w.shop}</${h}>${field('shopName')}${field('address')}<div class="rf-pair">${field('area')}${field('ssm')}</div>
+            <${h}>${w.shop}</${h}>${field('shopName')}${field('address')}<div class="rf-map"></div><div class="rf-pair">${field('area')}${field('ssm')}</div>
             <fieldset id="${id('services')}" tabindex="-1" aria-describedby="${id('services')}-error"><legend>${w.services[0]}</legend><div class="rf-services">${SERVICES.map((s, i) =>
         `<label class="rf-tick"><input type="checkbox" name="services" value="${s}"><span>${w.names[i]}</span></label>`).join('')}</div>${error('services')}</fieldset>
             <${h}>${w.person}</${h}><div class="rf-pair">${field('contactName')}${field('whatsapp')}</div>
@@ -103,20 +104,24 @@
         const summary = form.querySelector('.rf-summary');
         const button = form.querySelector('button');
         const at = (k) => form.querySelector(`#rf-${lang}-${k}`);
+        const pin = window.ShopPin.field({ lang, id: `rf-${lang}-pin`, errorClass: 'rf-error', warnFar: true, changed: () => { if (good('pin')) mark('pin', true); } });
+        form.querySelector('.rf-map').replaceWith(pin.node);
         const services = () => [...form.querySelectorAll('[name="services"]:checked')].map((e) => e.value);
         const good = (k) => {
             if (k === 'services') return services().length > 0;
             if (k === 'agreeRules' || k === 'agreeStore') return at(k).checked;
+            // A map that will not open must not stop an application.
+            if (k === 'pin') return !!pin.value || pin.broken;
             const v = at(k).value.trim();
-            if (k === 'address' && v.length > ADDRESS_MOST) return false;
+            if (k === 'address' && window.ShopPin.isLink(v)) return false;
             return k === 'whatsapp' ? phoneOk(v) : k === 'ssm' ? ssmOk(v) : v !== '';
         };
-        const say = (k) => (k === 'address' && at(k).value.trim() ? w.longAddress : w[k].length === 4 ? w[k][3] : w[k][1]);
+        const say = (k) => (k === 'address' && at(k).value.trim() ? w.linkAddress : w[k].length === 4 ? w[k][3] : w[k][1]);
         const mark = (k, ok) => {
             const error = at(k + '-error');
             error.textContent = ok ? '' : say(k);
             error.hidden = ok;
-            if (k === 'services') return;
+            if (k === 'services' || k === 'pin') return;
             if (ok) at(k).removeAttribute('aria-invalid');
             else at(k).setAttribute('aria-invalid', 'true');
         };
@@ -166,6 +171,7 @@
             button.textContent = w.sending;
             const body = { website: form.elements.website.value, services: services(), agreeRules: true, agreeStore: true };
             for (const k of TEXT) body[k] = at(k).value.trim();
+            if (pin.value) Object.assign(body, pin.value);
             const stop = new AbortController();
             const timer = setTimeout(() => stop.abort(), TIMEOUT_MS);
             const status = await fetch(API, {
