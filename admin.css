@@ -860,7 +860,7 @@ fieldset .rk-field + .rk-field, fieldset .rk-field { margin-top: 10px; }
   .sheet #detail { transform: none; visibility: visible; }
   .sheet { overflow: hidden; }
   #detail-close { position: absolute; z-index: 4; top: 8px; right: 8px; display: inline-flex; width: 44px; border: 1px solid var(--rule); border-radius: 50%; background: var(--card); }
-  #detail-next { margin: 0 18px 18px; }
+  #detail-next { margin: 12px 18px 18px; }
   #detail-card { flex: 1; overflow: auto; overscroll-behavior: contain; padding: 18px 18px 20px; }
   #detail-card .rk-head, #detail-card article > h3 { padding-right: 44px; }
   #detail-card .photo > img { margin-top: 40px; }
