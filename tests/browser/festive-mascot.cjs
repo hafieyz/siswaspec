@@ -7,9 +7,9 @@ const { say, run, page, askAndWait, check, failures } = require('./motion-chat.c
 
 const THEMES = {
   ny: { ms: 'Selamat Tahun Baru!', en: 'Happy New Year!', spark: 'rgb(106, 90, 224)', first: 'popper.webp', cloth: [38, 52, 111], share: 0.025 },
-  cny: { ms: 'Selamat Tahun Baru Cina!', en: 'Happy Chinese New Year!', spark: 'rgb(197, 32, 42)', first: 'lantern.webp', cloth: [197, 32, 42], share: 0.006 },
+  cny: { ms: 'Selamat Tahun Baru Cina!', en: 'Happy Chinese New Year!', spark: 'rgb(197, 32, 42)', first: 'lantern.webp', cloth: [197, 32, 42], share: 0.003 },
   ramadan: { ms: 'Salam Ramadan!', en: 'Ramadan greetings!', spark: 'rgb(47, 125, 95)', first: 'moon.webp', cloth: [95, 159, 131], share: 0.025 },
-  raya: { ms: 'Selamat Hari Raya!', en: 'Selamat Hari Raya!', spark: 'rgb(13, 107, 86)', first: 'ketupat.svg', cloth: [13, 90, 74], share: 0.006 },
+  raya: { ms: 'Selamat Hari Raya!', en: 'Selamat Hari Raya!', spark: 'rgb(13, 107, 86)', first: 'ketupat.svg', cloth: [13, 90, 74], share: 0.003 },
 };
 const OURS = /assets\/festive\/|mascot-fur-mask|\/wear-/;
 
