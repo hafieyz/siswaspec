@@ -19,15 +19,18 @@ const app = (id, extra) => ({ id, shopName: 'Kedai Komputer Bintang', address: '
 const TAPS = { open: 0, code: 0, whatsapp: 0, directions: 0, phone: 0 };
 const EMPTY = { name: null, place: null, hours: null, phone: null, whatsapp: '60123456789', services: [], pricesOn: null, offer: null, photos: [] };
 const FULL = { name: 'Laptop Contoh', place: 'Cheras, Kuala Lumpur', hours: 'Mo-Sa 10:00-19:00; Su off', phone: '60391234567', whatsapp: '60123456789', services: [{ key: 'windows', priceRm: 50 }, { key: 'screen', priceRm: null }], pricesOn: '2026-09-01', offer: { ms: '10% diskaun', en: null, code: 'UPTM10' }, photos: [{ id: 'a'.repeat(32), label: 'front' }, { id: 'b'.repeat(32), label: 'counter' }] };
-const partner = (id, extra) => ({ id, shopId: null, state: 'draft', rev: 1, contactName: 'Contoh', contactPhone: '60123456789', ssm: '202601012345', address: '12, Jalan Contoh', lat: 3.13, lon: 101.74, notes: '', agreedOn: '2026-12-20', ssmCheckedOn: '2026-12-21', addressCheckedOn: '2026-12-21', plan: 'trial', amountRm: null, paidOn: null, startsOn: null, endsOn: null, endedOn: null, draft: structuredClone(EMPTY), live: null, taps: { thisMonth: { ...TAPS }, lastMonth: { ...TAPS } }, ...extra });
+const partner = (id, extra) => ({ id, shopId: null, state: 'draft', rev: 1, contactName: 'Contoh', contactPhone: '60123456789', ssm: '202601012345', address: '12, Jalan Contoh', lat: 3.13, lon: 101.74, notes: '', agreedOn: '2026-12-20', ssmCheckedOn: '2026-12-21', addressCheckedOn: '2026-12-21', plan: 'trial', amountRm: null, paidOn: null, startsOn: null, endsOn: null, endedOn: null, draft: structuredClone(EMPTY), live: null, hasPassword: false, rejectReason: null, sentAt: null, closedUntil: null, taps: { thisMonth: { ...TAPS }, lastMonth: { ...TAPS } }, ...extra });
 const live = (id, extra) => partner(id, { state: 'live', rev: 4, startsOn: '2026-12-01', endsOn: '2027-03-01', draft: structuredClone(FULL), live: structuredClone(FULL), taps: { thisMonth: { ...TAPS, open: 86 }, lastMonth: { open: 61, code: 5, whatsapp: 9, directions: 17, phone: 4 } }, ...extra });
+
+const CODE = 'k3nYz-0123456789_abcdefghijk';
+const request = (id, kind, value, extra) => ({ id, kind, value, status: 'open', partnerId: 'rk-1', shopName: 'Laptop Contoh', contactPhone: '60123456789', address: '12, Jalan Contoh', endsOn: '2027-03-01', createdAt: '2026-12-24T01:12:00Z', ...extra });
 
 // The API keeps numbers as digits from 60.
 const digits = (v) => v && v.replace(/\D/g, '').replace(/^0/, '60');
 const missing = (c) => [...['name', 'place', 'hours', 'whatsapp'].filter((k) => !c[k]), ...(c.services.length ? [] : ['services']), ...(!c.pricesOn && c.services.some((s) => s.priceRm) ? ['pricesOn'] : [])];
 
 function fakeApi(over = {}) {
-  const api = { signedIn: false, writes: [], fail: null, off: false, down: false, waiting: [], rejected: [], partners: [], ...over };
+  const api = { signedIn: false, writes: [], fail: null, off: false, down: false, waiting: [], rejected: [], partners: [], requests: [], ...over };
   const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
   api.handle = async (route) => {
     const req = route.request();
@@ -39,7 +42,8 @@ function fakeApi(over = {}) {
     if (p === 'session') return json(route, 200, { expiresAt: '2026-12-24T10:00:00Z' });
     if (p === 'posts' || p === 'log') return json(route, 200, p === 'log' ? [{ at: '2026-12-24T03:05:00Z', action: 'partner-publish', ok: true, kind: 'partner', postId: 'rk-1', detail: '' }] : []);
     if (p === 'photos') return json(route, 200, { waiting: [], approved: [] });
-    if (p === 'overview') return json(route, 200, { ...OVERVIEW, rakan: { waiting: 2, endingSoon: 1, priceChecks: 1 } });
+    if (p === 'overview') return json(route, 200, { ...OVERVIEW, rakan: { waiting: 2, changes: 1, requests: 0, endingSoon: 1, priceChecks: 1 } });
+    if (p === 'requests' && req.method() === 'GET') return json(route, api.off ? 503 : 200, api.requests.filter((r) => r.status === 'open'));
     if (/^(applications|partners)$/.test(p) && req.method() === 'GET') {
       if (api.off) return json(route, 503, { detail: 'Rakan not available' });
       if (api.down) return json(route, 500, {});
@@ -61,12 +65,15 @@ function fakeApi(over = {}) {
       if (action === 'status') (body.status === 'rejected' ? api.rejected : api.waiting).push({ ...a, status: body.status, reason: body.reason || null });
       return json(route, 200, {});
     }
+    if (kind === 'requests') { const r = api.requests.find((y) => y.id === id); if (!r) return json(route, 404, {}); r.status = body.status; if (body.status === 'done' && r.kind === 'number') api.partners.find((y) => y.id === r.partnerId).contactPhone = r.value; return json(route, 200, {}); }
     if (!id) { api.partners.unshift(partner('rk-own', { ...body, contactPhone: digits(body.contactPhone) })); return json(route, 201, { id: 'rk-own' }); }
     const x = api.partners.find((y) => y.id === id);
     if (photo) { const f = { id: 'c'.repeat(32), label: url.searchParams.get('label') }; x.draft.photos.push(f); x.rev++; return json(route, 201, { id: f.id, rev: x.rev }); }
     if (body.rev != null && body.rev !== x.rev) return json(route, 409, { detail: 'stale' });
     if (action === 'draft') { x.draft = { ...body.content, phone: digits(body.content.phone), whatsapp: digits(body.content.whatsapp) }; x.rev++; return json(route, 200, { rev: x.rev }); }
-    if (action === 'publish') Object.assign(x, { state: 'live', live: structuredClone(x.draft), startsOn: '2026-12-24', endsOn: '2027-03-24' });
+    if (action === 'link') { api.requests.forEach((r) => { if (r.partnerId === id && r.kind === 'password') r.status = 'done'; }); return json(route, 201, { code: CODE, expiresAt: '2026-12-27T04:30:00Z' }); }
+    if (action === 'reject') Object.assign(x, { sentAt: body.reason ? null : '2026-12-24T03:02:00Z', rejectReason: body.reason });
+    if (action === 'publish') Object.assign(x, { sentAt: null, rejectReason: null, state: 'live', live: structuredClone(x.draft), startsOn: '2026-12-24', endsOn: '2027-03-24' });
     if (action === 'hide') Object.assign(x, { state: 'draft', live: null });
     if (action === 'end') Object.assign(x, { state: 'ended', live: null, endedOn: '2026-12-24' });
     if (action === 'term' || action === 'details') Object.assign(x, body, body.contactPhone && { contactPhone: digits(body.contactPhone) });
@@ -110,7 +117,7 @@ const parts = {
     const { ctx, p, errors } = await open(browser, api);
     check(await tab(p) === 'Rakan (2)', `the tab counts new applications only (${await tab(p)})`);
     const due = await p.textContent('#partners-due .body');
-    check(due === '2 applications waiting, 1 ending soon, 1 price check due', `the overview says what is due (${due})`);
+    check(due === '2 applications, 1 change and 0 requests waiting, 1 ending soon, 1 price check due', `the overview says what is due (${due})`);
     const cards = p.locator('.rk-app');
     check(await cards.count() === 3 && await p.locator('.rk-inside:visible').count() === 1, 'one application open at a time');
     const one = cards.nth(0);
@@ -127,11 +134,14 @@ const parts = {
     check(await says(p, 'A campus near this shop already has 5 partners. Use the waiting list.') && await approve.isEnabled(), 'a full campus is explained');
     await approve.click();
     await one.locator('.rk-done').waitFor();
-    const w = api.writes.at(-1);
+    const w = api.writes.filter((x) => x.path.startsWith('applications')).at(-1);
+    await one.locator('.rk-bubble').waitFor();
     check(w.path === 'applications/a1/approve' && w.admin === '1' && same(w.body, { ssmChecked: true, addressChecked: true, shopId: 'o-n1', lat: 3.1276, lon: 101.7374 }), `Approve sends the checks, listing and position (${JSON.stringify(w.body)})`);
     check(/Approved\. Students cannot see it yet\./.test(await one.textContent()) && /Not published/.test(await one.textContent()) && await tab(p) === 'Rakan (1)', 'approved is not published, and the count drops');
     const wa = await one.getByRole('link', { name: 'Open in WhatsApp' }).evaluate((a) => [a.href.slice(0, 40), a.target, a.rel]);
     check(wa[0].startsWith('https://wa.me/60123456789?text=Hai') && wa[1] === '_blank' && /noopener/.test(wa[2]), `the message opens in WhatsApp (${wa[0]})`);
+    const letter = await one.locator('.rk-bubble').textContent();
+    check(api.writes.at(-1).path === 'partners/rk-new/link' && letter.endsWith(`https://siswaspecs.com/rakan#${CODE}.k`) && /tetapkan kata laluan/.test(letter) && decodeURIComponent(await one.getByRole('link', { name: 'Open in WhatsApp' }).getAttribute('href')).endsWith(letter), 'and carries a login link');
     await press(one, 'Fill in the shop page');
     await p.locator('.rk-title').waitFor();
     check(await p.textContent('.rk-title') === 'Kedai Komputer Bintang', 'the shop page opens from there');
@@ -142,7 +152,7 @@ const parts = {
     check(await two.locator('h3').textContent() === XSS && /also in another application/.test(await two.textContent()), 'names are shown as text; a repeat is pointed out');
     check(await two.getByRole('link', { name: 'Open map' }).getAttribute('href') === 'https://maps.app.goo.gl/abc', 'a Google Maps link opens as it is');
     await press(two, 'Reject');
-    check(api.writes.length === 2, 'Reject asks for a reason first');
+    check(api.writes.length === 3, 'Reject asks for a reason first');
     await two.locator('select').selectOption('ssm');
     await press(two, 'Reject application');
     await two.locator('.rk-done').waitFor();
@@ -288,6 +298,100 @@ const parts = {
     await ctx.close();
   },
 
+  async changes(browser) {
+    const draft = { ...structuredClone(FULL), name: XSS, services: [{ key: 'windows', priceRm: 55 }, { key: 'screen', priceRm: null }, { key: 'ssd', priceRm: 45 }], photos: [FULL.photos[1], { id: 'c'.repeat(32), label: 'service' }] };
+    const api = fakeApi({ partners: [
+      live('rk-1', { sentAt: '2026-12-24T03:02:00Z', draft, hasPassword: true }),
+      partner('rk-2', { sentAt: '2026-12-24T03:30:00Z', draft: { ...structuredClone(FULL), name: 'Kedai Baharu' }, contactPhone: '60199999999' }),
+      live('rk-3')] });
+    const { ctx, p, errors } = await open(browser, api);
+    check(await tab(p) === 'Rakan (2)', 'the tab counts changes too');
+    await p.getByRole('button', { name: /^Changes/ }).click();
+    const cards = p.locator('.rk-change');
+    const one = cards.nth(0);
+    const rows = () => one.locator('.rk-diff tbody tr:visible').evaluateAll((trs) => trs.map((r) => [...r.cells].map((c) => c.textContent)));
+    check(await cards.count() === 2 && same(await rows(), [['Shop nameChanged', 'Laptop Contoh', XSS], ['Format and install WindowsChanged', 'RM50', 'RM55'], ['Install SSDNew', 'Not listed', 'RM45']]), `old and new side by side, only what changed, as text (${JSON.stringify(await rows())})`);
+    await press(one, 'See all 3 prices');
+    check((await rows()).length === 4 && await one.getByRole('button', { name: 'Show only what changed' }).getAttribute('aria-expanded') === 'true', 'the other prices are one tap away');
+    check(await one.locator('.rk-photos').count() === 2 && /Service area, New/.test(await one.textContent()), 'both sets of photos, the new one marked');
+    await press(one, 'Reject');
+    check(!api.writes.length && await p.evaluate(() => document.activeElement.tagName) === 'INPUT', 'Reject asks for a reason first');
+    await press(one, 'Reject changes');
+    check(/Write what the shop should fix\./.test(await one.textContent()) && !api.writes.length, 'and needs one');
+    await by(one, 'Reason').fill('Harga SSD tersilap');
+    await press(one, 'Reject changes');
+    await one.locator('.rk-done').waitFor();
+    check(same(api.writes.at(-1).body, { rev: 4, reason: 'Harga SSD tersilap' }) && /Harga SSD tersilap\. Apa yang anda isi/.test(await one.locator('.rk-bubble').textContent()) && await tab(p) === 'Rakan (1)', 'the shop gets the reason; the count drops');
+    await press(one, 'Undo');
+    await one.getByRole('button', { name: 'Approve', exact: true }).waitFor();
+    check(same(api.writes.at(-1).body, { rev: 4, reason: null }) && await tab(p) === 'Rakan (2)', 'a rejection can be undone');
+    await press(one, 'Approve');
+    await one.locator('.rk-done').waitFor();
+    check(same(api.writes.at(-1).body, { rev: 4 }) && api.partners[0].live.services[0].priceRm === 55 && /Students see the new version now/.test(await one.textContent()), 'Approve publishes the version on screen');
+    const two = cards.nth(1);
+    await press(two.locator('h3'), 'Kedai Baharu');
+    check(await one.locator('.rk-inside:visible').count() === 0, 'one change open at a time');
+    check(/New page, sent/.test(await two.textContent()) && await two.locator('.rk-diff thead th').count() === 1 && /Opening hours/.test(await two.textContent()) && /starts the 3 free months/.test(await two.textContent()), 'a new shop shows everything it filled in');
+    api.partners[1].rev++;
+    await press(two, 'Approve');
+    check(await says(p, 'The shop changed this again. The list has been loaded again.') && await cards.count() === 1, 'a page changed in the meantime is not published unseen');
+    await press(cards.nth(0), 'Approve');
+    await cards.nth(0).locator('.rk-done').waitFor();
+    check(/kini dipaparkan/.test(await cards.nth(0).locator('.rk-bubble').textContent()) && await tab(p) === 'Rakan (0)', 'a new shop is told that its card is live');
+    await p.getByRole('button', { name: 'Partners', exact: true }).click();
+    await p.getByRole('button', { name: /^Changes/ }).click();
+    check(/No changes waiting/.test(await p.textContent('.rk-empty')), 'the empty list says what comes here');
+    await clean(p, errors, 'changes');
+    await ctx.close();
+  },
+
+  async requests(browser) {
+    const api = fakeApi({ partners: [live('rk-1', { hasPassword: true })], requests: [request('q1', 'password', null, { shopName: XSS }), request('q2', 'number', '601123456789'), request('q3', 'address', 'javascript:alert(1)'), request('q4', 'continue', null)] });
+    const { ctx, p, errors } = await open(browser, api);
+    await p.getByRole('button', { name: /^Requests/ }).click();
+    const cards = p.locator('.rk-request');
+    check(await tab(p) === 'Rakan (4)' && await cards.count() === 4 && await p.locator('#rakan .primary').count() === 0, 'every request, and no gold button');
+    const one = cards.nth(0);
+    check((await one.textContent()).includes(XSS) && /goes to 012-345 6789, the number you confirmed/.test(await one.textContent()), 'a forgotten password: which number the link goes to');
+    await press(one, 'Dismiss');
+    await one.locator('.rk-done').waitFor();
+    check(same(api.writes.at(-1), { ...api.writes.at(-1), path: 'requests/q1', body: { status: 'dismissed' } }) && await tab(p) === 'Rakan (3)', 'Dismiss changes nothing for the shop');
+    await press(one, 'Undo');
+    await one.getByRole('button', { name: 'Send new link' }).waitFor();
+    check(same(api.writes.at(-1).body, { status: 'open' }) && await tab(p) === 'Rakan (4)', 'and can be undone');
+    api.fail = [500, {}];
+    await press(one, 'Send new link');
+    await press(one, 'Try again');
+    const wa = one.getByRole('link', { name: 'Open in WhatsApp' });
+    const href = decodeURIComponent(await wa.getAttribute('href'));
+    check(href.startsWith('https://wa.me/60123456789?text=') && href.endsWith(`#${CODE}.k`) && /abaikan mesej ini/.test(href) && await tab(p) === 'Rakan (3)', 'the new link goes to the confirmed number; a failure can be tried again');
+    const two = cards.nth(1);
+    check(/012-345 6789/.test(await two.textContent()) && /011-2345 6789/.test(await two.textContent()) && /Call the old number/.test(await two.textContent()), 'a new number: old and new, and a reminder to call');
+    api.fail = [409, { detail: 'number in use' }];
+    await press(two, 'Change number');
+    check(await says(p, 'Another partner already logs in with that number.'), 'a number in use is refused, and why');
+    await press(two, 'Change number');
+    await two.locator('.rk-done').waitFor();
+    check(same(api.writes.at(-1).body, { status: 'done' }) && /now logs in with 011-2345 6789/.test(await two.textContent()), 'then it is changed');
+    check((await cards.nth(2).getByRole('link', { name: 'Open map' }).getAttribute('href')).startsWith('https://www.google.com/maps/search/'), 'an address is only searched for');
+    await press(cards.nth(2), 'Mark as done');
+    await cards.nth(2).locator('.rk-done').waitFor();
+    await press(cards.nth(3), 'Open shop page');
+    await p.locator('.rk-title').waitFor();
+    check(await p.textContent('.rk-title') === 'Laptop Contoh', 'the shop page opens from a request');
+
+    const login = p.locator('#rakan .card', { has: p.getByRole('heading', { name: 'Login', exact: true }) });
+    check(/logs in with 011-2345 6789 and its own password/.test(await login.textContent()), 'the shop page says how the shop logs in');
+    await press(login, 'Make a new password link');
+    await login.locator('.rk-bubble').waitFor();
+    check(api.writes.at(-1).path === 'partners/rk-1/link' && await p.locator('#rakan .primary:visible').count() === 0, 'a link can be made there too');
+    await press(login, 'Log out everywhere');
+    await login.locator('.rk-ask').getByRole('button', { name: 'Log out everywhere' }).click();
+    check(await says(p, 'Logged out everywhere.') && api.writes.at(-1).path === 'partners/rk-1/logout', 'and the shop logged out everywhere, after asking');
+    await clean(p, errors, 'requests');
+    await ctx.close();
+  },
+
   async trouble(browser) {
     const off = await open(browser, fakeApi({ off: true }));
     check(await off.p.textContent('#rakan') === 'Rakan is not set up yet.' && await tab(off.p) === 'Rakan', 'before the database step: "Rakan is not set up yet."');
@@ -317,11 +421,14 @@ const parts = {
 };
 for (const [width, scheme] of [[320, 'light'], [390, 'dark'], [1280, 'light'], [1280, 'dark']]) {
   parts[`look ${width} ${scheme}`] = async (browser) => {
-    const api = fakeApi({ waiting: [app('a1'), app('a2', { shopName: 'Kedai Komputer Dengan Nama Yang Sangat Panjang Sekali Sdn Bhd', status: 'info' })], rejected: [app('a3', { status: 'rejected', reason: 'details' })], partners: [live('rk-1'), partner('rk-2')] });
+    const api = fakeApi({ waiting: [app('a1'), app('a2', { shopName: 'Kedai Komputer Dengan Nama Yang Sangat Panjang Sekali Sdn Bhd', status: 'info' })], rejected: [app('a3', { status: 'rejected', reason: 'details' })], partners: [live('rk-1'), partner('rk-2'), live('rk-4', { draft: { ...structuredClone(FULL), name: 'Kedai Tukar', services: [{ key: 'windows', priceRm: 55 }], photos: [FULL.photos[1]] }, sentAt: '2026-12-24T03:02:00Z' }), partner('rk-5', { draft: { ...structuredClone(FULL), name: 'Kedai Baharu' }, sentAt: '2026-12-24T03:12:00Z' })], requests: [request('q1', 'password'), request('q2', 'number', '601123456789'), request('q3', 'address', '88, Jalan Baharu yang Panjang Sekali Namanya, Taman Contoh, 56100 Cheras'), request('q4', 'continue')] });
     const { ctx, p } = await open(browser, api, { width, scheme });
     const steps = {
       applications: async () => { await p.locator('.rk-rejected summary').click(); await press(p.locator('.rk-app').first(), 'Reject'); },
       approved: async () => { const c = p.locator('.rk-app').first(); await press(c, 'Keep it'); await by(c, 'SSM checked').check(); await by(c, 'Address confirmed').check(); await by(c, 'Position on the map').fill('3.1276, 101.7374'); await press(c, 'Approve'); await c.locator('.rk-done').waitFor(); },
+      changes: async () => { await p.getByRole('button', { name: /^Changes/ }).click(); await press(p.locator('.rk-change').first(), 'Reject'); },
+      'new page': async () => { await press(p.locator('.rk-change').nth(1).locator('h3'), 'Kedai Baharu'); },
+      requests: async () => { await p.getByRole('button', { name: /^Requests/ }).click(); },
       partners: async () => { await p.getByRole('button', { name: 'Partners', exact: true }).click(); },
       shop: async () => { await p.locator('.rk-open', { hasText: 'Laptop Contoh' }).click(); await p.locator('.rk-photos img').first().waitFor(); },
     };

@@ -1,0 +1,456 @@
+// A partner shop's own page, /rakan: logging in, the page a new shop fills in,
+// later changes. Every /rakan-api call and the photo bucket are faked, in the
+// API's shapes and with its rules.
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require('playwright');
+const axe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const SITE = process.env.SITE || 'http://127.0.0.1:8765';
+const BUCKET = 'https://contained-briefcase-c7syhq.t3.storageapi.dev';
+const SHOTS = process.env.SHOTS; // a folder: save a picture of every page
+const CSP = fs.readFileSync(path.join(__dirname, '../../_headers'), 'utf8').match(/Content-Security-Policy:\s*(.+)/)[1].trim();
+const failures = [];
+const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const copy = (x) => structuredClone(x);
+
+const XSS = '<img src=x onerror=window.__pwned=1>';
+const CODE = 'k3nYz-0123456789_abcdefghijk';
+const PASSWORD = 'laptop-merah-9';
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+const TAPS = { open: 0, code: 0, whatsapp: 0, directions: 0, phone: 0 };
+const EMPTY = { name: 'Kedai Komputer Contoh', place: 'Cheras, Kuala Lumpur', hours: null, phone: null, whatsapp: '60123456789', services: [{ key: 'windows', priceRm: null }, { key: 'ssd', priceRm: null }], pricesOn: null, offer: null, photos: [] };
+const FULL = { ...EMPTY, hours: 'Mo-Sa 10:00-19:00; Su off', phone: '60391000000', services: [{ key: 'windows', priceRm: 50 }, { key: 'ssd', priceRm: 40 }, { key: 'screen', priceRm: null }], pricesOn: '2026-09-20', offer: { ms: '10% diskaun upah servis', en: null, code: 'UPTM10' }, photos: ['front', 'counter', 'service'].map((label, i) => ({ id: 'abc'[i].repeat(32), label })) };
+const shop = (extra) => ({ state: 'draft', canEdit: true, rev: 1, draft: copy(EMPTY), live: null, sentAt: null, rejectReason: null, askPrices: false, closedToday: false, closedFrom: null, closedTo: null, address: '12, Jalan Contoh, Cheras', loginPhone: '60123456789', plan: 'trial', endsOn: null, endedOn: null, requests: [], taps: { thisMonth: { ...TAPS }, lastMonth: { ...TAPS } }, ...extra });
+const live = (extra) => shop({ state: 'live', rev: 7, draft: copy(FULL), live: copy(FULL), endsOn: '2027-03-24', taps: { thisMonth: { open: 86, whatsapp: 14, directions: 23, phone: 6, code: 9 }, lastMonth: { open: 61, whatsapp: 9, directions: 17, phone: 4, code: 5 } }, ...extra });
+const TODAY = '2026-12-24';
+const digits = (v) => v && v.replace(/\D/g, '').replace(/^0/, '60');
+
+function fakeApi(over = {}) {
+  const api = { me: null, signedIn: true, writes: [], fail: null, link: CODE, first: true, ...over };
+  const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+  const missing = (c) => [...['name', 'place', 'hours', 'whatsapp', 'services', 'photos', 'offer'].filter((k) => !c[k] || c[k].length === 0)];
+  api.handle = async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const p = url.pathname.replace('/rakan-api/', '');
+    const post = req.method() === 'POST';
+    const photo = p === 'photos';
+    const body = post && !photo ? req.postDataJSON() : null;
+    if (post) api.writes.push({ path: p + url.search, body, header: req.headers()['x-rakan'], type: req.headers()['content-type'], bytes: photo ? req.postDataBuffer() : null });
+    if (api.fail) { const f = api.fail; api.fail = null; return f === 'drop' ? route.abort() : json(route, ...f); }
+    if (p === 'login') { if (body.password !== PASSWORD) return json(route, 401, { detail: 'wrong number or password' }); api.signedIn = true; return json(route, 200, { status: 'ok' }); }
+    if (p === 'link') return body.code === api.link ? json(route, 200, { shopName: api.me.draft.name, phone: api.me.loginPhone, first: api.first }) : json(route, 410, { detail: 'link not valid' });
+    if (p === 'password') { if (body.code !== api.link) return json(route, 410, { detail: 'link not valid' }); api.link = null; api.signedIn = true; return json(route, 200, { status: 'ok' }); }
+    if (p === 'forgot') return json(route, 202, { status: 'ok' });
+    if (!api.signedIn) return json(route, 401, { detail: 'not signed in' });
+    const me = api.me;
+    if (p === 'logout') { api.signedIn = false; return route.fulfill({ status: 204 }); }
+    if (p === 'me') {
+      const until = me.closedFrom && me.closedFrom <= TODAY ? me.closedTo : me.closedToday ? TODAY : null;
+      return json(route, 200, { ...me, card: null, missing: missing(me.draft), closedUntil: until, photoUrls: Object.fromEntries([...me.draft.photos, ...(me.live?.photos || [])].map((f) => [f.id, { full: `${BUCKET}/${f.id}-full.webp`, card: `${BUCKET}/${f.id}-card.webp` }])) });
+    }
+    const both = (k, v) => { me.draft[k] = v; if (me.live) me.live[k] = v; me.rev++; return json(route, 200, { status: 'saved' }); };
+    if (p === 'hours') return both('hours', body.hours);
+    if (p === 'phone') return both('phone', digits(body.phone));
+    if (p === 'closed-today') { me.closedToday = body.closed; if (!body.closed) me.closedFrom = me.closedTo = null; return json(route, 200, { status: 'saved' }); }
+    if (p === 'closing') { me.closedFrom = body.first; me.closedTo = body.last; return json(route, 200, { status: 'saved' }); }
+    if (p === 'prices-right') { me.askPrices = false; me.draft.pricesOn = me.live.pricesOn = TODAY; return json(route, 200, { status: 'saved' }); }
+    if (p === 'requests') { if (!me.requests.includes(body.kind)) me.requests.push(body.kind); return json(route, 202, { status: 'ok' }); }
+    if (photo) { const f = { id: 'def'[me.rev % 3].repeat(32), label: url.searchParams.get('label') }; me.draft.photos.push(f); me.rev++; return json(route, 201, { id: f.id, rev: me.rev }); }
+    if (body.rev !== me.rev) return json(route, 409, { detail: 'stale' });
+    if (p === 'discard') { me.draft = copy(me.live); me.rev++; me.sentAt = me.rejectReason = null; return json(route, 200, { rev: me.rev }); }
+    if (p === 'draft') {
+      const next = { ...me.draft, ...body.changes };
+      if (body.send && missing(next).length) return json(route, 422, { detail: { missing: missing(next) } });
+      if (body.send && same(next, me.live)) return json(route, 409, { detail: 'nothing new' });
+      me.draft = next; me.rev++;
+      if (body.send) { me.sentAt = '2026-12-24T04:00:00Z'; me.rejectReason = null; }
+      return json(route, 200, { rev: me.rev });
+    }
+    return json(route, 404, {});
+  };
+  return api;
+}
+
+async function open(browser, api, { width = 390, scheme = 'light', reduce = true, hash = '', wait = true, lang } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height: 844 }, colorScheme: scheme, reducedMotion: reduce ? 'reduce' : 'no-preference' });
+  await ctx.route('**/rakan-api/**', api.handle);
+  await ctx.route(BUCKET + '/**', (r) => r.fulfill({ contentType: 'image/png', body: PNG }));
+  await ctx.route(/\/rakan\.html$/, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': CSP } }); });
+  const p = await ctx.newPage();
+  p.setDefaultTimeout(5000);
+  const errors = [];
+  p.on('pageerror', (e) => errors.push(e.message));
+  p.on('console', (m) => { if (m.type() === 'error' && !/status of (401|409|410|422|429|500|503)|ERR_FAILED/.test(m.text())) errors.push(m.text()); });
+  await p.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI)); });
+  if (lang) await p.addInitScript((l) => localStorage.setItem('siswaSpecs_rakanLang', l), lang);
+  await p.clock.install({ time: new Date('2026-12-24T04:30:00Z') });
+  await p.goto(SITE + '/rakan.html' + hash);
+  if (wait) await p.waitForSelector('.rs:not(.is-waiting) h1');
+  return { ctx, p, errors };
+}
+const press = (where, name) => where.getByRole('button', { name, exact: true }).click();
+const by = (where, label) => where.getByLabel(label, { exact: true });
+const h1 = (p, text) => p.waitForFunction((t) => document.querySelector('.rs h1')?.textContent === t, text).then(() => true, async () => { console.log('  h1: ' + await p.textContent('.rs h1')); return false; });
+const says = (p, text) => p.waitForFunction((t) => [...document.querySelectorAll('.rs-says, .rs-done, .rs-error')].some((e) => e.textContent === t), text).then(() => true, async () => { console.log('  says: ' + JSON.stringify(await p.$$eval('.rs-says, .rs-done, .rs-error', (els) => els.map((e) => e.textContent)))); return false; });
+const row = (p, name) => p.locator('.rs-row, .rs-steps button', { has: p.locator('b', { hasText: new RegExp(`^${name}$`) }) });
+const focus = (p) => p.evaluate(() => document.activeElement.textContent.trim() || document.activeElement.getAttribute('aria-label') || document.activeElement.tagName);
+const clean = async (p, errors, what) => { const bad = await p.evaluate(() => [window.__csp, window.__pwned]); check(!errors.length && !bad[0].length && !bad[1], `${what}: no errors, no CSP violations (${JSON.stringify([errors, bad])})`); };
+const image = async (p, w = 2400, h = 1800) => Buffer.from(await p.evaluate(([a, b]) => { const c = document.createElement('canvas'); c.width = a; c.height = b; c.getContext('2d').fillRect(0, 0, a, b); return c.toDataURL('image/png').split(',')[1]; }, [w, h]), 'base64');
+
+const parts = {
+  async login(browser) {
+    const api = fakeApi({ me: live(), signedIn: false });
+    const { ctx, p, errors } = await open(browser, api);
+    check(await p.textContent('.rs h1') === 'Log masuk rakan' && await p.locator('.rs-logo').count() === 1, 'a visitor who is not logged in gets the login, with the logo');
+    check(await p.$eval('meta[name=robots]', (m) => m.content) === 'noindex, nofollow', 'the page asks search engines to stay out');
+    await press(p, 'Log masuk');
+    check(!api.writes.length && await focus(p) !== 'Log masuk' && await says(p, 'Nombor ini tidak lengkap. Contoh: 012-345 6789'), 'nothing is sent without a number');
+    await by(p, 'Nombor telefon').fill('012-345 6789');
+    await by(p, 'Kata laluan').fill('salah-sahaja');
+    const eye = p.locator('.rs-eye');
+    const pass = p.locator('.rs-pw input');
+    check(await eye.getAttribute('aria-label') === 'Lihat kata laluan' && await pass.getAttribute('type') === 'password', 'the password starts hidden');
+    await eye.click();
+    check(await eye.getAttribute('aria-label') === 'Sorok kata laluan' && await pass.getAttribute('type') === 'text', 'the eye shows it, and says so');
+    await eye.click();
+    await p.keyboard.press('Tab');
+    await pass.press('Enter');
+    check(await says(p, 'Nombor atau kata laluan tidak betul. Cuba lagi.') && await pass.inputValue() === 'salah-sahaja', 'a wrong password says so, and keeps what was typed');
+    check(await p.locator('.rs-logo.is-wrong').count() === 1, 'and the logo shakes its head');
+    api.fail = [429, { detail: 'paused' }];
+    await press(p, 'Log masuk');
+    check(await says(p, 'Terlalu banyak cubaan. Cuba lagi dalam 15 minit.'), 'after 5 wrong tries: wait 15 minutes');
+    api.fail = 'drop';
+    await press(p, 'Log masuk');
+    check(await says(p, 'Tidak dapat dihantar. Semak sambungan internet anda, kemudian cuba lagi.'), 'no connection: said in plain words');
+    await pass.fill(PASSWORD);
+    await pass.press('Enter');
+    check(await h1(p, 'Kedai Komputer Contoh'), 'the right one opens the shop page');
+    const w = api.writes.at(-1);
+    check(w.header === '1' && same(w.body, { phone: '012-345 6789', password: PASSWORD }), 'the login goes in the body, with the header the API asks for');
+    await press(p, 'Log keluar');
+    check(await h1(p, 'Log masuk rakan') && api.signedIn === false && !/Contoh/.test(await p.textContent('.rs')), 'logging out clears the shop from the page');
+    await clean(p, errors, 'login');
+    await ctx.close();
+  },
+
+  async links(browser) {
+    const api = fakeApi({ me: shop({ draft: { ...copy(EMPTY), name: XSS } }), signedIn: false });
+    const { ctx, p, errors } = await open(browser, api, { hash: `#${CODE}.k` });
+    check(await p.textContent('.rs h1') === 'Tetapkan kata laluan' && (await p.textContent('.rs-gate p')) === `Untuk ${XSS}. Selepas ini anda log masuk dengan 012-345 6789.`, 'a first link names the shop, as text, and its login number');
+    check(same(api.writes[0].body, { code: CODE }), 'the ending that protects the link in WhatsApp is not sent');
+    await by(p, 'Kata laluan baharu').fill('pendek');
+    await press(p, 'Simpan dan teruskan');
+    check(await says(p, 'Sekurang-kurangnya 10 aksara.') && api.writes.length === 1, 'a short password is stopped here');
+    await by(p, 'Kata laluan baharu').fill(PASSWORD);
+    await press(p, 'Simpan dan teruskan');
+    check(await h1(p, XSS) && !p.url().includes('#'), 'then the shop page opens, and the used code leaves the address');
+    check(/0 daripada 5 siap|1 daripada 5 siap/.test(await p.textContent('.rs')), 'a new shop sees its checklist');
+    await clean(p, errors, 'first link');
+    await ctx.close();
+
+    // Every price by quote: still done after the page is loaded again.
+    const quote = await open(browser, fakeApi({ me: shop() }));
+    await row(quote.p, 'Servis dan harga').click();
+    for (const s of ['Format dan pasang Windows', 'Pasang SSD']) await by(quote.p, `Ikut sebut harga, ${s}`).check();
+    await press(quote.p, 'Simpan');
+    await h1(quote.p, 'Kedai Komputer Contoh');
+    await quote.p.reload(); await quote.p.waitForSelector('.rs-steps');
+    check(/2 daripada 5/.test(await quote.p.textContent('.rs')), 'services by quote stay done after a reload');
+    await quote.ctx.close();
+
+    // A part only the owner can fill is missing: the typing is kept, and said.
+    const gap = fakeApi({ me: live() }); gap.me.draft.place = '';
+    const g = await open(browser, gap);
+    await row(g.p, 'Nama kedai').click();
+    await by(g.p, 'Nama kedai').fill('Kedai Baru');
+    await press(g.p, 'Hantar untuk semakan');
+    await h1(g.p, 'Kedai Komputer Contoh');
+    check(gap.me.draft.name === 'Kedai Baru' && !gap.me.sentAt && (await g.p.textContent('.rs-says')).length > 10, 'something missing: the change is kept, and the page says what is needed');
+    await g.ctx.close();
+
+    const old = await open(browser, fakeApi({ me: shop(), signedIn: false }), { hash: '#' + 'x'.repeat(28) });
+    check(await old.p.textContent('.rs h1') === 'Pautan ini tidak sah lagi', 'a used or old link says so');
+    await press(old.p, 'Minta pautan baharu');
+    await by(old.p, 'Nombor telefon').fill('012-345 6789');
+    await press(old.p, 'Minta pautan baharu');
+    check(await h1(old.p, 'Permintaan dihantar') && /Jika nombor ini berdaftar, kami akan hantar pautan baharu melalui WhatsApp\./.test(await old.p.textContent('.rs')), 'asking for a new one never says whether the number is known');
+    await press(old.p, 'Kembali ke log masuk');
+    check(await h1(old.p, 'Log masuk rakan'), 'and there is a way back');
+    await old.ctx.close();
+  },
+
+  async setup(browser) {
+    const api = fakeApi({ me: shop() });
+    const { ctx, p, errors } = await open(browser, api);
+    const gold = p.locator('.rs .btn-primary:visible');
+    check(/1 daripada 5 siap\. Kad anda belum dilihat pelajar\./.test(await p.textContent('.rs')), 'the name is ready; services from the application form are not, without prices');
+    check(await gold.count() === 1 && await gold.textContent() === 'Sambung: Waktu buka', 'one gold button leads to the next part');
+    await gold.click();
+    await h1(p, 'Waktu buka');
+    await press(p, 'Simpan');
+    check(await says(p, 'Tandakan sekurang-kurangnya satu hari.'), 'hours need a day');
+    for (const d of ['Isnin', 'Selasa']) await by(p, d).check();
+    await by(p, 'Selasa, tutup').fill('09:00');
+    await press(p, 'Simpan');
+    check(await says(p, 'Waktu tutup mesti selepas waktu buka, pada hari yang sama.') && !api.writes.length, 'and closing after opening');
+    await by(p, 'Selasa, tutup').fill('18:00');
+    await press(p, 'Simpan');
+    check(await h1(p, 'Kedai Komputer Contoh') && same(api.writes.at(-1).body, { hours: 'Mo 10:00-19:00; Tu 10:00-18:00; We-Su off' }) && /2 daripada 5/.test(await p.textContent('.rs')), 'saved, and counted');
+    check(await p.locator('.rs-steps .is-new').count() === 1 && await focus(p) === 'Disimpan.', 'the finished part is marked, and read out');
+
+    await gold.click();
+    await h1(p, 'Servis dan harga');
+    await press(p, 'Simpan');
+    check(await p.locator('.rs-price .rs-error:visible').count() === 2 && await focus(p) === 'Harga Format dan pasang Windows', 'each service needs a price or "Ikut sebut harga"');
+    await by(p, 'Harga Format dan pasang Windows').fill('50.50');
+    await press(p, 'Simpan');
+    check(await says(p, 'Tulis ringgit penuh sahaja, contohnya 50.'), 'RM50.50 is never read as RM5050');
+    await by(p, 'Harga Format dan pasang Windows').fill('RM50');
+    await by(p, 'Ikut sebut harga, Pasang SSD').check();
+    check(await by(p, 'Harga Pasang SSD').isDisabled(), 'by quote has no price');
+    await press(p, 'Tambah servis');
+    await press(p, 'Tukar skrin');
+    await by(p, 'Harga Tukar skrin').fill('1,200');
+    await press(p, 'Tambah servis');
+    await press(p, 'Cuci dan tukar pes haba');
+    await press(p, 'Buang Cuci dan tukar pes haba');
+    await press(p, 'Simpan');
+    await h1(p, 'Kedai Komputer Contoh');
+    check(same(api.writes.at(-1).body, { rev: 2, changes: { services: [{ key: 'windows', priceRm: 50 }, { key: 'ssd', priceRm: null }, { key: 'screen', priceRm: 1200 }] }, send: false }), `exactly what was typed is saved, not sent (${JSON.stringify(api.writes.at(-1).body)})`);
+
+    await gold.click();
+    await h1(p, 'Foto kedai');
+    await press(p, 'Simpan');
+    check(await says(p, 'Tambah sekurang-kurangnya satu foto.'), 'at least one photo');
+    const file = p.locator('input[type=file]');
+    await file.setInputFiles({ name: 'x.txt', mimeType: 'image/png', buffer: Buffer.from('not a photo') });
+    check(await says(p, 'Foto ini tidak dapat dibaca. Pilih foto JPG, PNG atau WebP.') && await p.locator('.rs-add').isEnabled(), 'a file that is not a photo is named');
+    await file.setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: await image(p) });
+    await p.waitForSelector('.rs-photo img');
+    const up = api.writes.at(-1);
+    check(up.path === 'photos?label=front' && up.type === 'image/jpeg' && up.header === '1' && up.bytes[0] === 0xff, 'a photo is shrunk to a JPEG and sent; the first is the shop front');
+    await press(p, 'Simpan');
+    await h1(p, 'Kedai Komputer Contoh');
+
+    await gold.click();
+    await h1(p, 'Tawaran pelajar');
+    await by(p, 'Tawaran').fill('10% diskaun');
+    await by(p, 'Kod').fill('ut');
+    await press(p, 'Simpan');
+    check(await says(p, 'Isi kod, 3 hingga 12 huruf dan nombor.'), 'a code has 3 to 12 letters and numbers');
+    await by(p, 'Kod').fill('uptm-10');
+    await press(p, 'Simpan');
+    await h1(p, 'Kedai Komputer Contoh');
+    check(same(api.writes.at(-1).body.changes, { offer: { ms: '10% diskaun', en: null, code: 'UPTM10' } }), 'the code is made capital letters');
+    check(/5 daripada 5 siap/.test(await p.textContent('.rs')) && await gold.textContent() === 'Hantar untuk semakan', 'with all five ready the gold button sends the page');
+    await gold.click();
+    await p.waitForSelector('.celebrate');
+    check(same(api.writes.at(-1).body, { rev: api.me.rev - 1, changes: {}, send: true }) && /Halaman anda sedang disemak/.test(await p.textContent('.celebrate')) && same(await p.$$eval('.celebrate li', (els) => els.map((e) => e.textContent.trim())), ['Dihantar', 'Kami semak', 'Dipaparkan']), 'sent: the mascot, and what happens next');
+    await p.reload(); await p.waitForSelector('.celebrate');
+    check(await p.locator('.celebrate.is-still').count() === 1, 'coming back later shows the same page, without the show');
+    await press(p, 'Lihat atau ubah apa yang dihantar');
+    check(await p.locator('.rs-steps').count() === 1, 'what was sent can still be changed');
+    await clean(p, errors, 'setup');
+    await ctx.close();
+  },
+
+  async home(browser) {
+    const api = fakeApi({ me: live({ askPrices: true, draft: { ...copy(FULL), name: 'Kedai Komputer Contoh' } }) });
+    const { ctx, p, errors } = await open(browser, api);
+    const text = () => p.textContent('.rs');
+    check(/Dipaparkan/.test(await text()) && /Tempoh percuma hingga 24 Mac 2027\./.test(await text()), 'the shop sees that its card is live, and until when');
+    check(same(await p.$$eval('.rs-totals dd', (e) => e.map((x) => x.textContent)), ['86', '14', '23', '6', '9']) && /Bulan lalu: 61 kad dibuka, 9 WhatsApp, 17 Arah, 4 Telefon, 5 kod dilihat/.test(await text()), 'its totals, this month and last');
+    check(await p.locator('.rs .btn-primary:visible').count() === 1 && /Kali terakhir disahkan 20 September 2026/.test(await text()), 'old prices: one question, one gold button');
+    await press(p, 'Ya, masih betul');
+    check(await says(p, 'Terima kasih. Harga disahkan hari ini.') && !/Harga masih betul/.test(await text()) && await p.locator('.rs .btn-primary:visible').count() === 0, 'answered: thanked, and no longer asked');
+    check(/10:00 pagi hingga 7:00 malam/.test(await p.textContent('.rs-today')) && await p.textContent('.rs-sign b') === 'Buka', "today's hours and an open sign");
+    await press(p, 'Tutup hari ini');
+    await p.waitForFunction(() => document.querySelector('.rs-sign b').textContent === 'Tutup');
+    check(same(api.writes.at(-1).body, { closed: true }) && /Pelajar nampak “Tutup hari ini”/.test(await text()) && await focus(p) === 'Buka semula', 'closing today turns the sign, and can be taken back');
+    await press(p, 'Buka semula');
+    await p.waitForFunction(() => document.querySelector('.rs-sign b').textContent === 'Buka');
+    await press(p, 'Pilih tarikh tutup');
+    await h1(p, 'Tarikh tutup');
+    await by(p, 'Hari pertama').fill('2026-12-24');
+    await by(p, 'Hari terakhir').fill('2026-12-20');
+    await press(p, 'Simpan');
+    check(await says(p, 'Hari terakhir mesti hari ini atau kemudian, dan tidak sebelum hari pertama.'), 'dates the wrong way round are caught');
+    await by(p, 'Hari terakhir').fill('2027-06-24');
+    await press(p, 'Simpan');
+    check(await says(p, 'Pilih hari terakhir dalam masa 120 hari dari sekarang.'), 'and too far away');
+    await by(p, 'Hari terakhir').fill('2027-01-02');
+    await press(p, 'Simpan');
+    await h1(p, 'Kedai Komputer Contoh');
+    check(same(api.writes.at(-1).body, { first: '2026-12-24', last: '2027-01-02' }) && /Ditutup hingga 2 Januari/.test(await text()), 'a closing shows until when');
+
+    await row(p, 'Nombor telefon').click();
+    await h1(p, 'Nombor telefon');
+    await by(p, 'Nombor telefon').fill('');
+    await press(p, 'Simpan');
+    check(await says(p, 'Disimpan. Pelajar nampak sekarang.') && same(api.writes.at(-1).body, { phone: null }), 'the call button can be taken away, at once');
+    await press(p, 'Minta sambung');
+    check(await says(p, 'Permintaan dihantar. Kami akan hubungi anda melalui WhatsApp.') && same(api.writes.at(-1).body, { kind: 'continue' }) && /Anda sudah minta sambung/.test(await text()), 'the shop can ask to continue');
+    await row(p, 'Nombor WhatsApp').click();
+    await by(p, 'Nombor baharu').fill('011-2345 6789');
+    await press(p, 'Hantar permintaan');
+    await h1(p, 'Kedai Komputer Contoh');
+    check(same(api.writes.at(-1).body, { kind: 'number', phone: '011-2345 6789' }) && /Diminta/.test(await text()) && await p.locator('button.rs-row', { hasText: 'Nombor WhatsApp' }).count() === 0, 'a new WhatsApp number is asked for, once');
+    await row(p, 'Alamat').click();
+    await press(p, 'Hantar permintaan');
+    check(await says(p, 'Isi alamat baharu, tidak lebih 300 aksara.'), 'an address request needs an address');
+    await clean(p, errors, 'home');
+    await ctx.close();
+  },
+
+  async changes(browser) {
+    const api = fakeApi({ me: live() });
+    const { ctx, p, errors } = await open(browser, api);
+    await row(p, 'Servis dan harga').click();
+    await h1(p, 'Servis dan harga');
+    check(await by(p, 'Ikut sebut harga, Tukar skrin').isChecked() && await by(p, 'Harga Pasang SSD').inputValue() === '40', 'the page opens with what is there now');
+    await by(p, 'Harga Pasang SSD').fill('45');
+    await p.goBack();
+    check(await p.locator('.rs-ask:visible').count() === 1 && await p.textContent('.rs h1') === 'Servis dan harga', "the phone's Back button asks before losing what was typed");
+    await press(p, 'Terus mengisi');
+    api.fail = 'drop';
+    await press(p, 'Hantar untuk semakan');
+    check(await says(p, 'Tidak dapat disimpan. Apa yang anda isi masih di sini. Cuba lagi.') && await by(p, 'Harga Pasang SSD').inputValue() === '45', 'no connection: said, and nothing typed is lost');
+    await press(p, 'Hantar untuk semakan');
+    check(await says(p, 'Dihantar. Kami akan semak dan hubungi anda melalui WhatsApp.') && api.writes.at(-1).body.send === true && api.me.live.services[1].priceRm === 40, 'a price is sent for checking; the live card keeps the old one');
+    check(/3 servis, 1 harga berubah/.test(await row(p, 'Servis dan harga').textContent()) && /Menunggu/.test(await row(p, 'Servis dan harga').textContent()) && !/Menunggu/.test(await row(p, 'Foto').textContent()), 'only the changed part waits');
+    await press(p, 'Batalkan perubahan');
+    await press(p, 'Ya, batalkan');
+    check(await says(p, 'Perubahan dibatalkan.') && same(api.me.draft, api.me.live) && !/Menunggu/.test(await p.textContent('.rs')), 'waiting changes can be cancelled');
+
+    await row(p, 'Tawaran pelajar').click();
+    await press(p, 'Hantar untuk semakan');
+    check(await says(p, 'Tiada apa yang berubah.'), 'sending the same thing says nothing changed');
+
+    api.me.rejectReason = `Harga nampak tersilap. ${XSS}`; api.me.draft.services[1].priceRm = 450;
+    await p.reload(); await p.waitForSelector('.is-no');
+    check(/Ditolak/.test(await p.textContent('.is-no')) && (await p.textContent('.is-no')).includes(XSS) && await p.locator('.rs .btn-primary:visible').textContent() === 'Betulkan servis dan harga', 'a rejection gives the reason, as text, and one way to fix it');
+    await press(p, 'Betulkan servis dan harga');
+    check(await by(p, 'Harga Pasang SSD').inputValue() === '450', 'what the shop typed is still there');
+    api.me.rev++;
+    await press(p, 'Hantar untuk semakan');
+    check(await says(p, 'Halaman ini telah berubah di tempat lain, jadi kami muatkan semula. Semak dan cuba lagi.'), 'a change made elsewhere is not overwritten');
+    api.signedIn = false;
+    await row(p, 'Nama kedai').click();
+    await by(p, 'Nama kedai').fill('Kedai Baru');
+    await press(p, 'Hantar untuk semakan');
+    check(await h1(p, 'Log masuk rakan') && await says(p, 'Sila log masuk semula.'), 'a login that ran out asks to log in again');
+    await clean(p, errors, 'changes');
+    await ctx.close();
+  },
+
+  async photos(browser) {
+    const api = fakeApi({ me: live() });
+    const { ctx, p, errors } = await open(browser, api);
+    await row(p, 'Foto').click();
+    await h1(p, 'Foto kedai');
+    check(await p.locator('.rs-photo img').count() === 3 && await p.locator('.rs-cover').count() === 1, 'the photos, with the main one marked');
+    await press(p, 'Tukar foto utama');
+    check(await p.locator('.rs-drop').count() === 0 && await p.locator('.rs-pick').count() === 2, 'choosing the main photo is its own step');
+    await press(p, 'Jadikan Ruang servis foto utama');
+    check(await p.locator('.rs-photo img').first().getAttribute('alt') === 'Ruang servis', 'the chosen photo comes first');
+    await press(p, 'Buang foto Kaunter');
+    check(await p.waitForSelector('.rs-undo:not([hidden])').then(() => p.textContent('.rs-undo')) === 'Foto Kaunter dibuang.Kembalikan' && await focus(p) === 'Kembalikan', 'a removed photo can be put back');
+    await press(p, 'Kembalikan');
+    check(await p.locator('.rs-photo img').count() === 3, 'and is');
+    await p.locator('input[type=file]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: await image(p, 800, 600) });
+    await p.waitForFunction(() => document.querySelectorAll('.rs-photo img').length === 4);
+    const w = api.writes.slice(-2);
+    check(w[0].path === 'draft' && w[0].body.send === false && w[0].body.changes.photos[0].label === 'service' && w[1].path === 'photos?label=laptops', 'adding one keeps the new order');
+    await p.locator('.rs-photos select').nth(3).selectOption('parts');
+    await press(p, 'Hantar untuk semakan');
+    check(await says(p, 'Dihantar. Kami akan semak dan hubungi anda melalui WhatsApp.') && same(api.me.draft.photos.map((x) => x.label), ['service', 'front', 'counter', 'parts']) && api.me.live.photos.length === 3, `sent in the order on screen (${JSON.stringify(api.me.draft.photos.map((x) => x.label))})`);
+    await clean(p, errors, 'photos');
+    await ctx.close();
+  },
+
+  async rest(browser) {
+    const over = fakeApi({ me: live({ state: 'ended', canEdit: false, live: null, endedOn: '2026-12-01' }) });
+    const a = await open(browser, over);
+    check(/Kerjasama telah tamat/.test(await a.p.textContent('.rs')) && await a.p.locator('.rs-row').count() === 0 && await a.p.locator('.rs-totals').count() === 1, 'an ended shop can look, not change');
+    await press(a.p, 'Minta sambung');
+    check(await says(a.p, 'Permintaan dihantar. Kami akan hubungi anda melalui WhatsApp.'), 'and can ask to continue');
+    await a.ctx.close();
+
+    const down = fakeApi({ me: live(), fail: [500, {}] });
+    const b = await open(browser, down);
+    check(await b.p.textContent('.rs h1') === 'Halaman tidak dapat dimuatkan', 'a failed load says so');
+    await press(b.p, 'Cuba lagi');
+    check(await h1(b.p, 'Kedai Komputer Contoh'), 'and can be tried again');
+    await press(b.p, 'English');
+    check(await b.p.evaluate(() => document.documentElement.lang) === 'en' && /Your card/.test(await b.p.textContent('.rs')) && /Free until 24 March 2027/.test(await b.p.textContent('.rs')), 'the page also speaks English');
+    await b.p.reload(); await b.p.waitForSelector('.is-home');
+    check(/Your card/.test(await b.p.textContent('.rs')), 'and remembers it');
+    await b.ctx.close();
+
+    const c = await open(browser, fakeApi({ me: live() }), { reduce: false });
+    const loops = await c.p.evaluate(() => document.getAnimations().filter((x) => x.effect.getComputedTiming().iterations === Infinity).length);
+    check(loops === 0 && await c.p.evaluate(() => document.getAnimations().some((x) => /^rs-/.test(x.animationName || ''))), 'things move, once');
+    await c.p.clock.runFor(2000);
+    check(await c.p.textContent('.rs-totals dd') === '86', 'the totals count up to the right number');
+    await c.ctx.close();
+    const d = await open(browser, fakeApi({ me: live() }));
+    check(await d.p.evaluate(() => document.getAnimations().filter((x) => /^rs-/.test(x.animationName || '')).length) === 0, 'reduced motion: nothing moves');
+    await d.ctx.close();
+  },
+};
+
+const pages = {
+  masuk: [{ me: live(), signedIn: false }],
+  pautan: [{ me: shop(), signedIn: false }, { hash: '#' + CODE }],
+  baru: [{ me: shop({ draft: { ...copy(EMPTY), hours: FULL.hours } }) }],
+  disemak: [{ me: shop({ draft: copy(FULL), sentAt: '2026-12-24T04:00:00Z' }) }],
+  biasa: [{ me: live({ sentAt: '2026-12-24T04:00:00Z', draft: { ...copy(FULL), services: [{ key: 'windows', priceRm: 50 }, { key: 'ssd', priceRm: 45 }] } }) }],
+  tanya: [{ me: live({ askPrices: true, closedToday: true }) }],
+  ditolak: [{ me: live({ rejectReason: 'Harga pasang SSD RM450 nampak tersilap. Boleh semak semula?', draft: { ...copy(FULL), services: [{ key: 'ssd', priceRm: 450 }] } }) }],
+  tamat: [{ me: live({ state: 'ended', canEdit: false, live: null, endedOn: '2026-12-01' }) }],
+};
+const EDIT = { harga: 'Servis dan harga', foto: 'Foto', tawaran: 'Tawaran pelajar', waktu: 'Waktu buka', alamat: 'Alamat' };
+for (const [width, scheme, lang] of [[320, 'light', 'ms'], [390, 'dark', 'ms'], [320, 'dark', 'en'], [1280, 'light', 'ms']]) {
+  parts[`look ${width} ${scheme} ${lang}`] = async (browser) => {
+    const look = async (p, name) => {
+      const s = await p.evaluate(() => {
+        const shown = (e) => e.getClientRects().length > 0 && !e.closest('.sr-only');
+        const small = [...document.querySelectorAll('.rs button, .rs select, .rs input:not([type=checkbox]):not([type=file]), .rs-bar button')].filter(shown).filter((e) => { const r = e.getBoundingClientRect(); return r.height < 43.5 || r.width < 43.5; }).map((e) => (e.textContent || e.className).trim().slice(0, 30));
+        const wrapped = [...document.querySelectorAll('.rs .btn-primary, .rs .btn-secondary, .rs-link')].filter(shown).filter((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].filter((x) => x.width > 1).map((x) => Math.round(x.bottom / 12))).size > 2 || e.scrollWidth > e.clientWidth + 1; }).map((e) => e.textContent);
+        return { small, wrapped, wide: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth, gold: [...document.querySelectorAll('.rs .btn-primary')].filter(shown).length, marks: /[—·]/.test(document.querySelector('.rs').innerText) };
+      });
+      check(s.wide <= 0 && !s.small.length && !s.wrapped.length && s.gold <= 1 && !s.marks, `${width} ${scheme} ${lang} ${name}: fits, taps are 44px, one gold button (${JSON.stringify(s)})`);
+      await p.evaluate(axe);
+      const bad = await p.evaluate(() => axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }).then((r) => r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target + ' ' + (n.any[0]?.message || '')).slice(0, 2)}`)));
+      check(!bad.length, `${width} ${scheme} ${lang} ${name}: axe (${bad.join(' | ')})`);
+      if (SHOTS) await p.screenshot({ path: `${SHOTS}/${width}-${scheme}-${lang}-${name}.png`, fullPage: true });
+    };
+    for (const [name, [state, how]] of Object.entries(pages)) {
+      const { ctx, p } = await open(browser, fakeApi(copy(state)), { width, scheme, lang, ...how });
+      await look(p, name);
+      await ctx.close();
+    }
+    if (lang === 'en') return;
+    const { ctx, p } = await open(browser, fakeApi({ me: live() }), { width, scheme, lang });
+    for (const [name, part] of Object.entries(EDIT)) {
+      await row(p, part).click();
+      await p.waitForSelector('.is-edit');
+      await look(p, name);
+      await p.goBack(); await p.waitForSelector('.is-home');
+    }
+    await ctx.close();
+  };
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const only = process.env.ONLY;
+  await Promise.all(Object.entries(parts).filter(([name]) => !only || name.includes(only)).map(([name, run]) =>
+    run(browser).catch((e) => check(false, `${name} stopped: ${e.message.split('\n').slice(0, 4).join(' ')}`))));
+  await browser.close();
+  console.log(failures.length ? `\n${failures.length} failure(s)` : '\nall ok');
+  process.exit(failures.length ? 1 : 0);
+})();

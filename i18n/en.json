@@ -715,6 +715,8 @@
   "rakan.p-laptops": "Laptops for sale",
   "rakan.p-parts": "Parts",
   "rakan.p-other": "Other",
+  "rakan.closed-today": "Closed today",
+  "rakan.closed-until": "Closed until {date}",
   "rakan.s-windows": "Format and install Windows",
   "rakan.s-ssd": "Install SSD",
   "rakan.s-ram": "Add RAM",

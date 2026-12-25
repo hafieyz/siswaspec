@@ -459,6 +459,8 @@
   "rakan.p-laptops": "Laptop dijual",
   "rakan.p-parts": "Alat ganti",
   "rakan.p-other": "Lain-lain",
+  "rakan.closed-today": "Tutup hari ini",
+  "rakan.closed-until": "Tutup hingga {date}",
   "rakan.s-windows": "Format dan pasang Windows",
   "rakan.s-ssd": "Pasang SSD",
   "rakan.s-ram": "Tambah RAM",

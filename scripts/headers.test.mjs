@@ -39,11 +39,11 @@ test('HSTS covers subdomains', () => {
   assert.equal(rule('/*')?.headers['strict-transport-security'], 'max-age=31536000; includeSubDomains');
 });
 
-// The admin page is private: kept out of search results and never cached.
+// The admin page and a partner shop's own page are private: kept out of search results and never cached.
 // Netlify applies every matching block, so /* still supplies the CSP and the
 // other security headers; these blocks only add to it.
-test('/admin and /admin.html are noindex and no-store', () => {
-  for (const path of ['/admin', '/admin.html']) {
+test('/admin and /rakan are noindex and no-store', () => {
+  for (const path of ['/admin', '/admin.html', '/rakan', '/rakan.html']) {
     assert.equal(rule(path)?.headers['x-robots-tag'], 'noindex, nofollow', path);
     assert.equal(rule(path)?.headers['cache-control'], 'no-store', path);
     assert.ok(matches('/*', path) && rule('/*')?.headers['content-security-policy'], `${path} still gets the site-wide CSP`);

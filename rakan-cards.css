@@ -12,6 +12,7 @@
 .rakan-top h3 { margin: 0; font-size: var(--text-md); overflow-wrap: anywhere; }
 .rakan-info > * { margin: 0; }
 .rakan-info > * + * { margin-top: 0.25rem; }
+.rakan-closed { width: fit-content; padding: 0.15rem 0.5rem; border-radius: 6px; background: var(--ink); color: var(--paper); font-size: var(--text-sm); font-weight: 600; }
 .rakan-line { font-size: var(--text-sm); font-weight: 600; overflow-wrap: anywhere; }
 .rakan-line span { font-weight: 400; color: var(--ink-2); }
 .rakan-acts { display: flex; gap: 0.5rem; }

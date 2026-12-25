@@ -32,3 +32,11 @@
 /admin.html
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store
+
+# A partner shop's own page, private in the same way.
+/rakan
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+/rakan.html
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store

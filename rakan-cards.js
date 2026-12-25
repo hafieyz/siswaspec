@@ -163,10 +163,19 @@
         return b;
     }
 
+    // "Tutup hari ini" or "Tutup hingga 5 April", in Malaysian days.
+    function closedText(p) {
+        const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }).format(new Date());
+        if (!/^\d{4}-\d\d-\d\d$/.test(p.closedUntil || '') || p.closedUntil < today) return '';
+        if (p.closedUntil === today) return tr('rakan.closed-today');
+        return tr('rakan.closed-until', { date: new Date(p.closedUntil + 'T00:00:00Z').toLocaleDateString(app.locale(), { timeZone: 'UTC', day: 'numeric', month: 'long' }) });
+    }
+
     function card(p, from, note, startOpen) {
         const place = [ShopInfo.place({ city: p.place }), tr('shops.km-from', { km: p.km.toFixed(1), name: from.name })].filter(Boolean).join(', ');
         const offer = p.offer && ((I18n.lang === 'en' && p.offer.en) || p.offer.ms);
         const hours = ShopInfo.hoursText(p.hours, I18n.lang);
+        const closed = closedText(p);
         const tel = p.phone ? ShopInfo.telHref('+' + p.phone) : null;
         const chat = /^60\d{8,10}$/.test(p.whatsapp || '') ? `https://wa.me/${p.whatsapp}?text=${encodeURIComponent(tr('rakan.whatsapp-text') + ' ')}` : null;
         const link = (kind, ic, href, text, label, main) => {
@@ -212,6 +221,7 @@
                 badge(note),
                 el('div', { class: 'rakan-info' }, [
                     el('p', { class: 'shop-meta', text: place }),
+                    closed ? el('p', { class: 'rakan-closed', text: closed }) : null,
                     offer ? el('p', { class: 'rakan-line' }, [el('span', { text: tr('rakan.offer-line') }), ' ' + offer]) : null]),
                 el('div', { class: 'rakan-acts' }, [
                     chat ? link('whatsapp', 'whatsapp', chat, 'WhatsApp', tr('rakan.whatsapp-name', { name: p.name }), true) : null,
@@ -227,7 +237,7 @@
     function render(box, partners, from, feePaid) {
         box.hidden = !partners.length;
         if (!partners.length) return;
-        const key = JSON.stringify([from.name, partners.map((p) => [p.id, p.km]), feePaid]);
+        const key = JSON.stringify([from.name, partners.map((p) => [p.id, p.km, closedText(p)]), feePaid]);
         if (key === drawn) return;
         drawn = key;
         const note = el('p', { class: 'rakan-note', tabindex: '-1', text: tr(feePaid ? 'rakan.paid' : 'rakan.trial') });

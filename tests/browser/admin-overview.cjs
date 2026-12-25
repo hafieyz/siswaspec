@@ -42,7 +42,7 @@ function fakeApi(overview = 'healthy') {
     if (p === 'posts') return json(route, 200, []);
     if (p === 'photos') return json(route, 200, { waiting: [], approved: [] });
     if (p === 'applications') return json(route, 200, { waiting: [], rejected: [] });
-    if (p === 'partners') return json(route, 200, []);
+    if (p === 'partners' || p === 'requests') return json(route, 200, []);
     if (p === 'log') return json(route, 200, []);
     if (p === 'overview') {
       api.overviewCalls++;

@@ -8,8 +8,10 @@ import vm from 'node:vm';
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const sandbox = { window: {}, URL, Intl, Date };
 vm.runInNewContext(read('shop-info.js'), sandbox);
+vm.runInNewContext(read('rakan-common.js'), sandbox);
 vm.runInNewContext(read('admin-rakan.js'), sandbox);
 const R = sandbox.window.RakanAdmin;
+const C = sandbox.window.RakanCommon;
 const plain = (v) => JSON.parse(JSON.stringify(v));
 const { campuses } = JSON.parse(read('data/campuses.json'));
 
@@ -19,6 +21,18 @@ test('opening hours go to the week form and back unchanged', () => {
     assert.ok(sandbox.window.ShopInfo.hoursText(raw, 'ms'), raw + ' is readable on the student page');
   }
   assert.equal(R.hoursFrom(R.week('We-Mo 11:00-20:00')), 'Mo 11:00-20:00; Tu off; We-Su 11:00-20:00');
+});
+
+test('a login link opens with its code, however WhatsApp ends it', () => {
+  for (const code of ['a'.repeat(30) + '-', 'b'.repeat(30) + '_', 'c'.repeat(43)]) {
+    const url = new URL(C.loginLink(code));
+    assert.equal(url.pathname, '/rakan');
+    assert.equal(url.search, '', 'the code never reaches a server log');
+    assert.match(url.href, /[a-z]$/, 'nothing at the end that WhatsApp leaves out');
+    assert.equal(C.codeFrom(url.hash), code);
+    assert.equal(C.codeFrom('#' + code), code);
+  }
+  for (const other of ['', '#', '#english', '#<script>', '#' + 'a'.repeat(200)]) assert.equal(C.codeFrom(other), null, other);
 });
 
 test('a week with no open day has no hours', () => {
@@ -64,12 +78,13 @@ test('room near a campus: five drafts or live partners fill it', () => {
   assert.ok(far.km > 10 && far.full === null);
 });
 
-test('every message is in Malay, names the shop and needs nothing Part B adds', () => {
-  const app = { shopName: 'Kedai A & B', contactPhone: '60123456789' };
-  for (const kind of ['approved', 'info', 'waitlist', 'area', 'ssm', 'address', 'details']) {
+test('every message is in Malay, names the shop and keeps passwords out', () => {
+  const app = { shopName: 'Kedai A & B', contactPhone: '60123456789', link: C.loginLink('a'.repeat(30) + '-'), reason: 'Harga tersilap.' };
+  for (const kind of ['approved', 'link', 'published', 'changed', 'refused', 'info', 'waitlist', 'area', 'ssm', 'address', 'details']) {
     const text = R.message(kind, app);
     assert.ok(text.includes('Kedai A & B') && /^Hai/.test(text), kind);
-    assert.ok(!/undefined|kata laluan|—|·/.test(text), kind);
+    assert.ok(!/undefined|—|·/.test(text), kind);
+    assert.equal(text.includes('#'), kind === 'approved' || kind === 'link', kind);
     assert.equal(new URL(R.whatsapp(app.contactPhone, text)).searchParams.get('text'), text);
   }
   assert.equal(R.phone('60123456789'), '012-345 6789');
