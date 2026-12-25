@@ -89,7 +89,7 @@ async function open(browser, api, { width = 1280, scheme = 'light', reduce = tru
   await ctx.route('**/data/shops.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ shops: SHOPS }) }));
   await ctx.route(BUCKET + '/**', (r) => r.fulfill({ contentType: 'image/png', body: PNG }));
   await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ contentType: 'image/png', body: PNG }));
-  await ctx.route(/\/admin\.html$/, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': CSP } }); });
+  await ctx.route(/\/admin\.html/, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': CSP } }); });
   const p = await ctx.newPage();
   p.setDefaultTimeout(5000);
   const errors = [];
@@ -97,16 +97,16 @@ async function open(browser, api, { width = 1280, scheme = 'light', reduce = tru
   p.on('console', (m) => { if (m.type() === 'error' && !/status of (401|404|409|422|500|503)/.test(m.text())) errors.push(m.text()); });
   await p.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI)); });
   await p.clock.install({ time: new Date('2026-12-24T04:30:00Z') });
-  await p.goto(SITE + '/admin.html');
+  await p.goto(SITE + '/admin.html#shops');
   await p.fill('#password', 'not-the-real-password');
   await p.fill('#code', '123456');
   await p.click('button.primary');
   await p.waitForSelector('#dashboard:not([hidden])');
-  await p.click('#tab-rakan');
   await p.waitForFunction(() => !document.querySelector('.rk-loading'));
   return { ctx, p, errors };
 }
-const tab = (p) => p.$eval('#tab-rakan', (e) => e.textContent.replace(/\s+/g, ' ').trim());
+// How much waits, from the menu.
+const tab = (p) => p.$eval('#due', (e) => Number(e.textContent));
 const says = (p, text) => p.waitForFunction((t) => document.querySelector('#status').textContent === t, text, { timeout: 4000 }).then(() => true, async () => { console.log('  status: ' + await p.textContent('#status')); return false; });
 const press = (where, name) => where.getByRole('button', { name, exact: true }).click();
 const by = (where, label) => where.getByLabel(label, { exact: true });
@@ -116,16 +116,14 @@ const parts = {
   async applications(browser) {
     const api = fakeApi({ waiting: [app('a1', { address: 'javascript:alert(1)' }), app('a2', { shopName: XSS, contactName: XSS, repeat: true, address: 'https://maps.app.goo.gl/abc' }), app('a3', { shopName: 'Kedai Lama', status: 'waitlist' })] });
     const { ctx, p, errors } = await open(browser, api);
-    check(await tab(p) === 'Rakan (2)', `the tab counts new applications only (${await tab(p)})`);
-    const due = await p.textContent('#partners-due .body');
-    check(due === '2 applications, 1 change and 0 requests waiting, 1 ending soon, 1 price check due', `the overview says what is due (${due})`);
+    check(await tab(p) === 2, `the tab counts new applications only (${await tab(p)})`);
     const cards = p.locator('.rk-app');
     check(await cards.count() === 3 && await p.locator('.rk-inside:visible').count() === 1, 'one application open at a time');
     const one = cards.nth(0);
     check((await one.getByRole('link', { name: 'Open map' }).getAttribute('href')).startsWith('https://www.google.com/maps/search/'), 'an address that is not a Google Maps link is only searched for');
     const approve = one.getByRole('button', { name: 'Approve', exact: true });
-    check(await approve.isDisabled() && /tick the SSM check, tick the address check, add the position/.test(await one.textContent()), 'Approve waits, and says for what');
-    await by(one, 'SSM checked').check(); await by(one, 'Address confirmed').check();
+    check(await approve.isDisabled() && /check the SSM number, check the address, add the position/.test(await one.textContent()), 'Approve waits, and says for what');
+    await by(one, 'The SSM number is real').check(); await by(one, 'The address and pin match').check();
     check(await approve.isDisabled(), 'both checks without a position are not enough');
     await by(one, 'Position on the map').fill('3.1276, 101.7374');
     check(await approve.isEnabled() && /from UPTM\. 0 of 5 partner places used/.test(await one.textContent()), 'with both checks and a position Approve opens');
@@ -134,11 +132,11 @@ const parts = {
     await approve.click();
     check(await says(p, 'A campus near this shop already has 5 partners. Use the waiting list.') && await approve.isEnabled(), 'a full campus is explained');
     await approve.click();
-    await one.locator('.rk-done').waitFor();
+    await one.locator('.celebrate').waitFor();
     const w = api.writes.filter((x) => x.path.startsWith('applications')).at(-1);
     await one.locator('.rk-bubble').waitFor();
     check(w.path === 'applications/a1/approve' && w.admin === '1' && same(w.body, { ssmChecked: true, addressChecked: true, shopId: 'o-n1', lat: 3.1276, lon: 101.7374 }), `Approve sends the checks, listing and position (${JSON.stringify(w.body)})`);
-    check(/Approved\. Students cannot see it yet\./.test(await one.textContent()) && /Not published/.test(await one.textContent()) && await tab(p) === 'Rakan (1)', 'approved is not published, and the count drops');
+    check(/is now a partner.*Students cannot see it yet\./.test(await one.textContent()) && /Not published/.test(await one.textContent()) && await tab(p) === 1, 'approved is not published, and the count drops');
     const wa = await one.getByRole('link', { name: 'Open in WhatsApp' }).evaluate((a) => [a.href.slice(0, 40), a.target, a.rel]);
     check(wa[0].startsWith('https://wa.me/60123456789?text=Hai') && wa[1] === '_blank' && /noopener/.test(wa[2]), `the message opens in WhatsApp (${wa[0]})`);
     const letter = await one.locator('.rk-bubble').textContent();
@@ -157,10 +155,10 @@ const parts = {
     await two.locator('select').selectOption('ssm');
     await press(two, 'Reject application');
     await two.locator('.rk-done').waitFor();
-    check(same(api.writes.at(-1).body, { status: 'rejected', reason: 'ssm' }) && /nombor SSM/.test(await two.locator('.rk-bubble').textContent()) && await tab(p) === 'Rakan (0)', 'a rejection sends its reason and writes the Malay message');
+    check(same(api.writes.at(-1).body, { status: 'rejected', reason: 'ssm' }) && /nombor SSM/.test(await two.locator('.rk-bubble').textContent()) && await tab(p) === 0, 'a rejection sends its reason and writes the Malay message');
     await press(two, 'Undo');
     await two.getByRole('button', { name: 'Reject', exact: true }).waitFor();
-    check(same(api.writes.at(-1).body, { status: 'new' }) && await tab(p) === 'Rakan (1)', 'a rejection can be undone');
+    check(same(api.writes.at(-1).body, { status: 'new' }) && await tab(p) === 1, 'a rejection can be undone');
     await press(two, 'Ask for more');
     await two.locator('.rk-done').waitFor();
     check(same(api.writes.at(-1).body, { status: 'info' }) && /Asked for more/.test(await two.textContent()), 'Ask for more keeps it, marked');
@@ -197,8 +195,8 @@ const parts = {
     check(/Pin from the shop/.test(await one.textContent()) && /from UPTM\. 0 of 5/.test(await one.textContent()) && !await by(one, 'Position on the map').isVisible(), "the shop's pin on a small map; the box for numbers is put away");
     check((await one.getByRole('link', { name: 'Open pin' }).getAttribute('href')).endsWith('query=3.1276%2C%20101.7374'), 'the pin opens in Google Maps');
     const approve = one.getByRole('button', { name: 'Approve', exact: true });
-    check(await approve.isDisabled() && /To approve: tick the SSM check, tick the address check\./.test(await one.textContent()) && !await by(one, 'Address confirmed').isChecked(), 'a pin does not confirm the address');
-    await by(one, 'SSM checked').check(); await by(one, 'Address confirmed').check();
+    check(await approve.isDisabled() && /To approve: check the SSM number, check the address\./.test(await one.textContent()) && !await by(one, 'The address and pin match').isChecked(), 'a pin does not confirm the address');
+    await by(one, 'The SSM number is real').check(); await by(one, 'The address and pin match').check();
     check(await approve.isEnabled(), 'nothing has to be typed');
     const edit = one.getByRole('button', { name: 'Edit position' });
     check(await edit.getAttribute('aria-expanded') === 'false', 'Edit position says it is closed');
@@ -214,7 +212,7 @@ const parts = {
     await box.locator('.sp-map').focus(); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(150);
     await box.locator('.sp-use').click();
     check(await box.count() === 0 && /Position you set/.test(await one.textContent()), 'moved: no longer called the pin from the shop');
-    await approve.click(); await one.locator('.rk-done').waitFor();
+    await approve.click(); await one.locator('.celebrate').waitFor();
     const sent = api.writes.find((x) => x.path === 'applications/a1/approve').body;
     check(Math.abs(sent.lat - 3.1276) < 1e-5 && sent.lon > 101.7374 && sent.lon < 101.74, `the position the owner left is approved (${sent.lat}, ${sent.lon})`);
     await clean(p, errors, 'pin');
@@ -257,7 +255,7 @@ const parts = {
     const api = fakeApi({ waiting: [app('a1', { address: 'https://www.google.com/maps/place/X/@3.1,101.7,17z/data=!3d3.1276!4d101.7374' })], partners: [1, 2, 3, 4, 5].map((n) => live('rk-' + n)) });
     const { ctx, p } = await open(browser, api);
     const one = p.locator('.rk-app');
-    await by(one, 'SSM checked').check(); await by(one, 'Address confirmed').check();
+    await by(one, 'The SSM number is real').check(); await by(one, 'The address and pin match').check();
     check(await by(one, 'Position on the map').inputValue() === '3.1276, 101.7374', 'the position is read from a full Google Maps link');
     check(await one.getByRole('button', { name: 'Approve', exact: true }).isDisabled() && /already has 5 partners within 10 km\. Use the waiting list\./.test(await one.textContent()), 'five partners near a campus: Approve stays shut and says why');
     await press(one, 'Waiting list'); await one.locator('.rk-done').waitFor();
@@ -388,7 +386,7 @@ const parts = {
       partner('rk-2', { sentAt: '2026-12-24T03:30:00Z', draft: { ...structuredClone(FULL), name: 'Kedai Baharu' }, contactPhone: '60199999999' }),
       live('rk-3')] });
     const { ctx, p, errors } = await open(browser, api);
-    check(await tab(p) === 'Rakan (2)', 'the tab counts changes too');
+    check(await tab(p) === 2, 'the tab counts changes too');
     await p.getByRole('button', { name: /^Changes/ }).click();
     const cards = p.locator('.rk-change');
     const one = cards.nth(0);
@@ -404,10 +402,10 @@ const parts = {
     await by(one, 'Reason').fill('Harga SSD tersilap');
     await press(one, 'Reject changes');
     await one.locator('.rk-done').waitFor();
-    check(same(api.writes.at(-1).body, { rev: 4, reason: 'Harga SSD tersilap' }) && /Harga SSD tersilap\. Apa yang anda isi/.test(await one.locator('.rk-bubble').textContent()) && await tab(p) === 'Rakan (1)', 'the shop gets the reason; the count drops');
+    check(same(api.writes.at(-1).body, { rev: 4, reason: 'Harga SSD tersilap' }) && /Harga SSD tersilap\. Apa yang anda isi/.test(await one.locator('.rk-bubble').textContent()) && await tab(p) === 1, 'the shop gets the reason; the count drops');
     await press(one, 'Undo');
     await one.getByRole('button', { name: 'Approve', exact: true }).waitFor();
-    check(same(api.writes.at(-1).body, { rev: 4, reason: null }) && await tab(p) === 'Rakan (2)', 'a rejection can be undone');
+    check(same(api.writes.at(-1).body, { rev: 4, reason: null }) && await tab(p) === 2, 'a rejection can be undone');
     await press(one, 'Approve');
     await one.locator('.rk-done').waitFor();
     check(same(api.writes.at(-1).body, { rev: 4 }) && api.partners[0].live.services[0].priceRm === 55 && /Students see the new version now/.test(await one.textContent()), 'Approve publishes the version on screen');
@@ -420,7 +418,7 @@ const parts = {
     check(await says(p, 'The shop changed this again. The list has been loaded again.') && await cards.count() === 1, 'a page changed in the meantime is not published unseen');
     await press(cards.nth(0), 'Approve');
     await cards.nth(0).locator('.rk-done').waitFor();
-    check(/kini dipaparkan/.test(await cards.nth(0).locator('.rk-bubble').textContent()) && await tab(p) === 'Rakan (0)', 'a new shop is told that its card is live');
+    check(/kini dipaparkan/.test(await cards.nth(0).locator('.rk-bubble').textContent()) && await tab(p) === 0, 'a new shop is told that its card is live');
     await p.getByRole('button', { name: 'Partners', exact: true }).click();
     await p.getByRole('button', { name: /^Changes/ }).click();
     check(/No changes waiting/.test(await p.textContent('.rk-empty')), 'the empty list says what comes here');
@@ -433,21 +431,21 @@ const parts = {
     const { ctx, p, errors } = await open(browser, api);
     await p.getByRole('button', { name: /^Requests/ }).click();
     const cards = p.locator('.rk-request');
-    check(await tab(p) === 'Rakan (4)' && await cards.count() === 4 && await p.locator('#rakan .primary').count() === 0, 'every request, and no gold button');
+    check(await tab(p) === 4 && await cards.count() === 4 && await p.locator('#rakan .primary').count() === 0, 'every request, and no gold button');
     const one = cards.nth(0);
     check((await one.textContent()).includes(XSS) && /goes to 012-345 6789, the number you confirmed/.test(await one.textContent()), 'a forgotten password: which number the link goes to');
     await press(one, 'Dismiss');
     await one.locator('.rk-done').waitFor();
-    check(same(api.writes.at(-1), { ...api.writes.at(-1), path: 'requests/q1', body: { status: 'dismissed' } }) && await tab(p) === 'Rakan (3)', 'Dismiss changes nothing for the shop');
+    check(same(api.writes.at(-1), { ...api.writes.at(-1), path: 'requests/q1', body: { status: 'dismissed' } }) && await tab(p) === 3, 'Dismiss changes nothing for the shop');
     await press(one, 'Undo');
     await one.getByRole('button', { name: 'Send new link' }).waitFor();
-    check(same(api.writes.at(-1).body, { status: 'open' }) && await tab(p) === 'Rakan (4)', 'and can be undone');
+    check(same(api.writes.at(-1).body, { status: 'open' }) && await tab(p) === 4, 'and can be undone');
     api.fail = [500, {}];
     await press(one, 'Send new link');
     await press(one, 'Try again');
     const wa = one.getByRole('link', { name: 'Open in WhatsApp' });
     const href = decodeURIComponent(await wa.getAttribute('href'));
-    check(href.startsWith('https://wa.me/60123456789?text=') && href.endsWith(`#${CODE}.k`) && /abaikan mesej ini/.test(href) && await tab(p) === 'Rakan (3)', 'the new link goes to the confirmed number; a failure can be tried again');
+    check(href.startsWith('https://wa.me/60123456789?text=') && href.endsWith(`#${CODE}.k`) && /abaikan mesej ini/.test(href) && await tab(p) === 3, 'the new link goes to the confirmed number; a failure can be tried again');
     const two = cards.nth(1);
     check(/012-345 6789/.test(await two.textContent()) && /011-2345 6789/.test(await two.textContent()) && /Call the old number/.test(await two.textContent()), 'a new number: old and new, and a reminder to call');
     api.fail = [409, { detail: 'number in use' }];
@@ -475,7 +473,7 @@ const parts = {
 
   async trouble(browser) {
     const off = await open(browser, fakeApi({ off: true }));
-    check(await off.p.textContent('#rakan') === 'Rakan is not set up yet.' && await tab(off.p) === 'Rakan', 'before the database step: "Rakan is not set up yet."');
+    check(await off.p.textContent('#rakan') === 'Rakan is not set up yet.' && await tab(off.p) === 0, 'before the database step: "Rakan is not set up yet."');
     await off.ctx.close();
     const api = fakeApi({ down: true, waiting: [app('a1')] });
     const { ctx, p } = await open(browser, api);
@@ -483,7 +481,7 @@ const parts = {
     api.down = false;
     await press(p.locator('#rakan'), 'Try again');
     await p.locator('.rk-app').waitFor();
-    check(await tab(p) === 'Rakan (1)', 'and can be tried again');
+    check(await tab(p) === 1, 'and can be tried again');
     api.waiting = [];
     await press(p, 'Waiting list');
     check(await says(p, 'That was already handled. The list has been loaded again.') && await p.locator('.rk-empty').waitFor().then(() => true, () => false), 'an application handled elsewhere reloads the list');
@@ -506,7 +504,7 @@ for (const [width, scheme] of [[320, 'light'], [390, 'dark'], [1280, 'light'], [
     const { ctx, p } = await open(browser, api, { width, scheme });
     const steps = {
       applications: async () => { await p.locator('.rk-rejected summary').click(); await press(p.locator('.rk-app').first(), 'Edit position'); await press(p.locator('.rk-app').first(), 'Reject'); },
-      approved: async () => { const c = p.locator('.rk-app').first(); await press(c, 'Keep it'); await by(c, 'SSM checked').check(); await by(c, 'Address confirmed').check(); await by(c, 'Position on the map').fill('3.1276, 101.7374'); await press(c, 'Approve'); await c.locator('.rk-done').waitFor(); },
+      approved: async () => { const c = p.locator('.rk-app').first(); await press(c, 'Keep it'); await by(c, 'The SSM number is real').check(); await by(c, 'The address and pin match').check(); await by(c, 'Position on the map').fill('3.1276, 101.7374'); await press(c, 'Approve'); await c.locator('.celebrate').waitFor(); },
       changes: async () => { await p.getByRole('button', { name: /^Changes/ }).click(); await press(p.locator('.rk-change').first(), 'Reject'); },
       'new page': async () => { await press(p.locator('.rk-change').nth(1).locator('h3'), 'Kedai Baharu'); },
       requests: async () => { await p.getByRole('button', { name: /^Requests/ }).click(); },
@@ -519,11 +517,11 @@ for (const [width, scheme] of [[320, 'light'], [390, 'dark'], [1280, 'light'], [
         const shown = (e) => e.getClientRects().length > 0;
         const pen = document.createElement('canvas').getContext('2d');
         const words = (e) => { pen.font = getComputedStyle(e).font; return pen.measureText(e.placeholder).width; };
-        const box = [...document.querySelectorAll('#rakan button, #rakan a, #rakan select, #rakan summary, #rakan input:not([type=checkbox], [type=radio]), #rakan .rk-tick, .tabs button')].filter(shown);
+        const box = [...document.querySelectorAll('#rakan button, #rakan a, #rakan select, #rakan summary, #rakan input:not([type=checkbox], [type=radio]), #rakan .rk-tick')].filter(shown);
         return {
           over: document.documentElement.scrollWidth - innerWidth,
           small: box.filter((e) => e.getBoundingClientRect().height < 43.5).map((e) => e.textContent || e.type),
-          wrapped: box.filter((e) => e.matches('.rk-acts > *, .tabs button') && [...e.childNodes].some((n) => { const r = document.createRange(); r.selectNodeContents(n); return new Set([...r.getClientRects()].map((x) => Math.round(x.top / 8))).size > 1; }) && e.getBoundingClientRect().height > 60).map((e) => e.textContent),
+          wrapped: box.filter((e) => e.matches('.rk-acts > *') && [...e.childNodes].some((n) => { const r = document.createRange(); r.selectNodeContents(n); return new Set([...r.getClientRects()].map((x) => Math.round(x.top / 8))).size > 1; }) && e.getBoundingClientRect().height > 60).map((e) => e.textContent),
           cut: [...document.querySelectorAll('#rakan .badge')].filter((e) => shown(e) && e.getBoundingClientRect().height > 34).map((e) => e.textContent).concat([...document.querySelectorAll('.rk-rm input')].filter((e) => shown(e) && e.clientWidth < words(e)).map(() => 'price box')),
           gold: [...document.querySelectorAll('#rakan .primary')].filter(shown).length,
         };

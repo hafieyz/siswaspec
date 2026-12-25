@@ -24,9 +24,7 @@
   let session;
   let posts = {};
   let saving = false;
-  // Moderation actions since the overview was last asked for, so a late
-  // overview response does not overwrite the counts the lists already show.
-  let changes = 0;
+  const failed = new Set(); // lists that did not load
   // From /data/models.json on each overview load: the Listings panel's
   // figures and the laptop names for Top laptops.
   let listings = null;
@@ -106,7 +104,12 @@
     saving = false;
     posts = {};
     photos = null;
+    photosState = 'loading';
+    failed.clear();
+    siteHealth = undefined;
     rakan.clear();
+    today.clear();
+    notify('');
     measure.disconnect();
     form.reset();
     showPassword(false);
@@ -117,6 +120,7 @@
     names = new Map();
     panels.hidden = true;
     updatedLine.textContent = '';
+    $('#checked').textContent = '';
     for (const panel of panels.querySelectorAll('.body')) panel.replaceChildren();
     $('#health').hidden = true;
     for (const id of [...Object.keys(empty), 'photos', 'log']) $('#' + id).replaceChildren();
@@ -145,14 +149,10 @@
       session = new AbortController();
       $('#login').hidden = true;
       dashboard.hidden = false;
-      status.textContent = '';
+      notify('');
       activate(tabs[0]);
-      changes = 0;
-      loadOverview();
-      if (credentials) tabs[0].focus();
-      for (const list of [...Object.keys(empty), 'log']) load(list);
-      loadPhotos();
-      rakan.load();
+      openPage(credentials);
+      loadAll();
     } catch (error) {
       $('#login').hidden = false;
       if (error.status === 401 && checking) {
@@ -226,10 +226,67 @@
     });
   });
 
-  function notify(text, error = false) {
+  // A short message at the edge of the screen, with one thing to press if
+  // there is one. It goes by itself, but not while someone is on it.
+  const toast = $('#toast');
+  const toastButton = $('#toast-do');
+  let toastTimer;
+  function notify(text, error = false, action = null) {
+    clearTimeout(toastTimer);
     status.classList.toggle('error', error);
     status.textContent = text;
+    toast.classList.toggle('open', !!text);
+    toastButton.hidden = !action;
+    toastButton.textContent = action ? action[0] : '';
+    toastButton.onclick = action && (() => { notify(''); action[1](); });
+    const leave = () => { toastTimer = toast.matches(':hover, :focus-within') ? setTimeout(leave, 2000) : setTimeout(() => notify(''), 0); };
+    if (text) toastTimer = setTimeout(leave, error ? 12000 : 8000);
   }
+
+  // The five pages, each with its own address: #today, #shops and so on.
+  const pages = [...document.querySelectorAll('[data-page]')];
+  const menu = $('#menu');
+  const pageNow = () => pages.find(page => !page.hidden)?.dataset.page;
+  function openPage(focus) {
+    const links = [...menu.children];
+    const at = Math.max(0, links.findIndex(link => link.hash === location.hash));
+    const name = links[at].hash.slice(1);
+    if (pageNow() === name && !focus) return;
+    if (pageNow() !== name) today.leave();
+    links.forEach((link, index) => { if (index === at) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current'); });
+    menu.style.setProperty('--at', at);
+    for (const page of pages) page.hidden = page.dataset.page !== name;
+    if (name === 'today') {
+      if (photos && Date.now() - photosAt > LINK_MS) loadPhotos();
+      today.update();
+    }
+    if (name === 'shops') rakan.shown();
+    if (name === 'posts') activate(tabs.find(tab => tab.getAttribute('aria-selected') === 'true'));
+    scrollTo(0, 0);
+    if (focus) $(`[data-page="${name}"] h1`).focus({ preventScroll: true });
+  }
+  function go(name) {
+    if (location.hash !== '#' + name) location.hash = name;
+    openPage(pageNow() !== name);
+  }
+  menu.addEventListener('click', event => {
+    const link = event.target.closest('a');
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    if (location.hash !== link.hash) location.hash = link.hash;
+    openPage();
+  });
+  addEventListener('hashchange', () => { if (session) openPage(); });
+  $('#theme').addEventListener('click', () => window.SiswaTheme.toggle());
+
+  function loadAll() {
+    loadOverview();
+    for (const list of [...Object.keys(empty), 'log']) load(list);
+    loadPhotos();
+    if (!rakan.unsaved()) return rakan.load();
+    notify('Shops were not checked: you have a shop card that is not saved.', true);
+  }
+  $('#again').addEventListener('click', loadAll);
 
   function load(list) {
     const panel = $('#' + list);
@@ -237,15 +294,18 @@
     if (count) count.textContent = '(…)';
     const loading = element('p', 'Loading…', 'notice');
     panel.replaceChildren(loading);
+    failed.delete(list);
     authenticated(list === 'log' ? 'log' : 'posts?list=' + list, undefined, data => {
       if (!loading.isConnected) return;
       if (list === 'log') renderLog(data);
       else {
         render(list, data);
-        if (changes) syncQueue();
       }
     }, () => {
       if (!loading.isConnected) return;
+      failed.add(list);
+      delete posts[list];
+      today.update();
       if (count) count.textContent = '';
       const note = element('div', "Couldn't load.", 'notice');
       const retry = element('button', 'Try again', 'link');
@@ -263,6 +323,7 @@
     if (count) count.textContent = '(' + data.length + ')';
     panel.replaceChildren(...data.map(post => existing.get(post) || postCard(post, list)));
     if (!data.length) panel.append(element('p', empty[list], 'card notice'));
+    if (list === 'reported') today.update();
   }
 
   // A hidden tab has no measurable width until it becomes active.
@@ -321,12 +382,17 @@
     for (const button of dashboard.querySelectorAll('.actions button')) button.disabled = value || button.classList.contains('unseen');
   }
 
-  function moderate(post, list, button, hiding) {
+  // On screen, so focus can move there.
+  const inView = panel => panel.getClientRects().length > 0;
+
+  // done: what to say when it worked, if not the usual, and a button for it.
+  function moderate(post, list, button, hiding, done = []) {
     const action = hiding ? 'hide' : 'unhide';
+    const label = button.textContent;
     const path = ['posts', post.kind, post.id, action].map(encodeURIComponent).join('/');
-    const index = posts[list].indexOf(post);
+    const index = posts[list]?.indexOf(post);
     notify('');
-    button.textContent = hiding ? 'Hiding…' : 'Unhiding…';
+    button.textContent = hiding ? 'Hiding…' : done[0] ? 'Saving…' : 'Unhiding…';
     setSaving(true);
     authenticated(path, {}, result => {
       setSaving(false);
@@ -350,19 +416,17 @@
         }
       }
       const panel = $('#' + list);
-      if (!panel.hidden) {
+      if (inView(panel)) {
         const buttons = panel.querySelectorAll('.actions button');
         (buttons[index] || buttons[buttons.length - 1] || panel).focus({ preventScroll: true });
       }
       const photo = post.kind === 'submission' && allPhotos().find(item => item.submissionId === post.id);
       if (photo) changePhoto(photo, { reviewStatus: result.status });
-      changes++;
-      syncQueue();
-      notify(hidden ? 'Hidden.' : 'Unhidden.');
+      notify(done[0] || (hidden ? 'Hidden.' : 'Unhidden.'), false, done[1] && [done[1][0], () => done[1][1](updated)]);
       load('log');
     }, () => {
       setSaving(false);
-      button.textContent = actions[action];
+      button.textContent = label;
       button.focus({ preventScroll: true });
       notify("Couldn't save. Try again.", true);
     });
@@ -372,6 +436,7 @@
   // older than 9 is loaded again when the tab is opened.
   const LINK_MS = 9 * 60000;
   let photos = null;
+  let photosState = 'loading'; // loading, ready, off (not set up yet) or failed
   let photosAt = 0;
   const photoCards = new WeakMap();
   const allPhotos = () => photos ? [...photos.waiting, ...photos.approved] : [];
@@ -387,11 +452,14 @@
     authenticated('photos', undefined, data => {
       if (!loading.isConnected) return;
       photos = data;
+      photosState = 'ready';
       photosAt = Date.now();
       renderPhotos();
     }, error => {
       if (!loading.isConnected) return;
       photos = null;
+      photosState = error.status === 503 ? 'off' : 'failed';
+      today.update();
       count.textContent = '';
       if (error.status === 503) {
         panel.replaceChildren(element('p', 'Photos are not set up yet.', 'card notice'));
@@ -415,6 +483,7 @@
     panel.replaceChildren(...photos.waiting.map(cardFor));
     if (!photos.waiting.length) panel.append(element('p', 'No photos waiting.', 'card notice'));
     if (photos.approved.length) panel.append(element('h2', 'Approved photos'), ...photos.approved.map(cardFor));
+    today.update();
   }
 
   // Replace one photo with a changed copy (or drop it), and draw it again. If
@@ -442,14 +511,15 @@
     return updated;
   }
 
-  function photoCard(photo) {
+  // alone: on Today, where Approve can be gold.
+  function photoCard(photo, alone) {
     const card = element('article', null, 'card photo');
     const image = element('img');
     image.alt = `Photo of ${photo.title} by ${photo.author}`;
     image.loading = 'lazy';
     // Nobody should approve a photo they have not seen, so Approve opens only
     // when the photo is on screen.
-    const approve = photo.status === 'pending' ? element('button', 'Approve', 'outline unseen') : null;
+    const approve = photo.status === 'pending' ? element('button', 'Approve', (alone ? 'primary' : 'outline') + ' unseen') : null;
     image.addEventListener('load', () => {
       image.classList.add('loaded');
       approve?.classList.remove('unseen');
@@ -523,7 +593,7 @@
       const panel = $('#photos');
       if (reloading) {
         focusPanel();
-      } else if (!panel.hidden) {
+      } else if (inView(panel)) {
         // The next photo in the same group, else its last, else the panel.
         const next = photos[group][position] || photos[group].at(-1);
         (next && photoCards.get(next).querySelector('.actions button:enabled') || panel).focus({ preventScroll: true });
@@ -553,15 +623,57 @@
   }
 
   // Applications and partner shops: admin-rakan.js.
-  const rakan = window.RakanAdmin.start({ element, timestamp, authenticated, notify, logged: () => load('log') });
+  const rakan = window.RakanAdmin.start({ element, timestamp, authenticated, notify, logged: () => load('log'),
+    changed: () => { today.update(); showHealth(); }, visit: () => go('shops') });
 
-  function renderPartnersDue(data) {
-    const panel = $('#partners-due .body');
-    if (!data) return panel.replaceChildren(note('No Rakan data yet.'));
-    const many = (count, one, more) => countText(count) + ' ' + (count === 1 ? one : more);
-    const due = data.waiting + data.changes + data.requests;
-    panel.replaceChildren(element('strong', `${many(data.waiting, 'application', 'applications')}, ${many(data.changes, 'change', 'changes')} and ${many(data.requests, 'request', 'requests')}`, due ? 'waiting' : ''),
-      element('span', ` waiting, ${countText(data.endingSoon)} ending soon, ${many(data.priceChecks, 'price check', 'price checks')} due`));
+  // Today: what waits, from every list (admin-today.js draws it).
+  const today = window.AdminToday.start({ element, go, sources });
+  const shortDay = new Intl.DateTimeFormat('en-GB', { timeZone: clock.timeZone, day: 'numeric', month: 'short' });
+
+  function sources() {
+    const jobs = rakan.jobs();
+    for (const post of posts.reported || []) {
+      jobs.push({ key: `post:${post.kind}:${post.id}`, group: 'posts', icon: 'flag', title: titleOf(post),
+        sub: `${post.reports} ${post.reports === 1 ? 'report' : 'reports'}, posted ${shortDay.format(new Date(post.createdAt))}`,
+        at: post.createdAt, wait: false, ref: post, card: () => reportCard(post), stays: () => false });
+    }
+    for (const photo of photos?.waiting || []) {
+      jobs.push({ key: 'photo:' + photo.submissionId, group: 'photos', icon: 'photo', title: 'Photo of ' + photo.title,
+        sub: photo.status === 'deleting' ? 'Hidden, not deleted yet' : 'From a review by ' + photo.author,
+        at: photo.createdAt, wait: true, ref: photo, card: () => photoCard(photo, true), stays: () => false });
+    }
+    const problems = [];
+    if (rakan.state() === 'failed') problems.push({ name: 'shops', retry: rakan.load });
+    if (failed.has('reported')) problems.push({ name: 'reported posts', retry: () => load('reported') });
+    if (photosState === 'failed') problems.push({ name: 'photos', retry: loadPhotos });
+    return { jobs, failed: problems, loading: rakan.state() === 'loading' || photosState === 'loading' || (!posts.reported && !failed.has('reported')) };
+  }
+
+  function titleOf(post) {
+    if (post.kind === 'answer') return 'Answer to: ' + post.questionTitle;
+    return (post.kind === 'question' ? 'Question: ' : 'Review of ') + post.title;
+  }
+
+  // A reported post on Today. Keeping it clears its reports: the API's unhide
+  // does that to a post that is showing, too.
+  function reportCard(post) {
+    const card = element('article', null, 'card');
+    const meta = element('header', null, 'meta');
+    meta.append(element('span', kinds[post.kind], 'badge'), element('strong', post.author), timestamp(post.createdAt),
+      element('span', post.reports + (post.reports === 1 ? ' report' : ' reports'), 'danger'));
+    const footer = element('footer', null, 'actions');
+    const add = (label, className, action) => {
+      const button = element('button', label, className);
+      button.disabled = saving;
+      button.addEventListener('click', () => action(button));
+      footer.append(button);
+    };
+    add('Hide post', 'outline danger', button => moderate(post, 'reported', button, true,
+      ['Hidden.', ['Show it again', hidden => moderate(hidden, 'hidden', element('button'), false)]]));
+    add('Keep it', 'outline', button => moderate(post, 'reported', button, false, ['Kept. Its reports are cleared.']));
+    card.append(element('h3', titleOf(post)), meta, ...(post.text ? longText(post.text) : []),
+      element('p', 'Keep it clears the reports, so it does not come back here unless someone reports it again.', 'quiet'), footer);
+    return card;
   }
 
   function renderLog(entries) {
@@ -592,6 +704,7 @@
   const panels = $('#panels');
   const refresh = $('#refresh');
   const updatedLine = $('#updated');
+  const longDay = new Intl.DateTimeFormat('en-GB', { timeZone: clock.timeZone, weekday: 'long', day: 'numeric', month: 'short' });
   const weekday = new Intl.DateTimeFormat('en-GB', { timeZone: clock.timeZone, weekday: 'short' });
   const at = value => time.format(new Date(value));
   const countText = value => value == null ? '—' : value.toLocaleString('en-US');
@@ -856,17 +969,18 @@
   // University names on posts that are not official names on the site's list
   // (docs/specs/university-list.md). `officialNames` is null when
   // /data/universities.json could not be read.
+  const unlistedRows = (data, officialNames) => data.filter(row => typeof row?.name === 'string' && !officialNames.has(row.name));
   function renderUnlisted(data, officialNames) {
     const panel = $('#unlisted .body');
     panel.replaceChildren();
     if (!Array.isArray(data)) return panel.append(note('No university data yet.'));
     if (!officialNames) return panel.append(note("Couldn't read the university list."));
-    const missing = data.filter(row => typeof row?.name === 'string' && !officialNames.has(row.name));
-    if (!missing.length) return panel.append(note('Semua nama universiti ada dalam senarai.'));
+    const missing = unlistedRows(data, officialNames);
+    if (!missing.length) return panel.append(note('Every university name is in the list.'));
     const list = element('ul', null, 'unlisted');
     for (const row of missing) {
       const item = element('li');
-      item.append(element('span', row.name), element('strong', countText(row.count) + ' siaran'));
+      item.append(element('span', row.name), element('strong', countText(row.count) + (row.count === 1 ? ' post' : ' posts')));
       list.append(item);
     }
     panel.append(list);
@@ -878,18 +992,34 @@
     return names.size ? names : null;
   }
 
-  function renderQueue(data) {
-    const panel = $('#moderation .body');
-    if (!data) return panel.replaceChildren(note('No moderation data yet.'));
-    panel.replaceChildren(element('strong', countText(data.reported) + ' reported', data.reported ? 'waiting' : ''),
-      element('span', ' waiting · ' + countText(data.hidden) + ' hidden'));
-  }
-
-  // After Hide or Unhide, the counts come from the lists the page holds.
-  function syncQueue() {
-    if (posts.reported && posts.hidden) {
-      renderQueue({ reported: posts.reported.length, hidden: posts.hidden.length });
+  // For Today: Tanya, the prices, and what needs the owner now. null when the
+  // overview could not be read, undefined until it has been.
+  let siteHealth;
+  function readHealth(advisor, listed, unlistedNames, now) {
+    const alarms = [];
+    const balance = advisor?.balance;
+    const left = typeof advisor?.daysLeft === 'number' ? `, ${advisor.daysLeft} ${advisor.daysLeft === 1 ? 'day' : 'days'} left` : '';
+    const topUp = ['Open DeepSeek', 'https://platform.deepseek.com/'];
+    let tanya = { ok: ['Tanya works' + left, ''], low: ['Tanya works, balance low' + left, 'soon'], very_low: ['Tanya works, balance very low' + left, 'stop'],
+      failing: ["Couldn't check Tanya", 'soon'], down: ['Tanya is down', 'stop'] }[balance?.state] || null;
+    if (balance?.state === 'down') alarms.push({ title: 'Tanya is down for students', text: 'The DeepSeek account cannot be used. Check its balance.', link: topUp });
+    if (balance?.state === 'very_low') alarms.push({ title: 'Top up DeepSeek soon', text: 'When the balance runs out, Tanya stops for students.', link: topUp });
+    if (typeof advisor?.spend?.cap === 'number' && advisor.spend.today >= advisor.spend.cap) {
+      alarms.push({ title: 'Tanya is paused until 00:00', text: 'Today reached the daily spending cap.' });
+      if (balance?.state !== 'down') tanya = ['Tanya is paused until 00:00', 'stop'];
     }
+    let prices = null;
+    for (const [label, stamp, threshold] of listed ? [['Lazada listings', listed.lazadaUpdatedAt, 36], ['Shopee prices', listed.shopeeUpdatedAt, 30]] : []) {
+      if (!stamp) continue;
+      const hours = Math.floor(age(now, stamp));
+      const late = age(now, stamp) > threshold;
+      if (late) alarms.push({ title: `${label} are ${hours} h old`, text: 'The daily update did not run. Prices over 48 h old are hidden from students.', mild: true, link: ['Open GitHub Actions', 'https://github.com/hafieyz/siswaspec/actions'] });
+      if (label === 'Shopee prices') prices = [`Prices ${hours} h old`, late ? 'stop' : ''];
+    }
+    return { tanya, prices, alarms, names: unlistedNames };
+  }
+  function showHealth() {
+    if (siteHealth !== undefined) today.health(siteHealth, rakan.glance());
   }
 
   // The overview, models.json and universities.json load in parallel; a
@@ -897,7 +1027,6 @@
   // a universities.json failure only the university names panel.
   function loadOverview() {
     const run = ++overviewRun;
-    const version = changes;
     refresh.disabled = true;
     $('#refresh span').textContent = 'Refresh';
     updatedLine.textContent = panels.hidden ? 'Loading overview…' : 'Refreshing…';
@@ -922,15 +1051,19 @@
       renderClicks(data.clicks, names);
       renderShopTaps(data.shopTaps, new Map((shopDoc?.shops || []).map(shop => [shop.id, shop.name])));
       renderListings(listings, now);
-      renderQueue(data.moderation);
-      renderPartnersDue(data.rakan);
-      renderUnlisted(data.universities, officialNamesFrom(uniDoc));
-      if (changes !== version) syncQueue();
+      const official = officialNamesFrom(uniDoc);
+      renderUnlisted(data.universities, official);
+      const missing = official && Array.isArray(data.universities) ? unlistedRows(data.universities, official).length : 0;
+      siteHealth = readHealth(data.advisor, listings, missing, now);
+      showHealth();
+      $('#checked').textContent = longDay.format(now) + ', updated ' + at(now) + '.';
       panels.hidden = false;
       updatedLine.textContent = 'Updated ' + at(now);
       refresh.disabled = false;
     }, error => {
       if (run !== overviewRun) return;
+      siteHealth = null;
+      showHealth();
       panels.hidden = true;
       updatedLine.textContent = error.status === 503 ? 'Admin is not set up yet.' : "Overview couldn't load.";
       $('#refresh span').textContent = 'Retry';
@@ -939,15 +1072,6 @@
   }
 
   refresh.addEventListener('click', loadOverview);
-  for (const link of document.querySelectorAll('.shortcuts a[href^="#tab-"]')) {
-    link.addEventListener('click', event => {
-      event.preventDefault();
-      const tab = $(link.getAttribute('href'));
-      activate(tab);
-      tab.focus({ preventScroll: true });
-      tab.scrollIntoView({ block: 'start' });
-    });
-  }
 
   signIn();
 })();

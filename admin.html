@@ -6,14 +6,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Admin · SiswaSpecs</title>
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <script src="/theme.js"></script>
   <link rel="stylesheet" href="/admin.css">
+  <link rel="stylesheet" href="/celebrate.css">
   <link rel="stylesheet" href="/shop-pin.css">
   <script src="/review-photo.js" defer></script>
   <script src="/shop-info.js" defer></script>
   <script src="/rakan-common.js" defer></script>
   <script src="/shop-pin.js" defer></script>
+  <script src="/celebrate.js" defer></script>
   <script src="/admin-rakan.js" defer></script>
+  <script src="/admin-today.js" defer></script>
   <script src="/admin.js" defer></script>
+  <script type="module" src="/islands/page-mascot.js"></script>
 </head>
 <body>
   <!-- The laptop drawing, shared by the sign-in card and the top bar. It lives
@@ -98,18 +103,87 @@
     </section>
 
     <section id="dashboard" aria-labelledby="admin-title" hidden>
-      <header class="bar">
-        <h1 id="admin-title">
+      <header class="rail">
+        <p class="brand" id="admin-title">
           <svg viewBox="12 0 142 101" aria-hidden="true"><use href="#laptop"/></svg>
-          SiswaSpecs admin
-        </h1>
-        <span id="expiry"></span>
-        <button id="logout" class="outline" type="button">Sign out</button>
+          <span>SiswaSpecs admin</span>
+        </p>
+        <nav id="menu" aria-label="Admin pages">
+          <a href="#today"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM8 3v4m8-4v4M8 13l3 3 5-6"/></svg><span>Today</span> <span id="due" hidden></span></a>
+          <a href="#shops"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v10h16V10M3 10l2-6h14l2 6q-2 3-4.500 0q-2.300 3-4.500 0q-2.300 3-4.500 0Q5 13 3 10zM10 20v-5h4v5"/></svg><span>Shops</span></a>
+          <a href="#posts"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v12H9l-5 4zM8 9h8m-8 4h5"/></svg><span>Posts</span></a>
+          <a href="#numbers"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m5 7H2"/></svg><span>Numbers</span></a>
+          <a href="#log"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M4 5v4h4M4.600 9a8 8 0 1 1-.6 4"/></svg><span>Log</span></a>
+        </nav>
+        <div class="rail-end">
+          <span id="expiry"></span>
+          <button type="button" id="theme"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8 8 0 1 1 9.500 4a6.500 6.500 0 0 0 10.500 10.500z"/></svg><span>Light or dark</span></button>
+          <button type="button" id="logout"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6M9 12h12m-4-4 4 4-4 4"/></svg><span>Sign out</span></button>
+        </div>
       </header>
 
-      <section id="overview" aria-labelledby="overview-title">
+      <section data-page="today" aria-labelledby="lead" hidden>
+        <div class="td-top">
+          <div class="td-hello">
+            <button type="button" id="pal" aria-label="Mascot, tap to say hello">
+              <img src="/assets/brand/siswa-mascot-still.webp" alt="" width="104" height="104">
+              <canvas data-mascot width="208" height="208" hidden aria-hidden="true"></canvas>
+            </button>
+            <div class="td-say">
+              <h1 id="lead" tabindex="-1" aria-live="polite">Checking what is waiting…</h1>
+              <p><span id="checked"></span> <button type="button" id="again" class="link">Check again</button></p>
+            </div>
+            <div id="ring" hidden>
+              <svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="33"/><circle cx="38" cy="38" r="33" pathLength="1"/></svg>
+              <b>0/0<small>done</small></b>
+            </div>
+          </div>
+          <div id="alarms" role="status"></div>
+          <div id="missing" class="td-alarm mild" role="status" hidden><p></p><button type="button" class="outline">Try again</button></div>
+          <div id="pulse" role="group" aria-label="How the site is doing"></div>
+        </div>
+        <div id="work" hidden>
+          <section id="queue-side" aria-label="Waiting for you">
+            <div id="queue-filter" role="group" aria-label="Show"></div>
+            <ul id="queue"></ul>
+            <p id="queue-none" class="quiet" hidden>Nothing here right now.</p>
+          </section>
+          <section id="detail" class="card" aria-label="Details" tabindex="-1">
+            <button type="button" id="detail-close" aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            <div id="detail-card"></div>
+            <button type="button" id="detail-next" class="outline" hidden>Next thing</button>
+          </section>
+          <div id="shade"></div>
+        </div>
+        <section id="ideas" class="card" aria-labelledby="ideas-title" hidden>
+          <h2 id="ideas-title">When you have time</h2>
+          <p class="quiet">New applications, reports and photos appear on this page. The site does not alert you, so look in every day or two.</p>
+          <ul></ul>
+        </section>
+      </section>
+
+      <section data-page="shops" aria-labelledby="shops-title" hidden>
+        <h1 id="shops-title" tabindex="-1">Shops</h1>
+        <div id="rakan" tabindex="-1"></div>
+      </section>
+
+      <section data-page="posts" aria-labelledby="posts-title" hidden>
+        <h1 id="posts-title" tabindex="-1">Posts</h1>
+        <div class="tabs" role="tablist" aria-label="Lists">
+          <button id="tab-reported" role="tab" aria-selected="true" aria-controls="reported">Reported <span></span></button>
+          <button id="tab-hidden" role="tab" aria-selected="false" aria-controls="hidden" tabindex="-1">Hidden <span></span></button>
+          <button id="tab-latest" role="tab" aria-selected="false" aria-controls="latest" tabindex="-1">Latest 50</button>
+          <button id="tab-photos" role="tab" aria-selected="false" aria-controls="photos" tabindex="-1">Photos <span></span></button>
+        </div>
+        <div id="reported" role="tabpanel" aria-labelledby="tab-reported" tabindex="0"></div>
+        <div id="hidden" role="tabpanel" aria-labelledby="tab-hidden" tabindex="0" hidden></div>
+        <div id="latest" role="tabpanel" aria-labelledby="tab-latest" tabindex="0" hidden></div>
+        <div id="photos" role="tabpanel" aria-labelledby="tab-photos" tabindex="0" hidden></div>
+      </section>
+
+      <section id="overview" data-page="numbers" aria-labelledby="overview-title" hidden>
         <header class="overview-head">
-          <h2 id="overview-title">Overview</h2>
+          <h1 id="overview-title" tabindex="-1">Numbers</h1>
           <span id="updated" aria-live="polite"></span>
           <button type="button" id="refresh" class="outline">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg>
@@ -154,57 +228,27 @@
           <section class="card" id="unlisted">
             <header>
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v5q6 4 12 0v-5"/></svg>
-              <h3>Nama universiti belum dalam senarai</h3>
+              <h3>University names not in the list</h3>
             </header>
             <div class="body"></div>
             <small>Names students typed that are not on the university list. Add one to the list, or merge it with SQL.</small>
           </section>
-          <div class="shortcuts">
-            <section class="card" id="moderation">
-              <header>
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 22V4q4-3 8 0t7 0v11q-4 3-8 0t-7 0"/></svg>
-                <h3>Moderation</h3>
-              </header>
-              <div class="body"></div>
-              <a href="#tab-reported" class="destination">View reported →</a>
-            </section>
-            <section class="card" id="partners-due">
-              <header>
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v10h16V10M3 10l2-6h14l2 6q-2 3-4.500 0q-2.300 3-4.500 0q-2.300 3-4.500 0Q5 13 3 10zM10 20v-5h4v5"/></svg>
-                <h3>Rakan</h3>
-              </header>
-              <div class="body"></div>
-              <a href="#tab-rakan" class="destination">View Rakan →</a>
-            </section>
-            <section class="card" id="traffic">
-              <header>
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m5 7H2"/></svg>
-                <h3>Traffic</h3>
-              </header>
-              <a class="destination" target="_blank" rel="noopener noreferrer" href="https://dash.cloudflare.com/">Open Cloudflare analytics <span class="sr-only">↗</span><svg class="icon" aria-hidden="true" viewBox="0 0 20 20"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
-            </section>
-          </div>
+          <section class="card" id="traffic">
+            <header>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m5 7H2"/></svg>
+              <h3>Traffic</h3>
+            </header>
+            <a class="destination" target="_blank" rel="noopener noreferrer" href="https://dash.cloudflare.com/">Open Cloudflare analytics <span class="sr-only">↗</span><svg class="icon" aria-hidden="true" viewBox="0 0 20 20"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
+          </section>
         </div>
       </section>
 
-      <div class="tabs" role="tablist" aria-label="Lists">
-        <button id="tab-reported" role="tab" aria-selected="true" aria-controls="reported">Reported <span></span></button>
-        <button id="tab-hidden" role="tab" aria-selected="false" aria-controls="hidden" tabindex="-1">Hidden <span></span></button>
-        <button id="tab-latest" role="tab" aria-selected="false" aria-controls="latest" tabindex="-1">Latest 50</button>
-        <button id="tab-photos" role="tab" aria-selected="false" aria-controls="photos" tabindex="-1">Photos <span></span></button>
-        <button id="tab-rakan" role="tab" aria-selected="false" aria-controls="rakan" tabindex="-1">Rakan <span></span></button>
-      </div>
-      <p id="status" aria-live="polite"></p>
-      <div id="reported" role="tabpanel" aria-labelledby="tab-reported" tabindex="0"></div>
-      <div id="hidden" role="tabpanel" aria-labelledby="tab-hidden" tabindex="0" hidden></div>
-      <div id="latest" role="tabpanel" aria-labelledby="tab-latest" tabindex="0" hidden></div>
-      <div id="photos" role="tabpanel" aria-labelledby="tab-photos" tabindex="0" hidden></div>
-      <div id="rakan" role="tabpanel" aria-labelledby="tab-rakan" tabindex="0" hidden></div>
-
-      <section aria-labelledby="log-title">
-        <h2 id="log-title">Admin log</h2>
+      <section data-page="log" aria-labelledby="log-title" hidden>
+        <h1 id="log-title" tabindex="-1">Log</h1>
         <div class="card" id="log"></div>
       </section>
+
+      <div id="toast"><p id="status" role="status"></p><button type="button" id="toast-do" hidden></button></div>
     </section>
   </main>
 </body>

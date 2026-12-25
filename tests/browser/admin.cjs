@@ -76,13 +76,13 @@ function fakeApi(opts = {}) {
 async function open(browser, api, { width = 1280, height = 900, scheme = 'light' } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: scheme });
   await ctx.route('**/admin-api/**', api.handle);
-  await ctx.route(/\/admin\.html$/, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': CSP } }); });
+  await ctx.route(/\/admin\.html/, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': CSP } }); });
   const p = await ctx.newPage();
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error' && !/status of (401|429|503)/.test(m.text())) errors.push(m.text()); });
   await p.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI)); });
-  await p.goto(SITE + '/admin.html');
+  await p.goto(SITE + '/admin.html#posts');
   return { ctx, p, errors };
 }
 
@@ -107,7 +107,7 @@ async function signIn(p, code = '123456') {
 const settle = (p) => p.waitForFunction(() => !document.querySelector('#dashboard .notice') || ![...document.querySelectorAll('#dashboard .notice')].some((n) => n.textContent === 'Loading…'));
 
 (async () => {
-  const res = await fetch(SITE + '/admin.html');
+  const res = await fetch(SITE + '/admin.html#posts');
   check(res.ok, `admin.html is in the build (${res.status})`);
   for (const f of ['admin.js', 'admin.css']) check((await fetch(SITE + '/' + f)).ok, `${f} is in the build`);
   const html = res.ok ? await res.text() : '';
@@ -186,9 +186,9 @@ const settle = (p) => p.waitForFunction(() => !document.querySelector('#dashboar
   check(await p.evaluate(() => window.__pwned) === undefined, 'the post\'s onerror never ran (window.__pwned undefined)');
   check(await p.$$eval('#dashboard article img', (els) => els.length) === 0, 'no img element was made from the post');
 
-  // The top bar's laptop drawing renders even though the sign-in card is hidden.
-  const bar = await p.$eval('.bar h1 svg use', (u) => { const r = u.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; });
-  check(bar.w > 0 && bar.h > 0, `the top bar's laptop drawing renders (${bar.w}x${bar.h})`);
+  // The menu's laptop drawing renders even though the sign-in card is hidden.
+  const bar = await p.$eval('.brand svg use', (u) => { const r = u.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; });
+  check(bar.w > 0 && bar.h > 0, `the menu's laptop drawing renders (${bar.w}x${bar.h})`);
 
   // Admin log.
   const logText = await p.textContent('#log');

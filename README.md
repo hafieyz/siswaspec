@@ -61,7 +61,7 @@ untuk view yang dipapar (`applyRoute`).
 6. **Kongsi** (`#/share`, menu Komuniti): borang 3 langkah untuk ulasan laptop, star rating. Selepas dihantar: ucapan terima kasih dengan kad ulasan (`celebrate.js`)
 7. **Q&A** (`#/qa`, menu Komuniti): soal jawab komuniti per kategori
 
-Halaman kedai rakan (`/rakan`: `rakan.html`, `rakan-shop.js`, `rakan-common.js`) berasingan daripada portal pelajar: kedai log masuk, isi halaman mereka, dan minta perubahan. Tiada dalam menu pelajar atau Google. API di bawah `/rakan-api/`, dihantar melalui `netlify.toml`. Kelulusan dan permintaan diurus di `/admin`, tab Rakan.
+Halaman kedai rakan (`/rakan`: `rakan.html`, `rakan-shop.js`, `rakan-common.js`) berasingan daripada portal pelajar: kedai log masuk, isi halaman mereka, dan minta perubahan. Tiada dalam menu pelajar atau Google. API di bawah `/rakan-api/`, dihantar melalui `netlify.toml`. Kelulusan dan permintaan diurus di `/admin`: yang menunggu di Today, semuanya di Shops.
 
 ## Tanya SiswaSpecs (AI)
 

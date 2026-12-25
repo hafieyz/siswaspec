@@ -1,4 +1,4 @@
-/* Admin page, Rakan tab: applications from the Jadi Rakan form, what partner
+/* Admin page, Shops: applications from the Jadi Rakan form, what partner
    shops changed or asked for, and the shops themselves (design: docs/superpowers/specs/2026-12-24-rakan-accounts-design.md).
    admin.js signs in, sends requests and hands this file its helpers. What a
    shop typed is always put on the page as text. The API checks everything
@@ -104,13 +104,17 @@
   }
 
   // ------------------------------------------------------------- page ---
-  // tools: element, timestamp, authenticated, notify, logged (from admin.js)
-  function start({ element, timestamp, authenticated, notify, logged }) {
+  // tools: element, timestamp, authenticated, notify, logged, changed (called
+  // after any change to the lists) and visit (shows this page), from admin.js
+  function start({ element, timestamp, authenticated, notify, logged, changed, visit }) {
     const panel = document.querySelector('#rakan');
-    const tabCount = document.querySelector('#tab-rakan span');
     let data = null; // { waiting, rejected, partners, requests, shops, campuses }
     let view = 'applications';
     let run = 0;
+    let state = 'loading'; // loading, ready, off (not set up yet) or failed
+    let version = 0; // which load the lists on screen come from
+    let stale = false; // the lists changed while this page was not on screen
+    let paged = false; // one shop, or the form for a new one, is open
     let serial = 0;
     let unsaved = false;
 
@@ -268,6 +272,22 @@
       draw();
       return { head, frame, links, panel, get text() { return spot.value; }, get at() { return position(spot.value); }, complain(text) { open(true); spot.complain(text); spot.input.focus(); } };
     }
+    // One thing to check, with what is needed to check it. Green once ticked.
+    function step(tick, ...more) {
+      const node = add(element('div', null, 'rk-step'), tick.node, ...more);
+      tick.input.addEventListener('change', () => node.classList.toggle('checked', tick.input.checked));
+      node.classList.toggle('checked', tick.input.checked);
+      return node;
+    }
+    function copy(text) {
+      const node = button('Copy number', 'outline', async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          notify('Number copied.');
+        } catch { notify("Couldn't copy. Select the number instead.", true); }
+      });
+      return node;
+    }
     function done(text) {
       const node = element('p', null, 'rk-done');
       node.tabIndex = -1;
@@ -347,7 +367,6 @@
     async function load() {
       const mine = ++run;
       unsaved = false;
-      tabCount.textContent = '(…)';
       if (panel.contains(document.activeElement)) panel.focus({ preventScroll: true });
       const rows = element('div', null, 'rk-loading');
       const text = element('p', 'Loading…', 'sr-only');
@@ -357,11 +376,15 @@
           call('applications'), call('partners'), call('requests'), fetchJson('/data/shops.json'), fetchJson('/data/campuses.json')]);
         if (mine !== run) return;
         data = { ...applications, partners, requests, shops: shops.shops, campuses: campuses.campuses };
+        state = 'ready';
+        version++;
         show(view);
       } catch (error) {
         if (mine !== run) return;
         data = null;
-        tabCount.textContent = '';
+        state = error.status === 503 ? 'off' : 'failed';
+        version++;
+        changed();
         if (error.status === 503) {
           panel.replaceChildren(element('p', 'Rakan is not set up yet.', 'card notice'));
           return;
@@ -371,22 +394,26 @@
     }
     async function refreshPartners() {
       const partners = await call('partners');
-      if (data) data.partners = partners;
+      if (!data) return;
+      data.partners = partners;
+      changed();
     }
     function count(pop) {
-      tabCount.textContent = '(' + Object.values(due).reduce((sum, of) => sum + of(), 0) + ')';
       for (const node of panel.querySelectorAll('.rk-count')) {
         const n = String(due[node.dataset.of]());
         node.classList.toggle('pop', !!pop && node.textContent !== n);
         node.textContent = n;
         node.hidden = n === '0';
       }
+      if (!panel.getClientRects().length) stale = true;
+      changed();
     }
 
     // --- the four lists ---
     function show(name, focus) {
       const from = view;
       view = name;
+      paged = false;
       unsaved = false;
       const head = element('div', null, 'rk-switch');
       head.setAttribute('role', 'group');
@@ -406,20 +433,23 @@
       add(body, ...{ applications: applicationList, changes: changeList, requests: requestList, partners: partnerList }[name]());
       panel.replaceChildren(head, body);
       count();
+      stale = false;
       requestAnimationFrame(() => { head.dataset.on = name; });
       if (focus) head.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
     }
 
     // A card whose name opens and closes it, and a list with one open at a time.
-    function folding(className, title, opened) {
+    // alone: the only card in view (Today), so it cannot be closed.
+    function folding(className, title, opened, alone) {
       const node = element('article', null, 'card ' + className);
       const body = element('div', null, 'rk-inside');
       body.id = 'rk-' + ++serial;
-      const toggle = button(title, 'rk-toggle');
-      toggle.setAttribute('aria-controls', body.id);
+      const toggle = alone ? element('span', title) : button(title, 'rk-toggle');
+      if (alone) toggle.tabIndex = -1;
+      else toggle.setAttribute('aria-controls', body.id);
       const state = element('span');
-      const open = on => { body.hidden = !on; toggle.setAttribute('aria-expanded', on); };
-      open(opened);
+      const open = on => { body.hidden = !on; if (!alone) toggle.setAttribute('aria-expanded', on); };
+      open(opened || alone);
       return { node, body, toggle, state, open, head: add(element('header', null, 'rk-head'), add(element('h3'), toggle), state) };
     }
     function oneOpen(cards) {
@@ -453,8 +483,8 @@
 
     const STATUS = { new: ['Waiting', 'wait', 'clock'], info: ['Asked for more', 'plain'], waitlist: ['Waiting list', 'plain'], rejected: ['Rejected', 'no'] };
 
-    function applicationCard(app, opened) {
-      const card = folding('rk-app', app.shopName, opened);
+    function applicationCard(app, opened, alone) {
+      const card = folding('rk-app', app.shopName, opened, alone);
       const { node, body, toggle, state } = card;
       const meta = add(element('p', null, 'rk-meta'), 'Sent ', timestamp(app.createdAt), `. ${app.area}.`);
       add(node, card.head, meta, body);
@@ -462,8 +492,8 @@
 
       const spot = spotter({ pinned: app.lat == null ? null : { lat: app.lat, lon: app.lon }, known: position(app.address), changed: () => { suggest(); wake(); } });
       const where = element('p', null, 'rk-where');
-      const ssm = choice('checkbox', 'SSM checked', '');
-      const address = choice('checkbox', 'Address confirmed', '');
+      const ssm = choice('checkbox', 'The SSM number is real', '');
+      const address = choice('checkbox', 'The address and pin match', '');
       const listed = element('div');
       const listedName = 'rk-listed-' + ++serial;
       const approve = button('Approve', 'primary', approveIt);
@@ -493,7 +523,7 @@
         const spots = place && room(place, data.partners, data.campuses);
         where.textContent = !place ? (spot.text ? 'No position found in that. Copy the two numbers from Google Maps.' : '')
           : `${distance(spots.km)} from ${spots.nearest.name}. ${spots.km <= NEAR_KM ? `${spots.used} of ${MOST} partner places used.` : 'Outside our area for now.'}`;
-        const left = [!ssm.input.checked && 'tick the SSM check', !address.input.checked && 'tick the address check', !place && 'add the position'].filter(Boolean);
+        const left = [!ssm.input.checked && 'check the SSM number', !address.input.checked && 'check the address', !place && 'add the position'].filter(Boolean);
         const full = spots && spots.full;
         const ready = !left.length && !full;
         if (ready && approve.disabled) approve.classList.add('wake');
@@ -510,7 +540,7 @@
         const reason = select('Reason. The message for the shop says this in Malay.', REASONS);
         const reject = ask('Reject this application?', 'Reject application', b => setStatus(b, 'rejected', reason.input.value));
         reject.node.firstChild.after(reason.node);
-        const acts = add(element('div', null, 'rk-acts'), approve,
+        const acts = add(element('div', null, 'rk-acts rk-decide'), approve,
           button('Ask for more', 'outline', b => setStatus(b, 'info')),
           button('Waiting list', 'outline', b => setStatus(b, 'waitlist')),
           button('Reject', 'outline danger', b => reject.open(b)));
@@ -518,11 +548,11 @@
         add(body,
           app.repeat && element('p', 'This phone or SSM number is also in another application or belongs to a partner.', 'rk-note'),
           facts([
-            ['Address', element('span', app.address), link('Open map', mapUrl(app.address))],
-            ['SSM number', element('span', app.ssm)],
             ['Contact', element('span', `${app.contactName}, ${phone(app.contactPhone)}`)],
             ['Services', element('span', app.services.map(key => SERVICES[key] || key).join(', '))]]),
-          spot.head, spot.frame, spot.links, spot.panel, where, group('Checks you made', ssm.node, address.node), listed, acts, why, reject.node);
+          step(ssm, add(element('div', null, 'rk-line'), element('strong', app.ssm), copy(app.ssm))),
+          step(address, element('p', app.address), link('Open map', mapUrl(app.address)), spot.head, spot.frame, spot.links, spot.panel, where),
+          listed, why, reject.node, acts);
         suggest();
         wake();
         if (focus) toggle.focus({ preventScroll: true });
@@ -571,14 +601,15 @@
         data.waiting = data.waiting.filter(item => item !== app);
         count(true);
         state.replaceChildren(badge('Not published', 'plain'));
-        const said = done('Approved. Students cannot see it yet.');
+        const said = window.Celebrate({ tag: 'h4', title: `${app.shopName} is now a partner`, text: 'Students cannot see it yet. Send the login link so the shop can fill in its page.' });
         const letter = add(element('div', null, 'rk-inside'), element('p', 'Making the login link…', 'quiet'));
         body.replaceChildren(said, letter, add(element('div', null, 'rk-acts'), button('Fill in the shop page', 'outline', async b => {
+          if (unsaved) return openShop();
           b.disabled = true;
           try {
             await refreshPartners();
             const partner = data.partners.find(p => p.id === made.id);
-            if (partner) partnerPage(partner);
+            if (partner) openShop(partner);
           } catch (error) { b.disabled = false; failed(error, b); }
         })));
         said.focus({ preventScroll: true });
@@ -699,10 +730,10 @@
       return [body.rows.length > 0 && table, all, ...photos].filter(Boolean);
     }
 
-    function changeCard(p, opened) {
+    function changeCard(p, opened, alone) {
       const first = !p.live;
       const shop = { id: p.id, shopName: shopName(p), contactPhone: p.contactPhone };
-      const card = folding('rk-change', shopName(p), opened);
+      const card = folding('rk-change', shopName(p), opened, alone);
       const { node, body, state } = card;
       add(node, card.head,
         add(element('p', null, 'rk-meta'), first ? 'New page, sent ' : 'Sent ', timestamp(p.sentAt), '.'), body);
@@ -714,8 +745,8 @@
         no.node.firstChild.after(reason.node);
         const yes = button('Approve', 'primary', approve);
         const refuse = button('Reject', 'outline danger', b => { no.open(b); reason.input.focus(); });
-        body.replaceChildren(...compared(p), add(element('div', null, 'rk-acts'), yes, refuse),
-          element('p', first ? 'Approving shows the card to students and starts the 3 free months.' : 'Approving shows all of this to students at once.', 'quiet'), no.node);
+        body.replaceChildren(...compared(p), element('p', first ? 'Approving shows the card to students and starts the 3 free months.' : 'Approving shows all of this to students at once.', 'quiet'),
+          no.node, add(element('div', null, 'rk-acts rk-decide'), yes, refuse));
         if (focus) refuse.focus({ preventScroll: true });
       }
       const gone = error => {
@@ -765,10 +796,12 @@
     // --- requests: what shops ask the owner to do ---
     function requestList() {
       if (!data.requests.length) return [empty('No requests waiting', 'Shops ask here for a new password link, a new address or number, or to continue after their last day.')];
-      return data.requests.map(requestCard);
+      return data.requests.map(r => requestCard(r));
     }
 
-    function requestCard(r) {
+    // alone: the only card in view (Today), so its first button can be gold.
+    function requestCard(r, alone) {
+      const main = alone ? 'primary' : 'outline';
       const node = element('article', null, 'card rk-request');
       const state = element('span');
       const body = element('div', null, 'rk-inside');
@@ -824,7 +857,7 @@
         };
         const spot = spotter({ pinned: r.lat == null ? null : { lat: r.lat, lon: r.lon }, known: position(r.value), start: now, changed: say });
         const area = areaBox('Area students see', r.place);
-        const go = button('Change address', 'outline', async b => {
+        const go = button('Change address', main, async b => {
           const place = spot.at;
           const line = area.read();
           if (!line) area.first.focus();
@@ -850,24 +883,24 @@
           side('Shop wants', add(element('p'), element('b', r.value)), spot.frame)),
         where, add(spot.links, link('Search the address', mapUrl(r.value))), spot.panel, add(element('div', null, 'rk-pair'), area.area.node, area.state.node), [go]];
       }
-      const visit = () => button('Open shop page', 'outline', () => { const p = data.partners.find(item => item.id === r.partnerId); if (p) partnerPage(p); });
+      const visit = () => button('Open shop page', 'outline', () => { const p = data.partners.find(item => item.id === r.partnerId); if (p) openShop(p); });
 
       function decide(focus) {
         state.replaceChildren(badge('Waiting', 'wait', 'clock'));
         const wants = r.kind === 'number' && phone(r.value);
         const what = {
           password: () => [element('p', `The new link goes to ${phone(r.contactPhone)}, the number you confirmed. Not sure it was the shop? Ask them first.`),
-            [add(button('', 'outline', newLink), icon('chat'), 'Send new link')]],
+            [add(button('', main, newLink), icon('chat'), 'Send new link')]],
           address: newAddress,
           number: () => [facts([['Now', element('span', phone(r.contactPhone))], ['Shop wants', element('b', wants)]]),
             element('p', 'Call the old number to confirm before you change it.'),
-            [button('Change number', 'outline', finish(`Number changed. The shop now logs in with ${wants}.`, () => refreshPartners().catch(() => {})))]],
+            [button('Change number', main, finish(`Number changed. The shop now logs in with ${wants}.`, () => refreshPartners().catch(() => {})))]],
           continue: () => [element('p', r.endsOn ? `Its last day is ${day(r.endsOn)}. Agree on the payment in WhatsApp, then set the new period on the shop page.` : 'It has no last day yet.'),
             [visit(), button('Mark as done', 'outline', finish('Marked as done.'))]]
         }[r.kind]();
-        const acts = add(element('div', null, 'rk-acts'), ...what.pop(), button('Dismiss', 'outline', dismiss));
+        const acts = add(element('div', null, 'rk-acts rk-decide'), ...what.pop(), button('Dismiss', 'outline', dismiss));
+        if (r.kind === 'address') what.push(element('p', 'The live card stays the same until you press Change address.', 'quiet'));
         body.replaceChildren(...what, acts);
-        if (r.kind === 'address') body.append(element('p', 'The live card stays the same until you press Change address.', 'quiet'));
         if (focus) acts.querySelector('button').focus({ preventScroll: true });
       }
       decide();
@@ -901,6 +934,8 @@
     }
 
     function page(title, ...children) {
+      visit();
+      paged = true;
       const head = element('h2', title, 'rk-title');
       head.tabIndex = -1;
       const back = button('Back to partners', 'link rk-back', b => { if (unsaved) leave.open(b); else show('partners', true); });
@@ -977,6 +1012,12 @@
       notify(text);
     }
 
+    // From another card: never over a shop card that is still being edited.
+    function openShop(p) {
+      if (!unsaved) return partnerPage(p);
+      visit();
+      notify('Save the shop card you are editing first.', true);
+    }
     function partnerPage(p) {
       unsaved = false;
       page(shopName(p), statusCard(p), p.state !== 'ended' && loginCard(p), cardForm(p), periodCard(p), detailsCard(p), endCard(p));
@@ -1249,9 +1290,49 @@
 
     addEventListener('beforeunload', event => { if (unsaved) event.preventDefault(); });
 
+    // Everything here that waits for the owner, each with its own card (Today).
+    const ASKS = { password: ['Forgot password', 'key'], address: ['Wants to change its address', 'pin'], number: ['Wants a new WhatsApp number', 'phone'], continue: ['Wants to continue', 'clock'] };
+    function jobs() {
+      if (!data) return [];
+      const mine = version;
+      const job = (key, shape, title, sub, at, card) => ({ key, group: 'shops', icon: shape, title, sub, at, wait: true, ref: mine, card, stays: () => mine === version });
+      return [
+        ...data.waiting.filter(app => app.status === 'new').map(app => job('application:' + app.id, 'shop', app.shopName, `Wants to be a partner, ${app.area}`, app.createdAt, () => applicationCard(app, true, true).node)),
+        ...sent().map(p => job('change:' + p.id, 'edit', shopName(p), p.live ? 'Changed its page' : 'Sent its new page', p.sentAt, () => changeCard(p, true, true).node)),
+        ...data.requests.map(r => job('request:' + r.id, ASKS[r.kind][1], r.shopName || 'No name yet', ASKS[r.kind][0], r.createdAt, () => requestCard(r, true)))
+      ];
+    }
+    // The partner shops in short: how many are live, which end within 14 days
+    // and whose prices are 3 months old (the API counts the same way).
+    function glance() {
+      if (!data) return null;
+      const on = data.partners.filter(p => p.state === 'live');
+      const soon = new Date(Date.parse(today() + 'T00:00:00Z') + 14 * 86400000).toISOString().slice(0, 10);
+      return {
+        live: on.length,
+        ending: on.filter(p => p.endsOn && p.endsOn <= soon).map(p => ({ id: p.id, name: shopName(p), ends: day(p.endsOn) })),
+        prices: on.filter(p => p.live?.pricesOn && monthsAgo(p.live.pricesOn) >= 3).map(p => ({ id: p.id, name: shopName(p), months: monthsAgo(p.live.pricesOn) })),
+        // One shop, or the list. A shop card being edited stays as it is.
+        open(shop) {
+          const p = shop && data?.partners.find(item => item.id === shop.id);
+          if (unsaved || !data) return visit();
+          if (p) return partnerPage(p);
+          visit();
+          show('partners');
+        }
+      };
+    }
+
     return {
       load,
-      clear() { run++; data = null; unsaved = false; view = 'applications'; tabCount.textContent = ''; panel.replaceChildren(); }
+      jobs,
+      glance,
+      state: () => state,
+      unsaved: () => unsaved,
+      // Drawn again only if something changed on Today, so a message that is
+      // not sent yet stays. One open shop stays open.
+      shown() { if (data && !paged && stale) show(view); },
+      clear() { run++; data = null; state = 'loading'; version++; unsaved = false; paged = false; view = 'applications'; panel.replaceChildren(); }
     };
   }
 

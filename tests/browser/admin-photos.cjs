@@ -58,14 +58,14 @@ async function open(browser, api, { width = 1280, height = 900, scheme = 'light'
   await blank.close();
   await ctx.route('**/admin-api/**', api.handle);
   await ctx.route(BUCKET + '/**', async (r) => { images.push(r.request().url()); if (gate) await gate; return broken.some((id) => r.request().url().includes(`/${id}-`)) ? r.fulfill({ status: 403, body: '' }) : r.fulfill({ contentType: 'image/png', body: png }); });
-  await ctx.route(/\/admin\.html$/, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': CSP } }); });
+  await ctx.route(/\/admin\.html/, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': CSP } }); });
   const p = await ctx.newPage();
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error' && !/status of (401|403|404|503)/.test(m.text())) errors.push(m.text()); });
   await p.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI)); });
   await p.clock.install({ time: new Date('2026-12-24T04:30:00Z') });
-  await p.goto(SITE + '/admin.html');
+  await p.goto(SITE + '/admin.html#posts');
   await p.fill('#password', 'not-the-real-password');
   await p.fill('#code', '123456');
   await p.click('button.primary');
@@ -96,10 +96,10 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     if (await tab(p) === 'no tab') { await browser.close(); console.log('\nno Photos tab'); process.exit(1); }
     await p.focus('#tab-reported');
     await p.keyboard.press('End');
-    check(await p.evaluate(() => document.activeElement.id) === 'tab-rakan', 'End reaches the last tab');
+    check(await p.evaluate(() => document.activeElement.id) === 'tab-photos', 'End reaches the last tab');
     await p.keyboard.press('ArrowRight');
     check(await p.evaluate(() => document.activeElement.id) === 'tab-reported', 'the arrow key wraps to Reported');
-    await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft');
+    await p.keyboard.press('ArrowLeft');
     check(await p.$eval('#photos', (e) => !e.hidden), 'the arrow key opens the Photos panel');
 
     let now = await list(p);
