@@ -6,7 +6,7 @@
 // - Data: app.renderLeaderboard keeps the top 3 on the placeholder and fires
 //   siswaspec:podium; readPodium (bridge) is the only way in (ADR 0006).
 // - No real top 3 yet: an empty podium with only "?" badges on screen ("Belum
-//   ada" for screen readers), never made-up names.
+//   ada" for screen readers) and the mascot on 1st, never made-up names.
 // - It plays once, when it first comes into view, and again only when the
 //   top 3 itself changes. Reduced motion: everything in place at once.
 // - Animation: Motion's mini animate (motion/mini, a few KB, on the browser's
@@ -35,6 +35,11 @@ const COUNT_MS = 1000;
 
 // Where each part starts before it plays (constant objects, so React never
 // rewrites them over the end state Motion leaves behind).
+// The empty podium's 1st place is for the mascot (owner, 2026-12-25). It is
+// the site's own markup (app.emptyPal), so the island only makes room for it.
+// A constant, so React calls it once and leaves the contents alone.
+const palPlace = (el: HTMLDivElement | null) => { if (el && !el.firstChild) document.dispatchEvent(new CustomEvent('siswaspec:podium-empty', { detail: el })); };
+
 const HEAD_FROM: CSSProperties = { opacity: 0, transform: 'translateY(12px)' };
 const CROWN_FROM: CSSProperties = { opacity: 0, transform: 'scale(0.4) rotate(-20deg) translateY(6px)' };
 const BLOCK_FROM: CSSProperties = { transform: 'scaleY(0)' };
@@ -103,12 +108,13 @@ function Place({ spec, data, play, still }: { spec: (typeof PLACES)[number]; dat
   return (
     <li className="podium-place" data-place={spec.place}>
       <div ref={head} className="podium-head" style={still ? undefined : HEAD_FROM}>
-        {spec.place === 1 && (
+        {spec.place === 1 && !entry && <div className="podium-pal" ref={palPlace} />}
+        {spec.place === 1 && entry && (
           <span ref={crown} className="podium-crown" style={still ? undefined : CROWN_FROM}>
             <Crown />
           </span>
         )}
-        <span className="podium-badge" aria-hidden="true" data-long={badge.length > 4 || undefined}>{badge}</span>
+        {(entry || spec.place !== 1) && <span className="podium-badge" aria-hidden="true" data-long={badge.length > 4 || undefined}>{badge}</span>}
         <span className="sr-only">{spec.label}: </span>
         {entry ? (
           <a className="uni-link podium-name" role="button" tabIndex={0} data-uni={entry.name} title={entry.name}><span className="podium-name-text">{entry.name}</span></a>

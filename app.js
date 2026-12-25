@@ -1978,6 +1978,8 @@ const app = {
     },
 
     initRouting: function() {
+        // The podium is an island: it makes the place, this fills it.
+        document.addEventListener('siswaspec:podium-empty', e => e.detail.appendChild(this.emptyPal('idle', 'podium')));
         window.addEventListener('hashchange', () => this.applyRoute());
         if (!window.location.hash) {
             // Normalise "/" to "#/dashboard" with replaceState so the visitor's
@@ -2037,8 +2039,13 @@ const app = {
             btn.setAttribute('aria-current', 'page');
         }
 
+        // theme.js showed the linked page before this file arrived; from here
+        // on the .hidden class decides.
+        document.documentElement.removeAttribute('data-first');
+
         this.setBottomNavCurrent(tab);
         this.state.activeTab = tab;
+        if (tab === 'compare' || tab === 'qa' || tab === 'leaderboard') this.loadMascot();
         // Back to Utama with a Chat thread: open on the latest question
         // (hero redesign spec, "Chat thread"); every other page starts at the top.
         const toThread = tab === 'dashboard' && typeof advisor !== 'undefined' && advisor.enabled() && advisor.scrollToLatest();
@@ -3227,6 +3234,33 @@ const app = {
         return img;
     },
 
+    // The mascot where a page has nothing to show yet (owner, 2026-12-25). The
+    // still picture is markup; mascot.js, downloaded with the pages that can
+    // be empty (showTab), makes it move.
+    emptyPal: function(mood, place) {
+        const lines = [1, 2, 3].map(n => tr(`pal.${place}-${n}`));
+        const pal = this.el('div', { class: 'empty-pal', 'data-pal': mood, 'data-lines': JSON.stringify(lines) }, [
+            this.el('p', { class: 'empty-pal-say', role: 'status', text: lines[0] }),
+            this.el('button', { type: 'button', class: 'empty-pal-tap', 'aria-label': tr('pal.tap') }, [
+                this.el('span', {}, [
+                    this.el('img', { loading: 'lazy', src: `/assets/brand/mascot-${mood}.webp`, alt: '', width: 320, height: 320 }),
+                    this.el('canvas', { 'aria-hidden': 'true' })
+                ])
+            ])
+        ]);
+        if (window.Mascot) window.Mascot.watch(pal);
+        else this._pals.push(pal);
+        return pal;
+    },
+
+    _pals: [], // waiting for mascot.js
+
+    loadMascot: function() {
+        this._mascotAsked = this._mascotAsked || this.loadFile('script', { src: '/mascot.js' })
+            .then(() => this._pals.splice(0).forEach(pal => window.Mascot.watch(pal)))
+            .catch(() => { this._mascotAsked = null; }); // the still picture stays
+    },
+
     renderCompareView: function() {
         const slots = document.getElementById('compare-slots');
         const table = document.getElementById('compare-table');
@@ -3239,7 +3273,13 @@ const app = {
             // An empty state that only describes the problem makes the visitor
             // hunt for the tab it just named. The way out belongs in the empty
             // state itself.
+            const laptop = () => {
+                const icon = this.el('span', { class: 'compare-ghost', 'aria-hidden': 'true' });
+                icon.innerHTML = '<svg viewBox="0 0 112 76" focusable="false"><rect x="16" y="4" width="80" height="54" rx="5"/><path d="M4 68h104l-8-10H12z"/></svg>';
+                return icon;
+            };
             slots.appendChild(this.el('div', { class: 'empty-state full-width' }, [
+                this.el('div', { class: 'compare-pick' }, [laptop(), this.emptyPal('look', 'compare'), laptop()]),
                 this.el('p', {
                     text: tr('compare.empty', { max: this.COMPARE_MAX })
                 }),
@@ -4338,10 +4378,7 @@ const app = {
                     ? tr('lb.none-ranked', { min })
                     : tr('lb.few-ranked', { n: ranking.length, min })
             }));
-            note.appendChild(this.el('button', {
-                type: 'button', class: 'btn-primary', 'data-act': 'tab', 'data-arg': 'share',
-                text: tr('lb.share')
-            }));
+            // The way to share is the button under the podium (index.html).
         }
 
         // Ranking table: ranked universities only.
@@ -5063,10 +5100,11 @@ const app = {
         }
 
         if (!questions.length) {
-            const empty = document.createElement('p');
-            empty.className = 'qa-empty';
-            empty.textContent = tr('qa.none');
-            list.appendChild(empty);
+            list.appendChild(this.el('div', { class: 'qa-empty' }, [
+                this.emptyPal('talk', 'qa'),
+                this.el('h2', { text: tr('qa.none') }),
+                this.el('p', { text: tr('qa.none-body') })
+            ]));
             return;
         }
 
