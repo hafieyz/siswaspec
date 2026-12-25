@@ -4948,6 +4948,57 @@ a.ai-cmp-shop { color: var(--accent-deep); text-decoration: underline; text-unde
 @keyframes ai-cmp-up { from { opacity: 0; transform: translateY(12px); } }
 @keyframes ai-cmp-fade { from { opacity: 0; } }
 @keyframes ai-cmp-pop { from { opacity: 0; transform: scale(0.7); } }
+/* Computer shops near a campus, in the chat (docs/specs/shops-in-chat.md). */
+/* No transition: the frame appears with its shops, it does not fade in after. */
+.ai-shops { transition: none !important; border: 1px solid var(--rule-strong); border-radius: 12px; background: var(--card); overflow: clip; }
+.ai-shops.is-plain { border: 0; background: none; overflow: visible; }
+.ai-shops-wait { margin: 0; font-size: 0.875rem; color: var(--ink-2); }
+.ai-shops-head { display: flex; gap: 10px; align-items: center; padding: 12px 14px; }
+.ai-shops-head > svg { flex: none; width: 26px; height: 26px; color: var(--accent-deep); }
+.ai-shops-title { margin: 0; font: 700 1.0625rem/1.25 var(--font-display); text-align: left; }
+.ai-shops-title:focus { outline: none; }
+.ai-shops-head p { margin: 2px 0 0; font-size: 0.8125rem; color: var(--ink-2); }
+.ai-shops ol { list-style: none; margin: 0; padding: 0; }
+.ai-shops li { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; margin: 0; padding: 12px 14px; border-top: 1px solid var(--rule); }
+.ai-shops li.is-rakan { background: var(--accent-wash); }
+.ai-shops-km { margin: 0; font: 700 1.375rem/1 var(--font-display); color: var(--ink); white-space: nowrap; }
+.ai-shops-km small { font: 400 0.8125rem var(--font-body); color: var(--ink-2); }
+.ai-shops-info h4 { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; margin: 0; font: 600 0.9375rem/1.3 var(--font-body); color: var(--ink); text-align: left; overflow-wrap: anywhere; }
+.ai-shops-info .rakan-mark { margin: 0; font-size: 0.8125rem; }
+.ai-shops-info p { margin: 2px 0 0; font-size: 0.8125rem; line-height: 1.4; color: var(--ink-2); }
+.ai-shops-acts { display: flex; gap: 8px; }
+.ai-shops .btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; margin: 0; padding: 0 13px; font-size: 0.875rem; text-decoration: none; }
+.ai-shops-acts .btn-secondary { white-space: nowrap; }
+.ai-shops .btn-secondary svg { flex: none; width: 16px; height: 16px; }
+.ai-shops .ai-shops-open { max-width: 100%; padding-block: 8px; white-space: normal; text-align: left; overflow-wrap: anywhere; }
+.ai-shops-foot { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; border-top: 1px solid var(--rule); padding: 10px 14px; }
+.ai-shops-foot p { flex: 1 1 220px; margin: 0; font-size: 0.8125rem; line-height: 1.45; color: var(--ink-2); }
+.ai-shops-choose { display: flex; gap: 8px; margin: 0; padding: 14px; }
+.ai-shops-choose select { flex: 1; min-width: 0; width: auto; height: 48px; margin: 0; }
+.ai-shops-choose .btn-secondary { flex: none; min-height: 48px; }
+@media (max-width: 640px) {
+    .ai-shops li { grid-template-columns: 62px minmax(0, 1fr); align-items: start; padding: 12px; }
+    .ai-shops-km { font-size: 1.25rem; }
+    .ai-shops-acts { grid-column: 1 / -1; margin-top: 6px; }
+    .ai-shops-acts .btn-secondary { flex: 1; }
+    .ai-shops-head, .ai-shops-foot { padding-inline: 12px; }
+    .ai-shops-foot .btn-secondary { flex: 1 1 100%; }
+    .ai-shops-choose { padding: 12px; }
+}
+@media (max-width: 374px) { .ai-shops-choose { flex-direction: column; } .ai-shops-choose select { flex: none; width: 100%; } }
+/* No phone number: one button, beside the name while there is room. */
+@media (min-width: 375px) and (max-width: 640px) {
+    .ai-shops li.is-short { grid-template-columns: 62px minmax(0, 1fr) auto; }
+    .ai-shops .is-short .ai-shops-acts { grid-column: auto; margin: 0; }
+}
+/* Plays once, when the card arrives (advisor.js takes .is-new off after). */
+@media (prefers-reduced-motion: no-preference) {
+    .ai-shops.is-new { animation: ai-cmp-up 0.32s var(--ease-out) both; }
+    .is-new .ai-shops-head > svg { animation: ai-shops-drop 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) 0.15s both; }
+    .ai-shops.is-new li { animation: ai-shops-in 0.36s var(--ease-out) calc(0.3s + var(--i) * 110ms) both; }
+}
+@keyframes ai-shops-drop { from { opacity: 0; transform: translateY(-18px); } }
+@keyframes ai-shops-in { from { opacity: 0; transform: translateX(-10px); } }
 .ai-status { padding: var(--space-xs) 0; font-size: var(--text-sm); }
 .ai-status p { margin: 0; }
 .ai-status-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }

@@ -83,9 +83,11 @@ const advisor = {
             ((it.kind === 'user' || it.kind === 'assistant') && typeof it.text === 'string')
             || (it.kind === 'cards' && it.payload && Array.isArray(it.payload.listings))
             || (it.kind === 'compare' && this.comparePayload(it.payload))
+            || (it.kind === 'shops' && this.shopsPayload(it.payload))
             || (it.kind === 'peers' && this.peersPayload(it.payload))
         )).slice(-this.MAX_ITEMS).map(it => (it.kind === 'peers' ? { kind: 'peers', payload: this.peersPayload(it.payload) }
             : it.kind === 'compare' ? { kind: 'compare', payload: this.comparePayload(it.payload) }
+            : it.kind === 'shops' ? { kind: 'shops', payload: this.shopsPayload(it.payload) }
             : it.kind === 'cards' ? { kind: 'cards', payload: it.payload } // never still held after a reload
             : it.text ? { ...it, text: it.text.slice(0, 4000) } : it)) : [];
     },
@@ -552,6 +554,15 @@ const advisor = {
             this.state.items.push(item);
             this.save();
             this.renderLog();
+        } else if (name === 'show_shops') {
+            const p = this.shopsPayload(payload);
+            if (!p) return;
+            app.loadShopData().catch(() => {}); // on its way while the reply streams
+            const item = { kind: 'shops', payload: p, held: true, fresh: true };
+            if (ctx) { ctx.shops = p; (ctx.held = ctx.held || []).push(item); } else delete item.held;
+            this.state.items.push(item);
+            this.save();
+            this.renderLog();
         } else if (name === 'show_peers') {
             // Peer summary (docs/specs/peer-summary.md): once per chat, from
             // the advisor's counts, never from the AI's text.
@@ -587,6 +598,37 @@ const advisor = {
         const category = typeof p.category === 'string' && p.category ? p.category.slice(0, 40) : null;
         return { listings, category, pick: category && listings.some(l => l.id === p.pick) ? p.pick : null,
             pricesAsOf: p.pricesAsOf, pricesAsOfByShop: p.pricesAsOfByShop };
+    },
+
+    // The show_shops payload (docs/specs/shops-in-chat.md): a campus id, a
+    // place that is not one of our campuses, or neither (choose a campus).
+    shopsPayload: function(p) {
+        if (!p || typeof p !== 'object' || Array.isArray(p)) return null;
+        if (typeof p.campus === 'string' && /^[a-z0-9-]{1,20}$/.test(p.campus)) return { campus: p.campus };
+        const town = typeof p.town === 'string' ? p.town.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
+        return town ? { town } : {};
+    },
+
+    // Answered by the site itself: it uses no message and needs no advisor.
+    shopTurn: function(question, reply, payload) {
+        if (this.state.status === 'streaming') return;
+        this.clearFollowups();
+        this.retireUndo();
+        this.state.items.push({ kind: 'user', text: question }, { kind: 'assistant', text: reply }, { kind: 'shops', payload, fresh: true });
+        this.state.followups = this.followupsFor({ shops: payload });
+        this.save();
+        this.renderLog();
+        this.scrollToQuestion();
+        this.announce({ reply: { text: reply }, shops: payload });
+    },
+
+    // A campus chosen on the card: that card has done its job, so it goes.
+    pickCampus: function(campus, payload) {
+        if (this.state.status === 'streaming') return;
+        this.state.items = this.state.items.filter(it => it.payload !== payload);
+        this.shopTurn(campus.label, tr('ai.shops-reply', { campus: campus.label }), { campus: campus.id });
+        const card = Array.from(document.querySelectorAll('#ai-log .ai-shops-title')).pop();
+        if (card) card.focus({ preventScroll: true }); // the button that had focus is gone
     },
 
     // The show_peers payload, checked like anything from the network.
@@ -705,6 +747,9 @@ const advisor = {
                 ? { label: tr('ai.compare-these', { n: cards.length }), prompt: tr('ai.compare-these-prompt', { n: cards.length }) }
                 : { label: c.label, prompt: c.prompt }).slice(0, 3);
         }
+        if (ctx && ctx.shops && ctx.shops.campus) {
+            return [{ label: tr('ai.shops-chip-campus'), campus: true }, { label: tr('ai.shops-chip-compare'), prompt: tr('ai.shops-chip-compare-prompt') }];
+        }
         const need = ctx && ctx.need;
         if (need === 'course' || need === 'both') return this.FOLLOWUPS.course.slice(0, 3);
         if (need === 'budget') return this.FOLLOWUPS.budget.slice(0, 3);
@@ -725,6 +770,7 @@ const advisor = {
         if (!chip) return;
         this.track('followup_chip_click');
         this.clearFollowups();
+        if (chip.campus) { this.shopTurn(chip.label, tr('ai.shops-ask'), {}); return; }
         this.ask(chip.prompt);
     },
 
@@ -756,6 +802,12 @@ const advisor = {
         if (ctx.cards && ctx.cards.length) text += (text ? ' ' : '') + ctx.cards.length + tr('ai.cards-announce');
         if (ctx.compared) text += (text ? ' ' : '') + tr('ai.cmp-announce', { n: ctx.compared.listings.length });
         live.textContent = text;
+        const id = ctx.shops && ctx.shops.campus;
+        if (id) app.loadShopData().then(() => {
+            const c = (app.state.campuses || []).find(x => x.id === id);
+            const n = c ? app.shopsNear(c).shops.length : 0;
+            if (n && live.textContent === text) live.textContent = text + ' ' + tr('ai.shops-announce', { n, campus: c.label });
+        }).catch(() => {});
     },
 
     fail: function(code) {
@@ -903,6 +955,7 @@ const advisor = {
         return turn.map(it => {
             if (it.kind === 'cards') return 'c' + (it.held ? 'h' : '') + it.payload.listings.map(l => (l && l.id) || '').join(',');
             if (it.kind === 'compare') return 'm' + (it.held ? 'h' : '') + it.payload.listings.map(l => l.id).join(',');
+            if (it.kind === 'shops') return 's' + (it.held ? 'h' : '') + (it.payload.campus || it.payload.town || '');
             if (it.kind === 'peers') return 'g' + it.payload.scope + (it.payload.students || 0);
             return it.kind[0] + (it.text || '').length + (it.partial ? 'p' : '') + (it.cut ? 'x' : '');
         }).join('|');
@@ -922,6 +975,7 @@ const advisor = {
         if (waiting) return node;
         turn.forEach(it => { if (it.kind === 'cards') node.appendChild(this.buildCards(it.payload, 'ai-why-t' + index + '-')); });
         turn.forEach(it => { if (it.kind === 'compare') { node.appendChild(this.buildCompare(it.payload, it.fresh)); delete it.fresh; } });
+        turn.forEach(it => { if (it.kind === 'shops') { node.appendChild(this.buildShops(it.payload, it.fresh)); delete it.fresh; } });
         turn.forEach(it => { if (it.kind === 'peers') node.appendChild(this.buildPeers(it.payload)); });
         return node;
     },
@@ -1041,6 +1095,81 @@ const advisor = {
         });
         wrap.appendChild(app.el('p', { class: 'ai-cards-note', text: this.cardsNote(payload.listings, asOf, payload.pricesAsOfByShop) }));
         return wrap;
+    },
+
+    // Computer shops near a campus (docs/specs/shops-in-chat.md). Names, places
+    // and distances come from the site's own list, never from the AI's text.
+    buildShops: function(p, fresh) {
+        const box = app.el('section', { class: 'ai-shops' });
+        const draw = () => {
+            const campuses = app.state.campuses || [];
+            const campus = campuses.find(c => c.id === p.campus);
+            const parts = p.town ? this.shopsElsewhere(p.town) : campus ? this.shopsList(campus) : campuses.length ? this.shopsChoose(p, campuses) : null;
+            box.classList.toggle('is-plain', !!p.town || !parts);
+            box.replaceChildren(...(parts || [app.el('p', { class: 'ai-shops-wait', text: tr('shops.load-error') })]));
+            if (fresh && parts) {
+                box.classList.add('is-new');
+                setTimeout(() => box.classList.remove('is-new'), 2200);
+            }
+        };
+        if (app._shopsReady) draw();
+        else {
+            box.classList.add('is-plain');
+            box.append(app.el('p', { class: 'ai-shops-wait', text: tr('ai.shops-loading') }));
+            app.loadShopData().catch(() => {}).then(draw);
+        }
+        return box;
+    },
+
+    shopsOpen: function(label, where) {
+        const b = app.el('button', { type: 'button', class: 'btn-secondary ai-shops-open' }, [app.lineIcon('map'), label]);
+        b.addEventListener('click', () => app.openShops(where));
+        return b;
+    },
+
+    shopsElsewhere: function(town) {
+        return [this.shopsOpen(app.shopPlace(town) ? tr('ai.shops-search', { town }) : tr('ai.shops-page'), { town })];
+    },
+
+    shopsChoose: function(p, campuses) {
+        const select = app.el('select', { 'aria-label': tr('ai.shops-choose-aria') }, [app.el('option', { value: '', text: tr('ai.shops-choose') }),
+            ...campuses.map(c => app.el('option', { value: c.id, text: c.label }))]);
+        const form = app.el('form', { class: 'ai-shops-choose' }, [select,
+            app.el('button', { type: 'submit', class: 'btn-secondary' }, [app.lineIcon('pin'), tr('ai.shops-find')])]);
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const c = campuses.find(x => x.id === select.value);
+            if (c) this.pickCampus(c, p); else select.focus();
+        });
+        return [form];
+    },
+
+    shopsList: function(campus) {
+        const { shops, near, lead } = app.shopsNear(campus);
+        const says = !shops.length ? tr('ai.shops-far') : near ? tr(near === 1 ? 'ai.shops-near-one' : 'ai.shops-near', { n: near }) : tr('ai.shops-none');
+        const act = (s, kind, icon, href, text, label) => app.el('a', Object.assign({ class: 'btn-secondary', href, 'aria-label': label,
+            'data-act': 'shop-tap', 'data-id': s.id, 'data-kind': kind }, kind === 'directions' ? { target: '_blank', rel: 'noopener noreferrer' } : {}), [app.lineIcon(icon), text]);
+        const row = (s, i) => {
+            const tel = ShopInfo.telHref(s.phone), hours = ShopInfo.hoursText(s.hours, I18n.lang), first = lead && i === 0;
+            return app.el('li', { class: (first ? 'is-rakan' : '') + (tel ? '' : ' is-short') || null, style: `--i:${i}` }, [
+                app.el('p', { class: 'ai-shops-km' }, [s.km.toFixed(1) + ' ', app.el('small', { text: 'km' })]),
+                app.el('div', { class: 'ai-shops-info' }, [
+                    app.el('h4', null, [s.name, s.rakan ? window.RakanCards.mark() : null]),
+                    app.el('p', { text: ShopInfo.place(s) }),
+                    hours ? app.el('p', { text: hours }) : null,
+                    tel ? null : app.el('p', { text: tr('shops.no-phone') })]),
+                app.el('div', { class: 'ai-shops-acts' }, [
+                    act(s, 'directions', 'go', ShopInfo.directionsUrl(s), tr('shops.directions'), tr('shops.directions-to', { name: s.name })),
+                    tel ? act(s, 'phone', 'phone', tel, tr('shops.call'), tr('shops.call-name', { name: s.name })) : null])]);
+        };
+        const why = lead ? tr(app.state.partnersPay ? 'ai.shops-paid' : 'ai.shops-trial') + ' ' : '';
+        return [
+            app.el('div', { class: 'ai-shops-head' }, [app.lineIcon('pin'), app.el('div', null, [
+                app.el('h3', { class: 'ai-shops-title', tabindex: '-1', text: tr('ai.shops-title', { campus: campus.label }) }), app.el('p', { text: says })])]),
+            shops.length ? app.el('ol', null, shops.map(row)) : null,
+            app.el('div', { class: 'ai-shops-foot' }, [shops.length ? app.el('p', { text: why + tr('ai.shops-straight') }) : null,
+                this.shopsOpen(tr('ai.shops-all'), { campus: campus.id })])
+        ].filter(Boolean);
     },
 
     // The best value in a comparison row, per laptop: none when a value is
