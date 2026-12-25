@@ -29,7 +29,7 @@ const digits = (v) => v && v.replace(/\D/g, '').replace(/^0/, '60');
 function fakeApi(over = {}) {
   const api = { me: null, signedIn: true, writes: [], fail: null, link: CODE, first: true, ...over };
   const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
-  const missing = (c) => [...['name', 'place', 'hours', 'whatsapp', 'services', 'photos', 'offer'].filter((k) => !c[k] || c[k].length === 0)];
+  const missing = (c) => [...['name', 'place', 'hours', 'whatsapp', 'services', 'photos'].filter((k) => !c[k] || c[k].length === 0)];
   api.handle = async (route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -169,7 +169,7 @@ const parts = {
     await by(p, 'Kata laluan baharu').fill(PASSWORD);
     await press(p, 'Simpan dan teruskan');
     check(await h1(p, XSS) && !p.url().includes('#'), 'then the shop page opens, and the used code leaves the address');
-    check(/0 daripada 5 siap|1 daripada 5 siap/.test(await p.textContent('.rs')), 'a new shop sees its checklist');
+    check(/0 daripada 4 siap|1 daripada 4 siap/.test(await p.textContent('.rs')), 'a new shop sees its checklist');
     await clean(p, errors, 'first link');
     await ctx.close();
 
@@ -180,7 +180,7 @@ const parts = {
     await press(quote.p, 'Simpan');
     await h1(quote.p, 'Kedai Komputer Contoh');
     await quote.p.reload(); await quote.p.waitForSelector('.rs-steps');
-    check(/2 daripada 5/.test(await quote.p.textContent('.rs')), 'services by quote stay done after a reload');
+    check(/2 daripada 4/.test(await quote.p.textContent('.rs')), 'services by quote stay done after a reload');
     await quote.ctx.close();
 
     // A part only the owner can fill is missing: the typing is kept, and said.
@@ -208,7 +208,7 @@ const parts = {
     const api = fakeApi({ me: shop() });
     const { ctx, p, errors } = await open(browser, api);
     const gold = p.locator('.rs .btn-primary:visible');
-    check(/1 daripada 5 siap\. Kad anda belum dilihat pelajar\./.test(await p.textContent('.rs')), 'the name is ready; services from the application form are not, without prices');
+    check(/1 daripada 4 siap\. Kad anda belum dilihat pelajar\./.test(await p.textContent('.rs')), 'the name is ready; services from the application form are not, without prices');
     check(await gold.count() === 1 && await gold.textContent() === 'Sambung: Waktu buka', 'one gold button leads to the next part');
     await gold.click();
     await h1(p, 'Waktu buka');
@@ -220,7 +220,7 @@ const parts = {
     check(await says(p, 'Waktu tutup mesti selepas waktu buka, pada hari yang sama.') && !api.writes.length, 'and closing after opening');
     await by(p, 'Selasa, tutup').fill('18:00');
     await press(p, 'Simpan');
-    check(await h1(p, 'Kedai Komputer Contoh') && same(api.writes.at(-1).body, { hours: 'Mo 10:00-19:00; Tu 10:00-18:00; We-Su off' }) && /2 daripada 5/.test(await p.textContent('.rs')), 'saved, and counted');
+    check(await h1(p, 'Kedai Komputer Contoh') && same(api.writes.at(-1).body, { hours: 'Mo 10:00-19:00; Tu 10:00-18:00; We-Su off' }) && /2 daripada 4/.test(await p.textContent('.rs')), 'saved, and counted');
     check(await p.locator('.rs-steps .is-new').count() === 1 && await focus(p) === 'Disimpan.', 'the finished part is marked, and read out');
 
     await gold.click();
@@ -257,7 +257,16 @@ const parts = {
     await press(p, 'Simpan');
     await h1(p, 'Kedai Komputer Contoh');
 
-    await gold.click();
+    const offerRow = p.locator('.rs-steps li').last();
+    check(/4 daripada 4 siap/.test(await p.textContent('.rs')) && await gold.textContent() === 'Hantar untuk semakan', 'without an offer the page can be sent');
+    check(await offerRow.locator('.rs-nb').textContent() === '+', 'and has no number: it is not one of the four');
+    check(/Tawaran pelajar.*Tidak wajib\./.test(await offerRow.textContent()) && !(await offerRow.getAttribute('class')), 'the offer is on the list, as a choice');
+    await offerRow.locator('button').click();
+    await h1(p, 'Tawaran pelajar');
+    await press(p, 'Simpan');
+    await h1(p, 'Kedai Komputer Contoh');
+    check(same(api.writes.at(-1).body.changes, { offer: null }) && !(await offerRow.getAttribute('class')), 'every box empty: no offer');
+    await offerRow.locator('button').click();
     await h1(p, 'Tawaran pelajar');
     await by(p, 'Tawaran').fill('10% diskaun');
     await by(p, 'Kod').fill('ut');
@@ -267,7 +276,7 @@ const parts = {
     await press(p, 'Simpan');
     await h1(p, 'Kedai Komputer Contoh');
     check(same(api.writes.at(-1).body.changes, { offer: { ms: '10% diskaun', en: null, code: 'UPTM10' } }), 'the code is made capital letters');
-    check(/5 daripada 5 siap/.test(await p.textContent('.rs')) && await gold.textContent() === 'Hantar untuk semakan', 'with all five ready the gold button sends the page');
+    check(/4 daripada 4 siap/.test(await p.textContent('.rs')) && await offerRow.getAttribute('class').then((c) => /is-done/.test(c)), 'an offer is marked done, and the count stays');
     await gold.click();
     await p.waitForSelector('.celebrate');
     check(same(api.writes.at(-1).body, { rev: api.me.rev - 1, changes: {}, send: true }) && /Halaman anda sedang disemak/.test(await p.textContent('.celebrate')) && same(await p.$$eval('.celebrate li', (els) => els.map((e) => e.textContent.trim())), ['Dihantar', 'Kami semak', 'Dipaparkan']), 'sent: the mascot, and what happens next');
@@ -362,6 +371,13 @@ const parts = {
     await row(p, 'Tawaran pelajar').click();
     await press(p, 'Hantar untuk semakan');
     check(await says(p, 'Tiada apa yang berubah.'), 'sending the same thing says nothing changed');
+
+    await row(p, 'Tawaran pelajar').click();
+    for (const l of ['Tawaran', 'Tawaran dalam bahasa Inggeris (tidak wajib)', 'Kod']) await by(p, l).fill('');
+    await press(p, 'Hantar untuk semakan');
+    await h1(p, 'Kedai Komputer Contoh');
+    check(api.writes.at(-1).body.changes.offer === null && api.writes.at(-1).body.send && /Tiada tawaran/.test(await p.textContent('.rs')), 'a live shop can take its offer off, after the check');
+    api.me.draft = copy(api.me.live); api.me.sentAt = null;
 
     api.me.rejectReason = `Harga nampak tersilap. ${XSS}`; api.me.draft.services[1].priceRm = 450;
     await p.reload(); await p.waitForSelector('.is-no');
