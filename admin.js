@@ -357,6 +357,8 @@
     if (post.title) card.append(element('h3', post.title));
     if (post.kind === 'answer') card.append(element('p', 'On: ' + post.questionTitle, 'context'));
     if (post.text) card.append(...longText(post.text));
+    // Three visitors reported it, so the API hid it. Keep hidden settles that.
+    if (list === 'hidden' && post.status === 'pending') card.append(element('p', post.reports ? `Hidden by ${reportCount(post)}` : 'Hidden by reports', 'why danger'));
     card.append(postActions(post, list));
     return card;
   }
@@ -376,18 +378,28 @@
     return [text, more];
   }
 
+  const reportCount = post => post.reports + (post.reports === 1 ? ' report' : ' reports');
+
   function postActions(post, list) {
     const footer = element('footer', null, 'actions');
     const showing = post.status === 'approved';
     if (list === 'reported') {
-      footer.append(element('span', post.reports + (post.reports === 1 ? ' report' : ' reports'), 'danger'));
+      footer.append(element('span', reportCount(post), 'danger'));
     } else if (list === 'latest') {
       footer.append(element('span', showing ? 'Showing' : 'Hidden', showing ? 'badge showing' : 'badge hidden'));
     }
-    const button = element('button', showing ? 'Hide' : 'Unhide', showing ? 'outline danger' : 'outline');
-    button.disabled = saving;
-    button.addEventListener('click', () => moderate(post, list, button, showing));
-    footer.append(button);
+    const add = (label, className, action) => {
+      const button = element('button', label, className);
+      button.disabled = saving;
+      button.addEventListener('click', () => action(button));
+      footer.append(button);
+    };
+    add(showing ? 'Hide' : 'Unhide', showing ? 'outline danger' : 'outline', button => moderate(post, list, button, showing));
+    if (list === 'hidden') {
+      if (post.status === 'pending') add('Keep hidden', 'outline', button => moderate(post, list, button, true, ['Kept hidden.']));
+      // An API that cannot delete yet does not send the number of answers.
+      if ('answers' in post) add('Delete', 'outline danger', () => askDelete(post, footer));
+    }
     return footer;
   }
 
@@ -399,6 +411,79 @@
   // On screen, so focus can move there.
   const inView = panel => panel.getClientRects().length > 0;
 
+  // In the place of the card's buttons, until it is answered.
+  let questions = 0;
+  function askDelete(post, footer) {
+    const sure = element('div', null, 'sure');
+    const text = element('p', "Delete for good? This can't be undone."
+      + (post.answers ? post.answers === 1 ? ' 1 answer will be deleted too.' : ` ${post.answers} answers will be deleted too.` : '')
+      + (post.hasPhoto ? ' Its photo will be deleted too.' : ''));
+    text.id = 'sure-' + ++questions;
+    const row = element('div', null, 'actions');
+    const go = element('button', 'Delete for good', 'outline danger');
+    const cancel = element('button', 'Cancel', 'outline');
+    cancel.setAttribute('aria-describedby', text.id);
+    go.addEventListener('click', () => deletePost(post, go));
+    cancel.addEventListener('click', () => {
+      sure.replaceWith(footer);
+      footer.lastChild.focus({ preventScroll: true });
+    });
+    row.append(go, cancel);
+    sure.append(text, row);
+    footer.replaceWith(sure);
+    cancel.focus({ preventScroll: true });
+    sure.scrollIntoView({ block: 'nearest' });
+  }
+
+  const samePost = post => item => item.kind === post.kind && item.id === post.id;
+
+  // The card that took this one's place, or the empty list.
+  function focusCard(panel, index) {
+    if (!inView(panel)) return;
+    const buttons = [...panel.children].map(card => card.querySelector('.actions button')).filter(Boolean);
+    (buttons[index] || buttons.at(-1) || panel).focus({ preventScroll: true });
+  }
+
+  function deletePost(post, go) {
+    if (saving) return;
+    const index = posts.hidden.indexOf(post);
+    const leave = text => {
+      for (const name of Object.keys(empty)) {
+        if (posts[name]) render(name, posts[name].filter(item => !samePost(post)(item)));
+      }
+      const photo = post.kind === 'submission' && allPhotos().find(item => item.submissionId === post.id);
+      if (photo) changePhoto(photo, null);
+      focusCard($('#hidden'), index);
+      notify(text);
+      load('log');
+    };
+    // The lists do not say which question an answer belongs to.
+    const reload = () => Object.keys(empty).forEach(load);
+    notify('');
+    go.textContent = 'Deleting…';
+    setSaving(true);
+    authenticated(['posts', post.kind, post.id, 'delete'].map(encodeURIComponent).join('/'), {}, result => {
+      setSaving(false);
+      leave('Deleted' + (result.answers ? ` with ${result.answers} ${result.answers === 1 ? 'answer' : 'answers'}` : '') + '.');
+      if (result.answers) {
+        // Loading the list again takes the focused card with it.
+        if (inView($('#hidden'))) $('#hidden').focus({ preventScroll: true });
+        reload();
+      }
+    }, error => {
+      setSaving(false);
+      if (error.status === 404) return leave('That post was already gone.');
+      if (error.status === 409) {
+        $('#hidden').focus({ preventScroll: true });
+        notify('Students can see this post again. Hide it first.', true);
+        return reload();
+      }
+      go.textContent = 'Delete for good';
+      go.focus({ preventScroll: true });
+      notify(error.detail === 'bucket not reachable' ? 'The photo storage did not answer, so the review is still here. Try again.' : "Couldn't delete. Try again.", true);
+    });
+  }
+
   // done: what to say when it worked, if not the usual, and a button for it.
   function moderate(post, list, button, hiding, done = []) {
     const action = hiding ? 'hide' : 'unhide';
@@ -406,14 +491,14 @@
     const path = ['posts', post.kind, post.id, action].map(encodeURIComponent).join('/');
     const index = posts[list]?.indexOf(post);
     notify('');
-    button.textContent = hiding ? 'Hiding…' : done[0] ? 'Saving…' : 'Unhiding…';
+    button.textContent = hiding && post.status === 'approved' ? 'Hiding…' : done[0] ? 'Saving…' : 'Unhiding…';
     setSaving(true);
     authenticated(path, {}, result => {
       setSaving(false);
       const hidden = result.status !== 'approved';
       // Unhide also clears the post's reports, so it never returns to Reported.
       const updated = { ...post, status: result.status, reports: hidden ? post.reports : 0 };
-      const matches = item => item.kind === post.kind && item.id === post.id;
+      const matches = samePost(post);
       for (const name of Object.keys(empty)) {
         const items = posts[name];
         if (!items) {
@@ -426,16 +511,13 @@
           card.querySelector('footer').replaceWith(postActions(updated, name));
           card.classList.toggle('off', hidden);
         } else {
-          const remaining = items.filter(item => !matches(item));
-          if (name === 'hidden' && hidden) remaining.unshift(updated);
+          const stays = name === 'hidden' && hidden;
+          const remaining = items.flatMap(item => !matches(item) ? [item] : stays ? [updated] : []);
+          if (stays && !remaining.includes(updated)) remaining.unshift(updated);
           render(name, remaining);
         }
       }
-      const panel = $('#' + list);
-      if (inView(panel)) {
-        const buttons = panel.querySelectorAll('.actions button');
-        (buttons[index] || buttons[buttons.length - 1] || panel).focus({ preventScroll: true });
-      }
+      focusCard($('#' + list), index);
       const photo = post.kind === 'submission' && allPhotos().find(item => item.submissionId === post.id);
       if (photo) changePhoto(photo, { reviewStatus: result.status });
       notify(done[0] || (hidden ? 'Hidden.' : 'Unhidden.'), false, done[1] && [done[1][0], () => done[1][1](updated)]);

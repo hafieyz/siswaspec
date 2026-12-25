@@ -58,6 +58,13 @@ test('something deleted still makes a sentence', () => {
   assert.equal(say('hide', null, 'odd'), 'You hid a post');
 });
 
+test('deleting a hidden post', () => {
+  assert.equal(say('delete', 'submission', 'gone'), 'You deleted a review');
+  assert.equal(say('delete', 'question', 'gone'), 'You deleted a question');
+  assert.equal(say('delete', 'submission', 's1', { ok: false, detail: 'still showing' }), 'Deleting a review of HP Victus 15 failed: students can see it');
+  assert.equal(say('delete', 'submission', 'gone', { ok: false, detail: 'bucket not reachable' }), 'Deleting a review failed: the photo storage did not answer');
+});
+
 test('what failed says so, and why', () => {
   assert.equal(say('hide', 'submission', 's1', { ok: false, detail: 'not found' }), 'Hiding a review of HP Victus 15 failed: it was already gone');
   assert.equal(say('photo-reject', 'submission', 's1', { ok: false, detail: 'bucket not reachable' }), 'Deleting a photo of HP Victus 15 failed: the photo storage did not answer');
@@ -75,7 +82,7 @@ test('signing in, and an action this page does not know', () => {
 });
 
 test('every action the API writes has words', () => {
-  for (const action of ['login', 'logout', 'hide', 'unhide', 'photo-approve', 'photo-reject', 'photo-remove', 'application-approve', 'application-status', 'application-delete',
+  for (const action of ['login', 'logout', 'hide', 'unhide', 'delete', 'photo-approve', 'photo-reject', 'photo-remove', 'application-approve', 'application-status', 'application-delete',
     'partner-create', 'partner-details', 'partner-draft', 'partner-photo', 'partner-publish', 'partner-hide', 'partner-term', 'partner-end', 'partner-delete',
     'partner-link', 'partner-logout', 'partner-reject', 'partner-request']) assert.match(say(action, 'partner', 'p1'), /^You /, action);
 });

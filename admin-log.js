@@ -13,13 +13,14 @@
   const year = format({ year: 'numeric' });
 
   const REASONS = { area: 'outside our area', ssm: 'SSM not confirmed', address: 'address not confirmed', details: 'details missing' };
-  const WHY = { 'not found': 'it was already gone', 'bucket not reachable': 'the photo storage did not answer' };
+  const WHY = { 'not found': 'it was already gone', 'bucket not reachable': 'the photo storage did not answer', 'still showing': 'students can see it' };
 
   // What was done, and how to say that it failed.
   const POSTS = {
     hide: ['You hid', 'Hiding'],
     // Unhide, and also Keep it on a reported post: the API writes the same.
     unhide: ['You let students see', 'Showing'],
+    delete: ['You deleted', 'Deleting'],
     'photo-approve': ['You approved', 'Approving'],
     'photo-reject': ['You rejected', 'Deleting'],
     'photo-remove': ['You removed', 'Deleting']
