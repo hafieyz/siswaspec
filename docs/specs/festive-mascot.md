@@ -1,7 +1,6 @@
 # Festive mascot on Utama
 
-Status: draft, waiting for the owner's approval. The mockup was approved on
-2026-12-26 (grilling Q1–Q15): https://claude.ai/artifact/F7W1un97gQa2sviTYuBVLa
+Status: approved 2026-12-26, approach A (grilling Q1–Q15). Mockup: https://claude.ai/artifact/F7W1un97gQa2sviTYuBVLa
 
 ## Why
 
@@ -97,7 +96,8 @@ go behind the laptop or follow the face, so it looks stuck on.
   mockup. Phones use new places, because the greetings are wider than today's.
   The usual Floaters keep their places.
 - **Greetings**: in `i18n/ms.json` and `i18n/en.json` as `mascot.fest.*`.
-- **Pictures**: Microsoft Fluent Emoji 3D (MIT), credited in `THIRD_PARTY.md`.
+- **Pictures**: Microsoft Fluent Emoji 3D (MIT), with their licence in
+  `assets/festive/LICENSE.txt`.
   The ketupat, the wau and the flag are our own drawings.
 
 ## Limits

@@ -120,3 +120,26 @@ describe('mountAvatar', () => {
     expect(draws).toBeLessThanOrEqual(31);
   });
 });
+
+describe('mountAvatar with an accessory', () => {
+  it('draws it once per draw, after the fur and before the eyes', async () => {
+    const order: string[] = [];
+    const ctx = new Proxy({}, {
+      get: (_t, key) => (key === 'createRadialGradient' ? () => { order.push('eye'); return { addColorStop() {} }; }
+        : key === 'drawImage' ? () => { order.push('fur'); } : () => {}),
+      set: () => true,
+    });
+    const canvas = Object.assign(fakeCanvas(), { getContext: () => ctx });
+    const seen: unknown[][] = [];
+    const player = mountAvatar(canvas, '/s.webp', { decorate: (...a) => { order.push('cloth'); seen.push(a); } });
+    lastImage.onload!(); decodeDone();
+    await flush(); await flush();
+    frames.shift()!(1000);
+    expect(order.filter((x, i) => x !== order[i - 1])).toEqual(['fur', 'cloth', 'eye']);
+    const [, layers, pose, px] = seen[0] as [unknown, { index: number }[], number[], number];
+    expect(layers.length).toBeGreaterThan(0);
+    expect(pose).toHaveLength(5);
+    expect(px).toBe(96);
+    player.destroy();
+  });
+});

@@ -72,8 +72,12 @@ A one-tap example question under the **Ask box**.
 _Avoid_: Suggestion, prompt chip
 
 **Floater**:
-A laptop-themed piece (a laptop, a RAM or GPU chip, a price tag, a course icon) drifting around the **Ask box** as the **Hero**'s eye-catcher.
+A laptop-themed piece (a laptop, a RAM or GPU chip, a price tag, a course icon) drifting around the **Ask box** as the **Hero**'s eye-catcher; during a **Festive theme**, the theme's pictures.
 _Avoid_: Blob, particle, decoration
+
+**Festive theme**:
+What the mascot on Utama wears, says first and has around it for a festival or event, by date. Atmosphere only.
+_Avoid_: Campaign, seasonal skin
 
 **Compact hero**:
 The **Hero** after the first question: the same box, with the **Chat thread** in a centred column and the **Ask box** at the bottom, without the **Review invite**, **Headline**, chips and **Floaters**.

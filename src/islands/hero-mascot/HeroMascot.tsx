@@ -11,12 +11,15 @@
 //   bubble, so the keyboard never pops up.
 // - It animates only while on screen; reduced motion holds one still pose.
 // - The desktop hero draws the big sheet; resizing across 900px swaps it.
+// - During a festive theme it wears one accessory and its first greeting
+//   changes (docs/specs/festive-mascot.md); the other lines do not.
 import { useEffect, useRef, useState } from 'react';
 import { focusHeroAsk, on, onHeroAsk } from '@/lib/bridge';
 import { t } from '@/lib/i18n';
 import { REDUCE_QUERY } from '@/lib/useReducedMotion';
-import { mountAvatar, pickSheet, type AvatarPlayer } from '@/lib/siswa-motion';
+import { mountAvatar, pickSheet, type AvatarPlayer, type Decorate } from '@/lib/siswa-motion';
 import { useMediaQuery } from '@/lib/useMediaQuery';
+import { currentTheme } from '../festive/festive';
 import { HELLO, nextLine, type MascotSignal } from './mascotLine';
 
 export const SHEET = '/assets/brand/siswa-mascot.webp';
@@ -28,6 +31,8 @@ export default function HeroMascot() {
   const player = useRef<AvatarPlayer | null>(null);
   const [ready, setReady] = useState(false);
   const [line, setLine] = useState(HELLO);
+  const [theme] = useState(currentTheme);
+  const wear = useRef<Decorate | null>(null);
   const send = (s: MascotSignal) => setLine((now) => nextLine(now, s));
 
   // Live, so a window that grows past 900px (or shrinks below it) swaps the
@@ -45,11 +50,23 @@ export default function HeroMascot() {
     // mascot is always big, so that counts as the big sheet.
     const sheet = !desktop ? SHEET : shown ? pickSheet(shown, window.devicePixelRatio, SHEET, SHEET_HD) : SHEET_HD;
     setReady(false);
-    const p = mountAvatar(canvas.current, sheet, { reducedQuery: REDUCE_QUERY, onReady: () => setReady(true) });
+    const p = mountAvatar(canvas.current, sheet, { reducedQuery: REDUCE_QUERY, onReady: () => setReady(true), decorate: (...a) => wear.current?.(...a) });
     p.setMood(mood.current);
     player.current = p;
     return () => { p.destroy(); player.current = null; };
   }, [desktop]);
+
+  // The accessory comes in its own file, after the mascot. If it can't load,
+  // the mascot stays as usual.
+  useEffect(() => {
+    if (!theme) return;
+    let gone = false;
+    import('../festive/wear')
+      .then(({ loadWear }) => loadWear(theme.id, () => window.matchMedia(REDUCE_QUERY).matches))
+      .then((w) => { if (!gone) { wear.current = w; player.current?.refresh(); } })
+      .catch(() => {});
+    return () => { gone = true; wear.current = null; };
+  }, [theme]);
 
   useEffect(() => {
     const offAsk = onHeroAsk((s) => send(s));
@@ -74,7 +91,7 @@ export default function HeroMascot() {
 
   return (
     <div className="hero-mascot-stage" onClick={tap}>
-      <p className="hero-bubble" key={line.key}>{t(line.key)}</p>
+      <p className="hero-bubble" key={line.key}>{t(theme && line.key === HELLO.key ? theme.hello : line.key)}</p>
       {!ready && <img className="hero-mascot-img" src={STILL} alt="" width={320} height={320} decoding="async" />}
       <canvas ref={canvas} className="hero-mascot-canvas" width={320} height={320} hidden={!ready} />
     </div>

@@ -46,10 +46,15 @@ function diagnose(page) {
   });
 }
 
+// Utama's mascot dresses up by date (docs/specs/festive-mascot.md). Tests see
+// it on a plain day, whatever today is, unless a test names a theme itself.
+const plainDay = () => { window.__festive ??= 'none'; };
+
 function wrapBrowser(browser) {
   const newContext = browser.newContext.bind(browser);
   browser.newContext = async (...args) => {
     const ctx = await newContext(...args);
+    await ctx.addInitScript(plainDay);
     await ctx.route((url) => !LOCAL.test(url.href || String(url)), handle);
     ctx.on('page', diagnose);
     return ctx;

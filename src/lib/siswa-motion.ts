@@ -17,7 +17,12 @@
 //   and the setting is followed live.
 
 export type AvatarMood = 'idle' | 'thinking' | 'replying' | 'auto';
-export interface AvatarPlayer { setMood(mood: AvatarMood): void; destroy(): void }
+export interface AvatarPlayer {
+  setMood(mood: AvatarMood): void;
+  /** Redraws the still pose under reduced motion (an accessory has loaded). */
+  refresh(): void;
+  destroy(): void;
+}
 
 const COLS = 15;
 const FRAMES_PER_MOOD = 60;
@@ -46,9 +51,13 @@ export function pickSheet(cssPx: number, dpr: number, small: string, large: stri
   return cssPx * (dpr || 1) > SMALL_FRAME * 1.15 ? large : small;
 }
 
-export interface AvatarOptions { reducedQuery?: string; onReady?: () => void }
-
 export type Layer = { index: number; weight: number };
+
+/** Draws on top of the fur and under the eyes, in the 660 x 660 space, once per
+ * draw: the frames on show, the eyes' pose, and the canvas's real width. */
+export type Decorate = (ctx: CanvasRenderingContext2D, layers: Layer[], pose: readonly number[], px: number) => void;
+
+export interface AvatarOptions { reducedQuery?: string; onReady?: () => void; decorate?: Decorate }
 
 // Each mood loops ping-pong with soft turns (owner, 2026-12-13): its 60
 // frames forward, then back, easing in and out at each end, at the natural
@@ -78,7 +87,7 @@ export function sample(mode: number, elapsed: number): Layer[] {
   ];
 }
 
-export function mountAvatar(canvas: HTMLCanvasElement, src: string, { reducedQuery = '(prefers-reduced-motion: reduce)', onReady }: AvatarOptions = {}): AvatarPlayer {
+export function mountAvatar(canvas: HTMLCanvasElement, src: string, { reducedQuery = '(prefers-reduced-motion: reduce)', onReady, decorate }: AvatarOptions = {}): AvatarPlayer {
   const ctx = canvas.getContext('2d');
   let atlas: ImageBitmap | HTMLImageElement | null = null;
   const cleanup = new AbortController();
@@ -146,6 +155,7 @@ export function mountAvatar(canvas: HTMLCanvasElement, src: string, { reducedQue
       for (let j = 0; j < pose.length; j++) pose[j] += POSES[i][j] * weight;
     }
     ctx.restore();
+    decorate?.(ctx, layers, pose, canvas.width);
     const [x, y, u, v, open] = pose;
     eye(ctx, x, y, open);
     eye(ctx, u, v, open);
@@ -253,6 +263,7 @@ export function mountAvatar(canvas: HTMLCanvasElement, src: string, { reducedQue
       canvas.dataset.avatarMood = value;
       if (ready && reduced.matches) still();
     },
+    refresh: update,
     destroy() {
       cleanup.abort();
       io?.disconnect();
