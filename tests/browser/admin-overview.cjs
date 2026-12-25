@@ -16,6 +16,7 @@ const XSS = '<img src=x onerror=window.__pwned=1>';
 const clone = (x) => JSON.parse(JSON.stringify(x));
 // generatedAt is 2026-12-14T06:05:00Z (14:05 in Kuala Lumpur); ages count from it.
 const hoursBefore = (h) => new Date(Date.parse('2026-12-14T06:05:00Z') - h * 3600000).toISOString();
+const KEY = 'ssb_' + 'Ab3-_xYz9'.repeat(5).slice(0, 43);
 const LONG = 'ASUS Vivobook 15 X1504VA Intel Core i5-1335U 16GB 512GB SSD 15.6 FHD Windows 11 Home';
 const MODELS = {
   generated_at: hoursBefore(4),
@@ -30,7 +31,7 @@ const MODELS = {
 
 // A fake /admin-api: sign-in always works; the overview answers from `state.overview`.
 function fakeApi(overview = 'healthy') {
-  const api = { signedIn: false, overview, delay: 0, overviewCalls: 0, models: { status: 200, body: MODELS }, modelsRequests: [] };
+  const api = { signedIn: false, overview, delay: 0, overviewCalls: 0, bot: { exists: false, createdAt: null, lastUsedAt: null }, botCalls: [], botFails: 0, models: { status: 200, body: MODELS }, modelsRequests: [] };
   const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
   api.handle = async (route) => {
     const url = new URL(route.request().url());
@@ -44,6 +45,13 @@ function fakeApi(overview = 'healthy') {
     if (p === 'applications') return json(route, 200, { waiting: [], rejected: [] });
     if (p === 'partners' || p === 'requests') return json(route, 200, []);
     if (p === 'log') return json(route, 200, []);
+    if (p.startsWith('bot-key')) {
+      if (api.botFails) return json(route, api.botFails, { detail: 'x' });
+      if (route.request().method() === 'GET') return json(route, 200, api.bot);
+      api.botCalls.push(p);
+      api.bot = p === 'bot-key' ? { exists: true, createdAt: new Date().toISOString(), lastUsedAt: null } : { exists: false, createdAt: null, lastUsedAt: null };
+      return p === 'bot-key' ? json(route, 201, { key: KEY }) : json(route, 200, { revoked: true });
+    }
     if (p === 'overview') {
       api.overviewCalls++;
       if (api.delay) await new Promise((r) => setTimeout(r, api.delay));
@@ -318,6 +326,62 @@ async function scenario(browser, overview, fn, opts) {
     check((await texts(s.p, '#tiles strong')).join() === '—,—,—,—' && await s.p.$$eval('#panels .body > *', (els) => els.length) === 0, 'signing out clears the numbers');
     await s.ctx.close();
   }
+
+  // OpenBot's key: made, shown once, checked, revoked.
+  for (const width of [1280, 390]) await scenario(browser, 'healthy', async (p, api) => {
+    const tag = `OpenBot ${width}px`;
+    const press = (name) => p.click(`#openbot button:text-is("${name}")`);
+    const has = (name) => p.waitForSelector(`#openbot button:text-is("${name}")`, { timeout: 5000 }).then(() => true, () => false);
+    const kept = () => p.evaluate(() => document.documentElement.outerHTML + [...document.querySelectorAll('input')].map((e) => e.value) + JSON.stringify({ ...localStorage, ...sessionStorage }));
+    const shot = (name) => process.env.SHOTS && p.locator('#openbot').screenshot({ path: path.join(process.env.SHOTS, `openbot-${width}-${name}.png`) });
+    check(await has('Create key'), `${tag}: no key yet, Create key is offered`);
+    await shot('none');
+    await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await press('Create key');
+    check(await has('Copy key') && await p.$eval('#openbot input', (e) => e.value) === KEY, `${tag}: the new key shows`);
+    check((await text(p, '#openbot .bot-ask')).includes('not shown again'), `${tag}: it says the key is shown once`);
+    check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${tag}: the key does not widen the page`);
+    await shot('key');
+    await press('Copy key');
+    await p.waitForFunction(() => document.querySelector('#status').textContent === 'Key copied.');
+    check(await p.evaluate(() => navigator.clipboard.readText()) === KEY, `${tag}: Copy key copies it`);
+    await p.click('#refresh');
+    await p.waitForFunction(() => !document.querySelector('#refresh').disabled);
+    check(await p.$eval('#openbot input', (e) => e.value).catch(() => '') === KEY, `${tag}: Refresh does not take the key away`);
+    await press('Done');
+    check(await has('Revoke') && !(await kept()).includes(KEY), `${tag}: after Done the key is nowhere on the page`);
+    check((await text(p, '#openbot dl')).includes('Not yet'), `${tag}: last check "Not yet"`);
+    api.bot = { exists: true, createdAt: new Date(Date.now() - 86400000 * 3).toISOString(), lastUsedAt: new Date(Date.now() - 7200000).toISOString() };
+    await p.click('#refresh');
+    await p.waitForFunction(() => document.querySelector('#openbot time.caution')?.textContent === '2 h ago');
+    check(true, `${tag}: a check 2 h ago stands out`);
+    await shot('has');
+    const calls = api.botCalls.length;
+    await press('Revoke');
+    check(await text(p, ':focus') === 'Cancel' && api.botCalls.length === calls, `${tag}: Revoke asks first`);
+    await shot('ask');
+    await press('Cancel');
+    await press('New key');
+    check((await text(p, '#openbot .bot-ask')).includes('old one stops'), `${tag}: New key asks first`);
+    await press('Cancel');
+    api.botFails = 500;
+    await press('Revoke'); await press('Revoke key');
+    await p.waitForFunction(() => document.querySelector('#status').textContent.startsWith("Couldn't revoke"));
+    check(await has('Revoke key'), `${tag}: a failed revoke can be tried again`);
+    api.botFails = 0;
+    await press('Revoke key');
+    check(await has('Create key') && api.botCalls.at(-1) === 'bot-key/revoke', `${tag}: revoked`);
+    await press('Create key'); await has('Copy key');
+    await p.click('#logout');
+    await p.waitForSelector('#login:not([hidden])');
+    check(!(await kept()).includes(KEY), `${tag}: signing out takes the key away`);
+  }, { width });
+  await scenario(browser, 'healthy', async (p, api) => {
+    api.botFails = 503;
+    await p.click('#refresh');
+    await p.waitForFunction(() => document.querySelector('#openbot .body').textContent === 'Not set up yet.');
+    check(await visible(p, '#deepseek'), 'OpenBot not set up: the other cards still show');
+  });
 
   // Phone, both themes: no sideways scroll, phone order, 44px targets.
   const backgrounds = {};

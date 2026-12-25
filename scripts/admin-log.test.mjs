@@ -100,3 +100,8 @@ test('how long ago', () => {
   assert.deepEqual([back(0), back(-5), back(20), back(60), back(23 * 60), back(24 * 60), back(3 * 24 * 60), back(8 * 24 * 60), back(400 * 24 * 60)],
     ['Just now', 'Just now', '20 min ago', '1 h ago', '23 h ago', '1 day ago', '3 days ago', '6 Dec', '9 Nov 2025']);
 });
+
+test("OpenBot's key", () => {
+  assert.equal(say('bot-key-create'), 'You made a key for OpenBot');
+  assert.equal(say('bot-key-revoke'), 'You revoked the key of OpenBot');
+});
