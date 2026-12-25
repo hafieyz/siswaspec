@@ -16,7 +16,7 @@ const WANT = {
   whatsapp: '012-345 6789', ssm: '202601012345', services: ['windows', 'used-check'], agreeRules: true, agreeStore: true, lat: 3.13, lon: 101.74,
 };
 
-async function open(browser, { width = 390, scheme = 'light', reduce = false, js = true } = {}) {
+async function open(browser, { width = 390, scheme = 'light', reduce = false, js = true, lang = 'ms' } = {}) {
   const ctx = await browser.newContext({ geolocation: { latitude: WANT.lat, longitude: WANT.lon }, permissions: ['geolocation'], viewport: { width, height: 800 }, colorScheme: scheme, reducedMotion: reduce ? 'reduce' : 'no-preference', javaScriptEnabled: js });
   const api = { sent: [], reply: 201, hold: null };
   await ctx.route(/railway\.app/, async (r) => {
@@ -31,7 +31,7 @@ async function open(browser, { width = 390, scheme = 'light', reduce = false, js
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error' && !/status of|ERR_FAILED/.test(m.text())) errors.push(m.text()); });
-  await p.goto(SITE + '/jadi-rakan.html');
+  await p.goto(SITE + '/jadi-rakan.html' + (lang === 'en' ? '#english' : ''));
   return { ctx, p, api, errors };
 }
 
@@ -60,7 +60,7 @@ const messages = (f) => f.locator('.rf-error:not([hidden])').allTextContents();
     ms: { send: 'Hantar permohonan', got: 'Permohonan diterima', steps: ['Dihantar', 'Kami semak', 'WhatsApp'], two: /2 perkara perlu dibetulkan/, again: /tidak dapat dihantar/, wait: /Terlalu banyak/ },
     en: { send: 'Send application', got: 'Application received', steps: ['Sent', 'We check', 'WhatsApp'], two: /2 things to fix/, again: /couldn't be sent/, wait: /Too many/ },
   })) {
-    const { ctx, p, api, errors } = await open(browser);
+    const { ctx, p, api, errors } = await open(browser, { lang });
     const f = p.locator(`section[lang="${lang}"] form`);
     const send = f.locator('button[type="submit"]');
     check(await p.locator('form').count() === 2 && (await send.textContent()).trim() === w.send, `${lang}: a form in each language`);
@@ -103,9 +103,9 @@ const messages = (f) => f.locator('.rf-error:not([hidden])').allTextContents();
     check(api.sent.length === 1 && api.sent[0].method === 'POST' && api.sent[0].url.endsWith('/api/partner-applications') && same(Object.fromEntries(Object.keys(WANT).map((k) => [k, api.sent[0].body[k]])), WANT) && Object.keys(api.sent[0].body).length === 12, `${lang}: one press sends the form once, exactly (${JSON.stringify(api.sent[0]?.body)})`);
     const d = await done.evaluate((e) => ({ focus: e === document.activeElement, title: e.querySelector('h3, h4').textContent, steps: [...e.querySelectorAll('li')].map((x) => x.textContent.trim()), img: e.querySelector('img').getAttribute('src'), hidden: e.querySelector('.celebrate-art').getAttribute('aria-hidden') }));
     check(d.focus && d.title === w.got && same(d.steps, w.steps) && d.hidden === 'true', `${lang}: the form becomes "${w.got}" with three steps (${JSON.stringify(d)})`);
-    check(await p.locator(`section[lang="${lang}"] form`).count() === 0 && await p.locator('form').count() === 1, `${lang}: only this form is replaced`);
+    check(await p.locator('form').count() === 0, `${lang}: no form is left to send again, in either language`);
     await p.waitForTimeout(4000);
-    check(await p.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length) === 0, `${lang}: the celebration is over within 4 seconds`);
+    check(await p.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect.target.closest('.celebrate')).length) === 0, `${lang}: the celebration is over within 4 seconds`);
     check(errors.length === 0, `${lang}: no errors under the real CSP (${errors.join(' | ')})`);
     await ctx.close();
   }
@@ -119,7 +119,7 @@ const messages = (f) => f.locator('.rf-error:not([hidden])').allTextContents();
   { // Reduced motion: the finished picture at once.
     const { ctx, p } = await open(browser, { reduce: true });
     await (await fill(p, 'ms')).locator('button[type="submit"]').click();
-    await p.locator('.celebrate').waitFor();
+    await p.locator('section[lang="ms"] .celebrate').waitFor();
     const m = await p.evaluate(() => ({ n: document.getAnimations().length, which: document.getAnimations().map((a) => [a.animationName || a.transitionProperty, a.effect.target.className]), confetti: getComputedStyle(document.querySelector('.celebrate-confetti')).display, art: getComputedStyle(document.querySelector('.celebrate img')).opacity }));
     check(m.n === 0 && m.confetti === 'none' && m.art === '1', `reduced motion: no movement, no confetti (${JSON.stringify(m)})`);
     await ctx.close();
@@ -134,11 +134,11 @@ const messages = (f) => f.locator('.rf-error:not([hidden])').allTextContents();
     const at = `${width}px ${scheme}`;
     for (const state of ['form', 'errors', 'done']) {
       if (state === 'errors') await p.locator('section[lang="ms"] button[type="submit"]').click();
-      if (state === 'done') { await (await fill(p, 'ms')).locator('button[type="submit"]').click(); await p.locator('.celebrate').waitFor(); }
+      if (state === 'done') { await (await fill(p, 'ms')).locator('button[type="submit"]').click(); await p.locator('section[lang="ms"] .celebrate').waitFor(); }
       const s = await p.evaluate(() => ({
         over: document.documentElement.scrollWidth > innerWidth,
-        small: [...document.querySelectorAll('.rakan-form input:not([name="website"]), .rakan-form button')].filter((e) => (e.closest('label.rf-tick') || e).getBoundingClientRect().height < 44).map((e) => e.name),
-        gold: [...document.querySelectorAll('section[lang="ms"] .btn-primary')].length,
+        small: [...document.querySelectorAll('section[lang="ms"] .rakan-form input:not([name="website"]), section[lang="ms"] .rakan-form button')].filter((e) => (e.closest('label.rf-tick') || e).getBoundingClientRect().height < 44).map((e) => e.name),
+        gold: [...document.querySelectorAll('section[lang="ms"] .rakan-form .btn-primary')].length,
         weights: [...new Set([...document.querySelectorAll('main *')].map((e) => getComputedStyle(e).fontWeight))],
       }));
       check(!s.over && !s.small.length && s.gold <= 1 && s.weights.length <= 3, `${at} ${state}: fits, 44px targets, one gold button, three weights at most (${JSON.stringify(s)})`);

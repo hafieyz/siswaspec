@@ -1,0 +1,180 @@
+/* Jadi Rakan (jadi-rakan.html): the bento page for shop owners. The form at
+   its end is styled by rakan-form.css. */
+/* One language at a time. The two radio buttons sit before everything they
+   decide, so this needs no script and no :has(). */
+.rj-lang-on { position: fixed; top: 0; left: 0; width: 1px; height: 1px; margin: 0; opacity: 0; }
+#lang-ms:checked ~ .rj-main > [lang="en"], #lang-en:checked ~ .rj-main > [lang="ms"] { display: none; }
+#lang-ms:checked ~ .rj-bar [for="lang-ms"], #lang-en:checked ~ .rj-bar [for="lang-en"] { background: var(--ink); color: var(--paper); }
+#lang-ms:focus-visible ~ .rj-bar [for="lang-ms"], #lang-en:focus-visible ~ .rj-bar [for="lang-en"] { outline: 2px solid var(--focus); outline-offset: 2px; }
+.rj-bar { display: flex; align-items: center; gap: 0.5rem; }
+.rj-bar .lang-switch { margin-left: auto; }
+.rj-bar .lang-opt { display: inline-grid; place-items: center; box-sizing: border-box; min-height: 44px; cursor: pointer; }
+.rj-bar .theme-toggle { display: grid; place-items: center; margin: 0; }
+.rj-bar .theme-toggle[hidden] { display: none; }
+.rj-bar .theme-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.rj-bar .theme-toggle-icon { grid-area: 1 / 1; transition: transform 0.4s var(--ease-out), opacity 0.25s; }
+.rj-sun, [data-theme="dark"] .rj-moon { opacity: 0; transform: rotate(-90deg) scale(0.5); }
+[data-theme="dark"] .rj-sun { opacity: 1; transform: none; }
+.rj-main { flex: 1; width: 100%; max-width: 66rem; box-sizing: border-box; margin: 0 auto; padding: var(--space-lg) var(--space-md) var(--space-2xl); color: var(--ink-2); line-height: 1.6; }
+.rj-hero h1, .rj-part, .rj-cell :is(h2, h3) { margin: 0; color: var(--ink); overflow-wrap: break-word; }
+.rj-hero h1 { font-family: var(--font-display); font-size: clamp(2.1rem, 4.6vw, 3.25rem); line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
+.rj-part, .rj-apply.doc-main h2 { scroll-margin-top: 1rem; font-family: var(--font-display); font-size: var(--text-2xl); line-height: 1.2; }
+.rj-cell :is(h2, h3) { font-size: var(--text-md); line-height: 1.35; }
+
+/* A link to #english opens at the top of the page, header included. */
+#english { scroll-margin-top: 10rem; }
+
+/* Top: the invitation, with the mascot */
+.rj-hero { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 2rem; align-items: center; padding: 1rem 0 2rem; }
+.rj-hero p, .rj-cell p, .rj-foot { margin: 0; }
+.rj-hero p { max-width: 34rem; margin-top: 1rem; font-size: var(--text-md); }
+.rj-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; margin-top: 1.5rem; }
+.rj-acts .btn-primary { min-height: 48px; padding: 0 1.4rem; font-size: var(--text-base); text-decoration: none; }
+.rj-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent-deep); font-weight: 600; text-underline-offset: 3px; }
+.rj-pal { position: relative; width: 300px; height: 300px; margin: 1.5rem auto 0; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.rj-pal::before { content: ""; position: absolute; inset: 6%; border-radius: 50%; background: color-mix(in srgb, var(--accent) 22%, var(--paper)); }
+.rj-pal img, .rj-pal canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rj-pal .rj-body { position: absolute; inset: 0; transform-origin: 50% 100%; }
+.rj-pal.is-hop .rj-body { animation: rj-hop 0.55s ease-in-out; }
+.rj-pal:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 50%; }
+.rj-say { position: absolute; z-index: 2; top: -8px; left: 50%; width: max-content; max-width: 250px; padding: 0.6rem 0.9rem; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 16px 16px 16px 3px; background: var(--card); color: var(--ink); font: 600 var(--text-sm) / 1.35 var(--font-body); text-align: left; transform: translateX(-28%) rotate(-2deg); }
+.rj-say.is-new { animation: rj-say 0.28s var(--ease-out); }
+@keyframes rj-hop { 40% { transform: translateY(-18px) scale(0.98, 1.03); } 80% { transform: scale(1.03, 0.97); } }
+@keyframes rj-say { from { opacity: 0; transform: translateX(-28%) rotate(-2deg) scale(0.9); } }
+
+/* The grid */
+.rj-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.9rem; margin: 1.1rem 0 0.9rem; }
+.rj-cell { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; padding: 1.25rem; border: 1px solid var(--rule); border-radius: 16px; background: var(--card); }
+.rj-cell > p { font-size: var(--text-base); }
+.rj-2 { grid-column: span 2; } .rj-3 { grid-column: span 3; } .rj-4 { grid-column: span 4; } .rj-6 { grid-column: 1 / -1; }
+.rj-tall { grid-row: span 2; }
+.rj-art { margin-top: auto; padding-top: 1rem; }
+.rj-foot { margin-top: 0.9rem; max-width: 46rem; }
+.rj-part { margin-top: 3.25rem; }
+.rj-cell .rj-eg { font-size: var(--text-sm); color: var(--muted); }
+
+/* Price: free, then your choice */
+.rj-price.rj-cell { display: grid; gap: 0; grid-template-columns: 4fr 7fr; align-items: stretch; padding: 0; overflow: hidden; border-color: transparent; background: var(--accent-wash); }
+.rj-price > div { padding: 1.4rem 1.5rem; }
+.rj-price > div + div { border-left: 1px dashed color-mix(in srgb, var(--accent-deep) 40%, transparent); }
+.rj-price strong { display: block; margin-bottom: 0.25rem; color: var(--ink); font: 700 var(--text-xl) / 1.2 var(--font-display); }
+
+/* 1. The place above the list */
+.rj-list { display: grid; gap: 0.5rem; }
+.rj-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.7rem 0.9rem; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); font-size: var(--text-sm); }
+.rj-row b { display: block; color: var(--ink); font-size: var(--text-base); font-weight: 600; }
+.rj-row.is-top { flex-wrap: wrap; padding: 1.15rem; background: #3b332c; color: #f3ece2; border-color: transparent; margin-bottom: 0.4rem; }
+.rj-row.is-top b { color: #fffaf2; font-size: var(--text-md); }
+.rj-badge { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 0.5rem; flex: none; padding: 0.35rem 0.7rem; border: 1px solid #c8922c; border-radius: 9px; background: linear-gradient(135deg, oklch(93% 0.07 88), oklch(84% 0.12 82) 55%, oklch(91% 0.08 88)); color: oklch(27% 0.04 68); font: 400 0.75rem / 1.15 var(--font-body); }
+.rj-badge b, .rj-row.is-top .rj-badge b { color: inherit; font: 700 0.95rem / 1.15 var(--font-display); }
+.rj-badge::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, oklch(99% 0.03 90 / 0.95) 50%, transparent 65%); transform: translateX(-110%); }
+.is-in .rj-badge::after { animation: rj-shine 1.2s 0.9s ease-out both; }
+@keyframes rj-shine { to { transform: translateX(110%); } }
+
+/* 2 and 3. Buttons that count, and the report */
+.rj-taps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
+.rj-tap { position: relative; display: grid; justify-items: center; gap: 0.25rem; min-height: 68px; padding: 0.6rem 0.2rem; border: 1px solid var(--control-border); border-radius: 12px; background: var(--paper); color: var(--ink); font: 600 var(--text-sm) / 1.2 var(--font-body); cursor: pointer; transition: transform 0.12s var(--ease-out), background 0.12s; -webkit-tap-highlight-color: transparent; }
+.rj-tap svg { width: 22px; height: 22px; color: var(--accent-deep); }
+.rj-tap:hover { background: var(--accent-wash); } .rj-tap:active { transform: scale(0.95); }
+.rj-tap i { position: absolute; top: 2px; right: 10px; color: var(--success); font: 700 var(--text-base) / 1 var(--font-body); opacity: 0; pointer-events: none; }
+.rj-tap.is-on i { animation: rj-plus 0.8s ease-out; }
+@keyframes rj-plus { 0% { opacity: 0; transform: translateY(8px); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
+.rj-main button:focus-visible, .rj-main a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.rj-rep { display: grid; gap: 0.5rem; margin: 0; }
+.rj-rep div { display: grid; grid-template-columns: 5.4rem 1fr 1.8rem; align-items: center; gap: 0.5rem; font-size: var(--text-sm); }
+.rj-rep dt { color: var(--ink-2); } .rj-rep dd { margin: 0; color: var(--ink); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.rj-rep progress { appearance: none; width: 100%; height: 10px; border: 0; border-radius: 5px; overflow: hidden; background: var(--paper-3); }
+.rj-rep progress::-webkit-progress-bar { background: var(--paper-3); } .rj-rep progress::-webkit-progress-value { background: var(--accent-deep); border-radius: 5px; transition: inline-size 0.4s var(--ease-out); } .rj-rep progress::-moz-progress-bar { background: var(--accent-deep); }
+.rj-rep .is-hit dd { animation: rj-hit 0.5s ease-out; }
+@keyframes rj-hit { 40% { transform: scale(1.5); color: var(--success); } }
+
+/* 4. The profile */
+.rj-tabs { display: flex; gap: 0.35rem; }
+.rj-tabs label { display: grid; place-items: center; box-sizing: border-box; flex: 1; min-height: 44px; padding: 0 0.3rem; border: 1px solid var(--control-border); border-radius: 10px; background: transparent; color: var(--ink-2); font: 600 var(--text-sm) / 1 var(--font-body); cursor: pointer; }
+.rj-t1:checked ~ .rj-tabs .rj-l1, .rj-t2:checked ~ .rj-tabs .rj-l2, .rj-t3:checked ~ .rj-tabs .rj-l3 { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.rj-pane { align-content: center; box-sizing: border-box; height: 128px; margin-top: 0.6rem; padding: 0.75rem 0.9rem; border-radius: 10px; background: var(--paper-2); color: var(--ink); font-size: var(--text-sm); }
+.rj-pane { display: none; }
+.rj-t1:checked ~ .rj-p1, .rj-t2:checked ~ .rj-p2, .rj-t3:checked ~ .rj-p3 { display: grid; }
+.rj-pane { animation: rj-up 0.25s var(--ease-out); }
+.rj-pane span { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.3rem 0; } .rj-pane span + span { border-top: 1px solid var(--rule); }
+.rj-pane svg { display: block; width: 100%; height: 104px; }
+
+.rj-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; width: 100%; padding-top: 0.35rem; }
+.rj-pills span { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.8rem; border-radius: 8px; background: #fbf6ef; color: #2b231b; font-weight: 600; }
+.rj-pills svg { width: 16px; height: 16px; }
+.rj-price-line { display: flex; justify-content: space-between; gap: 1rem; width: 100%; padding-top: 0.55rem; border-top: 1px solid rgb(255 255 255 / 0.18); }
+.rj-price-line b, .rj-row.is-top .rj-price-line b { display: inline; font-size: var(--text-sm); }
+/* 5. The offer code */
+.rj-ticket { padding: 1rem; border-radius: 12px; background: var(--accent-wash); }
+.rj-ticket strong { display: block; margin-bottom: 0.75rem; color: var(--ink); font: 700 var(--text-lg) / 1.25 var(--font-display); }
+.rj-code { position: relative; display: grid; place-items: center; box-sizing: border-box; width: 100%; height: 52px; padding: 0; overflow: hidden; border: 1.5px dashed var(--accent-deep); border-radius: 10px; background: var(--paper); color: var(--accent-deep); font: 700 1.05rem / 1 var(--font-body); letter-spacing: 0.06em; cursor: pointer; }
+.rj-code span { position: absolute; inset: -2px; display: grid; place-items: center; background: var(--accent-deep); color: #fff; font-size: var(--text-base); letter-spacing: 0; clip-path: polygon(0 0, calc(100% - 20px) 0, calc(100% - 32px) 100%, 0 100%); transition: transform 0.5s cubic-bezier(0.5, 0.05, 0.2, 1); }
+:root[data-theme="dark"] .rj-code span { color: oklch(20% 0.02 60); }
+.rj-code-on:checked + .rj-code span { transform: translateX(-103%); }
+
+/* 6. We help */
+.rj-help { position: relative; overflow: hidden; }
+.rj-help .rj-art { display: flex; align-items: center; gap: 0.75rem; }
+.rj-help img { width: 150px; height: 150px; margin-bottom: -1.5rem; transform-origin: 50% 100%; }
+.is-in.rj-help img { animation: rj-hop 0.6s 0.7s ease-in-out 2; }
+.rj-cell .rj-chat { margin: 0 0 0.6rem; padding: 0.55rem 0.8rem; border-radius: 14px 14px 14px 3px; background: var(--paper-2); color: var(--ink); font-size: var(--text-sm); font-weight: 600; }
+
+/* Conditions */
+.rj-terms { display: grid; gap: 0; margin: 0.4rem 0 0; padding: 0; list-style: none; }
+.rj-terms li { display: flex; align-items: center; gap: 0.75rem; min-height: 52px; margin: 0; color: var(--ink); }
+.rj-terms li + li { border-top: 1px solid var(--rule-2); }
+.rj-terms svg { flex: none; width: 26px; height: 26px; padding: 5px; box-sizing: border-box; border-radius: 50%; background: var(--success); color: var(--card); }
+.rj-terms path { stroke-dasharray: 1; }
+.is-in .rj-terms path { animation: rj-draw 0.35s ease-out backwards; }
+.is-in .rj-terms svg { animation: rj-pop 0.35s cubic-bezier(0.3, 1.7, 0.5, 1) backwards; }
+.rj-terms li:nth-child(1) :is(svg, path) { animation-delay: 0.25s; } .rj-terms li:nth-child(2) :is(svg, path) { animation-delay: 0.45s; }
+.rj-terms li:nth-child(3) :is(svg, path) { animation-delay: 0.65s; } .rj-terms li:nth-child(4) :is(svg, path) { animation-delay: 0.85s; }
+@keyframes rj-draw { from { stroke-dashoffset: 1; } } @keyframes rj-pop { from { opacity: 0; transform: scale(0); } }
+
+.rj-3 .rj-art { margin-top: 0; padding-top: 0.5rem; } .rj-3.rj-tall .rj-row { padding-block: 0.95rem; }
+/* Trust: pay, and see what does not move */
+.rj-switch { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 48px; margin-bottom: 0.6rem; padding: 0; border: 0; background: none; color: var(--ink); font: 600 var(--text-base) / 1.3 var(--font-body); text-align: left; cursor: pointer; }
+.rj-switch i { position: relative; flex: none; width: 52px; height: 30px; border-radius: 15px; background: var(--control-border); transition: background 0.2s; }
+.rj-switch i::after { content: ""; position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 50%; background: var(--card); transition: transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.rj-paid:checked + .rj-switch i { background: var(--success); } .rj-paid:checked + .rj-switch i::after { transform: translateX(22px); }
+.rj-row .rj-tag { flex: none; padding: 0.2rem 0.55rem; border-radius: 7px; background: oklch(87% 0.11 84); color: oklch(27% 0.04 68); font-weight: 600; visibility: hidden; opacity: 0; transform: scale(0.6); transition: opacity 0.2s, transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.rj-paid:checked ~ .rj-order .rj-tag { visibility: visible; opacity: 1; transform: none; }
+.rj-cell .rj-same { min-height: 1.6em; margin-top: 0.6rem; color: var(--ink); font-size: var(--text-sm); font-weight: 600; }
+.rj-plain { margin: 0.4rem 0 0; padding-left: 1.15rem; } .rj-plain li + li { margin-top: 0.5rem; }
+
+.rj-apply.doc-main { max-width: 40rem; margin: 3.25rem auto 0; padding: 0; }
+.rj-apply h2 { margin: 0 0 1rem; }
+.rj-apply .doc-back { margin-top: 1.5rem; }
+
+/* Cards arrive as they are scrolled to. Only with script, and never for people
+   who asked for less movement. */
+@media (prefers-reduced-motion: no-preference) {
+    .rj-live .rj-cell { opacity: 0; transform: translateY(26px) scale(0.985); }
+    .rj-live .rj-cell.is-in { opacity: 1; transform: none; transition: opacity 0.45s var(--ease-out), transform 0.6s cubic-bezier(0.2, 1.1, 0.4, 1); }
+    .rj-live .rj-cell.is-in:nth-child(2) { transition-delay: 0.08s; } .rj-live .rj-cell.is-in:nth-child(3) { transition-delay: 0.16s; }
+}
+@keyframes rj-up { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .rj-main *, .rj-main *::before, .rj-main *::after { animation: none !important; transition: none !important; } }
+
+@media (max-width: 860px) {
+    .rj-hero { grid-template-columns: 1fr; gap: 0; padding-top: 0; }
+    .rj-pal { order: -1; width: 190px; height: 190px; margin-top: 1.75rem; }
+    .rj-hero > div { margin-top: 1rem; }
+    .rj-2, .rj-3 { grid-column: span 3; } .rj-4 { grid-column: 1 / -1; } .rj-4.rj-tall { grid-row: auto; }
+    .rj-help { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+    .rj-2, .rj-3, .rj-4 { grid-column: 1 / -1; } .rj-tall { grid-row: auto; }
+    .rj-price.rj-cell { grid-template-columns: 1fr; padding: 0; } .rj-price > div { padding: 1.1rem; } .rj-price > div + div { border-left: 0; border-top: 1px dashed color-mix(in srgb, var(--accent-deep) 40%, transparent); }
+    .rj-acts .btn-primary { width: 100%; justify-content: center; }
+    .rj-cell { padding: 1.1rem; }
+    .rj-row.is-top { flex-direction: column; align-items: flex-start; }
+}
+
+/* Native inputs do the work for the examples, so they answer without a script. */
+.rj-art { position: relative; }
+.rj-t1:focus-visible ~ .rj-tabs .rj-l1, .rj-t2:focus-visible ~ .rj-tabs .rj-l2, .rj-t3:focus-visible ~ .rj-tabs .rj-l3, .rj-code-on:focus-visible + .rj-code, .rj-paid:focus-visible + .rj-switch { outline: 2px solid var(--focus); outline-offset: 2px; }
+.if-on, .rj-paid:checked ~ .rj-same .if-off { display: none; }
+.rj-paid:checked ~ .rj-same .if-on { display: inline; }
+.rj-ticket { position: relative; }
+@media (max-width: 380px) { .rj-bar { padding-inline: 1rem; } }

@@ -52,12 +52,14 @@ test('/admin and /rakan are noindex and no-store', () => {
 });
 
 // After `npm run build`: every hashed file Vite emits is under islands/c/,
-// and only the unhashed entry (loader.js) sits directly in islands/.
-test('dist/islands holds only loader.js; hashed chunks are in islands/c/', (t) => {
+// and only the unhashed entries (loader.js, and page-mascot.js for Jadi Rakan)
+// sit directly in islands/, where they are revalidated every time.
+test('dist/islands holds only the two entries; hashed chunks are in islands/c/', (t) => {
   const dir = new URL('../dist/islands/', import.meta.url);
   if (!existsSync(dir)) return t.skip('no dist/ yet: run npm run build');
   const top = readdirSync(dir, { withFileTypes: true }).filter((d) => d.isFile()).map((d) => d.name);
-  assert.deepEqual(top, ['loader.js']);
+  assert.deepEqual(top.sort(), ['loader.js', 'page-mascot.js']);
+  assert.deepEqual(cacheFor('/islands/page-mascot.js'), cacheFor('/islands/loader.js'));
   const chunks = readdirSync(new URL('c/', dir));
   assert.ok(chunks.length > 5 && chunks.every((f) => /-[\w-]{8}\.(js|css)$/.test(f)), `unexpected: ${chunks.join(', ')}`);
 });

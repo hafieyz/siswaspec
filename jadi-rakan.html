@@ -4,9 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Jadi Rakan SiswaSpecs | Untuk kedai komputer</title>
-    <!-- For shop owners (rakan shops plan, 2026-12-24). Malay first, English
-         below at #english. rakan-form.js puts the form where the Instagram
-         buttons are; without JavaScript those buttons stay. -->
+    <!-- For shop owners (rakan shops plan, 2026-12-24; bento page
+         2026-12-25). Both languages are here and one shows at a time: the two
+         radio buttons at the top of the body decide, so the BM | EN button
+         works without a script. rakan-form.js puts the form where the
+         Instagram buttons are; without JavaScript those buttons stay. -->
     <meta name="description" content="Untuk kedai komputer berdekatan kampus: tawaran, syarat dan cara menjadi rakan SiswaSpecs.">
     <link rel="canonical" href="https://siswaspecs.com/jadi-rakan.html">
     <meta name="theme-color" content="#fbf6ef">
@@ -16,105 +18,279 @@
     <link rel="stylesheet" href="/celebrate.css">
     <link rel="stylesheet" href="/shop-pin.css">
     <link rel="stylesheet" href="/rakan-form.css">
+    <link rel="stylesheet" href="/rakan-join.css">
     <script src="/celebrate.js" defer></script>
     <script src="/shop-info.js" defer></script>
     <script src="/shop-pin.js" defer></script>
     <script src="/rakan-form.js" defer></script>
+    <script type="module" src="/islands/page-mascot.js"></script>
 </head>
 <body class="doc-page">
-    <header class="doc-bar">
+    <input class="rj-lang-on" type="radio" name="lang" id="lang-ms" value="ms" aria-label="Bahasa Melayu" autocomplete="off" checked>
+    <input class="rj-lang-on" type="radio" name="lang" id="lang-en" value="en" aria-label="English" autocomplete="off">
+    <header class="doc-bar rj-bar">
         <a class="logo" href="/" aria-label="SiswaSpecs, laman utama"><svg class="logo-mark" aria-hidden="true" focusable="false" viewBox="280 222 470 390"><g class="logo-mark-laptop" fill="none" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M349 346V522q0 8 8 8H669q8 0 8-8V446"/><path d="M296 556H452q6 0 9 6l4 7q3 6 9 6H551q6 0 9-6l4-7q3-6 9-6H729q4 0 3 5q-8 33-40 33H333q-32 0-40-33q-1-5 3-5Z"/></g><g class="logo-mark-cap"><path d="M304 293 506 233q5-2 10 0L719 294q6 6 0 12L516 371q-5 2-10 0L304 306q-7-6 0-13Z"/><path d="M401 352 511 389 623 352V397q0 16-15 22L520 455q-9 4-18 0L416 419q-15-6-15-22Z"/><path d="M686 304H698V378q14 20 14 34a20 20 0 0 1-40 0q0-14 14-34Z"/></g></svg><span class="logo-name">Siswa<span>Specs</span></span></a>
+        <div class="lang-switch"><label class="lang-opt" for="lang-ms" lang="ms">BM</label><label class="lang-opt" for="lang-en" lang="en">EN</label></div>
+        <button type="button" class="theme-toggle" aria-label="Mod gelap" aria-pressed="false" hidden><span class="theme-toggle-icon rj-moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span><span class="theme-toggle-icon rj-sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span></button>
     </header>
-    <main class="doc-main">
+    <!-- Not deferred: it picks the language before the page below is drawn. -->
+    <script src="/rakan-join.js"></script>
+    <main class="rj-main">
         <section lang="ms">
-            <h1>Jadi Rakan SiswaSpecs</h1>
-            <p class="rakan-lead">SiswaSpecs ialah laman percuma yang membantu pelajar memilih dan menjaga laptop. Kami masih baharu dan sedang mencari kedai komputer berdekatan kampus sebagai rakan pertama, bermula dengan kawasan Cheras.</p>
-            <div class="rakan-offer">
-                <p><strong>3 bulan percuma untuk 3 kedai pertama.</strong></p>
-                <p>Selepas itu, anda pilih sendiri sama ada mahu teruskan. Harga cadangan RM30 sebulan atau RM300 setahun, bayar melalui pindahan bank atau DuitNow. Tiada caj automatik dan tiada komisen jualan.</p>
-                <p><a href="#mohon">Terus ke borang</a></p>
+            <div class="rj-hero">
+                <div>
+                    <h1>Jadi Rakan SiswaSpecs</h1>
+                    <p>SiswaSpecs ialah laman percuma yang membantu pelajar memilih dan menjaga laptop. Kami masih baharu dan sedang mencari kedai komputer berdekatan kampus sebagai rakan pertama, bermula dengan kawasan Cheras.</p>
+                    <div class="rj-acts"><a class="btn-primary" href="#mohon">Isi borang permohonan</a><a class="rj-link" href="/rakan">Log masuk rakan</a></div>
+                </div>
+                <button type="button" class="rj-pal" aria-label="Maskot SiswaSpecs, tekan untuk dengar lagi" data-lines="[&quot;Jom jadi rakan!&quot;, &quot;3 bulan pertama percuma.&quot;, &quot;Borang ambil 3 minit sahaja.&quot;, &quot;Tiada komisen jualan.&quot;]">
+                    <span class="rj-say" role="status">Jom jadi rakan!</span>
+                    <span class="rj-body"><img src="/assets/brand/siswa-mascot-still.webp" alt="" width="300" height="300"><canvas data-mascot width="300" height="300" hidden></canvas></span>
+                </button>
+            </div>
+            <div class="rj-cell rj-price">
+                <div><strong>3 bulan percuma</strong><p>untuk 3 kedai pertama.</p></div>
+                <div><h2>Selepas itu, anda pilih</h2><p>Teruskan atau berhenti. Harga cadangan RM30 sebulan atau RM300 setahun, bayar melalui pindahan bank atau DuitNow. Tiada caj automatik dan tiada komisen jualan.</p></div>
             </div>
 
-            <h2>Apa yang kedai anda dapat</h2>
-            <ul>
-                <li>Label Rakan SiswaSpecs dan ruangan khas di atas senarai kedai</li>
-                <li>Butang WhatsApp, arah dan telefon</li>
-                <li>Profil dengan foto, waktu buka, servis dan harga bermula</li>
-                <li>Ruang untuk satu tawaran pelajar dengan kod, jika anda mahu</li>
-                <li>Laporan setiap bulan: berapa kali profil dibuka dan butang ditekan</li>
-                <li>Bantuan menyediakan profil. Anda beri maklumat, kami siapkan</li>
-            </ul>
-            <p>Senarai biasa kekal percuma untuk semua kedai, sama ada menjadi rakan atau tidak.</p>
+            <h2 class="rj-part">Apa yang kedai anda dapat</h2>
+            <div class="rj-grid">
+                <div class="rj-cell rj-4 rj-tall">
+                    <h3>Ruangan khas di atas senarai</h3>
+                    <p>Kad anda muncul dahulu, dengan label Rakan SiswaSpecs, apabila pelajar mencari kedai berdekatan.</p>
+                    <div class="rj-art rj-list">
+                        <div class="rj-row is-top">
+                            <span><b>Kedai anda</b>Cheras, 1.2 km dari kampus</span>
+                            <span class="rj-badge"><img src="/assets/brand/logo-mark-rakan.svg" alt="" width="28" height="23"><span>Kedai rakan<b>SiswaSpecs</b></span></span>
+                            <span class="rj-price-line">Format Windows<b>RM50</b></span><span class="rj-price-line">Pasang SSD<b>RM40</b></span>
+                            <span class="rj-pills"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.300-4A8 8 0 1 1 8.500 19z"/></svg>WhatsApp</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Arah</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.500 3.500h3l1.500 4-2 1.500a12 12 0 0 0 6 6l1.500-2 4 1.500v3a2 2 0 0 1-2.200 2A17 17 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z"/></svg>Telefon</span></span>
+                        </div>
+                        <div class="rj-row"><span><b>Kedai lain</b>0.8 km dari kampus</span></div>
+                        <div class="rj-row"><span><b>Kedai lain</b>2.4 km dari kampus</span></div>
+                    </div>
+                </div>
+                <div class="rj-cell rj-2">
+                    <h3>Butang yang terus sampai kepada anda</h3>
+                    <p>WhatsApp, arah dan telefon. Cuba tekan.</p>
+                    <div class="rj-art rj-taps">
+                        <button type="button" class="rj-tap" data-tap="0" data-said="WhatsApp: {n} dalam laporan contoh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.300-4A8 8 0 1 1 8.500 19z"/></svg>WhatsApp<i aria-hidden="true">+1</i></button>
+                        <button type="button" class="rj-tap" data-tap="1" data-said="Arah: {n} dalam laporan contoh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Arah<i aria-hidden="true">+1</i></button>
+                        <button type="button" class="rj-tap" data-tap="2" data-said="Telefon: {n} dalam laporan contoh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.500 3.500h3l1.500 4-2 1.500a12 12 0 0 0 6 6l1.500-2 4 1.500v3a2 2 0 0 1-2.200 2A17 17 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z"/></svg>Telefon<i aria-hidden="true">+1</i></button>
+                    </div>
+                </div>
+                <div class="rj-cell rj-2">
+                    <h3>Laporan setiap bulan</h3>
+                    <p>Berapa kali profil dibuka dan butang ditekan.</p>
+                    <dl class="rj-art rj-rep">
+                        <div data-row="open"><dt>Profil dibuka</dt><progress max="60" value="48" aria-hidden="true"></progress><dd>48</dd></div>
+                        <div data-row="0"><dt>WhatsApp</dt><progress max="60" value="14" aria-hidden="true"></progress><dd>14</dd></div>
+                        <div data-row="1"><dt>Arah</dt><progress max="60" value="23" aria-hidden="true"></progress><dd>23</dd></div>
+                        <div data-row="2"><dt>Telefon</dt><progress max="60" value="6" aria-hidden="true"></progress><dd>6</dd></div>
+                    </dl>
+                    <p class="rj-eg">Nombor contoh sahaja.</p>
+                    <p class="sr-only rj-said" role="status"></p>
+                </div>
+                <div class="rj-cell rj-2">
+                    <h3>Profil yang lengkap</h3>
+                    <p>Foto, waktu buka, servis dan harga bermula.</p>
+                    <div class="rj-art" role="radiogroup" aria-label="Contoh profil">
+                        <input class="sr-only rj-t1" type="radio" name="rj-ms-tab" id="rj-ms-tab1" checked>
+                        <input class="sr-only rj-t2" type="radio" name="rj-ms-tab" id="rj-ms-tab2">
+                        <input class="sr-only rj-t3" type="radio" name="rj-ms-tab" id="rj-ms-tab3">
+                        <div class="rj-tabs"><label class="rj-l1" for="rj-ms-tab1">Foto</label><label class="rj-l2" for="rj-ms-tab2">Waktu</label><label class="rj-l3" for="rj-ms-tab3">Harga</label></div>
+                        <div class="rj-pane rj-p1"><svg viewBox="0 0 240 104" role="img" aria-label="Lukisan depan kedai"><rect x="30" y="34" width="180" height="66" rx="5" fill="#f6e3bd"/><path d="M22 34 34 10h172l12 24z" fill="#b45d18"/><path d="M58 10 50 34h28l5-24zM108 10l-3 24h30l-3-24zM157 10l5 24h28l-8-24z" fill="#fff4df"/><rect x="44" y="50" width="72" height="36" rx="3" fill="#8fb8c9"/><rect x="60" y="60" width="38" height="20" rx="2" fill="#3b332c"/><path d="M54 84h50l-6-4H60z" fill="#6b5d50"/><rect x="138" y="46" width="44" height="54" rx="3" fill="#6b3a12"/><circle cx="174" cy="74" r="2.500" fill="#f0c25e"/></svg></div>
+                        <div class="rj-pane rj-p2"><span>Isnin hingga Sabtu<b>10 pagi - 7 malam</b></span><span>Ahad<b>Tutup</b></span></div>
+                        <div class="rj-pane rj-p3"><span>Format Windows<b>RM50</b></span><span>Pasang SSD<b>RM40</b></span><span>Tukar skrin<b>Sebut harga</b></span></div>
+                    </div>
+                </div>
+                <div class="rj-cell rj-2">
+                    <h3>Tawaran pelajar, jika anda mahu</h3>
+                    <p>Satu tawaran dengan kod untuk ditunjuk di kaunter.</p>
+                    <div class="rj-art"><div class="rj-ticket">
+                        <strong>10% diskaun upah servis</strong>
+                        <input class="sr-only rj-code-on" type="checkbox" id="rj-ms-code" aria-label="Lihat kod">
+                        <label class="rj-code" for="rj-ms-code">CONTOH10<span>Lihat kod</span></label>
+                    </div></div>
+                </div>
+                <div class="rj-cell rj-2 rj-help">
+                    <h3>Kami bantu sediakan</h3>
+                    <p>Anda beri maklumat, kami siapkan profil.</p>
+                    <div class="rj-art"><img src="/assets/brand/siswa-mascot-still.webp" alt="" width="150" height="150" loading="lazy"><p class="rj-chat">Biar kami siapkan!</p></div>
+                </div>
+            </div>
+            <p class="rj-foot">Senarai biasa kekal percuma untuk semua kedai, sama ada menjadi rakan atau tidak.</p>
 
-            <h2 id="syarat">Syarat menjadi rakan</h2>
-            <ul>
-                <li>Berdaftar dengan SSM</li>
-                <li>Alamat kedai yang boleh disahkan</li>
-                <li>Harga bermula yang jelas</li>
-                <li>Beri sebut harga sebelum mula membaiki</li>
-            </ul>
+            <h2 class="rj-part" id="syarat">Adil untuk kedai dan pelajar</h2>
+            <div class="rj-grid">
+                <div class="rj-cell rj-3">
+                    <h3>Syarat menjadi rakan</h3>
+                    <ul class="rj-terms">
+                        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"/></svg>Berdaftar dengan SSM</li>
+                        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"/></svg>Alamat kedai yang boleh disahkan</li>
+                        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"/></svg>Harga bermula yang jelas</li>
+                        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"/></svg>Beri sebut harga sebelum mula membaiki</li>
+                    </ul>
+                </div>
+                <div class="rj-cell rj-3 rj-tall">
+                    <h3>Supaya pelajar terus percaya</h3>
+                    <div class="rj-art">
+                        <input class="sr-only rj-paid" type="checkbox" role="switch" id="rj-ms-paid">
+                        <label class="rj-switch" for="rj-ms-paid">Kedai B menjadi rakan berbayar<i></i></label>
+                        <div class="rj-list rj-order">
+                            <div class="rj-row"><span><b>Kedai A</b>0.8 km dari kampus</span></div>
+                            <div class="rj-row"><span><b>Kedai B</b>1.2 km dari kampus</span><span class="rj-tag">Rakan</span></div>
+                            <div class="rj-row"><span><b>Kedai C</b>2.4 km dari kampus</span></div>
+                        </div>
+                        <p class="rj-same" role="status"><span class="if-off">Cuba hidupkan suis ini.</span><span class="if-on">Label muncul. Susunan kedai terdekat tetap sama.</span></p>
+                    </div>
+                </div>
+                <div class="rj-cell rj-3">
+                    <ul class="rj-plain">
+                        <li>Kedai yang membayar dilabel dengan jelas</li>
+                        <li>Bayaran tidak mengubah ulasan, cadangan laptop atau susunan kedai terdekat</li>
+                        <li>Label ditarik balik jika ada aduan serius atau berulang. Baki bulan yang belum digunakan dipulangkan</li>
+                    </ul>
+                </div>
+            </div>
+            <p class="rj-foot">Kami tidak menjanjikan bilangan pelanggan. Tempoh percuma ini untuk kita lihat hasilnya bersama.</p>
 
-            <h2>Supaya pelajar terus percaya</h2>
-            <ul>
-                <li>Kedai yang membayar dilabel dengan jelas</li>
-                <li>Bayaran tidak mengubah ulasan, cadangan laptop atau susunan kedai terdekat</li>
-                <li>Label ditarik balik jika ada aduan serius atau berulang. Baki bulan yang belum digunakan dipulangkan</li>
-            </ul>
-            <p>Kami tidak menjanjikan bilangan pelanggan. Tempoh percuma ini untuk kita lihat hasilnya bersama.</p>
-
-            <p>Sudah jadi rakan? <a href="/rakan">Log masuk rakan</a></p>
-            <h2 id="mohon">Mohon jadi rakan</h2>
-            <div class="rakan-form">
-            <p>Hantar mesej dengan nama kedai, kawasan dan servis yang anda tawarkan.</p>
-            <p><a class="btn-primary doc-home rakan-ask" href="https://www.instagram.com/siswaspecs/" target="_blank" rel="noopener noreferrer">Mesej kami di Instagram</a></p>
+            <div class="doc-main rj-apply">
+                <h2 id="mohon">Mohon jadi rakan</h2>
+                <div class="rakan-form">
+                    <p>Hantar mesej dengan nama kedai, kawasan dan servis yang anda tawarkan.</p>
+                    <p><a class="btn-primary doc-home rakan-ask" href="https://www.instagram.com/siswaspecs/" target="_blank" rel="noopener noreferrer">Mesej kami di Instagram</a></p>
+                </div>
+                <p class="doc-back"><a class="rj-link" href="/">Kembali ke laman utama</a></p>
             </div>
         </section>
 
-        <section id="english" lang="en">
-            <h2 class="doc-lang-title">Become a SiswaSpecs partner (English)</h2>
-            <p class="rakan-lead">SiswaSpecs is a free site that helps students choose and look after a laptop. We are still new and are looking for computer shops near campuses to be our first partners, starting around Cheras.</p>
-            <div class="rakan-offer">
-                <p><strong>3 months free for the first 3 shops.</strong></p>
-                <p>After that, you decide whether to continue. The suggested price is RM30 a month or RM300 a year, paid by bank transfer or DuitNow. There are no automatic charges and no sales commission.</p>
-                <p><a href="#apply">Go to the form</a></p>
+        <section lang="en" id="english">
+            <div class="rj-hero">
+                <div>
+                    <h1>Become a SiswaSpecs partner</h1>
+                    <p>SiswaSpecs is a free site that helps students choose and look after a laptop. We are still new and are looking for computer shops near campuses to be our first partners, starting around Cheras.</p>
+                    <div class="rj-acts"><a class="btn-primary" href="#apply">Fill in the form</a><a class="rj-link" href="/rakan">Partner login</a></div>
+                </div>
+                <button type="button" class="rj-pal" aria-label="SiswaSpecs mascot, tap to hear more" data-lines="[&quot;Come and join us!&quot;, &quot;The first 3 months are free.&quot;, &quot;The form takes just 3 minutes.&quot;, &quot;No sales commission.&quot;]">
+                    <span class="rj-say" role="status">Come and join us!</span>
+                    <span class="rj-body"><img src="/assets/brand/siswa-mascot-still.webp" alt="" width="300" height="300"><canvas data-mascot width="300" height="300" hidden></canvas></span>
+                </button>
+            </div>
+            <div class="rj-cell rj-price">
+                <div><strong>3 months free</strong><p>for the first 3 shops.</p></div>
+                <div><h2>After that, you decide</h2><p>Continue or stop. The suggested price is RM30 a month or RM300 a year, paid by bank transfer or DuitNow. There are no automatic charges and no sales commission.</p></div>
             </div>
 
-            <h3>What your shop gets</h3>
-            <ul>
-                <li>The SiswaSpecs partner label and a place above the shop list</li>
-                <li>WhatsApp, directions and call buttons</li>
-                <li>A profile with photos, opening hours, services and starting prices</li>
-                <li>Room for one student offer with a code, if you want one</li>
-                <li>A monthly report: how often your profile was opened and its buttons tapped</li>
-                <li>Help with setting up. You give us the details, we prepare the profile</li>
-            </ul>
-            <p>The ordinary list stays free for every shop, partner or not.</p>
+            <h2 class="rj-part">What your shop gets</h2>
+            <div class="rj-grid">
+                <div class="rj-cell rj-4 rj-tall">
+                    <h3>A place above the list</h3>
+                    <p>Your card comes first, with the SiswaSpecs partner label, when students look for a shop nearby.</p>
+                    <div class="rj-art rj-list">
+                        <div class="rj-row is-top">
+                            <span><b>Your shop</b>Cheras, 1.2 km from campus</span>
+                            <span class="rj-badge"><img src="/assets/brand/logo-mark-rakan.svg" alt="" width="28" height="23"><span>Partner shop<b>SiswaSpecs</b></span></span>
+                            <span class="rj-price-line">Install Windows<b>RM50</b></span><span class="rj-price-line">Install an SSD<b>RM40</b></span>
+                            <span class="rj-pills"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.300-4A8 8 0 1 1 8.500 19z"/></svg>WhatsApp</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Directions</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.500 3.500h3l1.500 4-2 1.500a12 12 0 0 0 6 6l1.500-2 4 1.500v3a2 2 0 0 1-2.200 2A17 17 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z"/></svg>Call</span></span>
+                        </div>
+                        <div class="rj-row"><span><b>Another shop</b>0.8 km from campus</span></div>
+                        <div class="rj-row"><span><b>Another shop</b>2.4 km from campus</span></div>
+                    </div>
+                </div>
+                <div class="rj-cell rj-2">
+                    <h3>Buttons that lead straight to you</h3>
+                    <p>WhatsApp, directions and call. Try one.</p>
+                    <div class="rj-art rj-taps">
+                        <button type="button" class="rj-tap" data-tap="0" data-said="WhatsApp: {n} in the example report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.300-4A8 8 0 1 1 8.500 19z"/></svg>WhatsApp<i aria-hidden="true">+1</i></button>
+                        <button type="button" class="rj-tap" data-tap="1" data-said="Directions: {n} in the example report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Directions<i aria-hidden="true">+1</i></button>
+                        <button type="button" class="rj-tap" data-tap="2" data-said="Call: {n} in the example report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.500 3.500h3l1.500 4-2 1.500a12 12 0 0 0 6 6l1.500-2 4 1.500v3a2 2 0 0 1-2.200 2A17 17 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z"/></svg>Call<i aria-hidden="true">+1</i></button>
+                    </div>
+                </div>
+                <div class="rj-cell rj-2">
+                    <h3>A report every month</h3>
+                    <p>How often your profile was opened and its buttons tapped.</p>
+                    <dl class="rj-art rj-rep">
+                        <div data-row="open"><dt>Profile opened</dt><progress max="60" value="48" aria-hidden="true"></progress><dd>48</dd></div>
+                        <div data-row="0"><dt>WhatsApp</dt><progress max="60" value="14" aria-hidden="true"></progress><dd>14</dd></div>
+                        <div data-row="1"><dt>Directions</dt><progress max="60" value="23" aria-hidden="true"></progress><dd>23</dd></div>
+                        <div data-row="2"><dt>Call</dt><progress max="60" value="6" aria-hidden="true"></progress><dd>6</dd></div>
+                    </dl>
+                    <p class="rj-eg">Example numbers only.</p>
+                    <p class="sr-only rj-said" role="status"></p>
+                </div>
+                <div class="rj-cell rj-2">
+                    <h3>A complete profile</h3>
+                    <p>Photos, opening hours, services and starting prices.</p>
+                    <div class="rj-art" role="radiogroup" aria-label="Example profile">
+                        <input class="sr-only rj-t1" type="radio" name="rj-en-tab" id="rj-en-tab1" checked>
+                        <input class="sr-only rj-t2" type="radio" name="rj-en-tab" id="rj-en-tab2">
+                        <input class="sr-only rj-t3" type="radio" name="rj-en-tab" id="rj-en-tab3">
+                        <div class="rj-tabs"><label class="rj-l1" for="rj-en-tab1">Photos</label><label class="rj-l2" for="rj-en-tab2">Hours</label><label class="rj-l3" for="rj-en-tab3">Prices</label></div>
+                        <div class="rj-pane rj-p1"><svg viewBox="0 0 240 104" role="img" aria-label="Drawing of a shop front"><rect x="30" y="34" width="180" height="66" rx="5" fill="#f6e3bd"/><path d="M22 34 34 10h172l12 24z" fill="#b45d18"/><path d="M58 10 50 34h28l5-24zM108 10l-3 24h30l-3-24zM157 10l5 24h28l-8-24z" fill="#fff4df"/><rect x="44" y="50" width="72" height="36" rx="3" fill="#8fb8c9"/><rect x="60" y="60" width="38" height="20" rx="2" fill="#3b332c"/><path d="M54 84h50l-6-4H60z" fill="#6b5d50"/><rect x="138" y="46" width="44" height="54" rx="3" fill="#6b3a12"/><circle cx="174" cy="74" r="2.500" fill="#f0c25e"/></svg></div>
+                        <div class="rj-pane rj-p2"><span>Monday to Saturday<b>10 am - 7 pm</b></span><span>Sunday<b>Closed</b></span></div>
+                        <div class="rj-pane rj-p3"><span>Install Windows<b>RM50</b></span><span>Install an SSD<b>RM40</b></span><span>Replace the screen<b>Ask for a quote</b></span></div>
+                    </div>
+                </div>
+                <div class="rj-cell rj-2">
+                    <h3>A student offer, if you want one</h3>
+                    <p>One offer with a code to show at the counter.</p>
+                    <div class="rj-art"><div class="rj-ticket">
+                        <strong>10% off labour</strong>
+                        <input class="sr-only rj-code-on" type="checkbox" id="rj-en-code" aria-label="Show code">
+                        <label class="rj-code" for="rj-en-code">SAMPLE10<span>Show code</span></label>
+                    </div></div>
+                </div>
+                <div class="rj-cell rj-2 rj-help">
+                    <h3>We help you set up</h3>
+                    <p>You give us the details, we prepare the profile.</p>
+                    <div class="rj-art"><img src="/assets/brand/siswa-mascot-still.webp" alt="" width="150" height="150" loading="lazy"><p class="rj-chat">Leave it to us!</p></div>
+                </div>
+            </div>
+            <p class="rj-foot">The ordinary list stays free for every shop, partner or not.</p>
 
-            <h3 id="terms">To become a partner</h3>
-            <ul>
-                <li>Registered with SSM</li>
-                <li>A shop address we can check</li>
-                <li>Clear starting prices</li>
-                <li>Give a quote before starting a repair</li>
-            </ul>
+            <h2 class="rj-part" id="terms">Fair to shops and students</h2>
+            <div class="rj-grid">
+                <div class="rj-cell rj-3">
+                    <h3>To become a partner</h3>
+                    <ul class="rj-terms">
+                        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"/></svg>Registered with SSM</li>
+                        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"/></svg>A shop address we can check</li>
+                        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"/></svg>Clear starting prices</li>
+                        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7.500"/></svg>Give a quote before starting a repair</li>
+                    </ul>
+                </div>
+                <div class="rj-cell rj-3 rj-tall">
+                    <h3>So students keep trusting the list</h3>
+                    <div class="rj-art">
+                        <input class="sr-only rj-paid" type="checkbox" role="switch" id="rj-en-paid">
+                        <label class="rj-switch" for="rj-en-paid">Shop B becomes a paying partner<i></i></label>
+                        <div class="rj-list rj-order">
+                            <div class="rj-row"><span><b>Shop A</b>0.8 km from campus</span></div>
+                            <div class="rj-row"><span><b>Shop B</b>1.2 km from campus</span><span class="rj-tag">Partner</span></div>
+                            <div class="rj-row"><span><b>Shop C</b>2.4 km from campus</span></div>
+                        </div>
+                        <p class="rj-same" role="status"><span class="if-off">Try turning this on.</span><span class="if-on">The label appears. The nearest-first order stays the same.</span></p>
+                    </div>
+                </div>
+                <div class="rj-cell rj-3">
+                    <ul class="rj-plain">
+                        <li>Shops that pay are clearly labelled</li>
+                        <li>Payment never changes reviews, laptop suggestions or the nearest-first order</li>
+                        <li>The label is taken away after serious or repeated complaints. Unused months are refunded</li>
+                    </ul>
+                </div>
+            </div>
+            <p class="rj-foot">We can't promise how many customers you will get. The free months are for us to see the results together.</p>
 
-            <h3>So students keep trusting the list</h3>
-            <ul>
-                <li>Shops that pay are clearly labelled</li>
-                <li>Payment never changes reviews, laptop suggestions or the nearest-first order</li>
-                <li>The label is taken away after serious or repeated complaints. Unused months are refunded</li>
-            </ul>
-            <p>We can't promise how many customers you will get. The free months are for us to see the results together.</p>
-
-            <p>Already a partner? <a href="/rakan">Partner login</a></p>
-            <h3 id="apply">Apply to become a partner</h3>
-            <div class="rakan-form">
-            <p>Send us a message with your shop name, area and the services you offer.</p>
-            <p><a class="btn-primary doc-home rakan-ask" href="https://www.instagram.com/siswaspecs/" target="_blank" rel="noopener noreferrer">Message us on Instagram</a></p>
+            <div class="doc-main rj-apply">
+                <h2 id="apply">Apply to become a partner</h2>
+                <div class="rakan-form">
+                    <p>Send us a message with your shop name, area and the services you offer.</p>
+                    <p><a class="btn-primary doc-home rakan-ask" href="https://www.instagram.com/siswaspecs/" target="_blank" rel="noopener noreferrer">Message us on Instagram</a></p>
+                </div>
+                <p class="doc-back"><a class="rj-link" href="/en/">Back to the home page</a></p>
             </div>
         </section>
-
-        <p class="doc-back"><a class="doc-home" href="/">Kembali ke laman utama</a></p>
     </main>
 </body>
 </html>
