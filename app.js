@@ -1006,9 +1006,25 @@ const app = {
     // Where distances are measured from: the visitor's position when they gave
     // it, otherwise the chosen campus. null: no distances.
     shopOrigin: function() {
-        if (this.state.userPos) return { lat: this.state.userPos.lat, lon: this.state.userPos.lon, name: tr('shops.you') };
+        if (this.state.userPos) return { lat: this.state.userPos.lat, lon: this.state.userPos.lon, name: this.state.userPos.name || tr('shops.you') };
         const id = (document.getElementById('shop-campus') || {}).value;
         return (this.state.campuses || []).find(c => c.id === id) || null;
+    },
+
+    // The link on a partner's own page: students get a card within 10 km only,
+    // so this starts from the shop itself. An unknown id changes nothing, and
+    // a campus or location chosen while the answer is on its way wins.
+    startFromPartner: function(id) {
+        const run = this._locating = {};
+        this.loadPartners().then(() => {
+            const p = (this.state.partners || []).find(x => x.id === id);
+            if (!p || this._locating !== run) return;
+            this.state.userPos = { lat: p.lat, lon: p.lon, name: p.name };
+            const sel = document.getElementById('shop-campus');
+            if (sel) sel.value = '';
+            this.setOriginNote(tr('shops.from-partner', { name: p.name }));
+            if (this._shopsLoaded) this.renderShops();
+        });
     },
 
     chooseCampus: function() {
@@ -1884,6 +1900,7 @@ const app = {
     DEFAULT_TAB: 'dashboard',
 
     // #/explore/models -> {tab:'explore', sub:'models', id:null}
+    // #/explore/shops/rk-1 -> {tab:'explore', sub:'shops', id:'rk-1'}
     // #/qa/q-3         -> {tab:'qa', sub:null, id:'q-3'}
     parseHash: function(raw) {
         const h = String(raw || '').replace(/^#\/?/, '');
@@ -1908,6 +1925,7 @@ const app = {
         let id = null;
         if (tab === 'explore') {
             sub = ['reviews', 'shops', 'models'].includes(parts[1]) ? parts[1] : null;
+            if (sub === 'shops' && parts[2]) id = parts[2];
         } else if (tab === 'qa' && parts[1]) {
             id = parts[1];
         } else if (tab === 'compare' && parts[1]) {
@@ -1931,6 +1949,7 @@ const app = {
             this.showTab(r.tab);
             if (r.tab === 'explore' && r.sub) this.switchSubtab(r.sub, { silent: true });
             else if (r.tab === 'explore') this.applyDefaultSubtab();
+            if (r.sub === 'shops' && r.id) this.startFromPartner(r.id);
             if (r.tab === 'compare' && r.id) this.applyShortlistFromToken(r.id);
             if (r.tab === 'qa' && r.id) this.focusQuestion(r.id);
         };

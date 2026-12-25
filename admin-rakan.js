@@ -997,12 +997,14 @@
         why.hidden = !why.textContent;
       };
       publishState();
+      const near = p.state !== 'ended' && room(p, data.partners, data.campuses, p.id);
+      const far = near && near.nearest && near.km > NEAR_KM && element('p', `The nearest campus is ${near.nearest.name}, ${distance(near.km)} away. Students see this card only when they use their own location within ${NEAR_KM} km of the shop.`, 'quiet rk-far');
       const totals = (name, t) => [name, `${t.open} opened, ${t.whatsapp} WhatsApp, ${t.directions} directions, ${t.phone} calls, ${t.code} code views`];
       const last = p.taps.lastMonth;
       const [y, m] = today().split('-').map(Number);
       const month = new Intl.DateTimeFormat('ms-MY', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 2, 1)));
       const report = `Hai, ini laporan ${month} untuk ${shopName(p)} di SiswaSpecs. Kad dibuka: ${last.open}. WhatsApp: ${last.whatsapp}. Arah: ${last.directions}. Telefon: ${last.phone}. Kod dilihat: ${last.code}. Ini jumlah tekanan sahaja, kami tidak tahu siapa yang menekan.`;
-      add(card, add(element('header', null, 'rk-head'), element('h3', period(p)), badge(...STATES[p.state])),
+      add(card, add(element('header', null, 'rk-head'), element('h3', period(p)), badge(...STATES[p.state])), far,
         p.startsOn && facts([totals('This month', p.taps.thisMonth), totals('Last month', last)]),
         add(element('div', null, 'rk-acts'), publish, p.startsOn && p.state !== 'ended' && link("Send last month's report", whatsapp(p.contactPhone, report), 'outline')), why);
       return card;

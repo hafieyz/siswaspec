@@ -219,11 +219,18 @@
         });
     }
 
+    function metres(a, b) {
+        const rad = Math.PI / 180;
+        const h = Math.sin((b.lat - a.lat) * rad / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin((b.lon - a.lon) * rad / 2) ** 2;
+        return 2 * 6371000 * Math.asin(Math.sqrt(h));
+    }
+
     let campuses = null;
+    // No campus on our list within 10 km. Needs no map.
     async function isFar(at) {
         campuses = campuses || fetch('/data/campuses.json').then((r) => r.json()).then((d) => d.campuses);
         const list = await campuses.catch(() => { campuses = null; return []; });
-        return list.length > 0 && !list.some((c) => window.L.latLng(spot(at)).distanceTo(spot(c)) <= NEAR_M);
+        return list.length > 0 && !list.some((c) => metres(at, c) <= NEAR_M);
     }
 
     // Label, button, and after placing: the still map, "marked" and Change.
@@ -276,5 +283,5 @@
     // An address box holding a link: the map has taken over what links were for.
     const isLink = (text) => /https?:\/\/|\bwww\.|\bgoo\.gl\b|\bgoogle\.com/i.test(text);
 
-    window.ShopPin = { pick, still, field, isLink };
+    window.ShopPin = { pick, still, field, isLink, isFar };
 })();

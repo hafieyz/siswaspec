@@ -26,7 +26,7 @@ const FAR = partner({ id: 'rk-far', lat: 3.3, lon: 101.9, name: 'Contoh Jauh' })
 // The worst photo for white text: pure white.
 const WHITE = '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600"><rect width="900" height="600" fill="#fff"/></svg>';
 
-async function open(browser, { lang = 'ms', width = 1280, height = 900, theme = 'light', partners = [FAR, SECOND, partner(), THIRD], feePaid = false, api = 200, photo = 200, delay = 0, ctxOpts = {} } = {}) {
+async function open(browser, { lang = 'ms', width = 1280, height = 900, theme = 'light', partners = [FAR, SECOND, partner(), THIRD], feePaid = false, api = 200, photo = 200, delay = 0, ctxOpts = {}, at = '' } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, ...ctxOpts });
   await ctx.addInitScript((t) => { localStorage.setItem('siswaSpecs_theme', t); window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective)); }, theme);
   const taps = []; const asked = []; const errors = [];
@@ -42,7 +42,7 @@ async function open(browser, { lang = 'ms', width = 1280, height = 900, theme = 
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push(String(e)));
   const files = []; p.on('request', (r) => files.push(r.url()));
-  await p.goto(SITE + (lang === 'en' ? '/en/' : '/index.html') + '#/explore/shops');
+  await p.goto(SITE + (lang === 'en' ? '/en/' : '/index.html') + '#/explore/shops' + at);
   await p.waitForSelector('#shop-list .shop-card');
   if (api === 200 && partners.length && !delay) await p.waitForSelector('.rakan-card, #rakan-shops[data-ready]', { state: 'attached' });
   return { ctx, p, taps, asked, errors, files };
@@ -52,6 +52,31 @@ const isOpen = (c) => c.locator('details').evaluate((d) => d.open);
 const noMotion = { ctxOpts: { reducedMotion: 'reduce' } };
 
 const parts = {
+  // The link on a partner's own page: students near UPTM do not get this card.
+  async own(browser) {
+    for (const [lang, delay, width] of [['ms', 0, 1280], ['en', 1800, 320]]) {
+      const ms = lang === 'ms';
+      const { ctx, p, errors } = await open(browser, { lang, delay, width, at: '/rk-far', partners: [partner(), FAR] });
+      await p.waitForFunction(() => document.querySelector('.rakan-card h3')?.textContent === 'Contoh Jauh');
+      check(JSON.stringify(await names(p)) === '["Contoh Jauh"]' && (await p.textContent('#shop-list .shop-name')).startsWith('Contoh Jauh'), `${lang}: a link to one partner starts from that shop, with its card on top`);
+      check(await p.inputValue('#shop-campus') === '' && (await p.textContent('#shop-origin-note')) === (ms ? 'Anda melihat dari lokasi Contoh Jauh. Pilih kampus untuk tukar.' : 'You are looking from where Contoh Jauh is. Pick a campus to change.'), `${lang}: and the page says so (${await p.textContent('#shop-origin-note')})`);
+      check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${lang}: nothing sticks out at ${width}`);
+      if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/own-${width}.png` });
+      await p.selectOption('#shop-campus', 'uptm');
+      check(JSON.stringify(await names(p)) === '["Kedai Komputer Contoh"]' && (await p.textContent('#shop-origin-note')) === '', `${lang}: a campus takes over again`);
+      check(!errors.length, `${lang}: no errors (${errors})`);
+      await ctx.close();
+    }
+    const { ctx, p } = await open(browser, { at: '/rk-gone%3Cb%3E' });
+    check((await names(p)).length === 3 && await p.inputValue('#shop-campus') === 'uptm', 'a shop that is no longer a partner: the page as usual');
+    await ctx.close();
+    const slow = await open(browser, { at: '/rk-far', delay: 2500 });
+    await slow.p.selectOption('#shop-campus', 'um');
+    await slow.p.waitForFunction(() => window.RakanCards); await slow.p.waitForTimeout(300);
+    check(await slow.p.inputValue('#shop-campus') === 'um', 'a campus chosen while waiting is kept');
+    await slow.ctx.close();
+  },
+
   async section(browser) {
     for (const lang of ['ms', 'en']) {
       const ms = lang === 'ms';

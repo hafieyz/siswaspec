@@ -493,6 +493,7 @@
   "shops.no-location-list": "Your location can't be used. Choose a campus to sort by distance.",
   "shops.no-phone": "No phone number",
   "shops.none-near": "We don't have a shop within 5 km of {name} yet. These are the closest.",
+  "shops.from-partner": "You are looking from where {name} is. Pick a campus to change.",
   "shops.sorted-nearest": "Sorted from your location. It is not sent to us.",
   "shops.you": "you",
   "html.shops.dekat-kampus": "Near campus",

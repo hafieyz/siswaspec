@@ -316,6 +316,23 @@ const parts = {
     await ctx.close();
   },
 
+  async far(browser) {
+    const api = fakeApi({ partners: [partner('rk-1', { lat: 5.5185, lon: 100.5349, draft: { ...structuredClone(EMPTY), name: 'Kedai Jauh' } }), live('rk-2')] });
+    const { ctx, p, errors } = await open(browser, api);
+    await p.getByRole('button', { name: 'Partners', exact: true }).click();
+    const rows = p.locator('.rk-open');
+    await rows.filter({ hasText: 'Kedai Jauh' }).click();
+    const note = await p.locator('.rk-far').textContent();
+    check(note === 'The nearest campus is USM, 31.6 km away. Students see this card only when they use their own location within 10 km of the shop.', `before publishing, a far shop says who will see it (${note})`);
+    if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/far-admin.png`, fullPage: true });
+    await press(p, 'Back to partners');
+    await rows.filter({ hasNotText: 'Kedai Jauh' }).first().click();
+    await p.locator('.rk-title').waitFor();
+    check(await p.locator('.rk-far').count() === 0, 'a shop near a campus does not');
+    await clean(p, errors, 'far shop');
+    await ctx.close();
+  },
+
   async period(browser) {
     const api = fakeApi({ partners: [live('rk-1'), partner('rk-2', { state: 'ended', endedOn: '2026-12-01' })] });
     const { ctx, p, errors } = await open(browser, api);
