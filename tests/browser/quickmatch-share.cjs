@@ -96,6 +96,8 @@ const parts = {
     check(!small.length, `every control is at least 44px (${small})`);
     for (const w of [360, 390]) {
       await p.setViewportSize({ width: w, height: 844 });
+      await p.waitForFunction((n) => innerWidth === n, w);
+      await p.waitForTimeout(500); // the buttons ease to their new padding
       const over = await p.$$eval('#share-sheet .share-more > *', (els) => els.filter((e) => e.offsetParent && (e.lastChild.getBoundingClientRect().width > e.clientWidth - 4 || (innerWidth > 380 && e.lastChild.getBoundingClientRect().height > 24))).map((e) => e.textContent));
       check(!over.length, `${w}px: button labels fit${w > 380 ? ' on one line' : ''} (${over})`);
     }
@@ -209,6 +211,15 @@ const parts = {
       if (bad === 'seller-cs') { await p.click('#qm-cat-cards [data-arg="CS"]'); await p.waitForTimeout(200); check(!(await p.$('#qm-link-note')), 'the line goes once they start'); }
       await ctx.close();
     }
+
+    // The link is fine but the internet dropped: don't blame the link.
+    ({ ctx, p } = await load(browser, { hash: '#/explore' }));
+    await p.route(/quickmatch-share\.js/, (r) => r.abort());
+    await p.evaluate(() => { location.hash = '#/quickmatch/cs-4000-performance'; });
+    await p.waitForTimeout(600);
+    text = await p.innerText('#view-quickmatch');
+    check(await p.isVisible('#qm-step-1') && /Semak internet/.test(text) && !/tidak lengkap/.test(text), 'no internet: says so, not that the link is broken');
+    await ctx.close();
   },
 
   // ---- Language: the sharer's, unless the receiver chose one before ----

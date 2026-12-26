@@ -4756,12 +4756,13 @@ const app = {
         this.clearQmShareBox();
         for (let i = 1; i <= 3; i++) document.getElementById(`qm-step-${i}`).classList.add('hidden');
         document.getElementById('qm-results').classList.add('hidden');
-        this.loadQmShare().then(() => QmShare.openLink(id), () => false).then(ok => {
+        let line = 'qms.broken';
+        this.loadQmShare().then(() => QmShare.openLink(id), () => { line = 'qms.load-failed'; return false; }).then(ok => {
             if (ok || this._qmShared !== id) return;
             history.replaceState(null, '', this.buildHash('quickmatch'));
             leave();
             const cards = document.getElementById('qm-cat-cards');
-            cards.before(this.el('p', { id: 'qm-link-note', class: 'qm-note', role: 'status', text: tr('qms.broken') }));
+            cards.before(this.el('p', { id: 'qm-link-note', class: 'qm-note', role: 'status', text: tr(line) }));
         });
     },
 
