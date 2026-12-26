@@ -104,7 +104,7 @@ const TOAST_ACTION = ':is([data-sonner-toast][data-front="true"]:not([data-remov
     await t.p.click('#ai-log .ai-turn:nth-child(1) .ai-card [data-act="ai-compare"]');
     await t.p.waitForTimeout(200);
     check(await t.p.evaluate(() => app.state.compareList.length === 1 && app.state.compareList[0].endsWith('1')), 'an earlier card\'s Bandingkan adds it');
-    check(await t.p.$$eval('#ai-log .ai-turn:nth-child(1) a.ai-card-whatsapp', (e) => e.length) === 2, 'earlier cards keep WhatsApp');
+    check(await t.p.$$eval('#ai-log .ai-turn:nth-child(1) button.ai-card-share', (e) => e.length) === 2, 'earlier cards keep Kongsi');
 
     // A new turn leaves earlier turns as they were (the open breakdown stays open)
     const before = await t.p.evaluate(() => { window.__firstTurn = document.querySelector('#ai-log .ai-turn'); return true; });

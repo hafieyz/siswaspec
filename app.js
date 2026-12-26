@@ -1677,8 +1677,8 @@ const app = {
         const focused = document.activeElement && grid.contains(document.activeElement)
             ? document.activeElement.closest('.model-card') : null;
         const refocusId = focused ? focused.getAttribute('data-id') : null;
-        // Which control on the card had focus (shop link, WhatsApp, Bandingkan).
-        const refocusPart = focused ? ['model-cta', 'model-whatsapp', 'model-compare', 'model-card-main']
+        // Which control on the card had focus (shop link, Kongsi, Bandingkan).
+        const refocusPart = focused ? ['model-cta', 'model-share', 'model-compare', 'model-card-main']
             .find(c => document.activeElement.classList.contains(c)) : null;
 
         grid.textContent = '';
@@ -1703,7 +1703,7 @@ const app = {
             const shopLabel = shop === 'lazada' ? 'Lazada' : 'Shopee';
             const href = this.safeShopUrl(m.url, shop);
             // WhatsApp share spec: the card holds three controls (shop link,
-            // WhatsApp, Bandingkan), so it can't be one link any more (a link
+            // Kongsi, Bandingkan), so it can't be one link any more (a link
             // can't contain buttons). The photo and name stay one shop link
             // for the mouse; "Lihat di …" is the named link for keyboards and
             // screen readers, so the photo link is skipped by both.
@@ -1815,7 +1815,7 @@ const app = {
                 main.appendChild(shop);
             }
 
-            // "Lihat di …" (full width), then WhatsApp and Bandingkan (WhatsApp
+            // "Lihat di …" (full width), then Kongsi and Bandingkan (WhatsApp
             // share spec). Phones put the three in one row.
             const name = tidy || m.name;
             const actions = document.createElement('div');
@@ -1826,10 +1826,11 @@ const app = {
                 cta.append(this.shopIcon(shop, 20), this.el('span', null, [this.el('span', { class: 'cta-long', text: tr('models.view-on') }), shopLabel]));
                 cta.setAttribute('aria-label', tr('models.open-on-aria', { name, shopLabel }));
                 actions.appendChild(cta);
-                actions.appendChild(this.whatsappButton({
-                    name: name, priceRm: m.priceRm, shop: shop, url: href,
-                    date: this.state.modelShopDate && this.state.modelShopDate[shop]
-                }, 'btn-secondary model-whatsapp', 'listing_whatsapp_share'));
+                actions.appendChild(this.shareButton({
+                    name: name, priceRm: m.priceRm, priceFrom: m.priceFrom, used: m.used, shop: shop, url: href,
+                    date: this.state.modelShopDate && this.state.modelShopDate[shop],
+                    specs: (this.state.modelSpecs || {})[m.id]
+                }, 'btn-secondary model-share', 'listing_share'));
             }
             if (m.id !== undefined && m.id !== null) {
                 const cid = this.COMPARE_LISTING_PREFIX + String(m.id);
@@ -2308,6 +2309,7 @@ const app = {
         // Peer summary strip and card badge; after Lucide "users" (ISC).
         users:     [['path', { d: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2' }], ['circle', { cx: 9, cy: 7, r: 4 }],
                     ['path', { d: 'M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75' }]],
+        share:     [['path', { d: 'M12 15V4M8 7.5L12 3.5l4 4M5 12v7a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-7' }]],
         store:     [['path', { d: 'M4 10v10h16V10M3 10l1.5-6h15L21 10a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM10 20v-5h4v5' }]],
         minus:     [['path', { d: 'M5 12h14' }]],
         plus:      [['path', { d: 'M5 12h14M12 5v14' }]]
@@ -2368,41 +2370,19 @@ const app = {
         img.addEventListener('error', () => img.remove(), { once: true });
     },
 
-    // ---- WhatsApp share (docs/specs/whatsapp-share.md) ---------------------
-    // One message from every card: the laptop, its price and shop with the
-    // fetch date, the affiliate link, and the site. No "(pautan affiliate)"
-    // note after the link (owner, 2026-12-06).
+    // ---- Sharing one laptop (docs/specs/listing-share.md) ------------------
+    // "Kongsi" on Cari Model and chat cards opens the Kongsi sheet: a friend's
+    // side and a seller's side. `event` is the start of the counted name.
     SITE_URL: 'https://siswaspecs.com',
-    whatsappText: function(o) {
-        const shopLabel = o.shop === 'lazada' ? 'Lazada' : 'Shopee';
-        const price = Number(o.priceRm);
-        const ts = o.date ? Date.parse(o.date) : NaN;
-        const when = Number.isFinite(ts)
-            ? tr('wa.price-on', { date: new Date(ts).toLocaleDateString(this.locale(), { day: 'numeric', month: 'short' }) }) : '';
-        return [
-            tr('wa.is-this-ok'),
-            String(o.name || '').replace(/\s+/g, ' ').trim(),
-            (Number.isFinite(price) && price > 0 ? tr('wa.price-at', { price: this.formatPrice(price), shopLabel }) : tr('wa.at', { shopLabel })) + when,
-            o.url,
-            '',
-            tr('wa.found-on'),
-            this.SITE_URL
-        ].join('\n');
-    },
-
-    // A link to wa.me with the message filled in; `event` is counted on tap.
-    whatsappButton: function(o, cls, event) {
-        const a = this.el('a', {
-            class: cls, href: 'https://wa.me/?text=' + encodeURIComponent(this.whatsappText(o)),
-            target: '_blank', rel: 'noopener noreferrer',
-            'aria-label': tr('wa.send-aria', { name: String(o.name || '').replace(/\s+/g, ' ').trim() })
+    shareButton: function(o, cls, event) {
+        const name = String(o.name || '').replace(/\s+/g, ' ').trim();
+        const btn = this.el('button', { type: 'button', class: cls, 'aria-haspopup': 'dialog', 'aria-label': tr('lst.share-aria', { name }) },
+            [this.lineIcon('share', 'cta-icon'), tr('wa.share')]);
+        btn.addEventListener('click', () => {
+            this.loadShare('/listing-share.js').then(() => ListingShare.open(Object.assign({ event: event }, o)))
+                .catch(() => this.showToast(tr('qms.load-failed')));
         });
-        // "Kongsi" beside the WhatsApp logo (owner's wording, 2026-12-12).
-        a.append(this.shopIcon('whatsapp', 20), tr('wa.share'));
-        const counted = () => { if (typeof advisor !== 'undefined' && advisor.track) advisor.track(event); };
-        a.addEventListener('click', counted);
-        a.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
-        return a;
+        return btn;
     },
 
     // Bandingkan on a Teroka card: in, or out again.
@@ -4700,16 +4680,20 @@ const app = {
     QM_DEFAULT_BUDGET: 4000,
 
     // ---- Sharing a result (docs/specs/quickmatch-share.md) ---------------
-    // The sheet and the shared page come in two files, asked for once there is
-    // a result or a link. A failed load may be tried again.
-    loadQmShare: function() {
-        this._qmShareAsked = this._qmShareAsked || Promise.all([
-            this.loadFile('link', { rel: 'stylesheet', href: '/share-sheet.css' }),
-            this.loadFile('script', { src: '/share-sheet.js' }),
-            this.loadFile('script', { src: '/quickmatch-share.js' })
-        ]).catch(err => { this._qmShareAsked = null; throw err; });
-        return this._qmShareAsked;
+    // The sheet and what goes in it come in their own files, asked for once
+    // they are needed. A failed load may be tried again.
+    loadShare: function(file) {
+        this._shareAsked = this._shareAsked || {};
+        const once = (href, load) => {
+            this._shareAsked[href] = this._shareAsked[href] || load().catch(err => { delete this._shareAsked[href]; throw err; });
+            return this._shareAsked[href];
+        };
+        return Promise.all([
+            once('/share-sheet.css', () => this.loadFile('link', { rel: 'stylesheet', href: '/share-sheet.css' })),
+            ...['/share-sheet.js', file].map(src => once(src, () => this.loadFile('script', { src })))
+        ]);
     },
+    loadQmShare: function() { return this.loadShare('/quickmatch-share.js'); },
 
     // Every result pane ends here with what it shows: items is empty when
     // nothing fits the budget (a seller can still be asked).

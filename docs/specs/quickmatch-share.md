@@ -54,6 +54,6 @@ Totals only: `quickmatch_share_friend|seller` (once per side per opening, at
 the first share, save, copy, WhatsApp or show) and
 `quickmatch_open_friend|seller`. Opening a link is not a `quickmatch_completed`.
 
-## Next
+## See also
 
-Cari Model and chat cards move to the same sheet in a later PR.
+One laptop, from Cari Model or a chat card: `listing-share.md`.

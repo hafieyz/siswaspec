@@ -5,7 +5,8 @@
  *
  * ShareSheet.open({ title, side, sides }) where sides is
  *   { friend: build, seller: build } and build({ extra }) returns
- *   { card, text, link, note, event, toggle: { label, hint } | null }
+ *   { card, text, link, note, event, toggle: { label, hint } | null,
+ *     copy: { label, text } }   what the copy button gives; left out: the link
  *
  * The preview IS the picture: one canvas, 1080 x 1350, drawn here and sent as
  * it is. Nothing leaves the browser until the person shares it.
@@ -89,6 +90,7 @@
 
   // card: { tone, title, sub: [], foot, items: [{ name, price, score, label, good }] }
   //    or { tone, title, sub: [], foot, rows: [[k, v]], examplesTitle, examples: [] }
+  //    or { tone, title, sub: [], foot, name, price, priceNote, rows } for one laptop
   function draw(canvas, card, pal) {
     const g = canvas.getContext('2d');
     const t = TONES[card.tone];
@@ -98,11 +100,27 @@
 
     g.font = '700 94px ' + DISPLAY;
     let y = 168;
-    wrap(g, card.title, 610, 2).forEach((l) => { put(g, l, PAD, y, '700 94px ' + DISPLAY, t.ink, { max: 610, shrinkTo: 70 }); y += 98; });
+    let title = wrap(g, card.title, 610, 2);
+    // Two even lines, not one word alone on the second.
+    for (let max = 600; title.length === 2 && max > 300; max -= 10) {
+      const t2 = wrap(g, card.title, max, 3);
+      if (t2.length !== 2 || t2.some((l) => l.endsWith('…'))) break;
+      title = t2;
+    }
+    title.forEach((l) => { put(g, l, PAD, y, '700 94px ' + DISPLAY, t.ink, { max: 610, shrinkTo: 70 }); y += 98; });
     y -= 24;
     card.sub.forEach((l) => { put(g, l, PAD, y, '600 48px ' + BODY, t.sub, { max: 610, shrinkTo: 38 }); y += 62; });
 
-    const top = 540, bottom = 1192, x0 = 106, x1 = 974;
+    const x0 = 106, x1 = 974;
+    let top = 540, bottom = 1192, nameLines = [], step = 72;
+    if (card.name) { // as tall as what we know about the laptop, in the middle
+      g.font = '700 58px ' + DISPLAY;
+      nameLines = wrap(g, card.name, x1 - x0, 2);
+      const n = card.rows.length, fixed = (n ? 110 : 74) + nameLines.length * 66 + (card.priceNote ? 74 : 0);
+      if (n) step = Math.max(72, Math.min(96, (722 - fixed) / n));
+      const h = Math.min(722, fixed + n * step);
+      top = Math.round(470 + (722 - h) / 2); bottom = top + h;
+    }
     g.fillStyle = PANEL.bg;
     g.beginPath();
     if (g.roundRect) g.roundRect(54, top, W - 108, bottom - top, 50); else g.rect(54, top, W - 108, bottom - top);
@@ -121,10 +139,19 @@
       });
     } else {
       let r = top + 90;
+      if (card.name) {
+        nameLines.forEach((l) => { put(g, l, x0, r, '700 58px ' + DISPLAY, PANEL.ink, { max: x1 - x0 }); r += 66; });
+        if (card.priceNote) {
+          const w = card.price ? put(g, card.price, x0, r + 8, '700 58px ' + BODY, PANEL.ink) + 24 : 0;
+          put(g, card.priceNote, x0 + w, r + 8, '400 46px ' + BODY, PANEL.soft, { max: x1 - x0 - w });
+          r += 74;
+        }
+        if (card.rows.length) { rule(g, x0, x1, r - 26); r += step - 28; }
+      }
       card.rows.forEach(([k, v]) => {
-        const w = put(g, v, x1, r, '700 50px ' + BODY, PANEL.ink, { right: true });
+        const w = put(g, v, x1, r, '700 50px ' + BODY, PANEL.ink, { right: true, max: 640, shrinkTo: 40 });
         put(g, k, x0, r, '400 50px ' + BODY, PANEL.soft, { max: x1 - x0 - w - 30 });
-        r += 72;
+        r += step;
       });
       if (card.examples && card.examples.length) {
         r = Math.max(r - 24, 872);
@@ -139,7 +166,7 @@
 
   // The same content in words, for people who can't see the picture.
   function describe(card) {
-    return [card.title, ...card.sub,
+    return [card.title, ...card.sub, card.name, [card.price, card.priceNote].filter(Boolean).join(' '),
       ...(card.items || []).map((it) => [it.name, it.price, it.label, it.score].filter(Boolean).join(', ')),
       ...(card.rows || []).map((r) => r.join(': ')),
       card.examples && card.examples.length ? card.examplesTitle + ': ' + card.examples.join(', ') : '',
@@ -208,10 +235,14 @@
     else if (what === 'save') savePicture(btn);
     else if (what === 'show') full(true);
     else if (what === 'copy') {
-      copy(now.content.link).then(() => doing(btn, tr('sheet.copied')), () => say(tr('sheet.copy-failed')));
+      copy(toCopy()).then(() => doing(btn, tr('sheet.copied')), () => say(tr('sheet.copy-failed')));
     }
     counted();
   }
+  const toCopy = () => {
+    const c = now.content;
+    return c.copy ? c.copy.text || c.text + '\n' + c.link : c.link;
+  };
   function full(on) {
     dialog.classList.toggle('is-full', on);
     (on ? ui.unshow : ui.show).focus();
@@ -251,6 +282,8 @@
     ui.wa.addEventListener('click', counted);
     ui.wa.addEventListener('auxclick', (e) => { if (e.button === 1) counted(); });
     dialog.addEventListener('cancel', (e) => { if (dialog.classList.contains('is-full')) { e.preventDefault(); full(false); } });
+    // The page's own keys (the chat closes on Escape) wait until this is shut.
+    dialog.addEventListener('keydown', (e) => e.stopPropagation());
     dialog.addEventListener('close', () => { dialog.classList.remove('is-full'); now = null; drawing++; });
     document.body.appendChild(dialog);
   }
@@ -288,6 +321,7 @@
     const c = now.content = now.sides[now.side]({ extra: now.extra });
     const all = c.text + '\n' + c.link;
     [ui.save, ui.copy].forEach(reset);
+    ui.copy.children[1].textContent = c.copy ? c.copy.label : tr('sheet.copy');
     say('');
     ui.msg.textContent = all;
     ui.note.textContent = c.note;
