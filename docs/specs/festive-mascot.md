@@ -36,7 +36,8 @@ simply there, and nothing moves. No sound.
 | Christmas | red knitted scarf | tree, snowflake, gift, bell | Selamat Hari Krismas! / Merry Christmas! |
 
 Thaipusam and Wesak change the greeting only, on the day itself (my call: the
-owner agreed to greeting only, not to its length).
+owner agreed to greeting only, not to its length): Selamat Hari Thaipusam! /
+Thaipusam greetings! and Selamat Hari Wesak! / Wesak greetings!
 
 ## When a theme shows
 
@@ -54,11 +55,12 @@ All dates are written out, year by year, in one list. Nothing is calculated
 from the moon. No date for today means the usual mascot, so a list nobody has
 updated is harmless.
 
-**Dates still to confirm.** The mockup's 2027 dates come from general calendar
+**Confirming dates.** The mockup's 2027 dates come from general calendar
 sites, not the government's schedule. No theme goes live on a date the owner
-has not confirmed against the official schedule. Ramadan, Aidilfitri and
-Aidiladha are corrected once more after the official announcement. The list is
-extended every November.
+has not confirmed against the official schedule. The owner checked
+all 2027 dates on 26 December 2026. Ramadan, Aidilfitri and Aidiladha are
+corrected once more after the official announcement. The list is extended
+every November.
 
 ## The off switch
 
@@ -123,8 +125,9 @@ go behind the laptop or follow the face, so it looks stuck on.
 
 ## Order of work
 
-1. The system with New Year, Chinese New Year, Ramadan and Aidilfitri.
-2. The other six themes and the two greetings, before May 2027.
+1. The system with New Year, Chinese New Year, Ramadan and Aidilfitri (live
+   since 26 December 2026).
+2. The other six themes and the two greetings (built 26 December 2026).
 
 ## Not included
 

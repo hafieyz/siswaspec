@@ -4,7 +4,7 @@
 // fur cuts it, so it sits behind the laptop and its edge is furry. Loaded only
 // while a theme shows.
 import type { Decorate } from '@/lib/siswa-motion';
-import type { ThemeId } from './festive';
+import type { Look } from './festive';
 
 export const MASK = '/assets/brand/mascot-fur-mask.webp';
 
@@ -15,10 +15,12 @@ type At = (angle: number, down: number) => [number, number];
 interface Cloth {
   fill: string;
   /** The thin line along both edges. */
-  edge: string;
+  edge?: string;
   /** Half the cloth's height. */
   half?: number;
-  pattern: (c: Ctx) => void;
+  pattern?: (c: Ctx) => void;
+  /** Drawn in place of the cloth. */
+  garland?: boolean;
   /** The knot and two loose ends on the left. */
   ends?: { fringe?: string; pattern?: (c: Ctx, width: number, length: number) => void };
 }
@@ -87,7 +89,22 @@ function star(c: Ctx, r: number, color: string) {
   c.closePath(); c.fill();
 }
 
-const CLOTHS: Record<ThemeId, Cloth> = {
+// A flower seen from the front: three rings of petals.
+function flower(c: Ctx, r: number, outer: string, inner: string) {
+  for (const [k, petals, color] of [[1, 9, outer], [0.68, 7, inner], [0.36, 5, outer]] as const) {
+    c.fillStyle = color;
+    for (let i = 0; i < petals; i++) {
+      const a = (i / petals) * TAU + k;
+      c.beginPath(); c.arc(Math.cos(a) * r * k * 0.62, Math.sin(a) * r * k * 0.62, r * 0.4 * (0.55 + k * 0.45), 0, TAU); c.fill();
+    }
+  }
+  c.fillStyle = 'rgba(70,10,0,.16)'; c.beginPath(); c.arc(r * 0.2, r * 0.3, r * 0.75, 0, TAU); c.fill();
+}
+const JASMINE = ['#fffaf0', '#f3e3bd'], ROSE = ['#e0357f', '#f774ac'], MARIGOLD = ['#ffcf3a', '#ffe17a'];
+const FLOWERS = [ROSE, JASMINE, MARIGOLD, JASMINE];
+
+// Merdeka has no entry: its flag stands beside the mascot (HeroMascot.tsx).
+const CLOTHS: Partial<Record<Look, Cloth>> = {
   // Midnight blue sash with stars.
   ny: { fill: '#26346f', edge: GOLD,
     pattern: (c) => around(c, 13, 0, (i) => star(c, i % 2 ? 8 : 12, i % 2 ? '#fff4cf' : GOLD)) },
@@ -108,6 +125,33 @@ const CLOTHS: Record<ThemeId, Cloth> = {
         c.save(); c.translate(x, y); diamond(c, 8, 10, GOLD); diamond(c, 4, 5, EMERALD); c.restore();
       }
     } } },
+  // Plain white scarf.
+  haji: { fill: '#fbf8f0', edge: '#cdb98a',
+    ends: { pattern: (c, w, length) => { c.fillStyle = '#cdb98a'; c.fillRect(-w, length - 17, w * 2, 4); c.fillRect(-w, length - 9, w * 2, 3); } } },
+  // Black sash with triangles: a general pattern, not one community's own.
+  harvest: { fill: '#1f1a1c', edge: '#e2a62b', half: 26,
+    pattern: (c) => around(c, 9, 0, (i) => {
+      const y = i % 2 ? 14 : -14;
+      c.fillStyle = ['#d8412f', '#f5c33f', '#fff3da'][i % 3];
+      c.beginPath(); c.moveTo(-11, y); c.lineTo(0, -y); c.lineTo(11, y); c.closePath(); c.fill();
+    }) },
+  // Navy graduation stole with a star on its ends.
+  grad: { fill: '#23407c', edge: GOLD,
+    ends: { fringe: GOLD, pattern: (c, w, length) => {
+      c.fillStyle = GOLD; c.fillRect(-w, length - 12, w * 2, 4);
+      c.translate(0, length * 0.52); star(c, 11, GOLD); c.translate(0, -length * 0.52);
+    } } },
+  // Garland of marigold, jasmine and roses.
+  deepavali: { fill: '#2f7034', garland: true },
+  // Red knitted scarf with white stripes.
+  xmas: { fill: '#b9232f',
+    pattern: (c) => {
+      around(c, 15, 0, () => { c.fillStyle = '#fff6ea'; c.fillRect(-6, -30, 12, 60); });
+      around(c, 3, 0, () => { c.fillStyle = 'rgba(60,0,0,.16)'; c.fillRect(-1, -30, 2, 60); });
+    },
+    ends: { fringe: '#fff6ea', pattern: (c, w, length) => {
+      c.fillStyle = '#fff6ea'; c.fillRect(-w, length - 40, w * 2, 11); c.fillRect(-w, length - 18, w * 2, 11);
+    } } },
 };
 
 function drawBand(c: Ctx, o: Cloth) {
@@ -116,9 +160,17 @@ function drawBand(c: Ctx, o: Cloth) {
   for (const [d, a] of [[14, 0.07], [10, 0.09], [6, 0.12]]) {
     band(c, 0, half + d); c.fillStyle = `rgba(110,40,0,${a})`; c.fill();
   }
+  if (o.garland) {
+    around(c, 11, 14, (i) => {
+      c.fillStyle = i % 2 ? '#3f8a3a' : o.fill;
+      c.rotate(i % 2 ? 0.5 : -0.5); c.beginPath(); c.ellipse(0, 6, 8, 18, 0, 0, TAU); c.fill();
+    }, -79);
+    around(c, 8.5, 0, (i) => { const [a, b] = FLOWERS[i % 4]; flower(c, i % 2 ? 18 : 23, a, b); });
+    return;
+  }
   band(c, -half, half); c.fillStyle = o.fill; c.fill();
-  c.save(); c.clip(); o.pattern(c); c.restore();
-  for (const top of [-half, half - 5]) { band(c, top, top + 5); c.fillStyle = o.edge; c.fill(); }
+  c.save(); c.clip(); o.pattern?.(c); c.restore();
+  if (o.edge) for (const top of [-half, half - 5]) { band(c, top, top + 5); c.fillStyle = o.edge; c.fill(); }
   // Round: light along the top, dark along the bottom and toward the sides.
   band(c, -half, -half * 0.3); c.fillStyle = LIGHT(0.16); c.fill();
   band(c, half * 0.4, half); c.fillStyle = SHADE(0.2); c.fill();
@@ -144,7 +196,7 @@ function drawEnds(c: Ctx, o: Cloth) {
     c.save(); c.translate(5, 6); shape(); c.fillStyle = 'rgba(80,30,0,.2)'; c.fill(); c.restore();
     shape(); c.fillStyle = o.fill; c.fill();
     c.save(); c.clip();
-    if (pattern) pattern(c, w, length); else { c.fillStyle = o.edge; c.fillRect(-w, length - 15, w * 2, 5); }
+    if (pattern) pattern(c, w, length); else if (o.edge) { c.fillStyle = o.edge; c.fillRect(-w, length - 15, w * 2, 5); }
     const g = c.createLinearGradient(-w * 0.6, 0, w * 0.6, 0);
     g.addColorStop(0, SHADE(0.22)); g.addColorStop(0.45, LIGHT(0.14)); g.addColorStop(1, SHADE(0.2));
     c.fillStyle = g; c.fillRect(-w, 0, w * 2, length);
@@ -189,8 +241,9 @@ async function loadMask(): Promise<ImageBitmap | HTMLImageElement> {
 
 /** The accessory, ready to draw, or null when it can't be: then the mascot
  * looks as usual. `still` (reduced motion) draws it without arriving. */
-export async function loadWear(id: ThemeId, still: () => boolean): Promise<Decorate | null> {
-  const cloth = CLOTHS[id];
+export async function loadWear(look: Look, still: () => boolean): Promise<Decorate | null> {
+  const cloth = CLOTHS[look];
+  if (!cloth) return null;
   const layer = document.createElement('canvas');
   const c = layer.getContext('2d');
   const mask = await loadMask().catch(() => null);

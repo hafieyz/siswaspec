@@ -693,10 +693,30 @@ html[data-first="leaderboard"] #view-leaderboard { display: block !important; }
 .hero[data-festive="cny"] .hero-spark { color: #c5202a; }
 .hero[data-festive="ramadan"] .hero-spark { color: #2f7d5f; }
 .hero[data-festive="raya"] .hero-spark { color: #0d6b56; }
+.hero[data-festive="haji"] .hero-spark { color: #a07a2c; }
+.hero[data-festive="harvest"] .hero-spark { color: #b5651d; }
+.hero[data-festive="merdeka"] .hero-spark { color: #10216b; }
+.hero[data-festive="grad"] .hero-spark { color: #23407c; }
+.hero[data-festive="deepavali"] .hero-spark { color: #c02a78; }
+.hero[data-festive="xmas"] .hero-spark { color: #2c7a4b; }
 :root[data-theme="dark"] .hero[data-festive="ny"] .hero-spark { color: #b9b0ff; }
 :root[data-theme="dark"] .hero[data-festive="cny"] .hero-spark { color: #ff8a7d; }
 :root[data-theme="dark"] .hero[data-festive="ramadan"] .hero-spark { color: #8fd9b6; }
 :root[data-theme="dark"] .hero[data-festive="raya"] .hero-spark { color: #f3c64e; }
+:root[data-theme="dark"] .hero[data-festive="haji"] .hero-spark { color: #ffe3a0; }
+:root[data-theme="dark"] .hero[data-festive="harvest"] .hero-spark { color: #ffc552; }
+:root[data-theme="dark"] .hero[data-festive="merdeka"] .hero-spark { color: #ffd100; }
+:root[data-theme="dark"] .hero[data-festive="grad"] .hero-spark { color: #9db8ff; }
+:root[data-theme="dark"] .hero[data-festive="deepavali"] .hero-spark { color: #ff9ccb; }
+:root[data-theme="dark"] .hero[data-festive="xmas"] .hero-spark { color: #d9f0ff; }
+/* Merdeka and Malaysia Day: a flag on a pole, planted behind the laptop. */
+.hero-flag { position: absolute; left: 81%; bottom: 9%; height: 62%; width: auto; aspect-ratio: 0.72; pointer-events: none; transform-origin: 4% 100%; }
+.hero-flag ~ .hero-mascot-img, .hero-flag ~ .hero-mascot-canvas { position: relative; }
+@media (min-width: 900px) { .hero-flag { left: 82%; height: 54%; } }
+@media (prefers-reduced-motion: no-preference) {
+    .hero-flag { animation: festive-in 480ms var(--ease-out) both, flag-sway 4s ease-in-out 480ms infinite; }
+}
+@keyframes flag-sway { 50% { rotate: 2.5deg; } }
 /* The longest greeting stays inside the hero on small desktop windows. */
 @media (min-width: 900px) and (max-width: 1199px) { .hero[data-festive]:not(.is-compact) .hero-bubble { left: 34%; } }
 @media (prefers-reduced-motion: no-preference) {

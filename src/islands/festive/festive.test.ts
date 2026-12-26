@@ -41,8 +41,42 @@ describe('the date list', () => {
     for (const d of DATES) {
       for (const day of [d.from, d.to]) expect(new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10)).toBe(day);
       expect(d.from <= d.to).toBe(true);
-      expect(THEMES[d.theme].pictures).toHaveLength(4);
+      expect(THEMES[d.theme].hello).toMatch(/^mascot\.fest\./);
+      if (THEMES[d.theme].look) expect(THEMES[d.theme].pictures).toHaveLength(4);
     }
+  });
+  it('shows the days the owner fixed in 2027', () => {
+    const on = (day: string) => themeOn(my(`${day}T12:00:00`));
+    expect([on('2027-08-24'), on('2027-08-25'), on('2027-08-31')]).toEqual([null, 'merdeka', 'merdeka']);
+    expect([on('2027-09-01'), on('2027-09-16'), on('2027-09-17')]).toEqual(['malaysia', 'malaysia', null]);
+    expect([on('2027-09-30'), on('2027-10-01'), on('2027-10-20')]).toEqual([null, 'grad', 'grad']);
+    expect([on('2027-12-17'), on('2027-12-18'), on('2027-12-27'), on('2027-12-28')]).toEqual([null, 'xmas', 'xmas', 'ny']);
+  });
+  it('shows the festivals the owner checked for 2027, one theme a day', () => {
+    const on = (day: string) => themeOn(my(`${day}T12:00:00`));
+    expect([on('2027-01-21'), on('2027-01-22'), on('2027-01-23')]).toEqual([null, 'thaipusam', null]);
+    expect([on('2027-01-29'), on('2027-01-30'), on('2027-02-06'), on('2027-02-08')]).toEqual([null, 'cny', 'cny', 'cny']);
+    expect([on('2027-02-09'), on('2027-03-09'), on('2027-03-10'), on('2027-03-23'), on('2027-03-24')]).toEqual(['ramadan', 'ramadan', 'raya', 'raya', null]);
+    expect([on('2027-05-09'), on('2027-05-10'), on('2027-05-17'), on('2027-05-19')]).toEqual([null, 'haji', 'haji', 'haji']);
+    expect([on('2027-05-20'), on('2027-05-21')]).toEqual(['wesak', null]);
+    expect([on('2027-10-20'), on('2027-10-21'), on('2027-10-28'), on('2027-10-30'), on('2027-10-31')]).toEqual(['grad', 'deepavali', 'deepavali', 'deepavali', null]);
+  });
+  it('greets Kaamatan until 31 May and Gawai from 1 June', () => {
+    const on = (day: string) => themeOn(my(`${day}T12:00:00`));
+    expect([on('2027-05-22'), on('2027-05-23'), on('2027-05-31')]).toEqual([null, 'kaamatan', 'kaamatan']);
+    expect([on('2027-06-01'), on('2027-06-04'), on('2027-06-05')]).toEqual(['gawai', 'gawai', null]);
+  });
+});
+
+describe('the themes', () => {
+  it('Merdeka and Malaysia Day, Kaamatan and Gawai differ only in the greeting', () => {
+    for (const [a, b] of [['merdeka', 'malaysia'], ['kaamatan', 'gawai']] as const) {
+      expect(THEMES[a].hello).not.toBe(THEMES[b].hello);
+      expect({ ...THEMES[a], id: '', hello: '' }).toEqual({ ...THEMES[b], id: '', hello: '' });
+    }
+  });
+  it('Thaipusam and Wesak are a greeting and nothing else', () => {
+    for (const id of ['thaipusam', 'wesak'] as const) expect(Object.keys(THEMES[id]).sort()).toEqual(['hello', 'id']);
   });
 });
 

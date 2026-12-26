@@ -6,10 +6,18 @@ const { chromium } = require('playwright');
 const { say, run, page, askAndWait, check, failures } = require('./motion-chat.cjs');
 
 const THEMES = {
-  ny: { ms: 'Selamat Tahun Baru!', en: 'Happy New Year!', spark: 'rgb(106, 90, 224)', first: 'popper.webp', cloth: [38, 52, 111], share: 0.025 },
+  ny: { ms: 'Selamat Tahun Baru!', en: 'Happy New Year!', spark: 'rgb(106, 90, 224)', first: 'popper.webp', cloth: [38, 52, 111], share: 0.021 },
   cny: { ms: 'Selamat Tahun Baru Cina!', en: 'Happy Chinese New Year!', spark: 'rgb(197, 32, 42)', first: 'lantern.webp', cloth: [197, 32, 42], share: 0.003 },
   ramadan: { ms: 'Salam Ramadan!', en: 'Ramadan greetings!', spark: 'rgb(47, 125, 95)', first: 'moon.webp', cloth: [95, 159, 131], share: 0.025 },
   raya: { ms: 'Selamat Hari Raya!', en: 'Selamat Hari Raya!', spark: 'rgb(13, 107, 86)', first: 'ketupat.svg', cloth: [13, 90, 74], share: 0.003 },
+  haji: { ms: 'Salam Aidiladha!', en: 'Salam Aidiladha!', spark: 'rgb(160, 122, 44)', first: 'mosque.webp', cloth: [251, 248, 240], share: 0.008 },
+  kaamatan: { ms: 'Selamat Pesta Kaamatan!', en: 'Happy Kaamatan!', spark: 'rgb(181, 101, 29)', first: 'rice.webp', cloth: [216, 65, 47], share: 0.0006 },
+  gawai: { ms: 'Selamat Hari Gawai!', en: 'Happy Gawai!', spark: 'rgb(181, 101, 29)', first: 'rice.webp', cloth: [216, 65, 47], share: 0.0006 },
+  merdeka: { ms: 'Selamat Hari Merdeka!', en: 'Happy Merdeka Day!', spark: 'rgb(16, 33, 107)', first: 'wau.svg' },
+  malaysia: { ms: 'Selamat Hari Malaysia!', en: 'Happy Malaysia Day!', spark: 'rgb(16, 33, 107)', first: 'wau.svg' },
+  grad: { ms: 'Tahniah, graduan!', en: 'Congratulations, graduates!', spark: 'rgb(35, 64, 124)', first: 'bouquet.webp', cloth: [35, 64, 124], share: 0.003 },
+  deepavali: { ms: 'Selamat Hari Deepavali!', en: 'Happy Deepavali!', spark: 'rgb(192, 42, 120)', first: 'diya.webp', cloth: [224, 53, 127], share: 0.003 },
+  xmas: { ms: 'Selamat Hari Krismas!', en: 'Merry Christmas!', spark: 'rgb(44, 122, 75)', first: 'tree.webp', cloth: [185, 35, 47], share: 0.003 },
 };
 const OURS = /assets\/festive\/|mascot-fur-mask|\/wear-/;
 
@@ -62,10 +70,16 @@ const layout = (t) => t.p.evaluate(() => {
     const t = await open(browser, id);
     check(await bubble(t) === want.ms, `${id}: it greets "${want.ms}" (${await bubble(t)})`);
     const pics = await t.p.$$eval('[data-floater] img', (e) => e.map((i) => [i.getAttribute('src'), i.alt, i.naturalWidth]));
-    check(pics.length === 4 && pics.every(([s, alt, w]) => s.startsWith('/assets/festive/') && alt === '' && w > 0) && pics[0][0].endsWith(want.first), `${id}: its four pictures replace the usual ones (${pics.map((x) => x[0].split('/').pop()).join(', ')})`);
+    check(pics.length === (want.cloth ? 4 : 3) && pics.every(([s, alt, w]) => s.startsWith('/assets/festive/') && alt === '' && w > 0) && pics[0][0].endsWith(want.first), `${id}: its pictures replace the usual ones (${pics.map((x) => x[0].split('/').pop()).join(', ')})`);
     check(await t.p.$eval('.hero-spark', (e) => getComputedStyle(e).color) === want.spark, `${id}: the sparks take its colour`);
-    const share = await wears(t, want.cloth);
-    check(share > want.share, `${id}: the mascot wears its cloth (${(share * 100).toFixed(1)}% of the picture)`);
+    if (want.cloth) {
+      const share = await wears(t, want.cloth);
+      check(share > want.share, `${id}: the mascot wears its cloth (${(share * 100).toFixed(1)}% of the picture)`);
+    } else {
+      const flag = await t.p.$eval('.hero-flag', (e) => { const f = e.getBoundingClientRect(), h = document.getElementById('hero').getBoundingClientRect(); return { w: e.naturalWidth, alt: e.alt, in: f.right <= h.right && f.top > h.top }; });
+      check(flag.w > 0 && flag.alt === '' && flag.in, `${id}: the flag stands beside the mascot (${JSON.stringify(flag)})`);
+      check(!t.asked.some((u) => /fur-mask|\/wear-/.test(u)), `${id}: no accessory file is downloaded`);
+    }
     await t.p.click('.hero-mascot-stage');
     check(await bubble(t) === 'Anda ambil kursus apa?', `${id}: a tap still asks the course`);
     await t.p.waitForTimeout(2600);
@@ -77,13 +91,37 @@ const layout = (t) => t.p.evaluate(() => {
     await e.ctx.close();
   });
 
-  // ---- The greeting and pictures fit, with the Review strip
-  for (const [width, height] of [[320, 844], [360, 740], [390, 844], [900, 800], [1024, 768], [1280, 720]]) jobs.push(async () => {
-    const t = await open(browser, 'cny', { width, height });
-    const m = await layout(t), tag = `${width}x${height}`;
+  // ---- The longest greeting in each language fits, with the Review strip
+  for (const [id, lang] of [['cny', 'ms'], ['grad', 'en']]) for (const [width, height] of [[320, 844], [360, 740], [390, 844], [900, 800], [1024, 768], [1280, 720]]) jobs.push(async () => {
+    const t = await open(browser, id, { width, height, storage: { siswaSpecs_lang: lang } });
+    const m = await layout(t), tag = `${id} ${lang} ${width}x${height}`;
     check(m.pics >= 2 && m.onText === 0 && m.onBubble === 0, `${tag}: the pictures stay off the text and the greeting (${JSON.stringify(m)})`);
     check(m.bubbleIn && !m.wide, `${tag}: the longest greeting stays inside the hero, no sideways scroll`);
     await t.ctx.close();
+  });
+
+  for (const width of [320, 390, 900]) jobs.push(async () => {
+    const t = await open(browser, 'merdeka', { width, height: 844 });
+    const m = await layout(t);
+    const flag = await t.p.evaluate(() => {
+      const r = (s) => document.querySelector(s).getBoundingClientRect(), f = r('.hero-flag'), h = r('#hero'), b = r('.hero-bubble');
+      const pics = [...document.querySelectorAll('[data-floater]')].map((e) => e.getBoundingClientRect()).filter((x) => x.width);
+      return { in: f.right <= h.right, clear: f.top >= b.bottom - 6, off: pics.every((p) => p.right <= f.left || p.left >= f.right || p.bottom <= f.top || p.top >= f.bottom) };
+    });
+    check(m.onText === 0 && m.onBubble === 0 && m.bubbleIn && !m.wide && flag.in && flag.clear && flag.off, `merdeka ${width}: the flag and pictures fit (${JSON.stringify({ ...m, ...flag })})`);
+    await t.ctx.close();
+  });
+
+  // ---- A greeting only
+  for (const [id, ms, en] of [['thaipusam', 'Selamat Hari Thaipusam!', 'Thaipusam greetings!'], ['wesak', 'Selamat Hari Wesak!', 'Wesak greetings!']]) jobs.push(async () => {
+    const t = await open(browser, id);
+    check(await bubble(t) === ms, `${id}: it greets "${ms}" (${await bubble(t)})`);
+    await t.p.waitForTimeout(500);
+    check(t.asked.length === 0 && await t.p.$eval('#hero', (e) => !e.dataset.festive) && await t.p.$$eval('[data-floater] img', (e) => e.length === 4 && e.every((i) => i.getAttribute('src').startsWith('/assets/floaters/'))), `${id}: everything else is as usual`);
+    await t.ctx.close();
+    const e = await open(browser, id, { storage: { siswaSpecs_lang: 'en' }, width: 390 });
+    check(await bubble(e) === en, `${id}: English greets "${en}" (${await bubble(e)})`);
+    await e.ctx.close();
   });
 
   // ---- By the calendar, and a plain day
@@ -134,6 +172,16 @@ const layout = (t) => t.p.evaluate(() => {
     const share = await wears(t, THEMES.cny.cloth);
     check(share < 0.002 && await t.p.$eval('.hero-mascot canvas', (c) => !c.hidden), `no ${what}: the mascot shows as usual`);
     check(t.errors.length === 0, `no ${what}: no page errors (${t.errors.join('; ')})`);
+    await t.ctx.close();
+  });
+
+  // What a plain mascot has of each colour, so the shares above mean something.
+  jobs.push(async () => {
+    const t = await open(browser, 'none');
+    for (const [id, want] of Object.entries(THEMES)) if (want.cloth) {
+      const share = await wears(t, want.cloth);
+      check(share < want.share, `a plain mascot has almost none of ${id}'s colour (${(share * 100).toFixed(2)}%)`);
+    }
     await t.ctx.close();
   });
 

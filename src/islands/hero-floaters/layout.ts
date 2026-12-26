@@ -57,5 +57,5 @@ export const FESTIVE_DESKTOP: Floater[] = [
   at(DESKTOP[0], { size: 68 }), at(DESKTOP[1], { size: 54, y: 46 }), at(DESKTOP[2], { size: 56 }), at(DESKTOP[3], { size: 58 }),
 ];
 export const FESTIVE_PHONE: Floater[] = [
-  at(PHONE[0], { x: 14, y: 90 }), at(PHONE[1], { x: 86, y: 88 }), at(PHONE[2], { x: 86, y: 180 }), at(PHONE[3], { x: 14, y: 180, size: 34 }),
+  at(PHONE[0], { x: 14, y: 98 }), at(PHONE[1], { x: 86, y: 96 }), at(PHONE[2], { x: 86, y: 180 }), at(PHONE[3], { x: 14, y: 180, size: 34 }),
 ];

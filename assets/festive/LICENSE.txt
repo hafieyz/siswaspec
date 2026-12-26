@@ -1,6 +1,7 @@
 The .webp images in this folder are from Microsoft Fluent Emoji (3D style),
 https://github.com/microsoft/fluentui-emoji, resized and converted to WebP.
-They are used under the MIT License below. ketupat.svg is SiswaSpecs' own drawing.
+They are used under the MIT License below. The .svg images
+(ketupat, wau, the Malaysian flag) are SiswaSpecs' own drawings.
 
 MIT License
 

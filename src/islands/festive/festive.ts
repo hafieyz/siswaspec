@@ -5,11 +5,19 @@
 //
 // The date list is written out by hand and checked against the government's
 // schedule every November. `confirmed: false` never shows: it waits for the
-// owner to check the date. Ramadan and Aidilfitri are corrected once more
-// after the official announcement. No date for today = the usual mascot.
+// owner to check the date. Ramadan, Aidilfitri and Aidiladha are corrected once
+// more after the official announcement. No date for today = the usual mascot.
 export const ON = true;
 
-export type ThemeId = 'ny' | 'cny' | 'ramadan' | 'raya';
+/** What the mascot has on and around it; styles.css has a spark colour for each. */
+export type Look =
+  | 'ny' | 'cny' | 'ramadan' | 'raya' | 'haji' | 'harvest' | 'merdeka' | 'grad' | 'deepavali' | 'xmas';
+
+export type ThemeId =
+  | Exclude<Look, 'harvest'>
+  | 'kaamatan' | 'gawai'     // one look, two greetings
+  | 'malaysia'               // Merdeka's look
+  | 'thaipusam' | 'wesak';   // a greeting only, on the day itself
 
 export interface FestiveDate {
   theme: ThemeId;
@@ -21,30 +29,76 @@ export interface FestiveDate {
 
 export const DATES: FestiveDate[] = [
   { theme: 'ny', from: '2026-12-28', to: '2027-01-03', confirmed: true },
+  { theme: 'thaipusam', from: '2027-01-22', to: '2027-01-22', confirmed: true },
   // The day itself: 6 February 2027. 7 days before to 2 days after.
-  { theme: 'cny', from: '2027-01-30', to: '2027-02-08', confirmed: false },
+  { theme: 'cny', from: '2027-01-30', to: '2027-02-08', confirmed: true },
   // The whole month, estimated from 8 February 2027.
-  { theme: 'ramadan', from: '2027-02-08', to: '2027-03-09', confirmed: false },
+  { theme: 'ramadan', from: '2027-02-08', to: '2027-03-09', confirmed: true },
   // 14 days from 1 Syawal, estimated 10 March 2027.
-  { theme: 'raya', from: '2027-03-10', to: '2027-03-23', confirmed: false },
+  { theme: 'raya', from: '2027-03-10', to: '2027-03-23', confirmed: true },
+  // Estimated 17 May 2027.
+  { theme: 'haji', from: '2027-05-10', to: '2027-05-19', confirmed: true },
+  { theme: 'wesak', from: '2027-05-20', to: '2027-05-20', confirmed: true },
+  // Kaamatan is 30 and 31 May, Gawai 1 and 2 June.
+  { theme: 'kaamatan', from: '2027-05-23', to: '2027-05-31', confirmed: true },
+  { theme: 'gawai', from: '2027-06-01', to: '2027-06-04', confirmed: true },
+  { theme: 'merdeka', from: '2027-08-25', to: '2027-08-31', confirmed: true },
+  { theme: 'malaysia', from: '2027-09-01', to: '2027-09-16', confirmed: true },
+  { theme: 'grad', from: '2027-10-01', to: '2027-10-20', confirmed: true },
+  // The day itself: 28 October 2027.
+  { theme: 'deepavali', from: '2027-10-21', to: '2027-10-30', confirmed: true },
+  { theme: 'xmas', from: '2027-12-18', to: '2027-12-27', confirmed: true },
   { theme: 'ny', from: '2027-12-28', to: '2028-01-03', confirmed: true },
 ];
+
+type Pictures = readonly [string, string | null, string, string];
 
 export interface Theme {
   id: ThemeId;
   /** The first greeting's text key. */
   hello: string;
-  /** Around the mascot: top left, top right, then the lower two. */
-  pictures: [string, string, string, string];
+  /** Without a look the theme is its greeting and nothing else. */
+  look?: Look;
+  /** Around the mascot: top left, top right, lower right, lower left. */
+  pictures?: Pictures;
 }
 
-const pic = (name: string) => `/assets/festive/${name}`;
+const pics = (...names: (string | null)[]) =>
+  names.map((n) => n && `/assets/festive/${n}${/\./.test(n) ? '' : '.webp'}`) as unknown as Pictures;
+
+// One row per theme: the look, then its pictures.
+const LOOKS: Record<Look, Pictures> = {
+  ny: pics('popper', 'balloon', 'star', 'confetti'),
+  cny: pics('lantern', 'envelope', 'tangerine', 'firecracker'),
+  ramadan: pics('moon', 'sparkles', 'diya', 'star'),
+  raya: pics('ketupat.svg', 'moon', 'diya', 'sparkles'),
+  haji: pics('mosque', 'moon', 'star', 'sparkles'),
+  harvest: pics('rice', 'sunflower', 'rice', 'hibiscus'),
+  merdeka: pics('wau.svg', null, 'star', 'hibiscus'), // the flag is in the top right
+  grad: pics('bouquet', 'trophy', 'star', 'scroll'),
+  deepavali: pics('diya', 'blossom', 'sparkles', 'sunflower'),
+  xmas: pics('tree', 'snow', 'gift', 'bell'),
+};
+export const FLAG = '/assets/festive/jalur-gemilang.svg';
+
+const theme = (id: ThemeId, look?: Look): Theme =>
+  ({ id, hello: `mascot.fest.${id}`, ...(look && { look, pictures: LOOKS[look] }) });
 
 export const THEMES: Record<ThemeId, Theme> = {
-  ny: { id: 'ny', hello: 'mascot.fest.ny', pictures: [pic('popper.webp'), pic('balloon.webp'), pic('star.webp'), pic('confetti.webp')] },
-  cny: { id: 'cny', hello: 'mascot.fest.cny', pictures: [pic('lantern.webp'), pic('envelope.webp'), pic('tangerine.webp'), pic('firecracker.webp')] },
-  ramadan: { id: 'ramadan', hello: 'mascot.fest.ramadan', pictures: [pic('moon.webp'), pic('sparkles.webp'), pic('diya.webp'), pic('star.webp')] },
-  raya: { id: 'raya', hello: 'mascot.fest.raya', pictures: [pic('ketupat.svg'), pic('moon.webp'), pic('diya.webp'), pic('sparkles.webp')] },
+  ny: theme('ny', 'ny'),
+  cny: theme('cny', 'cny'),
+  ramadan: theme('ramadan', 'ramadan'),
+  raya: theme('raya', 'raya'),
+  haji: theme('haji', 'haji'),
+  kaamatan: theme('kaamatan', 'harvest'),
+  gawai: theme('gawai', 'harvest'),
+  merdeka: theme('merdeka', 'merdeka'),
+  malaysia: theme('malaysia', 'merdeka'),
+  grad: theme('grad', 'grad'),
+  deepavali: theme('deepavali', 'deepavali'),
+  xmas: theme('xmas', 'xmas'),
+  thaipusam: theme('thaipusam'),
+  wesak: theme('wesak'),
 };
 
 const DAY_MS = 86_400_000;

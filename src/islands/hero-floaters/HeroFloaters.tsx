@@ -24,13 +24,14 @@ export default function HeroFloaters() {
   const reduced = useReducedMotion();
   const root = useRef<HTMLDivElement>(null);
   const [theme] = useState(currentTheme);
-  const list = theme ? (desktop ? FESTIVE_DESKTOP : FESTIVE_PHONE) : desktop ? DESKTOP : PHONE;
+  const pictures = theme?.pictures;
+  const list = pictures ? (desktop ? FESTIVE_DESKTOP : FESTIVE_PHONE) : desktop ? DESKTOP : PHONE;
 
   // The sparks are plain markup in the hero; styles.css colours them by theme.
   // By id: an island's effects run before it is put on the page (mount.tsx).
   useEffect(() => {
     const hero = document.getElementById('hero');
-    if (hero && theme) hero.dataset.festive = theme.id;
+    if (hero && theme?.look) hero.dataset.festive = theme.look;
   }, [theme]);
 
   // Desktop with a mouse: lean toward the pointer (CSS reads --px / --py).
@@ -61,6 +62,8 @@ export default function HeroFloaters() {
   return (
     <div ref={root} className="floaters" data-motion={reduced ? 'still' : 'on'}>
       {list.map((f, i) => {
+        const picture = pictures ? pictures[i] : src(f.kind);
+        if (!picture) return null;
         const style = {
           left: `${f.x}%`,
           top: desktop ? `${f.y}%` : f.fromBottom ? `calc(100% - ${f.y}px)` : `${f.y}px`,
@@ -71,10 +74,10 @@ export default function HeroFloaters() {
           '--delay': `${-(f.x % f.dur)}s`, // start mid-loop, each at its own point
         } as CSSProperties;
         return (
-          <div key={f.id} className="floater" data-floater={f.id} data-kind={theme ? undefined : f.kind} data-band={desktop ? undefined : f.fromBottom ? 'bottom' : 'top'} style={style}>
+          <div key={f.id} className="floater" data-floater={f.id} data-kind={pictures ? undefined : f.kind} data-band={desktop ? undefined : f.fromBottom ? 'bottom' : 'top'} style={style}>
             <div className="floater-lean">
               <div className="floater-drift">
-                <img className="floater-img" src={theme ? theme.pictures[i] : src(f.kind)} alt="" width={f.size} height={f.size} decoding="async" draggable={false} />
+                <img className="floater-img" src={picture} alt="" width={f.size} height={f.size} decoding="async" draggable={false} />
               </div>
             </div>
           </div>
