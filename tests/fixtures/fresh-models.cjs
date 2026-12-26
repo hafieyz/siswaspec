@@ -16,6 +16,8 @@ async function serveFreshModels(ctx, { extraModels = [] } = {}) {
   doc.generated_at = now;
   doc.shopee_generated_at = now;
   if (doc.lazada_generated_at) doc.lazada_generated_at = now;
+  // Shopee rows also carry their own check time and hide 48 hours after it.
+  for (const m of doc.models) if (m.priceCheckedAt) m.priceCheckedAt = now;
   const body = JSON.stringify(doc);
   await ctx.route(/\/data\/models\.json/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body }));
 }

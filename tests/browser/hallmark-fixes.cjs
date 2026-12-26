@@ -253,7 +253,7 @@ const EMOJI = /\p{Extended_Pictographic}/u;
     check(weights.size <= 3, `6. three font weights at most in running text (${[...weights].sort().join(', ')})`);
 
     // 6. Spec notes read as specs: "Core i7", not "I7".
-    await p.click('#subtab-models'); await p.waitForTimeout(500);
+    await p.click('#subtab-models'); await p.selectOption('#model-sort', 'price-asc'); await p.waitForTimeout(500);
     const notes = await p.$$eval('#model-grid .model-spec', (els) => els.map((e) => e.textContent.trim()));
     check(notes.length > 0 && !notes.some((t) => /\b(I[3579](-\d+)?|RYZEN ?\d|ULTRA ?\d|COREI\d)\b/.test(t)), `6. spec notes are tidied (${notes.slice(0, 4).join(' | ')})`);
     check(notes.some((t) => /Core i7/.test(t)), '6. "I7" reads as "Core i7"');

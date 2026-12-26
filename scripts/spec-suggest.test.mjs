@@ -164,3 +164,29 @@ test('softWarnings: any price over RM15,000', () => {
   assert.deepEqual(plain(S.softWarnings({ brand: 'Apple', model: 'MacBook Pro 16 M4 Max', ramGb: 4, priceRm: 16000 }).map((w) => w.key)), ['mac-ram', 'price-high']);
   assert.deepEqual(plain(S.softWarnings({})), []);
 });
+
+// ---- Cari Model cards (docs/specs/cari-model.md): the spec line and the
+// "Spesifikasi jelas dahulu" order.
+const SPEC = { ramGb: 16, storageGb: 1024, cpu: 'Core i7-13620H', gpu: 'RTX 4060 8GB', confidence: 'high', multiVariant: false };
+
+test('listingSpec: RAM, storage, CPU, and only a real graphics card', () => {
+  assert.deepEqual(plain(S.listingSpec(SPEC)), { parts: ['16GB', '1TB', 'Core i7-13620H', 'RTX 4060 8GB'], multi: false });
+  assert.deepEqual(plain(S.listingSpec({ ...SPEC, storageGb: 512, gpu: 'NVIDIA (unspecified)' }).parts), ['16GB', '512GB', 'Core i7-13620H']);
+  assert.deepEqual(plain(S.listingSpec({ ...SPEC, gpu: null }).parts), ['16GB', '1TB', 'Core i7-13620H']);
+  assert.equal(S.listingSpec({ ...SPEC, multiVariant: true }).multi, true);
+});
+
+test('listingSpec: unsure or incomplete specs are unknown, never guessed', () => {
+  for (const s of [undefined, null, {}, { ...SPEC, confidence: 'low' }, { ...SPEC, ramGb: null }, { ...SPEC, storageGb: 0 }, { ...SPEC, cpu: ' ' }]) {
+    assert.equal(S.listingSpec(s), null, JSON.stringify(s));
+  }
+});
+
+test('clearFirst: unmarked, known specs and 8GB or more come first', () => {
+  assert.equal(S.clearFirst({}, SPEC), true);
+  assert.equal(S.clearFirst({}, { ...SPEC, ramGb: 8 }), true);
+  assert.equal(S.clearFirst({}, { ...SPEC, ramGb: 4 }), false);
+  assert.equal(S.clearFirst({ used: true }, SPEC), false);
+  assert.equal(S.clearFirst({}, { ...SPEC, confidence: 'low' }), false);
+  assert.equal(S.clearFirst({}, undefined), false);
+});
