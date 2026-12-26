@@ -2,8 +2,8 @@
 // 2026-12-06, grill-with-docs Q10–Q19):
 // - Shows under the Example chips once there are at least 6 real Reviews with
 //   text (all courses); otherwise nothing, and the invite keeps its first text.
-// - The 12 newest Reviews with text, any rating. A card: first name,
-//   university, course (no " · " joins), the laptop, stars, the Review cut to
+// - The 12 newest Reviews with text, any rating. A card: a circle
+//   with the first letter, first name, "UiTM, course", the laptop, stars, the Review cut to
 //   about 90 characters with "…".
 // - A card opens that laptop's Reviews in Teroka and counts
 //   hero_review_card_click.
@@ -56,15 +56,26 @@ const withText = (n, extra = []) => SUBS.slice(0, n).concat(extra);
 
     const cards = await t.p.$$eval('#review-strip .review-card:not([aria-hidden="true"])', (els) => els.map((e) => ({
       tag: e.tagName,
-      meta: [...e.querySelectorAll('.review-card-who .meta-part')].map((m) => m.textContent.trim()),
+      name: e.querySelector('.review-card-name')?.textContent,
+      from: e.querySelector('.review-card-from')?.textContent,
+      letter: e.querySelector('.avatar')?.textContent,
+      letterHidden: e.querySelector('.avatar')?.getAttribute('aria-hidden'),
       laptop: e.querySelector('.review-card-laptop')?.textContent.trim(),
       stars: e.querySelector('.review-card-stars')?.getAttribute('aria-label'),
       text: e.querySelector('.review-card-text')?.textContent.trim(),
       label: e.getAttribute('aria-label'),
     })));
     check(cards.length === 12, `12 cards (${cards.length})`);
-    const expectMeta = NEWEST.map((s) => [s.name.split(' ')[0], s.university, s.course]);
-    check(JSON.stringify(cards.map((c) => c.meta)) === JSON.stringify(expectMeta), `newest first, with first name, university and course (${JSON.stringify(cards.slice(0, 2).map((c) => c.meta))})`);
+    const shorts = await t.p.evaluate((names) => names.map((n) => app.uniShort(n)), NEWEST.map((s) => s.university));
+    check(shorts.some((n, i) => n !== NEWEST[i].university), `some fixture universities have a short name (${shorts[0]})`);
+    check(cards.every((c, i) => c.name === NEWEST[i].name.split(' ')[0]), `newest first, first name only (${cards[0] && cards[0].name})`);
+    check(cards.every((c, i) => c.from === `${shorts[i]}, ${NEWEST[i].course}`), `short university name, then the course (${cards[0] && cards[0].from})`);
+    check(cards.every((c) => c.letter === c.name[0].toUpperCase() && c.letterHidden === 'true'), `a circle with the name's first letter, silent to screen readers (${cards[0] && cards[0].letter})`);
+    const look = await t.p.$eval('#review-strip .review-card', (e) => {
+      const a = e.querySelector('.avatar')?.getBoundingClientRect(), n = e.querySelector('.review-card-name')?.getBoundingClientRect(), f = e.querySelector('.review-card-from')?.getBoundingClientRect();
+      return a && n && f && { w: Math.round(a.width), h: Math.round(a.height), left: a.right <= n.left && a.right <= f.left, stacked: n.bottom <= f.top + 1 };
+    });
+    check(look && look.w === 36 && look.h === 36 && look.left && look.stacked, `the 36px circle sits left of the name and the line under it (${JSON.stringify(look)})`);
     check(cards.every((c, i) => c.laptop === `${NEWEST[i].laptopBrand} ${NEWEST[i].laptopModel}`), `each card names the laptop (${cards[0] && cards[0].laptop})`);
     check(cards.every((c, i) => c.stars === `${NEWEST[i].rating} daripada 5 bintang`), `stars with a spoken rating (${cards[0] && cards[0].stars})`);
     check(cards.every((c, i) => c.text.endsWith('…') && c.text.length <= 91 && NEWEST[i].reviewText.startsWith(c.text.slice(0, -1).trimEnd())), `the Review is cut to about 90 characters with "…" (${cards[0] && cards[0].text.length})`);
@@ -148,8 +159,37 @@ const withText = (n, extra = []) => SUBS.slice(0, n).concat(extra);
     const evil = { ...SUBS[0], id: 'evil', createdAt: '2026-12-01T00:00:00Z', name: '<b>Ali</b> Abu', reviewText: '<img src=x onerror="window.__pwned=1">' };
     const t = await page(browser, { submissions: withText(6, [evil]) });
     await ready(t); await t.p.waitForTimeout(300);
-    const r = await t.p.evaluate(() => ({ pwned: !!window.__pwned, img: !!document.querySelector('#review-strip img'), who: document.querySelector('#review-strip .review-card .meta-part')?.textContent }));
+    const r = await t.p.evaluate(() => ({ pwned: !!window.__pwned, img: !!document.querySelector('#review-strip img'), who: document.querySelector('#review-strip .review-card-name')?.textContent }));
     check(!r.pwned && !r.img && r.who === '<b>Ali</b>', `Review text and names are shown as text (${r.who})`);
+    await t.ctx.close();
+  }
+
+  // ---- The university list lands after the Reviews: the short names appear
+  // in the same cards, so a focused card keeps its focus.
+  {
+    const t = await page(browser);
+    await ready(t); await t.p.waitForTimeout(400);
+    const r = await t.p.evaluate(() => {
+      const index = app.uniIndex;
+      app.uniIndex = null; reviewStrip._sig = null; reviewStrip.render(app.state);
+      const now = document.querySelector('#review-strip .review-card'), text = () => now.querySelector('.review-card-from')?.textContent;
+      const before = text(); now.focus();
+      app.uniIndex = index; reviewStrip.render(app.state);
+      return { before, after: text(), kept: now.isConnected && document.activeElement === now };
+    });
+    check(r.before && r.after && r.before !== r.after && r.kept, `a late university list only changes the text (${JSON.stringify(r)})`);
+    await t.ctx.close();
+  }
+
+  // ---- A name that starts with an emoji, no name, no university
+  {
+    const odd = [['😀 Mia', 'UiTM'], ['', 'UiTM'], ['Siti', '']].map(([name, university], i) => ({ ...SUBS[i], id: 'odd' + i, createdAt: `2026-12-0${5 - i}T00:00:00Z`, name, university, course: 'Diploma X' }));
+    const t = await page(browser, { submissions: withText(6, odd) });
+    await ready(t); await t.p.waitForTimeout(300);
+    const r = await t.p.$$eval('#review-strip .review-card', (els) => els.slice(0, 3).map((e) => [e.querySelector('.avatar')?.textContent, e.querySelector('.review-card-name')?.textContent, e.querySelector('.review-card-from')?.textContent]));
+    check(r[0][0] === '😀', `an emoji is not cut in half (${r[0]})`);
+    check(r[1][0] && r[1][0] === r[1][1][0].toUpperCase(), `no name: the letter follows the stand-in name (${r[1]})`);
+    check(r[2][2] === 'Tidak dinyatakan, Diploma X', `no university: says so, as elsewhere on the site (${r[2]})`);
     await t.ctx.close();
   }
 

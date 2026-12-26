@@ -981,9 +981,18 @@ html[data-first="leaderboard"] #view-leaderboard { display: block !important; }
 }
 .review-card:hover { border-color: var(--accent-deep); background: var(--accent-wash); }
 .review-card p { margin: 0; }
-.review-card-who { color: var(--text-secondary); font-size: 0.8125rem; }
-.review-card-who .meta-row.is-one-line > .meta-part:nth-child(2) { flex: 0 1 auto; } /* a long university gives way */
-.review-card-course { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The same circle and two lines as the review wall's cards in Teroka. */
+.review-card-who {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    column-gap: 0.625rem;
+    align-items: center;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+}
+.review-card-who .avatar { grid-row: 1 / span 2; width: 36px; height: 36px; color: var(--ink); }
+.review-card-name { color: var(--ink); font-weight: 600; }
+.review-card-name, .review-card-from { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .review-card-laptop { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .review-card-stars { font-size: var(--text-sm); line-height: 1; }
 .review-card-text { line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
