@@ -2208,6 +2208,22 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .qm-note:empty { display: none; }
+/* "Tunjuk padanan ini" on the results (docs/specs/quickmatch-share.md). The
+   sheet itself is in share-sheet.css, loaded when needed. */
+.qm-share-box { display: grid; grid-template-columns: auto 1fr; gap: 0.125rem 0.875rem; align-items: center; margin: var(--space-md) 0; padding: var(--space-md); border: 1px solid var(--rule); border-radius: var(--radius-lg); background: var(--accent-wash); }
+.qm-share-box img { grid-row: span 2; width: 64px; height: 64px; object-fit: contain; }
+.qm-share-box h3 { align-self: end; margin: 0; font-size: var(--text-md); line-height: 1.25; }
+.qm-share-box p { align-self: start; margin: 0; font-size: 0.875rem; line-height: 1.45; color: var(--ink-2); }
+.qm-share-btns { grid-column: 1 / -1; display: flex; gap: var(--space-xs); margin-top: var(--space-sm); }
+.qm-share-btns .btn-secondary { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs); min-height: 48px; margin: 0; background: var(--card); }
+.qm-share-btns svg { width: 20px; height: 20px; }
+@media (min-width: 768px) {
+    .qm-share-box { grid-template-columns: auto 1fr auto; }
+    .qm-share-btns { grid-column: 3; grid-row: 1 / span 2; margin: 0; }
+    .qm-share-btns .btn-secondary { min-width: 132px; }
+}
+/* A shared link opens its own page here, without the three steps. */
+#view-quickmatch.is-shared :is(.wizard-steps, .qm-lede, .view-title, [data-act="qm-reset"]), #view-quickmatch.is-seller .qm-stage { display: none; }
 
 /* Nothing in budget is a state worth reading, so it gets the one accent band
    rather than the muted treatment. */

@@ -79,6 +79,13 @@
         location.replace(pathFor('en'));
         return;
     }
+    // Except a shared Quick Match link: it comes in the sharer's language, and
+    // someone who chose Malay before reads it in Malay
+    // (docs/specs/quickmatch-share.md).
+    if (enabled && lang === 'en' && read(KEY) === 'ms' && /^#\/quickmatch\/./.test(location.hash)) {
+        location.replace(pathFor('ms'));
+        return;
+    }
 
     function showSwitches() {
         if (!enabled) return;
