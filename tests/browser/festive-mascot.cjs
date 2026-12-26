@@ -91,8 +91,8 @@ const layout = (t) => t.p.evaluate(() => {
     await e.ctx.close();
   });
 
-  // ---- The longest greeting in each language fits, with the Review strip
-  for (const [id, lang] of [['cny', 'ms'], ['grad', 'en']]) for (const [width, height] of [[320, 844], [360, 740], [390, 844], [900, 800], [1024, 768], [1280, 720]]) jobs.push(async () => {
+  // ---- The longest greeting in each language fits, and the greeting-only days, with the Review strip
+  for (const [id, lang] of [['cny', 'ms'], ['grad', 'en'], ['thaipusam', 'ms'], ['thaipusam', 'en'], ['wesak', 'ms']]) for (const [width, height] of [[320, 844], [360, 740], [390, 844], [900, 800], [1024, 768], [1280, 720]]) jobs.push(async () => {
     const t = await open(browser, id, { width, height, storage: { siswaSpecs_lang: lang } });
     const m = await layout(t), tag = `${id} ${lang} ${width}x${height}`;
     check(m.pics >= 2 && m.onText === 0 && m.onBubble === 0, `${tag}: the pictures stay off the text and the greeting (${JSON.stringify(m)})`);
@@ -114,10 +114,13 @@ const layout = (t) => t.p.evaluate(() => {
 
   // ---- A greeting only
   for (const [id, ms, en] of [['thaipusam', 'Selamat Hari Thaipusam!', 'Thaipusam greetings!'], ['wesak', 'Selamat Hari Wesak!', 'Wesak greetings!']]) jobs.push(async () => {
+    const n = await open(browser, 'none');
+    const usualSpark = await n.p.$eval('.hero-spark', (e) => getComputedStyle(e).color);
+    await n.ctx.close();
     const t = await open(browser, id);
     check(await bubble(t) === ms, `${id}: it greets "${ms}" (${await bubble(t)})`);
     await t.p.waitForTimeout(500);
-    check(t.asked.length === 0 && await t.p.$eval('#hero', (e) => !e.dataset.festive) && await t.p.$$eval('[data-floater] img', (e) => e.length === 4 && e.every((i) => i.getAttribute('src').startsWith('/assets/floaters/'))), `${id}: everything else is as usual`);
+    check(t.asked.length === 0 && await t.p.$eval('.hero-spark', (e) => getComputedStyle(e).color) === usualSpark && await t.p.$$eval('[data-floater] img', (e) => e.length === 4 && e.every((i) => i.getAttribute('src').startsWith('/assets/floaters/'))), `${id}: everything else is as usual`);
     await t.ctx.close();
     const e = await open(browser, id, { storage: { siswaSpecs_lang: 'en' }, width: 390 });
     check(await bubble(e) === en, `${id}: English greets "${en}" (${await bubble(e)})`);

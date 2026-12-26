@@ -37,7 +37,8 @@ simply there, and nothing moves. No sound.
 
 Thaipusam and Wesak change the greeting only, on the day itself (my call: the
 owner agreed to greeting only, not to its length): Selamat Hari Thaipusam! /
-Thaipusam greetings! and Selamat Hari Wesak! / Wesak greetings!
+Thaipusam greetings! and Selamat Hari Wesak! / Wesak greetings! On phones the
+usual pictures move a little lower on those days, clear of the wider greeting.
 
 ## When a theme shows
 
