@@ -687,6 +687,22 @@ html[data-first="leaderboard"] #view-leaderboard { display: block !important; }
 }
 .hero-spark::before { content: '\2726'; }
 :root[data-theme="dark"] .hero-spark { color: #ffc552; }
+/* Festive themes (docs/specs/festive-mascot.md): the sparks take the theme's
+   colour, and its pictures arrive softly, once. */
+.hero[data-festive="ny"] .hero-spark { color: #6a5ae0; }
+.hero[data-festive="cny"] .hero-spark { color: #c5202a; }
+.hero[data-festive="ramadan"] .hero-spark { color: #2f7d5f; }
+.hero[data-festive="raya"] .hero-spark { color: #0d6b56; }
+:root[data-theme="dark"] .hero[data-festive="ny"] .hero-spark { color: #b9b0ff; }
+:root[data-theme="dark"] .hero[data-festive="cny"] .hero-spark { color: #ff8a7d; }
+:root[data-theme="dark"] .hero[data-festive="ramadan"] .hero-spark { color: #8fd9b6; }
+:root[data-theme="dark"] .hero[data-festive="raya"] .hero-spark { color: #f3c64e; }
+/* The longest greeting stays inside the hero on small desktop windows. */
+@media (min-width: 900px) and (max-width: 1199px) { .hero[data-festive]:not(.is-compact) .hero-bubble { left: 34%; } }
+@media (prefers-reduced-motion: no-preference) {
+    .hero[data-festive] .floater-img { animation: festive-in 480ms var(--ease-out) calc(var(--n) * 90ms) both; }
+}
+@keyframes festive-in { from { opacity: 0; scale: 0.6; } }
 @keyframes hero-twinkle { from { opacity: 0.3; scale: 0.64; } to { opacity: 1; scale: 1; } }
 @media (min-width: 900px) { .hero-spark { font-size: var(--size); } }
 @media (prefers-reduced-motion: reduce) { .hero-spark { animation: none; opacity: 0.8; } }

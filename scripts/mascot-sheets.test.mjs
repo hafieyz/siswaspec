@@ -19,6 +19,14 @@ const SHEETS = [
   { file: 'assets/brand/siswa-mascot-hd.webp', frame: 384, maxBytes: 2_500_000 },
 ];
 
+// Which part of each frame is fur (docs/specs/festive-mascot.md): the festive
+// accessories are cut by it, so its frames must line up with the sheet's.
+test('mascot-fur-mask.webp lines up with the small sheet and is under 160 KB', () => {
+  const file = 'assets/brand/mascot-fur-mask.webp';
+  assert.deepEqual(webpSize(file), webpSize('assets/brand/siswa-mascot.webp'));
+  assert.ok(statSync(file).size <= 160_000, `${statSync(file).size} bytes`);
+});
+
 // The moods of the mascot on empty pages (mascot.js, owner 2026-12-25): one
 // sheet each, 10 x 6 frames of the same 192px, and the still pictures.
 for (const mood of ['idle', 'think', 'talk']) {

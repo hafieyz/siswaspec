@@ -7,11 +7,14 @@
 // - When a question is sent they fade out with the Headline (hero.js and
 //   styles.css); they used to gather into the Ask box (removed 2026-12-05).
 // - Reduced motion: they stand still.
+// - During a festive theme they are the theme's pictures, and the sparks take
+//   its colour (docs/specs/festive-mascot.md).
 // - Only the current layout's pictures load (4 around the mascot on both).
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import { useReducedMotion } from '@/lib/useReducedMotion';
-import { DESKTOP, PHONE, src } from './layout';
+import { currentTheme } from '../festive/festive';
+import { DESKTOP, FESTIVE_DESKTOP, FESTIVE_PHONE, PHONE, src } from './layout';
 
 const DESKTOP_QUERY = '(min-width: 900px)';
 
@@ -20,7 +23,15 @@ export default function HeroFloaters() {
   const finePointer = useMediaQuery('(hover: hover) and (pointer: fine)');
   const reduced = useReducedMotion();
   const root = useRef<HTMLDivElement>(null);
-  const list = desktop ? DESKTOP : PHONE;
+  const [theme] = useState(currentTheme);
+  const list = theme ? (desktop ? FESTIVE_DESKTOP : FESTIVE_PHONE) : desktop ? DESKTOP : PHONE;
+
+  // The sparks are plain markup in the hero; styles.css colours them by theme.
+  // By id: an island's effects run before it is put on the page (mount.tsx).
+  useEffect(() => {
+    const hero = document.getElementById('hero');
+    if (hero && theme) hero.dataset.festive = theme.id;
+  }, [theme]);
 
   // Desktop with a mouse: lean toward the pointer (CSS reads --px / --py).
   useEffect(() => {
@@ -49,20 +60,21 @@ export default function HeroFloaters() {
 
   return (
     <div ref={root} className="floaters" data-motion={reduced ? 'still' : 'on'}>
-      {list.map((f) => {
+      {list.map((f, i) => {
         const style = {
           left: `${f.x}%`,
           top: desktop ? `${f.y}%` : f.fromBottom ? `calc(100% - ${f.y}px)` : `${f.y}px`,
           width: `${f.size}px`,
           '--depth': f.depth,
           '--dur': `${f.dur}s`,
+          '--n': i,
           '--delay': `${-(f.x % f.dur)}s`, // start mid-loop, each at its own point
         } as CSSProperties;
         return (
-          <div key={f.id} className="floater" data-floater={f.id} data-kind={f.kind} data-band={desktop ? undefined : f.fromBottom ? 'bottom' : 'top'} style={style}>
+          <div key={f.id} className="floater" data-floater={f.id} data-kind={theme ? undefined : f.kind} data-band={desktop ? undefined : f.fromBottom ? 'bottom' : 'top'} style={style}>
             <div className="floater-lean">
               <div className="floater-drift">
-                <img className="floater-img" src={src(f.kind)} alt="" width={f.size} height={f.size} decoding="async" draggable={false} />
+                <img className="floater-img" src={theme ? theme.pictures[i] : src(f.kind)} alt="" width={f.size} height={f.size} decoding="async" draggable={false} />
               </div>
             </div>
           </div>

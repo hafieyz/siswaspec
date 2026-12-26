@@ -47,3 +47,15 @@ export const PHONE: Floater[] = [
   { id: 'bags', kind: 'shopping-bags', x: 85, y: 160, size: 34, depth: 0, dur: 7 },
   { id: 'mouse', kind: 'computer-mouse', x: 15, y: 164, size: 30, depth: 0, dur: 6 },
 ];
+
+// Festive themes (docs/specs/festive-mascot.md): the same four places, a little
+// bigger on desktop; on phones a little lower and further out, clear of the
+// festive greetings, which are wider than the usual one. The order is the
+// theme's: top left, top right, lower right, lower left.
+const at = (f: Floater, place: Partial<Floater>): Floater => ({ ...f, ...place });
+export const FESTIVE_DESKTOP: Floater[] = [
+  at(DESKTOP[0], { size: 68 }), at(DESKTOP[1], { size: 54, y: 46 }), at(DESKTOP[2], { size: 56 }), at(DESKTOP[3], { size: 58 }),
+];
+export const FESTIVE_PHONE: Floater[] = [
+  at(PHONE[0], { x: 14, y: 90 }), at(PHONE[1], { x: 86, y: 88 }), at(PHONE[2], { x: 86, y: 180 }), at(PHONE[3], { x: 14, y: 180, size: 34 }),
+];
