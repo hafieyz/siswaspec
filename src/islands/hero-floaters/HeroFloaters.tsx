@@ -25,13 +25,15 @@ export default function HeroFloaters() {
   const root = useRef<HTMLDivElement>(null);
   const [theme] = useState(currentTheme);
   const pictures = theme?.pictures;
-  const list = pictures ? (desktop ? FESTIVE_DESKTOP : FESTIVE_PHONE) : desktop ? DESKTOP : PHONE;
+  // Every festive greeting is wider than the usual one, so on phones the
+  // pictures move clear of it even when the theme has none of its own.
+  const list = desktop ? (pictures ? FESTIVE_DESKTOP : DESKTOP) : theme ? FESTIVE_PHONE : PHONE;
 
   // The sparks are plain markup in the hero; styles.css colours them by theme.
   // By id: an island's effects run before it is put on the page (mount.tsx).
   useEffect(() => {
     const hero = document.getElementById('hero');
-    if (hero && theme?.look) hero.dataset.festive = theme.look;
+    if (hero && theme) hero.dataset.festive = theme.look ?? 'greeting'; // the greeting's place depends on it too
   }, [theme]);
 
   // Desktop with a mouse: lean toward the pointer (CSS reads --px / --py).
