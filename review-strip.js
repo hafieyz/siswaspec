@@ -36,6 +36,11 @@ const reviewStrip = {
         return typeof Motion !== 'undefined' ? Motion.reduced() : window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     },
 
+    // "UiTM, Diploma Sains Komputer": the short name leaves room for the course.
+    from: function(s) {
+        return [app.uniShort(s.university), s.course].filter(Boolean).join(', ');
+    },
+
     card: function(s, copy) {
         const laptop = [s.laptopBrand, s.laptopModel].filter(Boolean).join(' ');
         const first = String(s.name || '').trim().split(/\s+/)[0] || tr('strip.anonymous');
@@ -44,8 +49,10 @@ const reviewStrip = {
         else attrs['aria-label'] = tr('strip.card-aria', { laptop, name: first });
         const b = app.el('button', attrs, [
             app.el('div', { class: 'review-card-who' }, [
-                app.el('p', { class: 'meta-row is-one-line' }, app.metaParts([first, s.university])),
-                app.el('p', { class: 'review-card-course' }, app.metaParts([s.course]))
+                // First letter by code point, so an emoji stays whole.
+                app.el('span', { class: 'avatar', 'aria-hidden': 'true', text: Array.from(first)[0].toUpperCase() }),
+                app.el('p', { class: 'review-card-name', text: first }),
+                app.el('p', { class: 'review-card-from', text: this.from(s) })
             ]),
             app.el('p', { class: 'review-card-laptop', text: laptop }),
             app.el('span', { class: 'review-card-stars', role: 'img', 'aria-label': tr('strip.stars-aria', { n: s.rating }) }, app.renderStars(s.rating)),
@@ -87,7 +94,12 @@ const reviewStrip = {
         strip.hidden = !on;
         const hero = document.getElementById('hero');
         if (hero) hero.classList.toggle('has-strip', on);
-        if (sig === this._sig) return;
+        if (sig === this._sig) {
+            // The university list can land after the Reviews: give the same
+            // cards their short names without restarting the row or losing focus.
+            track.querySelectorAll('.review-card-from').forEach((p, i) => { p.textContent = this.from(picked[i % picked.length]); });
+            return;
+        }
         this._sig = sig;
 
         track.replaceChildren();

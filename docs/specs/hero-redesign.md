@@ -71,8 +71,10 @@ once real **Reviews** come in.
 - **When:** at least 6 Reviews with text, counted across all courses. Fewer:
   no strip, and the Hero looks as it does without one.
 - **Which:** the 12 newest Reviews with text, any rating.
-- **A card:** first name, university and course (separate parts with a gap,
-  no " · " joins; the course on its own line), the laptop (brand and model),
+- **A card:** a circle with the name's first letter, as on Teroka's cards
+  (owner, 2026-12-26; a letter, not a photo: we don't collect faces), the
+  first name in bold, "UPTM, Bachelor of…" on one line (short university name,
+  then the course), the laptop (brand and model),
   the stars (spoken as "N daripada 5 bintang"), and the Review cut to about 90
   characters with "…", at most 2 lines.
 - **Click:** a card opens that laptop's Reviews in Teroka (the search set to
