@@ -29,16 +29,16 @@ export interface FestiveDate {
 
 export const DATES: FestiveDate[] = [
   { theme: 'ny', from: '2026-12-28', to: '2027-01-03', confirmed: true },
-  { theme: 'thaipusam', from: '2027-01-22', to: '2027-01-22', confirmed: false },
+  { theme: 'thaipusam', from: '2027-01-22', to: '2027-01-22', confirmed: true },
   // The day itself: 6 February 2027. 7 days before to 2 days after.
-  { theme: 'cny', from: '2027-01-30', to: '2027-02-08', confirmed: false },
+  { theme: 'cny', from: '2027-01-30', to: '2027-02-08', confirmed: true },
   // The whole month, estimated from 8 February 2027.
-  { theme: 'ramadan', from: '2027-02-08', to: '2027-03-09', confirmed: false },
+  { theme: 'ramadan', from: '2027-02-08', to: '2027-03-09', confirmed: true },
   // 14 days from 1 Syawal, estimated 10 March 2027.
-  { theme: 'raya', from: '2027-03-10', to: '2027-03-23', confirmed: false },
+  { theme: 'raya', from: '2027-03-10', to: '2027-03-23', confirmed: true },
   // Estimated 17 May 2027.
-  { theme: 'haji', from: '2027-05-10', to: '2027-05-19', confirmed: false },
-  { theme: 'wesak', from: '2027-05-20', to: '2027-05-20', confirmed: false },
+  { theme: 'haji', from: '2027-05-10', to: '2027-05-19', confirmed: true },
+  { theme: 'wesak', from: '2027-05-20', to: '2027-05-20', confirmed: true },
   // Kaamatan is 30 and 31 May, Gawai 1 and 2 June.
   { theme: 'kaamatan', from: '2027-05-23', to: '2027-05-31', confirmed: false },
   { theme: 'gawai', from: '2027-06-01', to: '2027-06-04', confirmed: false },
@@ -46,7 +46,7 @@ export const DATES: FestiveDate[] = [
   { theme: 'malaysia', from: '2027-09-01', to: '2027-09-16', confirmed: true },
   { theme: 'grad', from: '2027-10-01', to: '2027-10-20', confirmed: true },
   // The day itself: 28 October 2027.
-  { theme: 'deepavali', from: '2027-10-21', to: '2027-10-30', confirmed: false },
+  { theme: 'deepavali', from: '2027-10-21', to: '2027-10-30', confirmed: true },
   { theme: 'xmas', from: '2027-12-18', to: '2027-12-27', confirmed: true },
   { theme: 'ny', from: '2027-12-28', to: '2028-01-03', confirmed: true },
 ];

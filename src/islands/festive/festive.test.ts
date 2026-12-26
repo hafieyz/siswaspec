@@ -52,12 +52,20 @@ describe('the date list', () => {
     expect([on('2027-09-30'), on('2027-10-01'), on('2027-10-20')]).toEqual([null, 'grad', 'grad']);
     expect([on('2027-12-17'), on('2027-12-18'), on('2027-12-27'), on('2027-12-28')]).toEqual([null, 'xmas', 'xmas', 'ny']);
   });
-  it('keeps the others back until their dates are confirmed, one theme a day once they are', () => {
+  it('shows the festivals the owner checked for 2027, one theme a day', () => {
+    const on = (day: string) => themeOn(my(`${day}T12:00:00`));
+    expect([on('2027-01-21'), on('2027-01-22'), on('2027-01-23')]).toEqual([null, 'thaipusam', null]);
+    expect([on('2027-01-29'), on('2027-01-30'), on('2027-02-06'), on('2027-02-08')]).toEqual([null, 'cny', 'cny', 'cny']);
+    expect([on('2027-02-09'), on('2027-03-09'), on('2027-03-10'), on('2027-03-23'), on('2027-03-24')]).toEqual(['ramadan', 'ramadan', 'raya', 'raya', null]);
+    expect([on('2027-05-09'), on('2027-05-10'), on('2027-05-17'), on('2027-05-19')]).toEqual([null, 'haji', 'haji', 'haji']);
+    expect([on('2027-05-20'), on('2027-05-21')]).toEqual(['wesak', null]);
+    expect([on('2027-10-20'), on('2027-10-21'), on('2027-10-28'), on('2027-10-30'), on('2027-10-31')]).toEqual(['grad', 'deepavali', 'deepavali', 'deepavali', null]);
+  });
+  it('keeps Kaamatan and Gawai back until their dates are confirmed', () => {
     const all = DATES.map((d) => ({ ...d, confirmed: true }));
-    const on = (day: string, list = all) => themeOn(my(`${day}T12:00:00`), list);
-    for (const [day, theme] of [['2027-01-22', 'thaipusam'], ['2027-05-17', 'haji'], ['2027-05-20', 'wesak'], ['2027-05-31', 'kaamatan'], ['2027-06-01', 'gawai'], ['2027-10-28', 'deepavali']]) {
-      expect(on(day, DATES)).toBeNull();
-      expect(on(day)).toBe(theme);
+    for (const [day, theme] of [['2027-05-31', 'kaamatan'], ['2027-06-01', 'gawai']]) {
+      expect(themeOn(my(`${day}T12:00:00`))).toBeNull();
+      expect(themeOn(my(`${day}T12:00:00`), all)).toBe(theme);
     }
   });
 });

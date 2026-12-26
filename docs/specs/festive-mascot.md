@@ -57,7 +57,8 @@ updated is harmless.
 
 **Dates still to confirm.** The mockup's 2027 dates come from general calendar
 sites, not the government's schedule. No theme goes live on a date the owner
-has not confirmed against the official schedule. Ramadan, Aidilfitri and
+has not confirmed against the official schedule. The owner sent the 2027
+list on 26 December 2026; it has no Kaamatan or Gawai, so those two still wait. Ramadan, Aidilfitri and
 Aidiladha are corrected once more after the official announcement. The list is
 extended every November.
 
