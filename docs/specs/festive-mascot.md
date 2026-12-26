@@ -36,7 +36,8 @@ simply there, and nothing moves. No sound.
 | Christmas | red knitted scarf | tree, snowflake, gift, bell | Selamat Hari Krismas! / Merry Christmas! |
 
 Thaipusam and Wesak change the greeting only, on the day itself (my call: the
-owner agreed to greeting only, not to its length).
+owner agreed to greeting only, not to its length): Selamat Hari Thaipusam! /
+Thaipusam greetings! and Selamat Hari Wesak! / Wesak greetings!
 
 ## When a theme shows
 
@@ -123,8 +124,9 @@ go behind the laptop or follow the face, so it looks stuck on.
 
 ## Order of work
 
-1. The system with New Year, Chinese New Year, Ramadan and Aidilfitri.
-2. The other six themes and the two greetings, before May 2027.
+1. The system with New Year, Chinese New Year, Ramadan and Aidilfitri (live
+   since 26 December 2026).
+2. The other six themes and the two greetings (built 26 December 2026).
 
 ## Not included
 

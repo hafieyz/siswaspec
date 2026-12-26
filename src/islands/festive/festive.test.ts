@@ -41,8 +41,36 @@ describe('the date list', () => {
     for (const d of DATES) {
       for (const day of [d.from, d.to]) expect(new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10)).toBe(day);
       expect(d.from <= d.to).toBe(true);
-      expect(THEMES[d.theme].pictures).toHaveLength(4);
+      expect(THEMES[d.theme].hello).toMatch(/^mascot\.fest\./);
+      if (THEMES[d.theme].look) expect(THEMES[d.theme].pictures).toHaveLength(4);
     }
+  });
+  it('shows the days the owner fixed in 2027', () => {
+    const on = (day: string) => themeOn(my(`${day}T12:00:00`));
+    expect([on('2027-08-24'), on('2027-08-25'), on('2027-08-31')]).toEqual([null, 'merdeka', 'merdeka']);
+    expect([on('2027-09-01'), on('2027-09-16'), on('2027-09-17')]).toEqual(['malaysia', 'malaysia', null]);
+    expect([on('2027-09-30'), on('2027-10-01'), on('2027-10-20')]).toEqual([null, 'grad', 'grad']);
+    expect([on('2027-12-17'), on('2027-12-18'), on('2027-12-27'), on('2027-12-28')]).toEqual([null, 'xmas', 'xmas', 'ny']);
+  });
+  it('keeps the others back until their dates are confirmed, one theme a day once they are', () => {
+    const all = DATES.map((d) => ({ ...d, confirmed: true }));
+    const on = (day: string, list = all) => themeOn(my(`${day}T12:00:00`), list);
+    for (const [day, theme] of [['2027-01-22', 'thaipusam'], ['2027-05-17', 'haji'], ['2027-05-20', 'wesak'], ['2027-05-31', 'kaamatan'], ['2027-06-01', 'gawai'], ['2027-10-28', 'deepavali']]) {
+      expect(on(day, DATES)).toBeNull();
+      expect(on(day)).toBe(theme);
+    }
+  });
+});
+
+describe('the themes', () => {
+  it('Merdeka and Malaysia Day, Kaamatan and Gawai differ only in the greeting', () => {
+    for (const [a, b] of [['merdeka', 'malaysia'], ['kaamatan', 'gawai']] as const) {
+      expect(THEMES[a].hello).not.toBe(THEMES[b].hello);
+      expect({ ...THEMES[a], id: '', hello: '' }).toEqual({ ...THEMES[b], id: '', hello: '' });
+    }
+  });
+  it('Thaipusam and Wesak are a greeting and nothing else', () => {
+    for (const id of ['thaipusam', 'wesak'] as const) expect(Object.keys(THEMES[id]).sort()).toEqual(['hello', 'id']);
   });
 });
 

@@ -19,7 +19,7 @@ import { t } from '@/lib/i18n';
 import { REDUCE_QUERY } from '@/lib/useReducedMotion';
 import { mountAvatar, pickSheet, type AvatarPlayer, type Decorate } from '@/lib/siswa-motion';
 import { useMediaQuery } from '@/lib/useMediaQuery';
-import { currentTheme } from '../festive/festive';
+import { currentTheme, FLAG } from '../festive/festive';
 import { HELLO, nextLine, type MascotSignal } from './mascotLine';
 
 export const SHEET = '/assets/brand/siswa-mascot.webp';
@@ -59,10 +59,11 @@ export default function HeroMascot() {
   // The accessory comes in its own file, after the mascot. If it can't load,
   // the mascot stays as usual.
   useEffect(() => {
-    if (!theme) return;
+    const look = theme?.look;
+    if (!look || look === 'merdeka') return; // its flag is a picture, below
     let gone = false;
     import('../festive/wear')
-      .then(({ loadWear }) => loadWear(theme.id, () => window.matchMedia(REDUCE_QUERY).matches))
+      .then(({ loadWear }) => loadWear(look, () => window.matchMedia(REDUCE_QUERY).matches))
       .then((w) => { if (!gone) { wear.current = w; player.current?.refresh(); } })
       .catch(() => {});
     return () => { gone = true; wear.current = null; };
@@ -92,6 +93,7 @@ export default function HeroMascot() {
   return (
     <div className="hero-mascot-stage" onClick={tap}>
       <p className="hero-bubble" key={line.key}>{t(theme && line.key === HELLO.key ? theme.hello : line.key)}</p>
+      {theme?.look === 'merdeka' && <img className="hero-flag" src={FLAG} alt="" width={72} height={100} decoding="async" />}
       {!ready && <img className="hero-mascot-img" src={STILL} alt="" width={320} height={320} decoding="async" />}
       <canvas ref={canvas} className="hero-mascot-canvas" width={320} height={320} hidden={!ready} />
     </div>
