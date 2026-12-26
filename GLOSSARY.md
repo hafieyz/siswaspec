@@ -37,6 +37,10 @@ _Avoid_: Last update, fetch date
 Sending a **Listing** to someone on WhatsApp from a card: a message with the laptop, its price, its shop link and the site. Its button says "Kongsi" beside the green WhatsApp logo; the logo is what tells it apart from writing a **Review**.
 _Avoid_: Kongsi cadangan, share button
 
+**Match share**:
+Showing a Quick Match result to a **friend** (the matches) or a **seller** (what the student needs) as a picture, a message and a link. The link carries the answers, never a person.
+_Avoid_: Export, referral
+
 **Review prompt**:
 The line in an **Answer** saying how many students in the course have written a **Review**, or that none have yet, with a "Tulis pengalaman anda" button that opens Kongsi.
 _Avoid_: Community message, peer strip (in user-facing talk), Kongsi laptop anda

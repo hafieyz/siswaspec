@@ -234,6 +234,9 @@ const app = {
                 case 'qm-next': this.qmNextStep(); break;
                 case 'qm-prev': this.qmPrevStep(); break;
                 case 'qm-reset': this.qmReset(); break;
+                case 'qm-share':
+                    this.loadQmShare().then(() => QmShare.share(arg)).catch(() => this.showToast(tr('qms.load-failed')));
+                    break;
                 case 'qm-budget-step': this.qmUpdateBudget(this.state.qmData.budget + parseInt(arg, 10)); break;
                 case 'qm-budget-preset': this.qmUpdateBudget(parseInt(arg, 10)); break;
                 case 'qm-compare': this.qmCompare(el.getAttribute('data-id')); break;
@@ -778,6 +781,7 @@ const app = {
                 this.saveToStorage();
             }
             this.renderAll();
+            if (typeof QmShare !== 'undefined') QmShare.dataReady();
             this.applyDefaultSubtab();
             if (subs) {
                 // A shared #/compare link may name reviews that only the API
@@ -1990,7 +1994,7 @@ const app = {
             if (sub === 'shops' && parts[2]) id = parts[2];
         } else if (tab === 'qa' && parts[1]) {
             id = parts[1];
-        } else if (tab === 'compare' && parts[1]) {
+        } else if ((tab === 'compare' || tab === 'quickmatch') && parts[1]) {
             id = parts[1];
         }
         return { tab, sub, id };
@@ -2014,6 +2018,7 @@ const app = {
             if (r.sub === 'shops' && r.id) this.startFromPartner(r.id);
             if (r.tab === 'compare' && r.id) this.applyShortlistFromToken(r.id);
             if (r.tab === 'qa' && r.id) this.focusQuestion(r.id);
+            if (r.tab === 'quickmatch') this.routeQuickMatch(r.id);
         };
         // Rewrite the alias in place: no extra history entry, and no
         // hashchange (replaceState never fires one).
@@ -2069,6 +2074,7 @@ const app = {
         if (this._openSheet) this.closeSheet();
         if (typeof ReviewPhoto !== 'undefined') ReviewPhoto.closeView();
         if (typeof ReviewWall !== 'undefined') ReviewWall.close();
+        if (typeof ShareSheet !== 'undefined') ShareSheet.close();
         this.clearShareDone(); // Kongsi opened again starts with its form
         const tab = this.ROUTES[tabName] ? tabName : this.DEFAULT_TAB;
         const view = document.getElementById(`view-${tab}`);
@@ -2302,6 +2308,7 @@ const app = {
         // Peer summary strip and card badge; after Lucide "users" (ISC).
         users:     [['path', { d: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2' }], ['circle', { cx: 9, cy: 7, r: 4 }],
                     ['path', { d: 'M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75' }]],
+        store:     [['path', { d: 'M4 10v10h16V10M3 10l1.5-6h15L21 10a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM10 20v-5h4v5' }]],
         minus:     [['path', { d: 'M5 12h14' }]],
         plus:      [['path', { d: 'M5 12h14M12 5v14' }]]
     },
@@ -4554,6 +4561,8 @@ const app = {
     qmSelectCategory: function(cat) {
         if (this.state.quickMatchStep !== 1) return;
         this.state.qmData.category = cat;
+        const linkNote = document.getElementById('qm-link-note');
+        if (linkNote) linkNote.remove();
         this.qmPress(document.getElementById('qm-cat-cards'), cat);
         this.qmAfterPick(() => { if (this.state.quickMatchStep === 1) this.qmNextStep(); });
     },
@@ -4690,6 +4699,72 @@ const app = {
     // data and the slider DOM together, or the three disagree.
     QM_DEFAULT_BUDGET: 4000,
 
+    // ---- Sharing a result (docs/specs/quickmatch-share.md) ---------------
+    // The sheet and the shared page come in two files, asked for once there is
+    // a result or a link. A failed load may be tried again.
+    loadQmShare: function() {
+        this._qmShareAsked = this._qmShareAsked || Promise.all([
+            this.loadFile('link', { rel: 'stylesheet', href: '/share-sheet.css' }),
+            this.loadFile('script', { src: '/share-sheet.js' }),
+            this.loadFile('script', { src: '/quickmatch-share.js' })
+        ]).catch(err => { this._qmShareAsked = null; throw err; });
+        return this._qmShareAsked;
+    },
+
+    // Every result pane ends here with what it shows: items is empty when
+    // nothing fits the budget (a seller can still be asked).
+    qmFound: function(found) {
+        this._qmFound = Object.assign({ answers: Object.assign({}, this.state.qmData) }, found);
+        this.clearQmShareBox();
+        if (this._qmShared) {
+            if (!found.items.length) return;
+            document.getElementById('qm-results-heading').textContent = tr('qms.latest');
+            document.getElementById('qm-budget-note').textContent = tr('qms.latest-note');
+            return;
+        }
+        this.loadQmShare().catch(() => {}); // ready before the tap
+        const some = found.items.length > 0;
+        const btn = (side, icon) => this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'qm-share', 'data-arg': side, 'aria-haspopup': 'dialog' },
+            [this.lineIcon(icon), tr('sheet.' + side)]);
+        document.getElementById('qm-budget-note').after(this.el('div', { id: 'qm-share-box', class: 'qm-share-box' }, [
+            this.el('img', { src: '/assets/brand/mascot-look.webp', alt: '', width: 64, height: 64, decoding: 'async' }),
+            this.el('h3', { text: tr(some ? 'qms.box' : 'qms.box-seller') }),
+            this.el('p', { text: tr(some ? 'qms.box-note' : 'qms.box-seller-note') }),
+            this.el('div', { class: 'qm-share-btns' }, [some ? btn('friend', 'users') : null, btn('seller', 'store')])
+        ]));
+    },
+    clearQmShareBox: function() {
+        const box = document.getElementById('qm-share-box');
+        if (box) box.remove();
+    },
+
+    // #/quickmatch/<id>: what someone shared. Without an id, the questions.
+    routeQuickMatch: function(id) {
+        const view = document.getElementById('view-quickmatch');
+        const leave = () => {
+            this._qmShared = null;
+            view.classList.remove('is-shared');
+            if (typeof QmShare !== 'undefined') QmShare.clearPage();
+            this.qmReset();
+        };
+        if (!id) { if (this._qmShared) leave(); return; }
+        if (this._qmShared === id) return;
+        this._qmShared = id;
+        this._qmRun = (this._qmRun || 0) + 1; // an answer on its way is not for this page
+        clearTimeout(this._qmPickTimer);
+        view.classList.add('is-shared');
+        this.clearQmShareBox();
+        for (let i = 1; i <= 3; i++) document.getElementById(`qm-step-${i}`).classList.add('hidden');
+        document.getElementById('qm-results').classList.add('hidden');
+        this.loadQmShare().then(() => QmShare.openLink(id), () => false).then(ok => {
+            if (ok || this._qmShared !== id) return;
+            history.replaceState(null, '', this.buildHash('quickmatch'));
+            leave();
+            const cards = document.getElementById('qm-cat-cards');
+            cards.before(this.el('p', { id: 'qm-link-note', class: 'qm-note', role: 'status', text: tr('qms.broken') }));
+        });
+    },
+
     qmReset: function() {
         this._qmRun = (this._qmRun || 0) + 1; // a late spec answer must not land after a reset
         clearTimeout(this._qmPickTimer);
@@ -4799,11 +4874,13 @@ const app = {
         this.updateQmIndicator(true);
         this.renderQmSummary(category, budget, priority);
         // advisor.js is a separate script; count only if it loaded.
-        if (typeof advisor !== 'undefined') advisor.track('quickmatch_completed');
+        const shared = !!this._qmShared; // a friend's link, opened: not a match they did
+        if (!shared && typeof advisor !== 'undefined') advisor.track('quickmatch_completed');
 
         const showReviews = (fallbackNote) => {
             this.renderQmResultsHeading(best);
             this.renderQmBudgetNote(budget, affordable.length, category);
+            this.qmFound({ kind: 'reviews', items: best });
             if (fallbackNote) {
                 const note = document.getElementById('qm-budget-note');
                 note.textContent = fallbackNote + ' ' + note.textContent;
@@ -4818,7 +4895,7 @@ const app = {
 
         if (reviewsInCat >= this.QM_REVIEW_MIN) {
             showReviews();
-            this.focusQmStep(resultsEl);
+            if (!shared) this.focusQmStep(resultsEl);
             return;
         }
 
@@ -4826,7 +4903,7 @@ const app = {
         // laptops on sale, ranked the same way the AI ranks them.
         const run = this._qmRun = (this._qmRun || 0) + 1;
         this.renderQmLoading(category);
-        this.focusQmStep(resultsEl);
+        if (!shared) this.focusQmStep(resultsEl);
         this.fetchQmMatch(category, budget, priority).then(body => {
             if (run !== this._qmRun) return;
             if (body && (body.listings.length || body.cheapestMeetingMinimum)) {
@@ -4873,6 +4950,7 @@ const app = {
     },
 
     renderQmLoading: function(category) {
+        this.clearQmShareBox();
         document.getElementById('qm-results-heading').textContent = tr('qm.searching');
         const note = document.getElementById('qm-budget-note');
         note.className = 'qm-note';
@@ -4912,6 +4990,7 @@ const app = {
         grid.appendChild(wrap);
         if (typeof Motion !== 'undefined') Motion.stagger(wrap);
         this.renderQmSpecFormula(category);
+        this.qmFound({ kind: 'listings', items: body.listings, asOf: body.pricesAsOf, dates: body.pricesAsOfByShop });
     },
 
     // Neither source has anything: point to where the student can go next
@@ -4933,6 +5012,7 @@ const app = {
             ])
         ]));
         document.getElementById('qm-formula-body').textContent = '';
+        this.qmFound({ kind: 'reviews', items: [] });
     },
 
     renderQmSpecFormula: function(category) {
