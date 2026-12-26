@@ -4,7 +4,9 @@
 /.github/*   /404  404!
 /.claude/*   /404  404!
 
-# The share card moved on 2026-12-10. Links shared before then still ask
-# for the old address; send them to the new card instead of a 404, which
-# apps show as a blank preview.
-/assets/og-image.png  /assets/og-card.jpg  301
+# The share card moved on 2026-12-10 and again on 2026-12-26 (a new address,
+# because chat apps keep a picture by its address). Links shared before then
+# still ask for the old ones; send them to the new card instead of a 404,
+# which apps show as a blank preview.
+/assets/og-image.png  /assets/og-card-mascot.jpg  301
+/assets/og-card.jpg   /assets/og-card-mascot.jpg  301

@@ -39,7 +39,7 @@ Shopee/Lazada) datang dari JSON dalam repo di bawah `data/`.
 | `data/shopee-picks.json`, `.github/data/shopee-links.json` | Senarai foto Shopee yang diluluskan (tangan, melalui PR sahaja) dan pautan `invl.me` setiap laptop Shopee (ditulis job harga Shopee) |
 | `data/model-specs.json` | Spesifikasi (RAM, storan, CPU, GPU, OS) yang diekstrak AI daripada tajuk `models.json`, untuk AI advisor. Dijana workflow `.github/workflows/extract-specs.yml`; jangan sunting dengan tangan |
 | `assets/brand/` | Logo rasmi: fail asal pemilik (`siswaspecs-logo-original.jpg`) dan lukisan semula SVG (`logo-mark.svg`). Maskot: `siswa-mascot-still.webp` (imej pegun dalam HTML), `siswa-mascot.webp` (helaian animasi kecil, telefon dan jawapan) dan `siswa-mascot-hd.webp` (helaian penuh 384px, bingkai pemilik dibesarkan dengan AI, desktop sahaja) |
-| `assets/og-card.jpg` | Kad kongsi 1200x630 (og:image), karya pemilik (2026-12-10) |
+| `assets/og-card-mascot.jpg` | Kad kongsi 1200x630 (og:image), karya pemilik (2026-12-26); latar atas dan bawah dipanjangkan supaya muat. Kad baharu perlu nama fail baharu, dan nama lama dihala dalam `_redirects` |
 | `assets/favicon.svg` | Favicon SVG: logo atas bulatan arang |
 | `GLOSSARY.md` | Istilah domain (Senior, Review, Listing, Hero, Ask box, Compact hero…) yang dipakai dalam kod, ujian dan spec |
 | `assets/apple-touch-icon.png` | Ikon 180x180 opaque (iOS abai SVG dan isi hitam pada transparency), dijana `node scripts/make-brand-images.mjs` |

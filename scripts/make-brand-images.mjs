@@ -2,7 +2,7 @@
 // with Playwright's Chromium. Run after changing the mark or the share card:
 //   node scripts/make-brand-images.mjs
 // Writes assets/apple-touch-icon.png (180x180, opaque: iOS ignores SVG and
-// fills transparency with black). The share card (assets/og-card.jpg) is the
+// fills transparency with black). The share card (assets/og-card-mascot.jpg) is the
 // owner's own artwork since 2026-12-10 and is not generated here.
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
