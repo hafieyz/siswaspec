@@ -232,6 +232,7 @@
   "qm.checking-shops": "Belum cukup ulasan graduan untuk {label}, jadi kami semak laptop yang dijual di Shopee.",
   "qm.closest-heading": "Padanan Paling Hampir (tiada yang benar-benar sesuai)",
   "qm.formula-balanced": "Keutamaan seimbang: tiada tambahan",
+  "qm.formula-below-min": "RAM atau storan kurang daripada keperluan: paling tinggi “Sebahagian sesuai”, walaupun skornya tinggi",
   "qm.formula-cat": "Kategori kursus sama: +20",
   "qm.formula-caveat": "Skor ini berdasarkan spesifikasi yang dikongsi pengguna sahaja. Ia tidak mengukur berat, jangka hayat bateri, kualiti skrin atau khidmat selepas jual, kerana data itu tidak dikumpul.",
   "qm.formula-gpu": "Ada GPU diskrit (kursus ini memerlukannya): +10",

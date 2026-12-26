@@ -4761,9 +4761,11 @@ const app = {
 
     // A 20% match wearing the same confident green pill as an 85% one tells the
     // student the wrong thing, especially under a heading that says "best
-    // recommendation". Tier the pill so weak matches look weak.
-    qmScoreTier: function(score) {
-        if (score >= 70) return { cls: 'score-strong', word: tr('qm.tier-strong') };
+    // recommendation". Tier the pill so weak matches look weak. A laptop with
+    // less RAM or storage than the course needs is never "Sesuai", whatever its
+    // other points add up to (owner, 2026-12-26); score and order don't change.
+    qmScoreTier: function(score, belowMin) {
+        if (score >= 70 && !belowMin) return { cls: 'score-strong', word: tr('qm.tier-strong') };
         if (score >= 45) return { cls: 'score-partial', word: tr('qm.tier-partial') };
         return { cls: 'score-weak', word: tr('qm.tier-weak') };
     },
@@ -4786,7 +4788,7 @@ const app = {
         const affordable = this.state.allSubmissions.filter(s => s.priceRm <= budget);
         const scored = affordable.map(s => {
             const r = this.qmScore(s, category, reqs, minStorage, priority);
-            return { ...s, compatibilityScore: r.score, scoreParts: r.parts };
+            return { ...s, compatibilityScore: r.score, scoreParts: r.parts, belowMin: !(s.ramGb >= reqs.minRamGb && s.storageGb >= minStorage) };
         });
         scored.sort((a, b) => b.compatibilityScore - a.compatibilityScore);
         const best = scored.slice(0, this.QM_RESULT_LIMIT);
@@ -4964,7 +4966,8 @@ const app = {
         }
 
         const top = best[0].compatibilityScore;
-        if (top >= 70) h.textContent = tr('qm.best-heading');
+        // The heading claims "best" only when a card says "Sesuai".
+        if (best.some(s => this.qmScoreTier(s.compatibilityScore, s.belowMin).cls === 'score-strong')) h.textContent = tr('qm.best-heading');
         else if (top >= 45) h.textContent = tr('qm.closest-heading');
         else h.textContent = tr('qm.weak-heading');
     },
@@ -5025,7 +5028,8 @@ const app = {
                 : tr('qm.formula-gpu-none'),
             priority === 'performance'
                 ? tr('qm.formula-perf')
-                : tr('qm.formula-balanced')
+                : tr('qm.formula-balanced'),
+            tr('qm.formula-below-min')
         ];
         rules.forEach(r => {
             const li = document.createElement('li');
@@ -5069,7 +5073,7 @@ const app = {
 
         // A meter, not a pill (docs/specs/quickmatch-premium.md): the tier word
         // and N/100 over a bar filled to the score, coloured by the same tiers.
-        const tier = this.qmScoreTier(s.compatibilityScore);
+        const tier = this.qmScoreTier(s.compatibilityScore, s.belowMin);
         const score = Math.max(0, Math.min(100, Number(s.compatibilityScore) || 0));
         const fill = this.el('span', { class: 'qm-meter-fill' });
         fill.style.setProperty('--qm-score', String(score / 100));

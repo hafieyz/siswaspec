@@ -447,6 +447,7 @@
   "qm.checking-shops": "Not enough graduate reviews for {label} yet, so we are checking laptops sold on Shopee.",
   "qm.closest-heading": "Closest Matches (none is a real fit)",
   "qm.formula-balanced": "Balanced priority: nothing added",
+  "qm.formula-below-min": "Less RAM or storage than needed: “Partial fit” at most, even with a high score",
   "qm.formula-cat": "Same course category: +20",
   "qm.formula-caveat": "This score is based only on the specs users share. It doesn't measure weight, battery life, screen quality or after-sales service, because that data isn't collected.",
   "qm.formula-gpu": "Has a discrete GPU (this course needs one): +10",
