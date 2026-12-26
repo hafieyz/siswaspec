@@ -717,8 +717,6 @@ html[data-first="leaderboard"] #view-leaderboard { display: block !important; }
     .hero-flag { animation: festive-in 480ms var(--ease-out) both, flag-sway 4s ease-in-out 480ms infinite; }
 }
 @keyframes flag-sway { 50% { rotate: 2.5deg; } }
-/* The longest greeting stays inside the hero on small desktop windows. */
-@media (min-width: 900px) and (max-width: 1199px) { .hero[data-festive]:not(.is-compact) .hero-bubble { left: 34%; } }
 @media (prefers-reduced-motion: no-preference) {
     .hero[data-festive] .floater-img { animation: festive-in 480ms var(--ease-out) calc(var(--n) * 90ms) both; }
 }
@@ -1203,6 +1201,8 @@ body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--spa
     .hero:not(.is-compact) .hero-mascot { height: 75%; bottom: 10%; }
     .hero:not(.is-compact) .hero-pool { bottom: 8%; width: 75%; }
     .hero:not(.is-compact) .hero-bubble { top: -9%; left: 50%; rotate: -4deg; font-size: var(--text-base); padding: 0.75rem 1.0625rem; border-radius: 22px 22px 22px 4px; }
+    /* Every line the mascot says stays inside the hero on small desktop windows. */
+    @media (max-width: 1199px) { .hero:not(.is-compact) .hero-bubble { left: 34%; } }
     .hero:not(.is-compact) .hero-headline { width: 100%; text-align: left; margin: 0; }
     .hero:not(.is-compact) .hero-copy { width: 100%; max-width: 34rem; align-items: stretch; text-align: left; }
     .hero:not(.is-compact) .hero-chips { justify-content: flex-start; flex-wrap: wrap; }
@@ -3102,7 +3102,8 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
     .qa-form-panel { position: static; }
 }
 
-@media (max-width: 720px) {
+/* Below 768px the pages no longer fit in the row: the menu button has them. */
+@media (max-width: 767px) {
     .nav-container { gap: var(--space-md); }
     .menu-toggle { display: block; }
 
@@ -3130,7 +3131,7 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
 
     .nav-tabs.show { display: flex; }
 
-    .nav-tab { text-align: left; padding: var(--space-xs) var(--space-sm); }
+    .nav-tab { min-height: 44px; text-align: left; padding: var(--space-xs) var(--space-sm); }
 
     /* In the phone menu the Komuniti pages are listed inline under a plain
        label (the menu's own aria-label, drawn by ::before); a menu inside a
@@ -3152,7 +3153,9 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
         border: 0;
         box-shadow: none;
     }
+}
 
+@media (max-width: 720px) {
     .main-content { padding: var(--space-lg) var(--space-md) var(--space-2xl); }
 
     .glass-panel { padding: var(--space-md); }
@@ -5080,13 +5083,13 @@ a.ai-cmp-shop { color: var(--accent-deep); text-decoration: underline; text-unde
 
 /* Desktop and touch laptops (design critique): nav tabs are 40px targets.
    Phones keep their own sizes (bottom bar, sheet). */
-@media (min-width: 721px) {
+@media (min-width: 768px) {
     .nav-tab { min-height: 40px; display: inline-flex; align-items: center; }
 }
 
 /* Desktop: the theme toggle sits at the right edge of the header instead of
    floating after the last tab (design critique). */
-@media (min-width: 721px) {
+@media (min-width: 768px) {
     .theme-toggle { margin-left: auto; }
 }
 
@@ -5131,10 +5134,21 @@ a.ai-cmp-shop { color: var(--accent-deep); text-decoration: underline; text-unde
 /* The header row has a 2.5rem flex gap; pull the theme button back so the
    two controls read as one group (about 0.5rem apart). */
 .lang-switch-nav:not(.hidden) + .theme-toggle { margin-left: calc(var(--space-xs) - var(--space-xl)); }
-/* At 720px and below the header gap drops to 1rem, so the pull-back shrinks
-   with it (the pair stays about 0.5rem apart). */
-@media (max-width: 720px) {
+/* Below 1024px the header gap drops to 1rem, so the pull-back shrinks with it
+   (the pair stays about 0.5rem apart). From 768px the pages stay in the row,
+   closer together, with room for the Bandingkan count; on upright tablets the
+   logo is its mark alone (tests/browser/tablet-header.cjs). */
+@media (max-width: 1023px) {
+    .nav-container { gap: var(--space-md); }
     .lang-switch-nav:not(.hidden) + .theme-toggle { margin-left: calc(var(--space-xs) - var(--space-md)); }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+    .nav-tabs { flex-wrap: nowrap; gap: 0; }
+    .nav-tabs > .nav-tab, .nav-group-toggle { padding-inline: 0.5rem; }
+}
+@media (min-width: 768px) and (max-width: 899px) {
+    .navbar .logo { min-width: 44px; }
+    .navbar .logo-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* still read aloud */
 }
 /* Phones: the header keeps the logo, BM | EN and the theme button (the menu
    and tabs are in the bottom bar). 44px tap height, as site-wide
