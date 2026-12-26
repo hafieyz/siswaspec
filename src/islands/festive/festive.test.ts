@@ -61,12 +61,10 @@ describe('the date list', () => {
     expect([on('2027-05-20'), on('2027-05-21')]).toEqual(['wesak', null]);
     expect([on('2027-10-20'), on('2027-10-21'), on('2027-10-28'), on('2027-10-30'), on('2027-10-31')]).toEqual(['grad', 'deepavali', 'deepavali', 'deepavali', null]);
   });
-  it('keeps Kaamatan and Gawai back until their dates are confirmed', () => {
-    const all = DATES.map((d) => ({ ...d, confirmed: true }));
-    for (const [day, theme] of [['2027-05-31', 'kaamatan'], ['2027-06-01', 'gawai']]) {
-      expect(themeOn(my(`${day}T12:00:00`))).toBeNull();
-      expect(themeOn(my(`${day}T12:00:00`), all)).toBe(theme);
-    }
+  it('greets Kaamatan until 31 May and Gawai from 1 June', () => {
+    const on = (day: string) => themeOn(my(`${day}T12:00:00`));
+    expect([on('2027-05-22'), on('2027-05-23'), on('2027-05-31')]).toEqual([null, 'kaamatan', 'kaamatan']);
+    expect([on('2027-06-01'), on('2027-06-04'), on('2027-06-05')]).toEqual(['gawai', 'gawai', null]);
   });
 });
 

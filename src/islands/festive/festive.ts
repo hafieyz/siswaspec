@@ -40,8 +40,8 @@ export const DATES: FestiveDate[] = [
   { theme: 'haji', from: '2027-05-10', to: '2027-05-19', confirmed: true },
   { theme: 'wesak', from: '2027-05-20', to: '2027-05-20', confirmed: true },
   // Kaamatan is 30 and 31 May, Gawai 1 and 2 June.
-  { theme: 'kaamatan', from: '2027-05-23', to: '2027-05-31', confirmed: false },
-  { theme: 'gawai', from: '2027-06-01', to: '2027-06-04', confirmed: false },
+  { theme: 'kaamatan', from: '2027-05-23', to: '2027-05-31', confirmed: true },
+  { theme: 'gawai', from: '2027-06-01', to: '2027-06-04', confirmed: true },
   { theme: 'merdeka', from: '2027-08-25', to: '2027-08-31', confirmed: true },
   { theme: 'malaysia', from: '2027-09-01', to: '2027-09-16', confirmed: true },
   { theme: 'grad', from: '2027-10-01', to: '2027-10-20', confirmed: true },
