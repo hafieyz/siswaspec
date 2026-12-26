@@ -124,6 +124,30 @@ const cols = (p, sel) => p.$$eval(sel, (els) => els.length
     await ctx.close();
   }
 
+  // ---- Too little RAM or storage is never "Sesuai" (share-quickmatch, Q3) ----
+  {
+    const { ctx, p, errors } = await load(browser, { reduced: true });
+    const run = (rows) => p.evaluate((list) => {
+      const base = { courseCategory: 'CS', laptopBrand: 'Uji', cpu: 'Intel i5', gpu: 'RTX 3050', priceRm: 3000 };
+      app.state.allSubmissions = list.map((x, i) => ({ ...base, id: 'low-' + i, ...x }));
+      app.state.qmData = { category: 'CS', budget: 4000, priority: 'performance' };
+      app.calculateQuickMatch();
+      return { heading: document.getElementById('qm-results-heading').textContent, formula: document.getElementById('qm-formula-body').textContent,
+        cards: [...document.querySelectorAll('#qm-results-grid .laptop-card')].map((c) => [c.querySelector('.laptop-model').textContent, c.querySelector('.qm-meter-label').textContent, c.querySelector('.qm-meter').className.split('qm-meter-')[1], c.querySelector('[role="img"]').getAttribute('aria-label')].join('|')) };
+    }, rows);
+    const min = await p.evaluate(() => SEED_DATA.courseRequirements.CS);
+    const ok = { ramGb: min.minRamGb, storageGb: min.minStorageGb || 256 };
+    const r = await run([{ laptopModel: 'Cukup', ...ok }, { laptopModel: 'RAM kurang', ...ok, ramGb: 4 }, { laptopModel: 'Storan kurang', ...ok, storageGb: 128 }]);
+    check(r.cards[0] === 'Cukup|Sesuai100/100|strong|Skor 100 daripada 100, Sesuai', `enough RAM and storage stays "Sesuai" (${r.cards[0]})`);
+    check(r.cards.includes('RAM kurang|Sebahagian sesuai70/100|partial|Skor 70 daripada 100, Sebahagian sesuai'), `too little RAM is "Sebahagian sesuai", same score (${r.cards.join(' ; ')})`);
+    check(r.cards.includes('Storan kurang|Sebahagian sesuai80/100|partial|Skor 80 daripada 100, Sebahagian sesuai'), 'too little storage is "Sebahagian sesuai", same score');
+    check(/Sebahagian sesuai/.test(r.formula), 'the score rules say so');
+    const low = await run([{ laptopModel: 'A', ...ok, ramGb: 4 }, { laptopModel: 'B', ...ok, ramGb: 4 }, { laptopModel: 'C', ...ok, ramGb: 4 }]);
+    check(low.heading.startsWith('Padanan Paling Hampir'), `no laptop is enough: the heading does not say "Terbaik" (${low.heading})`);
+    check(errors.length === 0, `low specs: no page errors (${errors.join(' | ')})`);
+    await ctx.close();
+  }
+
   // ---- Reduced motion: no waiting, no slide ----
   {
     const { ctx, p, errors } = await load(browser, { reduced: true });

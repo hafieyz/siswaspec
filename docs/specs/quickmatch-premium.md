@@ -37,7 +37,8 @@ breaking the audit gates (ADR 0013, 0017, the a11y and speed audits).
 - **Results**: a row of chips summing up the three answers. Review cards keep
   everything they show today but swap the score pill for a meter: the tier word
   and "N/100" over a thin bar filled to the score, green at 70+, marigold at
-  45+, red below. Three cards share one row from 900px. Shop listing cards come from the chat's shared card
+  45+, red below. A laptop with less RAM or storage than the course needs is
+  "Sebahagian sesuai" at most, whatever its score (owner, 2026-12-26). Three cards share one row from 900px. Shop listing cards come from the chat's shared card
   (advisor.buildCard) and only get Quick Match-scoped spacing; the card itself
   does not change, so the chat does not change.
 
