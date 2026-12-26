@@ -1,18 +1,15 @@
 // WhatsApp share and the Teroka card's buttons (docs/specs/whatsapp-share.md,
 // owner approved 2026-12-06):
 // - Teroka Listing cards: the photo and name still open the shop; under them
-//   "Lihat di <shop>" (full width), then WhatsApp and Bandingkan side by side.
+//   "Lihat di <shop>" (full width), then Kongsi and Bandingkan side by side.
 //   Phones: one row of the three, each at least 44px tall.
-// - The WhatsApp button opens wa.me with one message, the same from Teroka and
-//   from Answer cards: the name, "RM 3,009 di Lazada (harga pada 6 Dis)", the
-//   affiliate link (no note after it: owner, 2026-12-06), and the site's address.
-//   Counted as listing_whatsapp_share / answer_card_whatsapp_share.
+// - "Kongsi" opens the Kongsi sheet: listing-share.cjs.
 // - Bandingkan on a Teroka card toggles the laptop in Bandingkan
 //   ("Dalam Bandingkan", aria-pressed), with the usual limit; adding counts
 //   listing_compare_add.
 const { chromium } = require('playwright');
 const { pickRow } = require('../fixtures/pick-row.cjs');
-const { page, run, say, tool, askAndWait, check, failures } = require('./motion-chat.cjs');
+const { page, check, failures } = require('./motion-chat.cjs');
 
 const SHOPEE_AT = '2026-12-05T09:00:00Z';
 const LAZADA_AT = '2026-12-06T09:00:00Z';
@@ -41,9 +38,6 @@ const openModels = async (t) => {
   await t.p.waitForSelector('#model-grid .model-card'); await t.p.waitForTimeout(600);
 };
 const card = (name) => `#model-grid .model-card:has(h2:text-is("${name}"))`;
-const day = (iso) => new Date(iso).toLocaleDateString('ms-MY', { day: 'numeric', month: 'short' });
-const message = (name, price, shop, iso, url) => `Laptop ni ok tak?\n${name}\n${price} di ${shop} (harga pada ${day(iso)})\n${url}\n\nJumpa kat SiswaSpecs, cari laptop ikut course:\nhttps://siswaspecs.com`;
-const waText = (href) => { const u = new URL(href); return u.origin + u.pathname === 'https://wa.me/' ? u.searchParams.get('text') : null; };
 
 (async () => {
   const browser = await chromium.launch();
@@ -55,12 +49,12 @@ const waText = (href) => { const u = new URL(href); return u.origin + u.pathname
     await openModels(t);
     const c = '#model-grid .model-card[data-id="lz-1"]';
     const info = await t.p.$eval(c, (e) => {
-      const main = e.querySelector('a.model-card-main'), cta = e.querySelector('a.model-cta'), wa = e.querySelector('a.model-whatsapp'), cmp = e.querySelector('button.model-compare');
+      const main = e.querySelector('a.model-card-main'), cta = e.querySelector('a.model-cta'), wa = e.querySelector('button.model-share'), cmp = e.querySelector('button.model-compare');
       const r = (x) => x && x.getBoundingClientRect();
       return {
         tag: e.tagName, main: main && main.getAttribute('href'), mainHasPhoto: !!(main && main.querySelector('.model-thumb') && main.querySelector('h2')),
         cta: cta && { href: cta.getAttribute('href'), text: cta.textContent.trim(), target: cta.target, rel: cta.rel, label: cta.getAttribute('aria-label') },
-        wa: wa && { href: wa.href, text: wa.textContent.trim(), icon: !!wa.querySelector('img.shop-icon[src$="/assets/icons/whatsapp.png"][alt=""]'), target: wa.target, rel: wa.rel, label: wa.getAttribute('aria-label') },
+        wa: wa && { text: wa.textContent.trim(), icon: !!wa.querySelector('svg.cta-icon[aria-hidden="true"]'), img: !!wa.querySelector('img'), popup: wa.getAttribute('aria-haspopup'), label: wa.getAttribute('aria-label') },
         cmp: cmp && { text: cmp.textContent.trim(), pressed: cmp.getAttribute('aria-pressed') },
         box: { card: r(e), cta: r(cta), wa: r(wa), cmp: r(cmp) },
       };
@@ -70,24 +64,12 @@ const waText = (href) => { const u = new URL(href); return u.origin + u.pathname
     check(await t.p.$eval(`${c} a.model-cta`, (e) => e.innerText.replace(/\n/g, ' ').trim()) === 'Lihat di Lazada', 'the shop button reads "Lihat di Lazada", one space');
     check(info.cta && info.cta.href === MODELS.models[0].url && info.cta.text === 'Lihat di Lazada' && info.cta.target === '_blank' && /sponsored/.test(info.cta.rel), `"Lihat di Lazada" is the shop link (${JSON.stringify(info.cta)})`);
     check(info.cta && info.cta.label === 'Lenovo IdeaPad Slim 3 15IWC11, buka di Lazada', `and names the laptop for screen readers (${info.cta && info.cta.label})`);
-    check(info.wa && info.wa.text === 'Kongsi' && info.wa.icon && info.wa.target === '_blank' && /noopener/.test(info.wa.rel), `a "Kongsi" button with the WhatsApp logo (${JSON.stringify(info.wa && { ...info.wa, href: undefined })})`);
-    check(info.wa && info.wa.label === 'Hantar Lenovo IdeaPad Slim 3 15IWC11 melalui WhatsApp', `it says what it sends (${info.wa && info.wa.label})`);
-    const expect = message('Lenovo IdeaPad Slim 3 15IWC11', 'RM 3,009', 'Lazada', LAZADA_AT, MODELS.models[0].url);
-    const got = info.wa && waText(info.wa.href);
-    check(got === expect, `WhatsApp opens with the message:\n${got}\n---expected---\n${expect}`);
+    check(info.wa && info.wa.text === 'Kongsi' && info.wa.icon && !info.wa.img && info.wa.popup === 'dialog', `a "Kongsi" button with the share icon, not WhatsApp's logo (${JSON.stringify(info.wa)})`);
+    check(info.wa && info.wa.label === 'Kongsi Lenovo IdeaPad Slim 3 15IWC11', `it says what it shares (${info.wa && info.wa.label})`);
     check(info.cmp && info.cmp.text === 'Bandingkan' && info.cmp.pressed === 'false', `a Bandingkan button (${JSON.stringify(info.cmp)})`);
     const b = info.box;
     check(b.cta && Math.abs(b.cta.left - b.wa.left) <= 1 && Math.abs(b.cta.right - b.cmp.right) <= 1 && b.wa.top >= b.cta.bottom && Math.abs(b.wa.top - b.cmp.top) <= 1 && Math.abs(b.wa.width - b.cmp.width) <= 2 && b.cmp.right <= b.card.right && b.cta.left >= b.card.left,
-      'layout: "Lihat di Lazada" full width, WhatsApp and Bandingkan side by side under it');
-
-    // The Shopee row's date is Shopee's own
-    const s = await t.p.$eval(card('HP 15 laptop'), (e) => e.querySelector('a.model-whatsapp').href).catch(() => null);
-    check(s && waText(s) === message('HP 15 laptop', 'RM 1,899', 'Shopee', SHOPEE_AT, MODELS.models[2].url), 'a Shopee row: "di Shopee" and Shopee\'s fetch date');
-
-    // Counted
-    await t.p.click(`${c} a.model-whatsapp`); await t.p.waitForTimeout(400);
-    check(t.sent.events.some((e) => e.name === 'listing_whatsapp_share'), 'a WhatsApp tap counts listing_whatsapp_share');
-    check(!t.sent.events.some((e) => /listing_(lazada|shopee)_click/.test(e.name)), 'and not as a shop click');
+      'layout: "Lihat di Lazada" full width, Kongsi and Bandingkan side by side under it');
 
     // Bandingkan toggle
     await t.p.click(`${c} button.model-compare`); await t.p.waitForTimeout(300);
@@ -111,7 +93,7 @@ const waText = (href) => { const u = new URL(href); return u.origin + u.pathname
 
     // Text stays text
     const evil = await t.p.evaluate(() => ({ pwned: !!window.__pwned, img: !!document.querySelector('#model-grid img[src="x"]') }));
-    check(!evil.pwned && !evil.img, 'names are shown as text, also in the message');
+    check(!evil.pwned && !evil.img, 'names are shown as text');
     check(t.errors.length === 0, `no page errors (${t.errors.join(' | ')})`);
     await t.ctx.close();
   }
@@ -125,32 +107,14 @@ const waText = (href) => { const u = new URL(href); return u.origin + u.pathname
     const spill = await t.p.$$eval('#model-grid .model-actions > *', (els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1 || [...e.querySelectorAll('*')].some((c) => { const r = c.getBoundingClientRect(), b = e.getBoundingClientRect(); return r.width > 0 && (r.right > b.right + 1 || r.left < b.left - 1); })).map((e) => e.textContent.trim()));
     check(spill.length === 0, `${width}px: every label fits its button, also "Dalam Bandingkan" (${spill.join(', ')})`);
     const r = await t.p.$eval(card('Lenovo IdeaPad Slim 3 15IWC11'), (e) => {
-      const bs = ['a.model-cta', 'a.model-whatsapp', 'button.model-compare'].map((s) => e.querySelector(s).getBoundingClientRect());
+      const bs = ['a.model-cta', 'button.model-share', 'button.model-compare'].map((s) => e.querySelector(s).getBoundingClientRect());
       const c = e.getBoundingClientRect();
-      const vis = ['a.model-cta', 'a.model-whatsapp', 'button.model-compare'].every((s) => getComputedStyle(e.querySelector(s)).display !== 'none');
+      const vis = ['a.model-cta', 'button.model-share', 'button.model-compare'].every((s) => getComputedStyle(e.querySelector(s)).display !== 'none');
       return { vis, oneRow: bs.every((b) => Math.abs(b.top - bs[0].top) <= 1), tall: bs.map((b) => Math.round(b.height)), inside: bs.every((b) => b.left >= c.left && b.right <= c.right), sideways: document.documentElement.scrollWidth - innerWidth };
     });
     check(r.vis && r.oneRow, `${width}px: the three buttons in one row`);
     check(r.tall.every((h) => h >= 44), `${width}px: each at least 44px tall (${r.tall})`);
     check(r.inside && r.sideways <= 0, `${width}px: inside the card, no sideways scroll (${r.sideways}px)`);
-    await t.ctx.close();
-  }
-
-  // ---- Answer cards: the same WhatsApp button
-  {
-    const L = { id: 'lz-1', shop: 'lazada', name: 'LENOVO IDEAPAD SLIM 3 15IWC11 murah', displayName: 'Lenovo IdeaPad Slim 3 15IWC11', priceRm: 3009, url: 'https://s.lazada.com.my/s.AAA?aff=1',
-      specs: { ramGb: 16, storageGb: 512, cpu: 'Core 5 120U', gpu: null, os: 'windows' }, overBudget: false };
-    const body = run(tool('c1', 'show_laptops', { listings: [L], pricesAsOf: '2026-12-05', pricesAsOfByShop: { shopee: SHOPEE_AT, lazada: LAZADA_AT }, category: 'Engineering', budgetRm: 3500 }), say('Ini pilihan saya.'));
-    const t = await page(browser, { width: 1280, bodies: [body], before: routes });
-    await t.p.route(/wa\.me|lazada\.com/, (r) => r.abort());
-    await askAndWait(t, 'Kejuruteraan RM3500');
-    await t.p.waitForSelector('#ai-answer .ai-card a.ai-card-whatsapp', { timeout: 8000 }).catch(() => {});
-    const wa = await t.p.$eval('#ai-answer .ai-card a.ai-card-whatsapp', (e) => ({ href: e.href, text: e.innerText.trim(), label: e.getAttribute('aria-label'), inActions: !!e.closest('.ai-card-actions') })).catch(() => null);
-    check(wa && wa.text === 'Kongsi' && wa.inActions && wa.label === 'Hantar Lenovo IdeaPad Slim 3 15IWC11 melalui WhatsApp', `an Answer card has the WhatsApp button (${JSON.stringify(wa && { ...wa, href: undefined })})`);
-    check(wa && waText(wa.href) === message('Lenovo IdeaPad Slim 3 15IWC11', 'RM 3,009', 'Lazada', LAZADA_AT, L.url), `with the same message (${wa && waText(wa.href)})`);
-    await t.p.click('#ai-answer .ai-card a.ai-card-whatsapp'); await t.p.waitForTimeout(400);
-    check(t.sent.events.some((e) => e.name === 'answer_card_whatsapp_share'), 'a tap counts answer_card_whatsapp_share');
-    check(t.errors.length === 0, `no page errors (${t.errors.join(' | ')})`);
     await t.ctx.close();
   }
 

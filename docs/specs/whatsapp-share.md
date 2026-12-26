@@ -1,5 +1,10 @@
 # WhatsApp share
 
+> Since 2026-12-26 "Kongsi" on Cari Model and chat cards opens a sheet for a
+> friend or a seller: see `listing-share.md`. The friend's message below is kept,
+> with "Dari" and "Terpakai" where they apply. Bandingkan's WhatsApp button is
+> unchanged.
+
 Status: approved 2026-12-06 (grill-me, rounds 1 to 4). Terms in `GLOSSARY.md`.
 
 ## Why

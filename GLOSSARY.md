@@ -33,9 +33,9 @@ _Avoid_: Affiliate URL (in user-facing talk), short link
 The moment a **Shopee pick**'s price was last confirmed from the official feed, for its exact variant. A price with no check in the last 48 hours is not shown.
 _Avoid_: Last update, fetch date
 
-**WhatsApp share**:
-Sending a **Listing** to someone on WhatsApp from a card: a message with the laptop, its price, its shop link and the site. Its button says "Kongsi" beside the green WhatsApp logo; the logo is what tells it apart from writing a **Review**.
-_Avoid_: Kongsi cadangan, share button
+**Listing share**:
+Showing one **Listing** to a **friend** ("Laptop ni ok tak?") or a **seller** ("Ada laptop ini?") as a picture and a message. Its button says "Kongsi" with a share icon. Bandingkan's "Kongsi di WhatsApp" sends the comparison straight to WhatsApp instead.
+_Avoid_: WhatsApp share, Kongsi cadangan
 
 **Match share**:
 Showing a Quick Match result to a **friend** (the matches) or a **seller** (what the student needs) as a picture, a message and a link. The link carries the answers, never a person.

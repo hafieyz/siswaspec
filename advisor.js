@@ -1361,10 +1361,10 @@ const advisor = {
             }, [app.el('span', {}, [tr('ai.why'), app.el('span', { class: 'cta-long', text: tr('ai.why-this') }), '?']), app.lineIcon('chevron', 'ai-why-chevron')]) : null,
             id ? app.el('button', { type: 'button', class: 'btn-secondary ai-compare-btn', 'data-act': o.compareAct, 'data-id': id },
                 [app.lineIcon('compare'), tr('nav.compare')]) : null,
-            // WhatsApp share (docs/specs/whatsapp-share.md): Answer cards only,
+            // Kongsi (docs/specs/listing-share.md): Answer cards only,
             // not Quick Match's copy of the card.
-            href && o.clickSource === 'card' ? app.whatsappButton({ name: title, priceRm: l.priceRm, shop: shop, url: href, date: o.priceDate },
-                'btn-secondary ai-card-whatsapp', 'answer_card_whatsapp_share') : null
+            href && o.clickSource === 'card' ? app.shareButton({ name: title, priceRm: l.priceRm, priceFrom: l.priceFrom, used: l.used, shop: shop, url: href, date: o.priceDate, specs: specs },
+                'btn-secondary ai-card-share', 'answer_card_share') : null
         ]);
         card.appendChild(actions);
         card.appendChild(why);

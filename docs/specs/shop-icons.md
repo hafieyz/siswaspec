@@ -28,6 +28,9 @@ WhatsApp logo.
    button. Changed on 2026-12-12 at the owner's request: the button says
    "Kongsi" ("Share") everywhere; screen readers still hear
    "Hantar … melalui WhatsApp".
+   Changed again on 2026-12-26: "Kongsi" on Cari Model and chat cards has a
+   share icon, because it opens a sheet (`listing-share.md`). The green logo
+   stays on buttons that go straight to WhatsApp.
 6. **Size.** 20px on buttons and links, 16px in the filter chips; chips stay
    at least 44px tall. Exception found while building: in a Tanya card's
    button row (Kenapa? / Bandingkan / WhatsApp) the WhatsApp logo matches the

@@ -65,9 +65,8 @@ const logo = (p, sel) => p.$eval(sel, (el) => {
       check(l && /(Shopee|Lazada)$/.test(l.text), `${theme}: the shop name stays as text (${l && l.text})`);
       check(l && (l.filter === 'none' || l.filter === null), `${theme}: real colours, no filter (${l && l.filter})`);
     }
-    const wa = await logo(p, '#model-grid .model-card:first-child .model-whatsapp');
-    check(wa && wa.src === '/assets/icons/whatsapp.png' && wa.w === (width <= 480 ? 16 : 20) && wa.first, `${theme}: WhatsApp button has the green logo, ${width <= 480 ? 16 : 20}px, first (${JSON.stringify(wa)})`);
-    check(wa && !wa.svg && wa.text === 'Kongsi', `${theme}: no line icon; it reads "Kongsi" (${wa && wa.text})`);
+    const share = await p.$eval('#model-grid .model-card:first-child .model-share', (e) => ({ img: !!e.querySelector('img'), svg: !!e.querySelector('svg'), text: e.textContent.trim() }));
+    check(!share.img && share.svg && share.text === 'Kongsi', `${theme}: "Kongsi" has the share icon, not a shop or WhatsApp logo (${JSON.stringify(share)})`);
 
     // Filter chips
     for (const shop of ['shopee', 'lazada']) {
@@ -86,7 +85,7 @@ const logo = (p, sel) => p.$eval(sel, (el) => {
     const ac = await logo(p, '#test-card .ai-card-shop');
     check(ac && ac.src === '/assets/icons/lazada.png' && ac.w === 20 && ac.first && !ac.svg, `${theme}: Tanya card shop line has the Lazada logo, no arrow (${JSON.stringify(ac)})`);
     const aw = await logo(p, '#test-card a[href^="https://wa.me/"]');
-    check(aw && aw.src === '/assets/icons/whatsapp.png' && !aw.svg, `${theme}: Tanya card WhatsApp has the green logo (${aw && aw.src})`);
+    check(!aw, `${theme}: Tanya card's "Kongsi" has no WhatsApp logo`);
 
     // Bandingkan
     await p.evaluate(() => app.addListingToCompare({ id: 'lz-3', shop: 'lazada', name: 'Lenovo IdeaPad Slim 3', priceRm: 2300, url: 'https://s.lazada.com.my/s.AAA', specs: {} }));

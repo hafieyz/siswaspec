@@ -3577,14 +3577,14 @@ summary:focus-visible .pill-more { outline: 2px solid var(--pill); outline-offse
    never filtered or stretched, always before the name in text. */
 .shop-icon { flex: none; width: 20px; height: 20px; object-fit: contain; filter: none; vertical-align: middle; }
 .shop-icon-sm { width: 16px; height: 16px; }
-.model-cta, .model-whatsapp, .ai-card-whatsapp { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; }
+.model-cta, .model-share, .ai-card-share { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; }
 .compare-shop, .ai-card-shop { display: inline-flex; align-items: center; gap: 0.375rem; }
 .shop-chip { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; }
 .footer-credit { font-size: var(--text-xs); font-weight: 400; color: var(--muted); }
 .footer-credit a { color: inherit; }
 .cta-icon { flex: none; width: 1em; height: 1em; }
 .model-compare[aria-pressed="true"] { border-color: var(--accent-deep); background: var(--accent-wash); color: var(--ink); }
-.ai-card-whatsapp { display: inline-flex; align-items: center; gap: 0.375rem; text-decoration: none; }
+.ai-card-share { display: inline-flex; align-items: center; gap: 0.375rem; text-decoration: none; }
 
 @media (prefers-reduced-motion: reduce) {
     .model-card-link { transition: none; }
