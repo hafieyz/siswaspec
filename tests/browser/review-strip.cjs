@@ -144,6 +144,29 @@ const withText = (n, extra = []) => SUBS.slice(0, n).concat(extra);
     await t.ctx.close();
   }
 
+  // ---- Late in the loop most cards on screen are the second copy: they open too
+  for (const width of [1280, 390]) {
+    const t = await page(browser, { width });
+    await ready(t);
+    await t.p.waitForSelector('#review-strip .review-card[aria-hidden="true"]', { state: 'attached' });
+    const copy = await t.p.evaluate(() => {
+      const anim = document.querySelector('.review-strip-track').getAnimations()[0];
+      anim.pause(); anim.currentTime = 38500;
+      const v = document.querySelector('.review-strip-viewport').getBoundingClientRect();
+      const visible = (r) => Math.min(r.right, v.right) - Math.max(r.left, v.left);
+      const e = [...document.querySelectorAll('#review-strip .review-card[aria-hidden="true"]')].sort((a, b) => visible(b.getBoundingClientRect()) - visible(a.getBoundingClientRect()))[0];
+      const r = e.getBoundingClientRect();
+      return { model: e.dataset.model, x: (Math.max(r.left, v.left) + Math.min(r.right, v.right)) / 2, y: r.top + r.height / 2 };
+    });
+    await t.p.mouse.move(copy.x, copy.y);
+    await t.p.mouse.down();
+    check(await t.p.evaluate(() => !document.activeElement.closest('[aria-hidden="true"]')), `${width}px: pressing a copy leaves no focus on something hidden`);
+    await t.p.mouse.up(); await t.p.waitForTimeout(600);
+    const got = await t.p.evaluate(() => ({ hash: location.hash, search: document.getElementById('search-input').value }));
+    check(got.hash === '#/explore/reviews' && got.search === copy.model, `${width}px: a copy opens that laptop's Reviews (${JSON.stringify(got)}, expected ${copy.model})`);
+    await t.ctx.close();
+  }
+
   // ---- Short laptop screens: Utama still fits without scrolling
   for (const [width, height] of [[1280, 720], [1366, 768]]) {
     const t = await page(browser, { width });
