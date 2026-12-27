@@ -243,6 +243,8 @@ const app = {
                 case 'qm-why': if (typeof advisor !== 'undefined') advisor.toggleWhy(el); break;
                 case 'review-open': ReviewWall.open(el.getAttribute('data-id')); break;
                 case 'share-again': this.clearShareDone(); this.showShareStep(1, true); break;
+                case 'share-uni': this.shareForUni(el.getAttribute('data-uni-name')); break;
+                case 'almost-more': this.toggleAlmost(); break;
                 case 'reviews-all': ReviewWall.toggleAll(); break;
                 case 'vote': this.handleHelpfulVote(el.getAttribute('data-id')); break;
                 case 'report-open': this.openReportConfirm(el); break;
@@ -4312,8 +4314,8 @@ const app = {
 
         // Only universities with enough submissions are ranked at all. Below
         // the threshold the average rating is one person's opinion, so those
-        // universities go in a separate unranked list, not at the bottom of
-        // the ranking where their position would still imply a comparison.
+        // universities go under "Hampir masuk Leaderboard", not at the bottom
+        // of the ranking where their position would still imply a comparison.
         const min = this.LEADERBOARD_MIN_SAMPLE;
         const ranking = all.filter(r => r.count >= min).sort((a, b) => b.score - a.score);
         const unranked = all.filter(r => r.count < min)
@@ -4324,11 +4326,6 @@ const app = {
         const uniLink = name => this.el('a', {
             class: 'uni-link', role: 'button', tabindex: '0', 'data-uni': name, text: name
         });
-        // The full name, with the list's short name beside it when there is one.
-        const uniShortTag = name => {
-            const short = this.uniShort(name);
-            return short && short !== name ? this.el('span', { class: 'uni-lb-short', text: short }) : null;
-        };
 
         // The podium island (owner, 2026-12-07) reads the top 3 from its
         // placeholder, so it gets it even if it mounts later; the event tells
@@ -4368,8 +4365,11 @@ const app = {
 
         const note = document.getElementById('leaderboard-insufficient');
         note.innerHTML = '';
-        note.classList.toggle('hidden', ranking.length >= 3);
-        if (this.state.reviewsStatus !== 'ok') {
+        // Once any campus has a review, "Hampir masuk Leaderboard" says how
+        // far the podium is, so this box is for no reviews and failed loads.
+        const failed = this.state.reviewsStatus !== 'ok';
+        note.classList.toggle('hidden', failed ? ranking.length >= 3 : all.length > 0);
+        if (failed) {
             note.appendChild(this.dataStatusBlock('reviews'));
         } else if (all.length === 0) {
             note.appendChild(this.el('h3', { text: tr('lb.none') }));
@@ -4380,14 +4380,6 @@ const app = {
                 type: 'button', class: 'btn-primary', 'data-act': 'tab', 'data-arg': 'share',
                 text: tr('lb.share')
             }));
-        } else if (ranking.length < 3) {
-            note.appendChild(this.el('h3', { text: tr('lb.not-enough') }));
-            note.appendChild(this.el('p', {
-                text: ranking.length === 0
-                    ? tr('lb.none-ranked', { min })
-                    : tr('lb.few-ranked', { n: ranking.length, min })
-            }));
-            // The way to share is the button under the podium (index.html).
         }
 
         // Ranking table: ranked universities only.
@@ -4400,7 +4392,7 @@ const app = {
         ranking.forEach((r, idx) => {
             (idx < this.LEADERBOARD_TOP ? tbody : moreBody).appendChild(this.el('tr', null, [
                 this.el('td', { text: '#' + (idx + 1) }),
-                this.el('td', null, [uniLink(r.name), uniShortTag(r.name)]),
+                this.el('td', null, [this.uniTwoNames(r.name)]),
                 this.el('td', { text: r.count }),
                 this.el('td', { text: r.helpful }),
                 this.el('td', { text: r.avg }),
@@ -4408,26 +4400,99 @@ const app = {
             ]));
         });
 
-        // Unranked list: no position, no score, just how far from the bar.
-        const unWrap = document.getElementById('unranked-wrap');
-        unWrap.classList.toggle('hidden', unranked.length === 0);
-        const list = document.getElementById('unranked-list');
-        list.innerHTML = '';
-        unranked.forEach(r => {
-            const need = min - r.count;
-            list.appendChild(this.el('li', null, [
-                uniLink(r.name),
-                uniShortTag(r.name),
-                this.el('span', {
-                    class: 'unranked-count',
-                    text: tr('lb.need-more', { count: r.count, need })
-                })
-            ]));
-        });
-        document.getElementById('ranking-more-wrap').classList.toggle('hidden', ranking.length <= this.LEADERBOARD_TOP);
-        // Nothing past rank 10 and nobody unranked: no empty expander.
-        document.getElementById('leaderboard-more').classList.toggle('hidden', ranking.length <= this.LEADERBOARD_TOP && unranked.length === 0);
-        if (typeof Motion !== 'undefined') Motion.reveal(tbody.querySelectorAll('tr'));
+        document.getElementById('leaderboard-more').classList.toggle('hidden', ranking.length <= this.LEADERBOARD_TOP);
+        this._almost = { ranked: ranking.length, list: unranked };
+        this.renderAlmost();
+        if (typeof Motion !== 'undefined') Motion.reveal([...tbody.querySelectorAll('tr'), ...document.querySelectorAll('#lb-almost-cards > li')]);
+    },
+
+    // Short name first, the full name small after it: one link to its reviews.
+    uniTwoNames: function(name) {
+        const short = this.uniShort(name);
+        return this.el('a', { class: 'uni-link uni-two', role: 'button', tabindex: '0', 'data-uni': name }, short && short !== name
+            ? [this.el('b', { text: short }), ' ', this.el('span', { text: name })]
+            : [this.el('b', { text: name })]);
+    },
+
+    // Campuses with too few reviews to be ranked, closest first, and how to
+    // help each one (docs/specs/leaderboard-almost.md).
+    _almost: null,
+    _almostAll: false,
+    renderAlmost: function() {
+        const { ranked, list } = this._almost;
+        const min = this.LEADERBOARD_MIN_SAMPLE;
+        const count = (key, n, vars) => n === 1 ? tr(key + '-1', vars) : tr(key, Object.assign({ n }, vars));
+        document.getElementById('lb-almost').classList.toggle('hidden', list.length === 0);
+        // The fewest reviews that fill the podium: the closest campuses first;
+        // a place none of them can fill needs a new campus, so all of them.
+        let left = 0;
+        for (let i = 0; i < 3 - ranked; i++) left += min - (list[i] ? list[i].count : 0);
+        document.getElementById('lb-almost-note').textContent = (left ? count('lb.almost-open', left) : '') + tr('lb.almost-note', { min });
+        // Until the podium is full the mascot stands on it.
+        document.getElementById('lb-almost-pal').classList.toggle('hidden', left > 0);
+
+        if (!this._almostPhone) {
+            this._almostPhone = matchMedia('(max-width: 640px)');
+            this._almostPhone.addEventListener('change', () => this.renderAlmost());
+        }
+        const max = this._almostPhone.matches ? 3 : 6;
+        const link = this.SITE_URL + (document.documentElement.lang === 'en' ? '/en' : '') + '/#/share';
+        document.getElementById('lb-almost-cards').replaceChildren(...(this._almostAll ? list : list.slice(0, max)).map(r => {
+            const need = min - r.count, uni = this.uniShort(r.name);
+            return this.el('li', { class: 'almost-card glass-panel' }, [
+                this.uniTwoNames(r.name),
+                this.el('p', { class: 'almost-steps' }, [
+                    ...Array.from({ length: min }, (_, i) => this.el('i', { class: i < r.count ? 'is-on' : null, 'aria-hidden': 'true' })),
+                    this.el('span', { text: count('lb.almost-need', need) })
+                ]),
+                this.el('div', { class: 'almost-acts' }, [
+                    this.el('button', { type: 'button', class: 'btn-link', 'data-act': 'share-uni', 'data-uni-name': r.name, 'aria-label': tr('lb.almost-share') + ', ' + uni, text: tr('lb.almost-share') }),
+                    this.el('a', {
+                        class: 'btn-link', target: '_blank', rel: 'noopener noreferrer', 'aria-label': tr('lb.almost-invite') + ', ' + uni,
+                        href: 'https://wa.me/?text=' + encodeURIComponent(count('lb.almost-text', need, { uni }) + '\n' + link)
+                    }, [tr('lb.almost-invite')])
+                ])
+            ]);
+        }));
+        const more = document.getElementById('lb-almost-more');
+        more.classList.toggle('hidden', list.length <= max);
+        more.setAttribute('aria-expanded', String(this._almostAll));
+        more.textContent = this._almostAll ? tr('lb.almost-less') : count('lb.almost-more', list.length - max);
+    },
+
+    toggleAlmost: function() {
+        this._almostAll = !this._almostAll;
+        const shown = document.getElementById('lb-almost-cards').children.length;
+        this.renderAlmost();
+        // On to the first new card; closed again, the button stays in view.
+        if (this._almostAll) document.getElementById('lb-almost-cards').children[shown].querySelector('.uni-link').focus({ preventScroll: true });
+        else document.getElementById('lb-almost-more').scrollIntoView({ block: 'nearest' });
+    },
+
+    // Kongsi with the card's university filled in. What the student picked or
+    // typed there stays; a name an earlier card filled in does not.
+    _uniFromCard: '',
+    shareForUni: function(name) {
+        const box = document.getElementById('share-university');
+        const custom = document.getElementById('share-university-custom');
+        const now = custom.value.trim() || box.value.trim();
+        this.switchTab('share');
+        if (now && now !== this._uniFromCard) return;
+        this._uniFromCard = name;
+        delete box.dataset.official;
+        custom.value = '';
+        box.value = name;
+        const settle = () => {
+            this.uniResolveTyped();
+            if (box.value !== name || box.dataset.official || !this.uniIndex) return;
+            box.value = '';
+            this.uniShowCustom(true);
+            custom.value = name;
+            this.saveShareDraft();
+        };
+        this.saveShareDraft();
+        if (this._uniFailed) this.uniListFailed();
+        else this.loadUniversities().then(settle);
     },
 
     // The leaderboard published a bare "Skor" column with no definition, which

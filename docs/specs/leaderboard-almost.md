@@ -28,6 +28,7 @@ the best reason to add a review, and it was hidden behind a tap. The purpose
   then it is already on the podium.
 - The "Data belum mencukupi" box goes once any campus has a review. It still
   covers no reviews at all, and reviews that failed to load.
+- The words on this page and the score note say "ulasan", not "sumbangan".
 - Ranking table: short name first, full name small beside or below it;
   "Sumbangan" becomes "Ulasan". Every column stays.
 - Ranks 11 and below fold under "Lihat kedudukan 11 dan seterusnya", which

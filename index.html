@@ -249,7 +249,7 @@
             <!-- While the podium is empty (styles.css hides it with a real top 3).
                  The 3 is app.LEADERBOARD_MIN_SAMPLE. -->
             <div class="podium-open">
-                <p data-i18n="html.leaderboard.podium-terbuka">Podium terbuka bila 3 universiti ada sekurang-kurangnya 3 sumbangan setiap satu.</p>
+                <p data-i18n="html.leaderboard.podium-terbuka">Podium terbuka bila 3 universiti ada sekurang-kurangnya 3 ulasan setiap satu.</p>
                 <button type="button" class="btn-secondary" data-act="tab" data-arg="share" data-i18n="html.leaderboard.kongsi-laptop-saya">Kongsi laptop saya</button>
             </div>
             <div class="stats-row">
@@ -274,11 +274,11 @@
             <p class="stats-note"><span id="stats-note-lead"><span class="stats-note-long" data-i18n="html.leaderboard.berdasarkan">Berdasarkan </span><span id="stats-note-count">–</span> <span data-i18n="html.leaderboard.ulasan-graduan">ulasan graduan</span></span>.
                 <button type="button" class="btn-link" data-act="tab" data-arg="share" data-i18n="html.leaderboard.kongsi-ulasan-anda">Kongsi ulasan anda</button></p>
             <!-- Dashboard AI spec, PR A: the Leaderboard lives here, in the
-                 place of the old graduate charts. Ranks 1-10 show; the rest and
-                 the unranked list fold under "Lihat semua universiti". -->
+                 place of the old graduate charts. Ranks 1-10 show; the rest
+                 fold under "Lihat kedudukan 11 dan seterusnya". -->
             <section id="dash-leaderboard" class="dash-leaderboard" aria-labelledby="leaderboard-title">
                 <h2 id="leaderboard-title" data-i18n="html.dash-leaderboard.leaderboard-universiti">Leaderboard Universiti</h2>
-                <p data-i18n="html.dash-leaderboard.kedudukan-aktiviti-penyumbang">Kedudukan aktiviti penyumbang di laman ini, dikira dari bilangan sumbangan, undi &quot;helpful&quot; dan purata penilaian. Ini bukan penilaian kualiti universiti.</p>
+                <p data-i18n="html.dash-leaderboard.kedudukan-aktiviti-penyumbang">Kedudukan aktiviti penyumbang di laman ini, dikira dari bilangan ulasan, undi &quot;helpful&quot; dan purata penilaian. Ini bukan penilaian kualiti universiti.</p>
                 <details class="qm-formula">
                     <summary data-i18n="html.dash-leaderboard.bagaimana-skor-ini">Bagaimana skor ini dikira</summary>
                     <div id="leaderboard-formula-body"></div>
@@ -293,7 +293,7 @@
                                     <tr>
                                         <th scope="col" data-i18n="html.dash-leaderboard.kedudukan">Kedudukan</th>
                                         <th scope="col" data-i18n="html.dash-leaderboard.universiti">Universiti</th>
-                                        <th scope="col" data-i18n="html.dash-leaderboard.sumbangan">Sumbangan</th>
+                                        <th scope="col" data-i18n="html.dash-leaderboard.ulasan">Ulasan</th>
                                         <th scope="col" data-i18n="html.dash-leaderboard.undi-helpful">Undi helpful</th>
                                         <th scope="col" data-i18n="html.dash-leaderboard.purata-penilaian">Purata penilaian</th>
                                         <th scope="col" data-i18n="html.dash-leaderboard.skor">Skor</th>
@@ -304,7 +304,7 @@
                         </div>
                     </div>
                     <details class="leaderboard-more hidden" id="leaderboard-more">
-                        <summary data-i18n="html.dash-leaderboard.lihat-semua-universiti">Lihat semua universiti</summary>
+                        <summary data-i18n="html.dash-leaderboard.lihat-kedudukan-11">Lihat kedudukan 11 dan seterusnya</summary>
                         <div class="ranking-table-container glass-panel" id="ranking-more-wrap">
                             <div class="table-responsive">
                                 <table class="ranking-table">
@@ -313,7 +313,7 @@
                                         <tr>
                                             <th scope="col" data-i18n="html.dash-leaderboard.kedudukan">Kedudukan</th>
                                             <th scope="col" data-i18n="html.dash-leaderboard.universiti">Universiti</th>
-                                            <th scope="col" data-i18n="html.dash-leaderboard.sumbangan">Sumbangan</th>
+                                            <th scope="col" data-i18n="html.dash-leaderboard.ulasan">Ulasan</th>
                                             <th scope="col" data-i18n="html.dash-leaderboard.undi-helpful">Undi helpful</th>
                                             <th scope="col" data-i18n="html.dash-leaderboard.purata-penilaian">Purata penilaian</th>
                                             <th scope="col" data-i18n="html.dash-leaderboard.skor">Skor</th>
@@ -323,12 +323,20 @@
                                 </table>
                             </div>
                         </div>
-                        <div class="unranked-container glass-panel" id="unranked-wrap">
-                            <h3 data-i18n="html.dash-leaderboard.belum-disenaraikan">Belum disenaraikan</h3>
-                            <p class="unranked-intro" data-i18n="html.dash-leaderboard.universiti-di-bawah">Universiti di bawah belum cukup sumbangan untuk diberi kedudukan.</p>
-                            <ul class="unranked-list" id="unranked-list"></ul>
-                        </div>
                     </details>
+                    <!-- Campuses 1 or 2 reviews short of a rank
+                         (docs/specs/leaderboard-almost.md). -->
+                    <section class="almost hidden" id="lb-almost" aria-labelledby="lb-almost-title">
+                        <div class="almost-head">
+                            <img class="hidden" id="lb-almost-pal" src="/assets/brand/siswa-mascot-still.webp" alt="" width="320" height="320" loading="lazy" decoding="async">
+                            <div>
+                                <h3 id="lb-almost-title" data-i18n="html.dash-leaderboard.hampir-masuk">Hampir masuk Leaderboard</h3>
+                                <p id="lb-almost-note"></p>
+                            </div>
+                        </div>
+                        <ul class="almost-cards" id="lb-almost-cards"></ul>
+                        <button type="button" class="btn-secondary hidden" id="lb-almost-more" data-act="almost-more" aria-expanded="false" aria-controls="lb-almost-cards"></button>
+                    </section>
                 </div>
             </section>
         </section>
