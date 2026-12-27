@@ -58,7 +58,6 @@ const reviewStrip = {
             app.el('span', { class: 'review-card-stars', role: 'img', 'aria-label': tr('strip.stars-aria', { n: s.rating }) }, app.renderStars(s.rating)),
             app.el('p', { class: 'review-card-text', text: this.cut(s.reviewText) })
         ]);
-        if (copy) b.inert = true;
         return b;
     },
 
@@ -134,6 +133,11 @@ const reviewStrip = {
     },
 
     init: function() {
+        // A pressed copy must open its Reviews but never hold the focus: it is
+        // hidden from screen readers.
+        document.addEventListener('mousedown', (e) => {
+            if (e.target.closest('#review-strip .review-card[aria-hidden="true"]')) e.preventDefault();
+        });
         document.addEventListener('click', (e) => {
             const pause = e.target.closest('.review-strip-pause');
             if (pause) { this.setPaused(pause.getAttribute('aria-pressed') !== 'true'); return; }
