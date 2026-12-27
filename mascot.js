@@ -1,5 +1,5 @@
-/* The mascot on an otherwise empty page (owner, 2026-12-25): Tanya Komuniti
-   without questions, Bandingkan without laptops, the empty podium and 404.
+/* The mascot on an otherwise empty page (owner, 2026-12-25): the tips on
+   Tanya Komuniti, Bandingkan without laptops, the empty podium and 404.
    Utama and Jadi Rakan have their own player (src/lib/siswa-motion.ts); this
    one is small, needs no build step and loads only one mood.
 
@@ -113,6 +113,8 @@
         node.classList.add(cls);
     }
 
+    function hop(pal) { again(pal.querySelector('.empty-pal-tap'), 'is-hop'); play(pal); }
+
     // Once for each time the page is opened: scrolling away and back does not
     // play it again, hiding the whole view does.
     const played = new WeakSet();
@@ -131,14 +133,15 @@
         const tap = e.target.closest && e.target.closest('.empty-pal-tap');
         if (!tap) return;
         const pal = tap.closest('.empty-pal'), say = pal.querySelector('.empty-pal-say');
-        const lines = JSON.parse(pal.dataset.lines);
-        say.textContent = lines[(lines.indexOf(say.textContent) + 1) % lines.length];
-        again(tap, 'is-hop');
-        again(say, 'is-new');
-        play(pal);
+        if (say) { // the one on Tanya Komuniti speaks through tips-strip.js
+            const lines = JSON.parse(pal.dataset.lines);
+            say.textContent = lines[(lines.indexOf(say.textContent) + 1) % lines.length];
+            again(say, 'is-new');
+        }
+        hop(pal);
     });
 
     // Pages without app.js (404) have theirs in the markup; app.js hands over its own.
-    window.Mascot = { watch: pal => seen.observe(pal) };
+    window.Mascot = { watch: pal => seen.observe(pal), hop };
     if (document.body.classList.contains('not-found')) document.querySelectorAll('.empty-pal').forEach(pal => seen.observe(pal));
 })();

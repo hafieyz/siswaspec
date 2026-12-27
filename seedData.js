@@ -5,43 +5,49 @@ const SEED_DATA = {
   survivalTips: [
     {
       id: 't1',
-      title: 'RAM 16GB Minimum untuk CS',
-      content: 'RAM 16GB adalah minimum untuk menjalankan IDE, Docker, dan virtual machine serentak. Jangan berkompromi dengan 8GB untuk kursus Sains Komputer.',
+      question: 'RAM berapa untuk Sains Komputer?',
+      title: '16GB, minimum',
+      content: 'IDE, Docker dan virtual machine berjalan serentak, jadi 8GB cepat penuh. Kalau bajet ketat, pilih laptop yang RAM boleh ditambah.',
       category: 'CS',
       icon: 'laptop'
     },
     {
       id: 't2',
-      title: 'Windows Wajib untuk Kejuruteraan',
-      content: 'Pilih Windows. SolidWorks, AutoCAD, dan MATLAB versi penuh hanya disokong di Windows. macOS bukan pilihan untuk kursus kejuruteraan.',
+      question: 'Mac ok untuk kejuruteraan?',
+      title: 'Windows lebih selamat',
+      content: 'SolidWorks hanya disokong di Windows. MATLAB dan AutoCAD ada versi Mac, tetapi AutoCAD Mac kurang beberapa ciri. Tanya fakulti anda dahulu.',
       category: 'Engineering',
       icon: 'wrench'
     },
     {
       id: 't3',
-      title: 'Skrin Warna Tepat untuk Seni Reka',
-      content: 'Utamakan skrin IPS 100% sRGB: warna tepat lebih penting daripada GPU berkuasa untuk kerja graphic design dan ilustrasi digital.',
+      question: 'Skrin macam mana untuk seni reka?',
+      title: 'IPS, 100% sRGB',
+      content: 'Untuk reka grafik dan ilustrasi digital, warna yang tepat lebih penting daripada GPU yang berkuasa.',
       category: 'Art-Design',
       icon: 'palette'
     },
     {
       id: 't4',
-      title: 'Ringan & Tahan Lama untuk Perniagaan',
-      content: 'Laptop ringan di bawah 1.5kg dengan bateri 10 jam ideal untuk kuliah sepanjang hari. Anda tak perlukan spec gaming untuk kursus business.',
+      question: 'Perlu laptop gaming untuk business?',
+      title: 'Tak perlu',
+      content: 'Cari yang ringan, bawah 1.5kg, dengan bateri sekitar 10 jam supaya tahan kuliah sepanjang hari.',
       category: 'Business-Humanities',
       icon: 'briefcase'
     },
     {
       id: 't5',
-      title: 'Backup ke Cloud Setiap Hari',
-      content: 'Sentiasa buat backup ke cloud. Kehilangan assignment menjelang tarikh hantar sangat menyakitkan. Guna Google Drive, OneDrive, atau GitHub.',
+      question: 'Macam mana elak assignment hilang?',
+      title: 'Backup ke cloud setiap hari',
+      content: 'Guna Google Drive, OneDrive atau GitHub. Kalau laptop rosak malam sebelum hantar, fail anda masih ada.',
       category: 'General',
       icon: 'cloud'
     },
     {
       id: 't6',
-      title: 'Labur dalam External Monitor',
-      content: 'Beli external monitor 24 inci untuk productivity, pelaburan terbaik selepas laptop. Dual screen meningkatkan workflow anda 2x ganda.',
+      question: 'Perlu beli monitor lain?',
+      title: 'Tak wajib, tapi membantu',
+      content: 'Monitor 24 inci senang bila buka banyak tetingkap, contohnya menulis sambil baca nota. Beli laptop yang betul dahulu.',
       category: 'General',
       icon: 'monitor'
     }

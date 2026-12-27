@@ -331,12 +331,6 @@
                     </details>
                 </div>
             </section>
-            <h2 class="section-title" data-i18n="html.leaderboard.tip-pelajar-baharu">Tip Pelajar Baharu</h2>
-            <!-- The tips island (src/islands/tips, glow cards); #tips-container
-                 inside is the fallback until it mounts (ADR 0007). -->
-            <div class="tips-host" data-island="tips"><div class="tips-container" id="tips-container">
-                <!-- Tips injected by JS -->
-            </div></div>
         </section>
 
         <section id="view-explore" class="view-section hidden">
@@ -881,8 +875,27 @@
                     </form>
                 </div>
 
-                <div class="qa-list" id="qa-list">
-                    <!-- Q&A Items injected here -->
+                <div class="qa-main">
+                    <!-- Tips for new students (tips-strip.js fills the row and the answers). -->
+                    <section class="qa-tips" id="qa-tips" aria-labelledby="qa-tips-title">
+                        <div class="qa-tips-head">
+                            <div>
+                                <h2 id="qa-tips-title" data-i18n="html.qa.tips-heading">Soalan biasa pelajar baharu</h2>
+                                <p data-i18n="html.qa.tips-from">Tip daripada SiswaSpecs</p>
+                            </div>
+                            <button type="button" class="review-strip-pause qa-tips-pause" aria-pressed="false" aria-label="Henti gerak soalan" data-i18n-attr="aria-label:html.qa.tips-pause"><svg class="icon-pause" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><rect x="4" y="3" width="3" height="10" rx="1"/><rect x="9" y="3" width="3" height="10" rx="1"/></svg><svg class="icon-play" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M5 3.5v9a.5.5 0 0 0 .77.42l7-4.5a.5.5 0 0 0 0-.84l-7-4.5A.5.5 0 0 0 5 3.5z"/></svg></button>
+                        </div>
+                        <div class="qa-tips-view"><div class="qa-tips-track"></div></div>
+                        <div class="qa-tips-says">
+                            <div class="empty-pal" data-pal="talk">
+                                <button type="button" class="empty-pal-tap" aria-label="Maskot SiswaSpecs, tekan untuk tip seterusnya" data-i18n-attr="aria-label:html.qa.tips-next"><span><img loading="lazy" src="/assets/brand/mascot-talk.webp" alt="" width="320" height="320"><canvas aria-hidden="true"></canvas></span></button>
+                            </div>
+                            <div class="qa-tips-answers" aria-live="polite"></div>
+                        </div>
+                    </section>
+                    <div class="qa-list" id="qa-list">
+                        <!-- Q&A Items injected here -->
+                    </div>
                 </div>
             </div>
         </section>
@@ -1095,6 +1108,7 @@
     <script defer src="app.js"></script>
     <script defer src="advisor.js"></script>
     <script defer src="review-strip.js"></script>
+    <script defer src="tips-strip.js"></script>
     <script defer src="hero.js"></script>
     <!-- Mounts React islands lazily; built by Vite (ADR 0007). -->
     <script type="module" src="islands/loader.js"></script>

@@ -1,6 +1,6 @@
 // Fixes from the Hallmark design audit (2026-12-05), items 1-6:
 // 1. the model card's focus ring appears at once, it does not fade in;
-// 2. no emoji used as icons on Utama (stat cards, tips): line icons instead;
+// 2. no emoji used as icons on Utama (stat cards): line icons instead;
 // 3. small labels are sentence case and untracked (no spaced capitals);
 // 4. the phone compare bar says "Bandingkan", no arrow glued on;
 // 5. desktop buttons are at least 44px tall;
@@ -53,18 +53,6 @@ const EMOJI = /\p{Extended_Pictographic}/u;
   const browser = await chromium.launch();
   const { ctx, p, errors } = await load(browser, 1280, 800);
 
-  // Tip titles: a title that wraps to two lines (CI's fonts wrap one that
-  // fits here) keeps the same height, so the tip text still lines up. The
-  // line icon must not poke above the first line and make that title taller.
-  const tipH = await p.$$eval('.tip-card h3', (hs) => {
-    const t = hs[3].lastChild, was = t.textContent;
-    t.textContent = was + ' dan Pelajar Jarak Jauh';
-    const out = hs.map((h) => Math.round(h.getBoundingClientRect().height));
-    t.textContent = was;
-    return out;
-  });
-  check(new Set(tipH).size === 1, `a two-line tip title is as tall as a one-line one (${tipH.join(', ')})`);
-
   // 1. Focus ring is instant: nothing transitions while the card has focus.
   const ring = await p.evaluate(() => {
     const box = document.createElement('div');
@@ -80,16 +68,13 @@ const EMOJI = /\p{Extended_Pictographic}/u;
   check(ring.focusVisible, 'setup: the probe card matches :focus-visible');
   check(ring.durations.split(',').every((d) => parseFloat(d) === 0), `1. model card focus ring appears at once (transition ${ring.props} ${ring.durations})`);
 
-  // 2. No emoji as icons on Utama; each stat card and tip has a line icon.
+  // 2. No emoji as icons on Utama; each stat card has a line icon.
   const icons = await p.evaluate((src) => {
     const re = new RegExp(src, 'u');
     const stats = [...document.querySelectorAll('.stat-icon')].map((e) => ({ emoji: re.test(e.textContent), svg: !!e.querySelector('svg') }));
-    const tips = [...document.querySelectorAll('.tips-container summary')].map((e) => ({ emoji: re.test(e.textContent), svg: !!e.querySelector('svg[aria-hidden="true"]'), text: e.textContent.trim() }));
-    return { stats, tips };
+    return { stats };
   }, EMOJI.source);
   check(icons.stats.length === 3 && icons.stats.every((s) => !s.emoji && s.svg), `2. the 3 stat cards use line icons, no emoji (${JSON.stringify(icons.stats)})`);
-  check(icons.tips.length === 6 && icons.tips.every((t) => !t.emoji && t.svg), `2. the 6 tips use line icons, no emoji (${icons.tips.map((t) => t.text).join(' | ')})`);
-  check(icons.tips.some((t) => t.text === 'RAM 16GB Minimum untuk CS'), '2. tip titles read cleanly, with no icon text before them');
 
   // 3. Labels: no uppercase, no letter spacing.
   const labels = [
