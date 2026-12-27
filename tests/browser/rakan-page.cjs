@@ -76,6 +76,7 @@ function fakeApi(over = {}) {
 async function open(browser, api, { width = 390, scheme = 'light', reduce = true, hash = '', wait = true, lang } = {}) {
   const ctx = await browser.newContext({ geolocation: { latitude: 3.15, longitude: 101.75 }, permissions: ['geolocation'], viewport: { width, height: 844 }, colorScheme: scheme, reducedMotion: reduce ? 'reduce' : 'no-preference' });
   await ctx.route('**/rakan-api/**', api.handle);
+  await ctx.route('**/lencana?**', (r) => r.fulfill({ contentType: 'text/html', body: BADGE }));
   await ctx.route(BUCKET + '/**', (r) => r.fulfill({ contentType: 'image/png', body: PNG }));
   await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ contentType: 'image/png', body: PNG }));
   await ctx.route(/\/rakan\.html$/, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': CSP } }); });
@@ -100,7 +101,47 @@ const focus = (p) => p.evaluate(() => document.activeElement.textContent.trim() 
 const clean = async (p, errors, what) => { const bad = await p.evaluate(() => [window.__csp, window.__pwned]); check(!errors.length && !bad[0].length && !bad[1], `${what}: no errors, no CSP violations (${JSON.stringify([errors, bad])})`); };
 const image = async (p, w = 2400, h = 1800) => Buffer.from(await p.evaluate(([a, b]) => { const c = document.createElement('canvas'); c.width = a; c.height = b; c.getContext('2d').fillRect(0, 0, a, b); return c.toDataURL('image/png').split(',')[1]; }, [w, h]), 'base64');
 
+const BADGE = '<!DOCTYPE html><html lang="ms"><title>SiswaSpecs</title><body><a href="https://siswaspecs.com/">Kedai rakan</a></body></html>'; // the real one is the API's
 const parts = {
+  // The badge for the shop's own website. The code must match what is chosen.
+  async badge(browser) {
+    const code = (p) => p.textContent('.rs-code');
+    const frame = (p) => p.$eval('.rs-peek iframe', (f) => [f.getAttribute('src'), f.width, f.height, f.title, getComputedStyle(f).colorScheme]);
+    const written = (size, lang, colour, w, h, title) => `<iframe src="https://siswaspecs.com/lencana?kedai=rk-1&amp;saiz=${size}&amp;bahasa=${lang}&amp;warna=${colour}" title="${title}" width="${w}" height="${h}" style="border:0;color-scheme:light;max-width:100%" loading="lazy"></iframe>`;
+    for (const [lang, w] of [['ms', { h: 'Lencana untuk laman web anda', small: 'Kecil', dark: 'Gelap', other: 'Inggeris', copy: 'Salin kod', done: 'Kod disalin.', by: 'Kod sudah dipilih.', title: 'Kedai rakan SiswaSpecs' }], ['en', { h: 'Badge for your website', small: 'Small', dark: 'Dark', other: 'Malay', copy: 'Copy code', done: 'Code copied.', by: 'The code is selected.', title: 'SiswaSpecs partner shop' }]]) {
+      const other = lang === 'ms' ? 'en' : 'ms';
+      const titles = { ms: 'Kedai rakan SiswaSpecs', en: 'SiswaSpecs partner shop' };
+      const { ctx, p, errors } = await open(browser, fakeApi({ me: live() }), { lang });
+      const card = p.locator('.rs-web');
+      check(await card.locator('h2').textContent() === w.h, `${lang}: a live shop is offered the badge`);
+      check(await code(p) === written('kad', lang, 'cerah', 300, 185, titles[lang]), `${lang}: the code starts as a light card in the page's language (${await code(p)})`);
+      check(same(await frame(p), [`/lencana?kedai=rk-1&saiz=kad&bahasa=${lang}&warna=cerah`, '300', '185', titles[lang], 'light']), `${lang}: the preview is the badge itself (${JSON.stringify(await frame(p))})`);
+      const steps = await p.evaluate(() => history.length);
+      await press(card, w.dark);
+      check(await code(p) === written('kad', lang, 'gelap', 300, 185, titles[lang]) && await focus(p) === w.dark, `${lang}: dark is written into the code, focus stays`);
+      await press(card, w.other);
+      check(await code(p) === written('kad', other, 'gelap', 300, 185, titles[other]), `${lang}: so is the other language`);
+      await press(card, w.small);
+      check(await code(p) === written('kecil', other, 'cerah', 180, 52, titles[other]) && await card.getByRole('button', { name: w.dark, exact: true }).count() === 0, `${lang}: the small badge has one colour, so there is no colour to choose`);
+      check((await frame(p))[0] === `/lencana?kedai=rk-1&saiz=kecil&bahasa=${other}&warna=cerah` && await p.evaluate(() => history.length) === steps, `${lang}: the preview follows, and the Back button is not filled up`);
+      await p.evaluate(() => { navigator.clipboard.writeText = (t) => { window.__copied = t; return Promise.resolve(); }; });
+      await press(card, w.copy);
+      check(await p.evaluate(() => window.__copied) === await code(p) && (await card.locator('[role=status]').textContent()).startsWith(w.done), `${lang}: the code is copied and the shop is told`);
+      await press(card, w.other);
+      check(await card.locator('[role=status]').textContent() === '', `${lang}: a new choice takes "copied" away`);
+      await p.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')); });
+      await press(card, w.copy);
+      check(await p.evaluate(() => getSelection().toString()) === await code(p) && (await card.locator('[role=status]').textContent()).startsWith(w.by), `${lang}: when copying fails the code is selected to copy by hand`);
+      await clean(p, errors, `badge ${lang}`);
+      await ctx.close();
+    }
+    for (const [name, me] of [['new', shop()], ['ended', live({ state: 'ended', canEdit: false, endedOn: '2026-12-20' })]]) {
+      const { ctx, p } = await open(browser, fakeApi({ me }));
+      check(await p.locator('.rs-web').count() === 0, `a shop that is ${name} is not offered the badge`);
+      await ctx.close();
+    }
+  },
+
   // Students get the card within 10 km only, so the link starts from the shop.
   async near(browser) {
     const link = (p) => p.locator('.is-live a').first().getAttribute('href');

@@ -1,7 +1,8 @@
 # Partner badge for a shop's own website
 
 Owner, 2026-12-27: an HTML widget partner shops can use on their website.
-Picked from a clickable mockup: a live badge, in card and small size.
+Picked from a clickable mockup: a live badge, in card and small size. Approved
+the same day.
 
 **Why.** Our reading, not yet confirmed by the owner: one more reason for a
 shop to join and pay, and a way for its visitors to reach SiswaSpecs. No

@@ -39,6 +39,20 @@ test('HSTS covers subdomains', () => {
   assert.equal(rule('/*')?.headers['strict-transport-security'], 'max-age=31536000; includeSubDomains');
 });
 
+// Only /lencana, which the API answers, may be shown inside other websites.
+test('no page of this site may be shown inside another website', () => {
+  assert.match(rule('/*').headers['content-security-policy'], /frame-ancestors 'none'/);
+  assert.equal(rule('/*').headers['x-frame-options'], 'DENY');
+  for (const r of rules.slice(1)) {
+    assert.equal(r.headers['x-frame-options'], undefined, r.path);
+    assert.equal(r.headers['content-security-policy'], undefined, r.path);
+  }
+});
+
+test('pages here may show only pages of this site inside them', () => {
+  assert.match(rule('/*').headers['content-security-policy'], /frame-src 'self';/);
+});
+
 // The admin page and a partner shop's own page are private: kept out of search results and never cached.
 // Netlify applies every matching block, so /* still supplies the CSP and the
 // other security headers; these blocks only add to it.
