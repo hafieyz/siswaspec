@@ -46,6 +46,24 @@ test('a map position is read from numbers and full Google Maps links', () => {
   for (const text of ['', '12, Jalan Contoh', 'https://maps.app.goo.gl/abc', '101.7374, 3.1276', '51.5, -0.12']) assert.equal(R.position(text), null, text);
 });
 
+test('what is wrong with a position is said, and swapped numbers can be put right', () => {
+  assert.equal(R.wrongSpot('3.1276, 101.7374'), null);
+  assert.equal(R.wrongSpot('').text, 'Choose the position on the map, or paste the two numbers.');
+  assert.match(R.wrongSpot('8.426036, 14.312378').text, /outside Malaysia/);
+  assert.equal(R.wrongSpot('8.426036, 14.312378').swap, undefined);
+  assert.equal(R.wrongSpot('100.5349, 5.5185').swap, '5.5185, 100.5349');
+  assert.match(R.wrongSpot('https://maps.app.goo.gl/abc').text, /short link/);
+  assert.match(R.wrongSpot('Jalan Contoh').text, /No position found/);
+});
+
+test('shops already listed near a new one: the same name first, then the nearest, within 1 km', () => {
+  const at = { lat: 3.1276, lon: 101.7374 };
+  const near = (id, name, up) => ({ id, name, lat: at.lat + up / 111.2, lon: at.lon });
+  const shops = [near('a', 'Klinik PC', 0.2), near('b', 'Bintang Komputer', 0.9), near('c', 'Jauh', 1.2), near('d', 'Diambil', 0.1)];
+  assert.equal(R.nearby('Kedai Bintang', at, shops, ['d']).map(s => s.shop.id).join(), 'b,a');
+  assert.equal(R.nearby('Kedai Bintang', null, shops, []).length, 0);
+});
+
 test('only Google Maps links are opened as given; anything else is searched for', () => {
   assert.equal(R.mapUrl('https://maps.app.goo.gl/abc'), 'https://maps.app.goo.gl/abc');
   assert.equal(R.mapUrl('https://www.google.com/maps/place/X'), 'https://www.google.com/maps/place/X');

@@ -315,7 +315,7 @@ const parts = {
     check(await says(p, 'Shop card saved.'), 'the shop card is saved');
     const d = api.writes.at(-1).body;
     check(d.rev === 2 && same(d.content, { name: 'Laptop Contoh', place: 'Cheras, Kuala Lumpur', hours: 'Mo 10:00-19:00; Tu 10:00-18:00; We-Su off', phone: '03-9123 4567', whatsapp: '012-345 6789', services: [{ key: 'windows', priceRm: 50 }, { key: 'ssd', priceRm: null }], pricesOn: null, offer: { ms: '10% diskaun', en: null, code: 'UPTM10' }, photos: [{ id: 'c'.repeat(32), label: 'counter' }] }), `exactly what was typed is sent (${JSON.stringify(d)})`);
-    check(/To publish, add: date the prices were confirmed/.test(await p.textContent('#rakan')) && await publish.isDisabled(), 'prices need the date they were confirmed');
+    check(await p.locator('.rk-parts').getByRole('button', { name: 'Date the prices were confirmed', exact: true }).isVisible() && await publish.isDisabled(), 'prices need the date they were confirmed');
     await by(p, 'Date the shop confirmed these prices').fill('2026-12-23');
     check(!await publish.isVisible() && /Save or discard your changes before you publish/.test(await p.textContent('#rakan')), 'unsaved changes cannot be published');
     await press(p, 'Save'); await says(p, 'Shop card saved.');
@@ -324,7 +324,7 @@ const parts = {
     await publish.click();
     check(await says(p, 'This shop was changed in another tab. This is the newest version.') && api.partners[0].state === 'draft', 'a change made in another tab is not published unseen; the newest version opens');
     await publish.click();
-    check(await says(p, 'Published.') && same(api.writes.at(-1).body, { rev: 5 }), `Publish sends the version on screen (${JSON.stringify(api.writes.at(-1).body)})`);
+    check(await says(p, 'Published. Students can see this shop now.') && same(api.writes.at(-1).body, { rev: 5 }), `Publish sends the version on screen (${JSON.stringify(api.writes.at(-1).body)})`);
     check(/Free until 24 Mar 2027/.test(await p.textContent('#rakan')) && await publish.count() === 0, 'then it is live, with nothing left to publish');
     await clean(p, errors, 'shop page');
     await ctx.close();
@@ -379,17 +379,95 @@ const parts = {
     await p.locator('.rk-ask:visible').getByRole('button', { name: 'Delete everything' }).click();
     check(await says(p, 'Shop deleted.') && await p.locator('.rk-open').count() === 1, 'an ended shop can be deleted');
 
-    await press(p, 'Add a shop');
-    const go = p.getByRole('button', { name: 'Add this shop' });
-    check(await go.isDisabled(), 'adding a shop needs both checks');
-    await by(p, 'SSM checked').check(); await by(p, 'Address confirmed').check();
-    await go.click();
-    check(await p.locator('.rk-error:visible').count() === 5, 'and every detail');
-    for (const [k, v] of [['Contact name', 'A'], ['Contact WhatsApp number', '012-345 6789'], ['SSM number', '202601012345'], ['Address', 'Jalan 1'], ['Position on the map', '3.13, 101.74']]) await by(p, k).fill(v);
-    await go.click();
-    check(await says(p, 'Shop added. It is not published yet.') && same(api.writes.at(-1).body, { contactName: 'A', contactPhone: '012-345 6789', ssm: '202601012345', address: 'Jalan 1', lat: 3.13, lon: 101.74, shopId: null, notes: '', ssmChecked: true, addressChecked: true, agreedOn: '2026-12-24' }), 'then the shop is added');
     await clean(p, errors, 'period');
     await ctx.close();
+  },
+
+  // Adding a shop by hand: what is missing, the position, shops already listed.
+  async adding(browser) {
+    const api = fakeApi({ partners: [] });
+    const { ctx, p, errors } = await open(browser, api);
+    await press(p, 'Add a shop');
+    const go = p.getByRole('button', { name: 'Add this shop' });
+    const left = () => p.locator('.rk-left button').allTextContents();
+    const error = () => p.locator('.rk-error:visible').allTextContents();
+    const spot = by(p, 'Position on the map');
+    check((await left()).length === 8 && !(await error()).length, `what is needed is listed from the start, without errors (${await left()})`);
+    await go.click();
+    check(same(await error(), ['Enter the shop name.', 'Enter a name.', 'Enter a Malaysian phone number.', 'Enter the SSM number.', 'Enter the address.', 'Choose the position on the map, or paste the two numbers.']) && await p.evaluate(() => document.activeElement.labels[0].textContent) === 'Shop name' && !api.writes.length, `pressing Add names each mistake and goes to the first (${(await error()).join(' / ')})`);
+    await p.locator('.rk-left').getByRole('button', { name: 'SSM number', exact: true }).click();
+    check(await p.evaluate(() => document.activeElement.labels[0].textContent) === 'SSM number', 'an item in the list goes to its box');
+    for (const [k, v] of [['Shop name', 'Kedai Bintang'], ['Contact name', 'A'], ['Contact WhatsApp number', '012-345 6789'], ['SSM number', '202601012345'], ['Address', 'Jalan 1']]) await by(p, k).fill(v);
+    await by(p, 'I checked this SSM number').check(); await by(p, 'I confirmed the address and the pin').check();
+    check(same(await left(), ['Position on the map']), 'the list gets shorter');
+    await spot.fill('8.426036, 14.312378');
+    check(/outside Malaysia/.test((await error()).join()) && await p.locator('.rk-map:visible').count() === 0 && !await p.getByRole('button', { name: 'Swap the numbers' }).isVisible(), 'a place outside Malaysia is called that');
+    await spot.fill('Jalan 1'); await spot.blur();
+    check(/No position found/.test((await error()).join()), 'text without a position too');
+    await spot.fill('101.7374, 3.1276');
+    check(/wrong order/.test((await error()).join()), 'and swapped numbers');
+    await press(p, 'Swap the numbers');
+    check(await spot.inputValue() === '3.1276, 101.7374' && !(await error()).length && await p.locator('.rk-map').isVisible() && !(await left()).length, 'one tap puts them right; the pin shows on a map');
+    check(/from UPTM\. 0 of 5 partner places used/.test(await p.textContent('#rakan')), 'with the nearest campus and its places');
+    const listed = p.getByRole('group', { name: 'Is this shop already in our list?' });
+    check(same(await listed.locator('label').allTextContents(), ['Yes, Bintang Komputer, 16 m away', 'No, it is a new shop']) && await by(listed, 'No, it is a new shop').isChecked(), `only listed shops near the pin are offered, none chosen (${await listed.locator('label').allTextContents()})`);
+    await by(listed, 'Yes, Bintang Komputer, 16 m away').check();
+    check(/takes the place of Bintang Komputer/.test(await p.textContent('#rakan')), 'choosing one says what happens to it');
+    await by(p, 'Shop name').fill('Kedai Bintang 2');
+    check(await by(listed, 'Yes, Bintang Komputer, 16 m away').isChecked(), 'the choice stays while other boxes change');
+    await spot.fill('3.2, 101.7');
+    await spot.fill('3.1276, 101.7374');
+    check(await by(listed, 'No, it is a new shop').isChecked(), 'but not when the pin moves away from that shop');
+    await go.click();
+    check(await says(p, 'Shop added. It is not published yet.'), 'the shop is added');
+    const [made, card] = api.writes.slice(-2);
+    check(made.path === 'partners' && same(made.body, { contactName: 'A', contactPhone: '012-345 6789', ssm: '202601012345', address: 'Jalan 1', lat: 3.1276, lon: 101.7374, shopId: null, notes: '', ssmChecked: true, addressChecked: true, agreedOn: '2026-12-24' }) && card.path === 'partners/rk-own/draft' && card.body.rev === 1 && card.body.content.name === 'Kedai Bintang 2' && card.body.content.whatsapp === '60123456789', `with its name on the card (${JSON.stringify(card)})`);
+    check(await p.textContent('.rk-title') === 'Kedai Bintang 2', 'and its page opens');
+
+    // From added to live.
+    const steps = p.locator('.rk-steps');
+    const publish = steps.getByRole('button', { name: 'Publish', exact: true });
+    check(/2 steps to go live/.test(await steps.textContent()) && await publish.isDisabled(), 'the page says what is left before it is live');
+    check(same(await steps.locator('.rk-parts button').allTextContents(), ['Shop name, done', 'Area', 'Opening hours', 'WhatsApp number, done', 'Services', 'Photos (optional)', 'Student offer (optional)']), `part by part (${await steps.locator('.rk-parts button').allTextContents()})`);
+    await toTab(p, 'Summary');
+    await steps.getByRole('button', { name: 'Opening hours' }).click();
+    check(await p.evaluate(() => document.activeElement.labels[0].textContent) === 'Monday', 'a part goes straight to its box on the card');
+    await steps.getByRole('button', { name: 'Student offer (optional)' }).click();
+    check(await p.evaluate(() => document.activeElement.labels[0].textContent) === 'Offer in Malay', 'the offer too');
+    await by(p, 'Area').fill('Cheras'); await by(p, 'State').selectOption('Kuala Lumpur'); await by(p, 'Monday').check(); await by(p, 'Install SSD').check();
+    check(!await publish.isVisible() && /Save or discard your changes before you publish/.test(await steps.textContent()), 'nothing is published while changes are unsaved');
+    await press(p, 'Save'); await says(p, 'Shop card saved.');
+    check(/1 step to go live/.test(await steps.textContent()) && await publish.isEnabled(), 'then only Publish is left');
+    await press(steps, 'Send login link');
+    await steps.locator('.rk-bubble').waitFor();
+    check(api.writes.at(-1).path === 'partners/rk-own/link' && /siswaspecs\.com\/rakan#/.test(await steps.textContent()), 'or the shop fills it in with its login link');
+    await publish.click();
+    check(await says(p, 'Published. Students can see this shop now.') && await steps.count() === 0 && await p.locator('.rk-head .badge').textContent() === 'Live', 'published: Live, and the steps are gone');
+    await clean(p, errors, 'adding');
+    await ctx.close();
+
+    // The shop is there but its name could not be saved: say so, never add it twice.
+    const half = fakeApi({ partners: [] });
+    const two = await open(browser, half);
+    await press(two.p, 'Add a shop');
+    for (const [k, v] of [['Shop name', 'B'], ['Contact name', 'A'], ['Contact WhatsApp number', '012-345 6789'], ['SSM number', '202601012345'], ['Address', 'Jalan 1'], ['Position on the map', '3.13, 101.74']]) await by(two.p, k).fill(v);
+    await by(two.p, 'I checked this SSM number').check(); await by(two.p, 'I confirmed the address and the pin').check();
+    await two.ctx.route('**/admin-api/partners/rk-own/draft', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
+    await two.p.getByRole('button', { name: 'Add this shop' }).click();
+    check(await says(two.p, 'Shop added, but its name was not saved. Add it on the card.') && await two.p.locator('.rk-steps').isVisible() && half.partners.length === 1, 'when only the name fails, the shop still opens and the owner is told');
+    await two.ctx.close();
+
+    // Added, then the connection drops: the owner must hear that it is there.
+    const cut = fakeApi({ partners: [] });
+    const three = await open(browser, cut);
+    await press(three.p, 'Add a shop');
+    for (const [k, v] of [['Shop name', 'B'], ['Contact name', 'A'], ['Contact WhatsApp number', '012-345 6789'], ['SSM number', '202601012345'], ['Address', 'Jalan 1'], ['Position on the map', '3.13, 101.74']]) await by(three.p, k).fill(v);
+    await by(three.p, 'I checked this SSM number').check(); await by(three.p, 'I confirmed the address and the pin').check();
+    let drop = true;
+    await three.ctx.route('**/admin-api/partners', (r) => { if (r.request().method() === 'GET' && drop) { drop = false; return r.abort(); } return r.fallback(); });
+    await three.p.getByRole('button', { name: 'Add this shop' }).click();
+    check(await says(three.p, 'Shop added. Open it from the list of shops to go on.') && cut.partners.length === 1, 'and when the connection drops after adding, it is still said to be added');
+    await three.ctx.close();
   },
 
   async changes(browser) {
@@ -691,7 +769,8 @@ for (const [width, scheme] of [[320, 'light'], [390, 'dark'], [900, 'light'], [1
       period: async () => { await press(p, 'Discard'); await toTab(p, 'Period'); await press(p, 'Add 1 year'); },
       private: async () => { await press(p, 'Discard'); await toTab(p, 'Private'); await press(p, 'End partnership'); },
       draft: async () => { await press(p, 'Back to shops'); await p.locator('.rk-open', { hasText: 'No name yet' }).click(); },
-      add: async () => { await press(p, 'Back to shops'); await press(p, 'Add a shop'); },
+      add: async () => { await press(p, 'Back to shops'); await press(p, 'Add a shop'); await press(p, 'Add this shop'); },
+      'add, pin': async () => { await by(p, 'Position on the map').fill('3.1276, 101.7374'); await p.locator('.rk-map').waitFor(); },
       today: async () => { await at(p, 'Today'); await p.locator('#queue button').first().click(); },
     };
     for (const [name, go] of Object.entries(steps)) {

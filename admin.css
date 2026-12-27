@@ -901,6 +901,28 @@ fieldset .rk-field + .rk-field, fieldset .rk-field { margin-top: 10px; }
 .rk-publish[hidden], .rk-publish [hidden] { display: none; }
 .rk-publish p { flex: 1 1 14rem; font-size: .9375rem; }
 .rk-publish .primary { width: auto; min-height: 46px; margin: 0; padding: 7px 20px; border-radius: 9px; font-size: .9rem; }
+/* Not live yet: the steps left, and each part of the card as a button. */
+#rakan :is(.rk-steps, .rk-part) { margin: 0; }
+#rakan .rk-steps ol { margin: 0; padding: 0; list-style: none; }
+.rk-steps li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 4px 12px; padding: 14px 0; border-top: 1px solid var(--rule); }
+.rk-steps li:first-child { border: 0; }
+.rk-steps li:last-child { padding-bottom: 0; }
+.rk-steps li > div { display: grid; gap: 8px; min-width: 0; }
+.rk-steps li p { margin: 0; color: var(--ink-2); font-size: .9375rem; }
+.rk-no { display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid var(--rule-strong); border-radius: 50%; font-weight: 600; }
+.done > .rk-no { border-color: var(--live); color: var(--live); }
+.rk-parts { display: flex; flex-wrap: wrap; gap: 8px; }
+.rk-parts button { display: inline-flex; align-items: center; gap: 6px; width: auto; min-height: 44px; margin: 0; padding: 6px 13px; border-radius: 9px; font-size: .9rem; font-weight: 600; }
+.rk-parts .done { border-color: var(--rule); color: var(--live); }
+.rk-steps :is(.rk-inside, .rk-acts):empty, .rk-steps [hidden] { display: none; }
+#rakan .rk-part > * + * { margin-top: 12px; }
+#rakan .rk-left { margin: 8px 0 0; padding: 0; list-style: none; }
+.rk-left[hidden] { display: none; }
+#rakan .rk-listed :is(h3, legend) { margin: 0; font-family: inherit; font-size: 1rem; font-weight: 700; }
+.rk-listed h3 + p { margin-top: 8px; }
+@media (min-width: 700px) { .rk-left:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; } }
+.rk-left button { min-height: 44px; text-align: left; }
+
 .rk-panel { min-width: 0; }
 #rakan .rk-panel .card { margin: 0; }
 .rk-duo { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; align-items: start; }
