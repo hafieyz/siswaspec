@@ -601,11 +601,12 @@ const parts = {
     await b.ctx.close();
 
     const c = await open(browser, fakeApi({ me: live() }), { reduce: false });
+    const moving = c.p.waitForSelector('.rs-mascot.is-moving').then(() => true, () => false); // once its picture is here
     const loops = await c.p.evaluate(() => document.getAnimations().filter((x) => x.effect.getComputedTiming().iterations === Infinity).length);
     check(loops === 0 && await c.p.evaluate(() => document.getAnimations().some((x) => /^rs-/.test(x.animationName || ''))), 'things move, once');
     await c.p.clock.runFor(2000);
     check(await c.p.textContent('.rs-totals dd > b') === '14', 'the totals count up to the right number');
-    check(await c.p.locator('.rs-mascot.is-moving').count() === 1, 'the mascot moves');
+    check(await moving, 'the mascot moves');
     await c.p.clock.runFor(5000);
     check(await c.p.locator('.rs-mascot.is-moving').count() === 0, 'once, then stands still');
     await c.p.getByRole('switch').click();
