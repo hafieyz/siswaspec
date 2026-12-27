@@ -160,6 +160,9 @@ const snapshot = (p) => p.evaluate(() => {
   {
     const { ctx, p } = await load(browser, { scheme: 'dark' });
     await scrollToProbe(p);
+    // Back to the top: axe counts a link half under the sticky menu as too
+    // small, whatever its size, and where the scroll stops is chance.
+    await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
     const v = await axe(p);
     check(v.length === 0, `desktop dark: axe finds nothing (${v.join(', ')})`);
     await ctx.close();
