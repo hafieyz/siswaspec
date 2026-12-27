@@ -25,10 +25,10 @@ visitors take it for a recommendation.
 
 ## What the shop sees
 
-A card on its Rakan page, "Lencana untuk laman web anda", only while the shop
-is live: size, language, colour, a preview, the code, "Salin kod" and three
+Its own page, opened from "Lencana laman web" on the Rakan page, only while the
+shop is live: size, language, colour, a preview, the code, "Salin kod" and three
 steps. The preview is the real badge. If copying fails, the code is selected
-so the shop can copy it by hand. The page keeps to one gold button.
+so the shop can copy it by hand. "Salin kod" is that page's one gold button.
 
 ## How it is served
 
