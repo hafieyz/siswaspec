@@ -330,6 +330,24 @@ const parts = {
     await ctx.close();
   },
 
+  // On a phone the menu lies over the bottom of the page. A question that opens
+  // there must come up above it, or the shop looks ended while it is not.
+  async covered(browser) {
+    for (const height of [664, 844]) {
+      const { ctx, p } = await open(browser, fakeApi({ partners: [live('rk-1')] }), { width: 390 });
+      await p.setViewportSize({ width: 390, height });
+      await p.locator('.rk-open').click();
+      await toTab(p, 'Private');
+      for (const name of ['End partnership', 'Take off the site']) {
+        await p.locator('.rk-acts').getByRole('button', { name, exact: true }).first().click();
+        const seen = await p.waitForFunction((e) => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.bottom - 2)); }, await p.evaluateHandle(() => document.activeElement), { timeout: 2000 }).then(() => true, () => false);
+        check(seen, `390x${height}: after ${name}, the button that confirms it is above the menu`);
+        await p.locator('.rk-ask:visible').getByRole('button', { name: 'Keep it' }).click();
+      }
+      await ctx.close();
+    }
+  },
+
   async far(browser) {
     const api = fakeApi({ partners: [partner('rk-1', { lat: 5.5185, lon: 100.5349, draft: { ...structuredClone(EMPTY), name: 'Kedai Jauh' } }), live('rk-2')] });
     const { ctx, p, errors } = await open(browser, api);
