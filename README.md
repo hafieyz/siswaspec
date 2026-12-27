@@ -29,6 +29,7 @@ Shopee/Lazada) datang dari JSON dalam repo di bawah `data/`.
 | `hero.js` | Hero Utama: kotak Tanya, chip contoh, borang kursus + bajet (desktop), hero padat, menu Komuniti |
 | `review-wall.js` | Dinding ulasan bergerak di Teroka: bila ia dipapar, dan ulasan penuh dalam dialog |
 | `review-strip.js` | Jalur ulasan bergerak di bawah hero, bila cukup ulasan sebenar |
+| `tips-strip.js` | Soalan biasa pelajar baharu di Tanya Komuniti: baris bergerak, maskot menjawab |
 | `motion.js` | Pembantu animasi kongsi (`Motion`): ikut `prefers-reduced-motion`, berhenti bila di luar skrin |
 | `privasi.html`, `404.html` | Dasar privasi, dan halaman "tidak dijumpai" |
 | `seedData.js` | 6 tips pelajar baharu dan 8 `courseRequirements` (fallback bila API tak dapat dihubungi) |
@@ -57,9 +58,9 @@ untuk view yang dipapar (`applyRoute`).
    - `#/explore` tanpa pane dibuka pada Ulasan, kecuali bila API menjawab dengan 0 ulasan: Cari Model dibuka supaya paparan pertama ada laptop. Pane yang dipilih pelawat (klik atau pautan seperti `#/explore/reviews`) sentiasa menang
 3. **Quick Match** (`#/quickmatch`): wizard 3 langkah, keluar top 3 dengan skor kesesuaian. Bajet ialah **tapisan keras**, bukan pemberat: apa-apa di atas bajet dikeluarkan sebelum pemarkahan
 4. **Bandingkan** (`#/compare`): sehingga 3 laptop side-by-side, boleh dikongsi melalui pautan
-5. **Leaderboard** (`#/leaderboard`): podium top 3, statistik, Leaderboard universiti dan tips. Skor `(count x 3) + (helpful x 2) + (avgRating x 10)`, formula didedah pada UI, ambang sampel minimum 3 sumbangan (`LEADERBOARD_MIN_SAMPLE`); kedudukan 1–10 dipapar, selebihnya di bawah "Lihat semua universiti". Bila belum ada ulasan, baris statistik (0, 0, –) disembunyikan dan kad "Belum ada ulasan graduan" yang ajak berkongsi
+5. **Leaderboard** (`#/leaderboard`): podium top 3, statistik, Leaderboard universiti. Skor `(count x 3) + (helpful x 2) + (avgRating x 10)`, formula didedah pada UI, ambang sampel minimum 3 sumbangan (`LEADERBOARD_MIN_SAMPLE`); kedudukan 1–10 dipapar, selebihnya di bawah "Lihat semua universiti". Bila belum ada ulasan, baris statistik (0, 0, –) disembunyikan dan kad "Belum ada ulasan graduan" yang ajak berkongsi
 6. **Kongsi** (`#/share`, menu Komuniti): borang 3 langkah untuk ulasan laptop, star rating. Selepas dihantar: ucapan terima kasih dengan kad ulasan (`celebrate.js`)
-7. **Q&A** (`#/qa`, menu Komuniti): soal jawab komuniti per kategori
+7. **Q&A** (`#/qa`, menu Komuniti): soal jawab komuniti per kategori, dengan 6 tip pelajar baharu yang bergerak di atas senarai soalan
 
 Halaman kedai rakan (`/rakan`: `rakan.html`, `rakan-shop.js`, `rakan-common.js`) berasingan daripada portal pelajar: kedai log masuk, isi halaman mereka, dan minta perubahan. Tiada dalam menu pelajar atau Google. API di bawah `/rakan-api/`, dihantar melalui `netlify.toml`. Kelulusan dan permintaan diurus di `/admin`: yang menunggu di Today, semuanya di Shops.
 

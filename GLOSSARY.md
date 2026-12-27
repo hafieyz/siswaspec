@@ -48,11 +48,11 @@ _Avoid_: Community message, peer strip (in user-facing talk), Kongsi laptop anda
 ## Dashboard
 
 **Leaderboard page**:
-The page with the review stats, the university leaderboard and the new-student tips, reached from "Leaderboard" in the header and the bottom bar.
+The page with the review stats and the university leaderboard, reached from "Leaderboard" in the header and the bottom bar.
 _Avoid_: Stats page, ranking page
 
 **Hero**:
-All of Utama (the Dashboard): the **Review invite**, the **Headline**, the **Ask box**, the **Example chips** and the **Floaters**. The stats, the university leaderboard and the tips are on the **Leaderboard page**.
+All of Utama (the Dashboard): the **Review invite**, the **Headline**, the **Ask box**, the **Example chips** and the **Floaters**. The stats and the university leaderboard are on the **Leaderboard page**.
 _Avoid_: Banner, landing section
 
 **Headline**:

@@ -16,7 +16,6 @@ const islands: Record<string, () => Promise<IslandModule>> = {
   toaster: () => import('./islands/toaster/Toaster'),
   podium: () => import('./islands/podium/Podium'),
   dock: () => import('./islands/dock/Dock'),
-  tips: () => import('./islands/tips/Tips'),
   avatar: () => import('./islands/avatar/Avatar'),
   'hero-mascot': () => import('./islands/hero-mascot/HeroMascot'),
   'review-wall': () => import('./islands/review-wall/ReviewWall'),

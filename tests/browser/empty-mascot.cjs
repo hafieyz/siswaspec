@@ -1,5 +1,5 @@
-// The mascot where a page has nothing to show (owner, 2026-12-25): Tanya
-// Komuniti without questions, Bandingkan without laptops, the empty podium and
+// The mascot where a page has nothing to show (owner, 2026-12-25; Tanya
+// Komuniti's now gives the tips, community-tips.cjs): Bandingkan without laptops, the empty podium and
 // 404. It lands, moves for 12 seconds and stops; opening the page again or a
 // tap plays it again. Reduced motion: the still picture only, nothing
 // downloaded. And a link straight to a page never shows Utama first.
@@ -12,7 +12,6 @@ const CSP = fs.readFileSync(path.join(__dirname, '../../_headers'), 'utf8').matc
 const failures = [];
 const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
 const PLACES = [
-  { name: 'qa', url: '/#/qa', box: '#qa-list', first: 'Tanya je, senior kampus boleh bantu!', text: /Belum ada soalan/ },
   { name: 'compare', url: '/#/compare', box: '#compare-slots', first: 'Yang mana satu ya? Pilih dulu!', text: /Belum ada laptop dipilih/ },
   { name: 'podium', url: '/#/leaderboard', box: '.podium-island', first: 'Saya jaga tempat ni je!', text: /1/ },
   { name: '404', url: '/404.html', box: 'main', first: 'Eh, kita kat mana ni?', text: /tidak dijumpai/ },
@@ -72,12 +71,12 @@ async function place(browser, { name, url, box, first, text }, width, theme) {
     const a = await picture(p, box); await p.waitForTimeout(400);
     check(a === await picture(p, box), 'after 12 seconds it stands still');
     await p.evaluate(() => { location.hash = '#/qa'; });
-    await p.waitForSelector('#qa-list .empty-pal.is-live');
+    await p.waitForSelector('#qa-tips .empty-pal.is-live');
     await p.waitForTimeout(12500);
     await p.evaluate(() => { location.hash = '#/explore'; }); await p.waitForTimeout(500);
     await p.evaluate(() => { location.hash = '#/qa'; }); await p.waitForTimeout(900);
-    const b = await picture(p, '#qa-list'); await p.waitForTimeout(500);
-    check(b !== await picture(p, '#qa-list'), 'opened again, it plays again');
+    const b = await picture(p, '#qa-tips'); await p.waitForTimeout(500);
+    check(b !== await picture(p, '#qa-tips'), 'opened again, it plays again');
     await p.context().close();
   }
 

@@ -23,7 +23,7 @@ const within = (t, sel, view) => t.p.evaluate(([s, v]) => { const e = document.q
     await t.p.waitForSelector('.hero.has-strip', { timeout: 5000 }).catch(() => {});
 
     // Utama: the hero only, filling the screen; no footer.
-    const moved = ['.stats-row', '.stats-note', '#dash-leaderboard', '.tips-container'];
+    const moved = ['.stats-row', '.stats-note', '#dash-leaderboard'];
     for (const sel of moved) check(await within(t, sel, 'leaderboard'), `${tag}: ${sel} lives on the Leaderboard page`);
     check(!(await shown(t, '.site-footer')), `${tag}: Utama has no footer`);
     const fill = await t.p.evaluate(() => {
@@ -49,10 +49,10 @@ const within = (t, sel, view) => t.p.evaluate(([s, v]) => { const e = document.q
     }
     await t.p.waitForTimeout(800);
 
-    // The Leaderboard page: heading, then stats, leaderboard, tips; footer back.
+    // The Leaderboard page: heading, then stats, leaderboard; footer back.
     check(await t.p.evaluate(() => location.hash) === '#/leaderboard', `${tag}: the Leaderboard page is #/leaderboard`);
-    const order = await t.p.evaluate(() => ['#view-leaderboard h1', '.stats-row', '#dash-leaderboard', '.tips-container'].map((s) => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top) : -1; }));
-    check(order.every((y, i) => y >= 0 && (i === 0 || y > order[i - 1])), `${tag}: heading, stats, leaderboard, tips in that order (${order.join(', ')})`);
+    const order = await t.p.evaluate(() => ['#view-leaderboard h1', '.stats-row', '#dash-leaderboard'].map((s) => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top) : -1; }));
+    check(order.every((y, i) => y >= 0 && (i === 0 || y > order[i - 1])), `${tag}: heading, stats, leaderboard in that order (${order.join(', ')})`);
     check((await t.p.textContent('#view-leaderboard h1')).trim() === 'Leaderboard', `${tag}: the page is headed "Leaderboard"`);
     check(await shown(t, '.site-footer'), `${tag}: the Leaderboard page keeps the footer`);
     check(!(await shown(t, '#hero')), `${tag}: no hero on the Leaderboard page`);

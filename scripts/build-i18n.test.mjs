@@ -141,7 +141,7 @@ test('the Malay survival tips in ms.json match seedData.js, and each has English
   const ms = JSON.parse(fs.readFileSync(new URL('../i18n/ms.json', import.meta.url), 'utf8'));
   const en = JSON.parse(fs.readFileSync(new URL('../i18n/en.json', import.meta.url), 'utf8'));
   for (const tip of ctx.S.survivalTips) {
-    for (const field of ['title', 'content']) {
+    for (const field of ['question', 'title', 'content']) {
       const key = `tip.${tip.id}.${field}`;
       assert.equal(ms[key], tip[field], `${key} drifted from seedData.js`);
       assert.ok(en[key], `${key} has no English`);
