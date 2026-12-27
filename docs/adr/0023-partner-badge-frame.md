@@ -11,7 +11,8 @@ real badge as a preview, which `default-src 'none'` blocks.
 ## Decision
 - `/lencana` is forwarded to the API in `netlify.toml`. Netlify does not add
   `_headers` to forwarded answers, so the API sends that page's own rules: no
-  scripts, no forms, `frame-ancestors *`.
+  scripts, no forms and no `frame-ancestors` (`*` would block files on a computer
+  and sandboxed website builder previews).
 - Every page of this site keeps `frame-ancestors 'none'`.
 - Add `frame-src 'self'`, for the preview. The only page of ours that allows
   being shown in a frame is `/lencana`.
