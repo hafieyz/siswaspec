@@ -27,6 +27,17 @@ for (const name of ['admin-api', 'rakan-api']) test(`/${name}/* is forwarded to 
   });
 });
 
+// The badge for partner shops' websites. Forwarded answers do not get the headers
+// in _headers, which is what lets this one page be shown inside other websites.
+test('/lencana, and nothing below it, is forwarded to the API', () => {
+  assert.deepEqual(redirects.filter((x) => x.from.startsWith('/lencana')), [{
+    from: '/lencana',
+    to: 'https://api-production-60dc.up.railway.app/lencana',
+    status: '200',
+    force: 'true',
+  }]);
+});
+
 test('no redirect matches /api/* or any page', () => {
   for (const path of ['/api/questions', '/api/posts/1', '/admin', '/admin.html', '/rakan', '/rakan.html', '/', '/app.js']) {
     const hit = redirects.filter((x) => matches(x.from, path));
@@ -38,7 +49,7 @@ test('no redirect matches /api/* or any page', () => {
 test('no rule in _redirects matches /api/* or the admin paths', () => {
   const lines = readFileSync(new URL('../_redirects', import.meta.url), 'utf8')
     .split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
-  for (const path of ['/api/questions', '/api/posts/1', '/admin', '/admin.html', '/admin-api/login', '/rakan', '/rakan-api/login']) {
+  for (const path of ['/api/questions', '/api/posts/1', '/admin', '/admin.html', '/admin-api/login', '/rakan', '/rakan-api/login', '/lencana']) {
     const hit = lines.filter((l) => matches(l.split(/\s+/)[0], path));
     assert.deepEqual(hit, [], `${path} matched ${hit}`);
   }

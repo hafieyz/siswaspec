@@ -116,6 +116,17 @@ button.rs-row:hover b, .rs-steps button:hover b { text-decoration: underline; te
 .rs-row > .rs-i { color: var(--ink-2); }
 .rs-go { flex: none; font-size: var(--text-sm); font-weight: 600; color: var(--accent-deep); }
 
+/* The badge for the shop's own website */
+.rs-picks { display: flex; flex-wrap: wrap; column-gap: 1.5rem; }
+.rs-seg { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: 8px; overflow: hidden; }
+.rs-seg button { min-width: 44px; min-height: 44px; padding: 0 1rem; border: 0; background: none; color: var(--ink-2); font: 600 var(--text-sm) var(--font-body); cursor: pointer; }
+.rs-seg button + button { border-left: 1px solid var(--rule-strong); }
+.rs-seg button[aria-pressed="true"] { background: var(--accent-wash); color: var(--ink); }
+.rs .rs-seg button:focus-visible { outline-offset: -3px; }
+.rs-peek { display: grid; place-items: center; box-sizing: border-box; min-height: 100px; padding: 1.25rem 0.5rem; border: 1px dashed var(--rule-strong); border-radius: 8px; background: var(--paper); }
+.rs-code { margin: 0; padding: 0.75rem; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); font: 0.8125rem / 1.55 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rs-web ol { margin: 0 0 0.5rem; padding-left: 1.25rem; line-height: 1.55; }
+
 /* What a new shop fills in */
 .rs-steps { margin: 0.5rem 0 1rem; padding: 0; list-style: none; }
 .rs-steps li { position: relative; margin: 0; }

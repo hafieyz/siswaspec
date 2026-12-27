@@ -23,3 +23,11 @@
   to = "https://api-production-60dc.up.railway.app/rakan-api/:splat"
   status = 200
   force = true
+
+# The badge partner shops put on their own websites (docs/adr/0023). Forwarded
+# answers do not get the rules in _headers, so this one page can be shown there.
+[[redirects]]
+  from = "/lencana"
+  to = "https://api-production-60dc.up.railway.app/lencana"
+  status = 200
+  force = true

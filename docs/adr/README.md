@@ -28,6 +28,7 @@ Superseded by NNNN.
 | [0020](0020-kofi-button.md) | Ko-fi button in the footer, picture served from this site |
 | [0021](0021-review-photo-bucket.md) | Review photos: allow our private photo bucket in `img-src` |
 | [0022](0022-review-photos-from-api.md) | Review photos on Teroka: allow our API in `img-src` |
+| [0023](0023-partner-badge-frame.md) | Partner badge: `/lencana` may be shown inside other websites; add `frame-src 'self'` |
 
 The full plan, guard rails and round list are in
 [docs/specs/react-tailwind.md](../specs/react-tailwind.md).

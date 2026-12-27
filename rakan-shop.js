@@ -39,6 +39,8 @@
             still: 'Harga masih betul?', stillText: (d) => `Kali terakhir disahkan ${d}.`, yes: 'Ya, masih betul', changePrice: 'Ubah harga', thanks: 'Terima kasih. Harga disahkan hari ini.',
             today: 'Hari ini', dayOff: 'Kedai anda tidak buka pada hari ini.', open: 'Buka', closed: 'Tutup', closeToday: 'Tutup hari ini', dates: 'Pilih tarikh tutup', closeNote: 'Pelajar terus nampak apabila anda tutup. Kad kembali biasa selepas tengah malam.',
             closedToday: 'Ditutup hari ini', closedTodayText: 'Pelajar nampak “Tutup hari ini” pada kad anda. Kad kembali biasa selepas tengah malam.', closedUntil: (d) => `Ditutup hingga ${d}`, closedUntilText: (d) => `Pelajar nampak “Tutup hingga ${d}” pada kad anda. Kad kembali biasa selepas hari itu.`, reopen: 'Buka semula', planned: (a, b) => `Tarikh tutup: ${a} hingga ${b}.`,
+            web: 'Lencana untuk laman web anda', webText: 'Tunjuk kepada pelawat bahawa anda rakan SiswaSpecs. Bila ditekan, kedai anda dibuka di SiswaSpecs.', webSize: 'Saiz', webLang: 'Bahasa', webColour: 'Warna', webPick: { kad: 'Kad', kecil: 'Kecil', ms: 'Melayu', en: 'Inggeris', cerah: 'Cerah', gelap: 'Gelap' },
+            webPeek: 'Pratonton', webCode: 'Kod', webCopy: 'Salin kod', webCopied: 'Kod disalin. Sekarang tampal di laman web anda.', webByHand: 'Kod sudah dipilih. Salin dengan tangan.', webHow: 'Cara letak', webSteps: ['Salin kod.', 'Dalam penyunting laman web anda, tambah blok “HTML” atau “Embed” di tempat yang anda mahu.', 'Tampal kod, kemudian simpan.'], webAfter: 'Tawaran dikemas kini sendiri. Lencana hilang sendiri bila kedai anda tidak lagi dipaparkan.',
             page: 'Halaman anda', now: 'Terus dipaparkan', check: 'Kami semak dahulu', ours: 'Kami ubah untuk anda', change: 'Minta ubah', requested: 'Diminta',
             part: { name: 'Nama kedai', hours: 'Waktu buka', phone: 'Nombor telefon', services: 'Servis dan harga', photos: 'Foto', offer: 'Tawaran pelajar', address: 'Alamat', number: 'Nombor WhatsApp' },
             none: 'Belum diisi', noOffer: 'Tiada tawaran', nServices: (n, c) => `${n} servis` + (c ? `, ${c} harga berubah` : ''), nPhotos: (n) => `${n} foto`, offerIs: (o) => `${o.ms}, kod ${o.code}`,
@@ -83,6 +85,8 @@
             still: 'Are the prices still right?', stillText: (d) => `Last confirmed on ${d}.`, yes: 'Yes, still right', changePrice: 'Change prices', thanks: 'Thank you. Prices confirmed today.',
             today: 'Today', dayOff: 'Your shop is not open on this day.', open: 'Open', closed: 'Closed', closeToday: 'Close today', dates: 'Choose closing dates', closeNote: 'Students see it as soon as you close. The card goes back to normal after midnight.',
             closedToday: 'Closed today', closedTodayText: 'Students see “Closed today” on your card. It goes back to normal after midnight.', closedUntil: (d) => `Closed until ${d}`, closedUntilText: (d) => `Students see “Closed until ${d}” on your card. It goes back to normal after that day.`, reopen: 'Open again', planned: (a, b) => `Closing dates: ${a} to ${b}.`,
+            web: 'Badge for your website', webText: 'Show visitors that you are a SiswaSpecs partner. A tap opens your shop on SiswaSpecs.', webSize: 'Size', webLang: 'Language', webColour: 'Colour', webPick: { kad: 'Card', kecil: 'Small', ms: 'Malay', en: 'English', cerah: 'Light', gelap: 'Dark' },
+            webPeek: 'Preview', webCode: 'Code', webCopy: 'Copy code', webCopied: 'Code copied. Now paste it into your website.', webByHand: 'The code is selected. Copy it by hand.', webHow: 'How to add it', webSteps: ['Copy the code.', 'In your website editor, add an “HTML” or “Embed” block where you want the badge.', 'Paste the code, then save.'], webAfter: 'The offer updates by itself. The badge disappears by itself when your shop is no longer shown.',
             page: 'Your page', now: 'Shown at once', check: 'We check first', ours: 'We change these for you', change: 'Ask to change', requested: 'Asked',
             part: { name: 'Shop name', hours: 'Opening hours', phone: 'Phone number', services: 'Services and prices', photos: 'Photos', offer: 'Student offer', address: 'Address', number: 'WhatsApp number' },
             none: 'Not filled in yet', noOffer: 'No offer', nServices: (n, c) => (n === 1 ? '1 service' : `${n} services`) + (c ? `, ${c} ${c === 1 ? 'price' : 'prices'} changed` : ''), nPhotos: (n) => (n === 1 ? '1 photo' : `${n} photos`), offerIs: (o) => `${o.en || o.ms}, code ${o.code}`,
@@ -444,7 +448,7 @@
             show('is-home', [...top.slice(0, sent && celebrate ? 2 : 3), sent ? checking(celebrate) : [rejectedCard(), checklist(fresh)]], { again });
         } else if (me.canEdit) {
             const card = rejectedCard() || unsentCard();
-            show('is-home', [top, card, liveCard(), totals(), me.askPrices && pricesCard(!card), todayCard(), pageCard()], { again });
+            show('is-home', [top, card, liveCard(), totals(), me.askPrices && pricesCard(!card), todayCard(), pageCard(), me.card && webCard()], { again });
         } else {
             show('is-home', [top, overCard(), totals()], { again });
         }
@@ -546,6 +550,49 @@
             h('h3', null, w.check), h('div', { cls: 'rs-rows' }, ['services', 'photos', 'offer', 'name'].map((k) => row(k, said(k), tail(k)))),
             me.sentAt && diff.length ? cancel(note(w.sendNote)) : null,
             h('h3', null, w.ours), h('div', { cls: 'rs-rows' }, ask('address', me.address), ask('number', phone(me.loginPhone))));
+    }
+
+    // The badge for the shop's own website: a frame of /lencana, which the API
+    // answers (docs/specs/partner-badge.md). The preview is that same page.
+    const BADGE_TITLE = { ms: 'Kedai rakan SiswaSpecs', en: 'SiswaSpecs partner shop' };
+    const BADGE_STYLE = 'border:0;color-scheme:light;max-width:100%';
+    let pick = null; // what the shop chose, kept while the page is open
+    function webCard() {
+        pick = pick || { saiz: 'kad', bahasa: lang, warna: 'cerah' };
+        const peek = h('div', { cls: 'rs-peek' });
+        const code = h('pre', { cls: 'rs-code' });
+        const told = h('p', { cls: 'rs-n', role: 'status' });
+        const group = (key, label, values) => h('div', null, h('h3', null, label), h('div', { cls: 'rs-seg', role: 'group', 'aria-label': label },
+            values.map((v) => button(w.webPick[v], '', () => { pick[key] = v; draw(); }, { 'data-v': v }))));
+        const groups = [group('saiz', w.webSize, ['kad', 'kecil']), group('bahasa', w.webLang, ['ms', 'en'])];
+        const colour = group('warna', w.webColour, ['cerah', 'gelap']);
+        function draw() {
+            const small = pick.saiz === 'kecil';
+            const on = { ...pick, warna: small ? 'cerah' : pick.warna }; // the small one is gold only
+            const src = '/lencana?' + new URLSearchParams({ kedai: me.card.id, ...on });
+            const [width, height] = small ? ['180', '52'] : ['300', '185'];
+            const title = BADGE_TITLE[on.bahasa];
+            code.textContent = `<iframe src="https://siswaspecs.com${src.replace(/&/g, '&amp;')}" title="${title}" width="${width}" height="${height}" style="${BADGE_STYLE}" loading="lazy"></iframe>`;
+            // A new frame each time: changing the address of one fills up the Back button.
+            peek.replaceChildren(h('iframe', { src, title, width, height, style: BADGE_STYLE }));
+            colour.hidden = small;
+            for (const g of [...groups, colour]) for (const b of g.querySelectorAll('button')) b.setAttribute('aria-pressed', String(Object.values(on).includes(b.dataset.v)));
+            told.textContent = '';
+        }
+        const copy = button(w.webCopy, 'btn-secondary rs-big', async () => {
+            try {
+                await navigator.clipboard.writeText(code.textContent);
+                told.textContent = w.webCopied;
+            } catch (e) {
+                getSelection().selectAllChildren(code);
+                told.textContent = w.webByHand;
+            }
+        });
+        draw();
+        return h('section', { cls: 'rs-card rs-web' }, h('h2', null, w.web), h('p', null, w.webText),
+            h('div', { cls: 'rs-picks' }, groups, colour),
+            h('h3', null, w.webPeek), peek, h('h3', null, w.webCode), code, copy, told,
+            h('h3', null, w.webHow), h('ol', null, w.webSteps.map((s) => h('li', null, s))), note(w.webAfter));
     }
 
     // "Batalkan perubahan": back to what students see now.
