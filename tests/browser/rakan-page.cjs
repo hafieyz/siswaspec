@@ -239,7 +239,7 @@ const parts = {
     await press(old.p, 'Minta pautan baharu');
     await by(old.p, 'Nombor telefon').fill('012-345 6789');
     await press(old.p, 'Minta pautan baharu');
-    check(await h1(old.p, 'Permintaan dihantar') && /Jika nombor ini berdaftar, kami akan hantar pautan baharu melalui WhatsApp\./.test(await old.p.textContent('.rs')), 'asking for a new one never says whether the number is known');
+    check(await h1(old.p, 'Permintaan dihantar') && /Jika nombor ini berdaftar, admin akan hantar pautan baharu melalui WhatsApp\. Ini tidak automatik, jadi biasanya ambil masa sehingga 1 hari\./.test(await old.p.textContent('.rs')), 'asking for a new one never says whether the number is known');
     await press(old.p, 'Kembali ke log masuk');
     check(await h1(old.p, 'Log masuk rakan'), 'and there is a way back');
     await old.ctx.close();
