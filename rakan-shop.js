@@ -16,6 +16,17 @@
 
     const WORDS = {
         ms: {
+            daysLeft: (n) => (n > 0 ? `, ${n} hari lagi` : n === 0 ? ', hari terakhir' : ''), freeTo: (d) => `Percuma hingga ${d}`, paidTo: (d) => `Dibayar hingga ${d}`,
+            peek: 'Beginilah pelajar nampak kad anda', fullCard: 'Buka kad penuh', shopSays: (c) => (c ? `Kod ${c}` : ''), close: 'Tutup', byQuote: 'Ikut sebut harga', shutToday: 'Tutup hari ini', shutUntil: (d) => `Tutup hingga ${d}`, mark: 'Kedai rakan',
+            openToday: 'Kedai dibuka hari ini', shutNow: 'Kedai ditutup hari ini', openSwitch: 'Buka hari ini', away: 'Cuti lebih lama? Pilih tarikh',
+            later: 'Nanti', allGood: 'Semuanya kemas', allGoodText: 'Tiada apa yang perlu dibuat hari ini.',
+            soon: (n) => (n > 0 ? `Tinggal ${n} hari lagi` : n === 0 ? 'Hari terakhir kad anda' : 'Tempoh kad anda telah tamat'), soonText: (d) => `Tarikh akhir ialah ${d}. Mahu terus dipaparkan?`,
+            tipOffer: 'Tambah tawaran pelajar', tipOfferText: 'Tawaran nampak terus pada kad, sebelum pelajar membukanya.', tipOfferGo: 'Tambah tawaran',
+            tipPhotos: 'Tambah foto kedai', tipPhotosText: 'Tunjukkan kaunter dan ruang servis, supaya pelajar kenal kedai anda.', tipPhotosGo: 'Tambah foto',
+            tipWeb: 'Ada laman web?', tipWebText: 'Letak lencana SiswaSpecs di situ. Bila ditekan, kad anda dibuka.', tipWebGo: 'Ambil lencana',
+            private: 'Jumlah sahaja, kami tidak tahu siapa yang menekan', quiet: 'Belum ada yang menekan kad anda. Nombor WhatsApp, arah dan panggilan akan muncul di sini.', big: { whatsapp: 'WhatsApp', directions: 'Arah ke kedai', phone: 'Panggilan' }, more: (n) => `${n} lebih daripada bulan lalu`, before: (n) => `Bulan lalu ${n}`, lastMonth: 'Bulan lalu',
+            changeCard: 'Ubah kad anda', changeNote: 'Foto, harga, tawaran dan nama kami semak dahulu. Kad lama kekal sehingga lulus.', tile: { photos: 'Foto', services: 'Harga', offer: 'Tawaran', hours: 'Waktu' }, ask: 'Tanya', showCode: 'Pelajar tunjuk kod di kedai', todayHours: (h) => `Hari ini ${h}`, others: 'Maklumat lain', webRow: 'Lencana laman web', webRowText: 'Untuk laman web anda', term: 'Sambung tempoh', termText: 'Kami ingatkan 30 hari sebelum tamat', termNow: 'Minta sekarang',
+            openDays: 'Hari buka', opens: 'Buka', closes: 'Tutup', differ: 'Hari yang berbeza', addDay: 'Tambah hari…', sameAgain: (d) => `Buang waktu ${d}`, webSee: 'Lihat kod',
             title: 'Halaman rakan', other: 'English', loading: 'Memuatkan…', retry: 'Cuba lagi', save: 'Simpan', saving: 'Menyimpan…', sending: 'Menghantar…',
             noload: 'Halaman tidak dapat dimuatkan', noloadText: 'Semak sambungan internet anda, kemudian cuba lagi.',
             off: 'Halaman ini belum tersedia. Cuba lagi nanti.', nosave: 'Tidak dapat disimpan. Apa yang anda isi masih di sini. Cuba lagi.', noanswer: 'Tidak dapat dihantar. Semak sambungan internet anda, kemudian cuba lagi.', busy: 'Terlalu banyak cubaan. Tunggu seminit, kemudian cuba lagi.',
@@ -30,18 +41,17 @@
             badPhone: 'Nombor ini tidak lengkap. Contoh: 012-345 6789',
             logout: 'Log keluar', noName: 'Kedai anda',
             waiting: 'Menunggu', live: 'Dipaparkan', rejected: 'Ditolak', notSent: 'Belum dihantar', notLive: 'Belum dipaparkan', ended: 'Tamat',
-            card: 'Kad anda', cardLive: 'Pelajar boleh melihatnya sekarang.', trial: (d) => `Tempoh percuma hingga ${d}.`, paid: (d) => `Dibayar hingga ${d}.`, seeCard: 'Lihat kad seperti pelajar', shopsHref: '/#/explore/shops/',
+            seeCard: 'Lihat kad seperti pelajar', shopsHref: '/#/explore/shops/',
             farShop: 'Tiada kampus dalam senarai kami berada dalam 10 km dari kedai anda. Pelajar melihat kad ini apabila mereka cari kawasan anda atau guna lokasi sendiri berdekatan kedai anda. Kedai anda tetap ada dalam senarai penuh.',
             goOn: 'Minta sambung', goOnAsked: 'Anda sudah minta sambung. Kami akan hubungi anda melalui WhatsApp.',
             over: 'Kerjasama telah tamat', overText: (d) => `Kad anda tidak lagi dipaparkan sejak ${d}. Kedai anda kekal dalam senarai biasa, percuma.`, stopped: 'Tempoh kad anda telah tamat', stoppedText: (d) => `Tarikh akhir ialah ${d}. Kad anda tidak dipaparkan sekarang.`, overKeep: 'Anda masih boleh melihat jumlah lama di sini.',
             month: 'Bulan ini', kinds: { open: 'kad dibuka', whatsapp: 'WhatsApp', directions: 'Arah', phone: 'Telefon', code: 'kod dilihat' },
-            last: (t) => `Bulan lalu: ${t.open} kad dibuka, ${t.whatsapp} WhatsApp, ${t.directions} Arah, ${t.phone} Telefon, ${t.code} kod dilihat. Jumlah sahaja, kami tidak tahu siapa yang menekan.`,
             still: 'Harga masih betul?', stillText: (d) => `Kali terakhir disahkan ${d}.`, yes: 'Ya, masih betul', changePrice: 'Ubah harga', thanks: 'Terima kasih. Harga disahkan hari ini.',
-            today: 'Hari ini', dayOff: 'Kedai anda tidak buka pada hari ini.', open: 'Buka', closed: 'Tutup', closeToday: 'Tutup hari ini', dates: 'Pilih tarikh tutup', closeNote: 'Pelajar terus nampak apabila anda tutup. Kad kembali biasa selepas tengah malam.',
-            closedToday: 'Ditutup hari ini', closedTodayText: 'Pelajar nampak “Tutup hari ini” pada kad anda. Kad kembali biasa selepas tengah malam.', closedUntil: (d) => `Ditutup hingga ${d}`, closedUntilText: (d) => `Pelajar nampak “Tutup hingga ${d}” pada kad anda. Kad kembali biasa selepas hari itu.`, reopen: 'Buka semula', planned: (a, b) => `Tarikh tutup: ${a} hingga ${b}.`,
+            now: 'Terus dipaparkan', dayOff: 'Kedai anda tidak buka pada hari ini.', open: 'Buka', closed: 'Tutup',
+            closedTodayText: 'Pelajar nampak “Tutup hari ini” pada kad anda. Kad kembali biasa selepas tengah malam.', closedUntil: (d) => `Ditutup hingga ${d}`, closedUntilText: (d) => `Pelajar nampak “Tutup hingga ${d}” pada kad anda. Kad kembali biasa selepas hari itu.`, planned: (a, b) => `Tarikh tutup: ${a} hingga ${b}.`,
             web: 'Lencana untuk laman web anda', webText: 'Tunjuk kepada pelawat bahawa anda rakan SiswaSpecs. Bila ditekan, kedai anda dibuka di SiswaSpecs.', webSize: 'Saiz', webLang: 'Bahasa', webColour: 'Warna', webPick: { kad: 'Kad', kecil: 'Kecil', ms: 'Melayu', en: 'Inggeris', cerah: 'Cerah', gelap: 'Gelap' },
-            webPeek: 'Pratonton', webCode: 'Kod', webCopy: 'Salin kod', webCopied: 'Kod disalin. Sekarang tampal di laman web anda.', webByHand: 'Kod sudah dipilih. Salin dengan tangan.', webHow: 'Cara letak', webSteps: ['Salin kod.', 'Dalam penyunting laman web anda, tambah blok “HTML” atau “Embed” di tempat yang anda mahu.', 'Tampal kod, kemudian simpan.'], webAfter: 'Tawaran dikemas kini sendiri. Lencana hilang sendiri bila kedai anda tidak lagi dipaparkan.',
-            page: 'Halaman anda', now: 'Terus dipaparkan', check: 'Kami semak dahulu', ours: 'Kami ubah untuk anda', change: 'Minta ubah', requested: 'Diminta',
+            webPeek: 'Pratonton', webCopy: 'Salin kod', webCopied: 'Kod disalin. Sekarang tampal di laman web anda.', webByHand: 'Kod sudah dipilih. Salin dengan tangan.', webHow: 'Cara letak', webSteps: ['Salin kod.', 'Dalam penyunting laman web anda, tambah blok “HTML” atau “Embed” di tempat yang anda mahu.', 'Tampal kod, kemudian simpan.'], webAfter: 'Tawaran dikemas kini sendiri. Lencana hilang sendiri bila kedai anda tidak lagi dipaparkan.',
+            change: 'Minta ubah', requested: 'Diminta',
             part: { name: 'Nama kedai', hours: 'Waktu buka', phone: 'Nombor telefon', services: 'Servis dan harga', photos: 'Foto', offer: 'Tawaran pelajar', address: 'Alamat', number: 'Nombor WhatsApp' },
             none: 'Belum diisi', noOffer: 'Tiada tawaran', nServices: (n, c) => `${n} servis` + (c ? `, ${c} harga berubah` : ''), nPhotos: (n) => `${n} foto`, offerIs: (o) => `${o.ms}, kod ${o.code}`,
             undo: 'Batalkan perubahan', undoAsk: 'Batalkan semua perubahan yang belum diluluskan?', undoYes: 'Ya, batalkan', undoNo: 'Jangan', undone: 'Perubahan dibatalkan.',
@@ -51,7 +61,7 @@
             review: 'Halaman anda sedang disemak', reviewText: 'Kami hubungi anda melalui WhatsApp selepas semakan. Tempoh percuma bermula apabila kad anda dipaparkan.', reviewSteps: ['Dihantar', 'Kami semak', 'Dipaparkan'], reviewEdit: 'Lihat atau ubah apa yang dihantar',
             home: 'Kembali ke halaman kedai', leave: 'Keluar tanpa menyimpan?', leaveYes: 'Keluar', leaveNo: 'Terus mengisi',
             nameHint: 'Tulis seperti pada papan tanda.', needName: 'Isi nama kedai.',
-            hoursNote: 'Tandakan hari kedai dibuka.', days: ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu', 'Ahad'], from: (d) => `${d}, buka`, to: (d) => `${d}, tutup`, badHours: 'Waktu tutup mesti selepas waktu buka, pada hari yang sama.', needDay: 'Tandakan sekurang-kurangnya satu hari.', liveNote: 'Terus dipaparkan selepas disimpan.',
+            hoursNote: 'Tetapkan sekali untuk semua hari, kemudian ubah hari yang berbeza sahaja.', days: ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu', 'Ahad'], from: (d) => `${d}, buka`, to: (d) => `${d}, tutup`, badHours: 'Waktu tutup mesti selepas waktu buka, pada hari yang sama.', needDay: 'Pilih sekurang-kurangnya satu hari.', liveNote: 'Terus dipaparkan selepas disimpan.',
             phoneNote: 'Untuk butang Telefon pada kad. Kosongkan jika anda tidak mahu butang ini.',
             priceNote: 'Tulis harga upah paling rendah yang pelajar bayar, tanpa alat ganti. Pilih sehingga 6 servis.', priceOf: (s) => `Harga ${s}`, quote: 'Ikut sebut harga', needPrice: 'Isi harga atau tandakan “Ikut sebut harga”.', fullPrice: 'Tulis ringgit penuh sahaja, contohnya 50.', needService: 'Pilih sekurang-kurangnya satu servis.', addService: 'Tambah servis', remove: 'Buang', removeOf: (s) => `Buang ${s}`, max: 'Anda sudah pilih 6 servis.',
             services: ['Format dan pasang Windows', 'Pasang SSD', 'Tambah RAM', 'Tukar bateri', 'Tukar skrin', 'Tukar papan kekunci', 'Cuci dan tukar pes haba', 'Pulihkan data', 'Periksa laptop terpakai', 'Bantuan perisian'],
@@ -62,6 +72,17 @@
             askNumber: 'Minta ubah nombor WhatsApp', askNumberNote: 'Anda juga log masuk dengan nombor ini. Kami telefon nombor lama untuk pengesahan sebelum mengubahnya.', newNumber: 'Nombor baharu', askSend: 'Hantar permintaan', askSent: 'Permintaan dihantar. Kami akan hubungi anda melalui WhatsApp.'
         },
         en: {
+            daysLeft: (n) => (n > 1 ? `, ${n} days left` : n === 1 ? ', 1 day left' : n === 0 ? ', last day' : ''), freeTo: (d) => `Free until ${d}`, paidTo: (d) => `Paid until ${d}`,
+            peek: 'This is what students see', fullCard: 'Open the full card', shopSays: (c) => (c ? `Code ${c}` : ''), close: 'Close', byQuote: 'By quote', shutToday: 'Closed today', shutUntil: (d) => `Closed until ${d}`, mark: 'Partner shop',
+            openToday: 'Your shop is open today', shutNow: 'Your shop is closed today', openSwitch: 'Open today', away: 'Away for longer? Choose dates',
+            later: 'Later', allGood: 'All in order', allGoodText: 'Nothing to do today.',
+            soon: (n) => (n > 1 ? `${n} days left` : n === 1 ? '1 day left' : n === 0 ? "Your card's last day" : "Your card's time has ended"), soonText: (d) => `The last day is ${d}. Want to stay on the site?`,
+            tipOffer: 'Add a student offer', tipOfferText: 'It shows on the card, before a student opens it.', tipOfferGo: 'Add an offer',
+            tipPhotos: 'Add shop photos', tipPhotosText: 'Show the counter and the service area, so students know your shop.', tipPhotosGo: 'Add photos',
+            tipWeb: 'Have a website?', tipWebText: 'Put the SiswaSpecs badge on it. A tap opens your card.', tipWebGo: 'Get the badge',
+            private: "Totals only, we don't know who tapped", quiet: 'Nobody has tapped your card yet. WhatsApp, directions and calls will show here.', big: { whatsapp: 'WhatsApp', directions: 'Directions', phone: 'Calls' }, more: (n) => `${n} more than last month`, before: (n) => `Last month ${n}`, lastMonth: 'Last month',
+            changeCard: 'Change your card', changeNote: 'We check photos, prices, offers and the name first. The old card stays until then.', tile: { photos: 'Photos', services: 'Prices', offer: 'Offer', hours: 'Hours' }, ask: 'Ask', showCode: 'Students show the code', todayHours: (h) => `Today ${h}`, others: 'Other details', webRow: 'Website badge', webRowText: 'For your own website', term: 'Continue', termText: 'We remind you 30 days before it ends', termNow: 'Ask now',
+            openDays: 'Opening days', opens: 'Opens', closes: 'Closes', differ: 'Days that differ', addDay: 'Add a day…', sameAgain: (d) => `Remove the hours of ${d}`, webSee: 'See the code',
             title: 'Partner page', other: 'Bahasa Melayu', loading: 'Loading…', retry: 'Try again', save: 'Save', saving: 'Saving…', sending: 'Sending…',
             noload: "The page couldn't be loaded", noloadText: 'Check your internet connection, then try again.',
             off: "This page isn't available yet. Try again later.", nosave: "Couldn't save. What you filled in is still here. Try again.", noanswer: "Couldn't send. Check your internet connection, then try again.", busy: 'Too many tries. Wait a minute, then try again.',
@@ -76,18 +97,17 @@
             badPhone: 'This number is not complete. Example: 012-345 6789',
             logout: 'Log out', noName: 'Your shop',
             waiting: 'Waiting', live: 'Live', rejected: 'Rejected', notSent: 'Not sent', notLive: 'Not live', ended: 'Ended',
-            card: 'Your card', cardLive: 'Students can see it now.', trial: (d) => `Free until ${d}.`, paid: (d) => `Paid until ${d}.`, seeCard: 'See the card as a student', shopsHref: '/en/#/explore/shops/',
+            seeCard: 'See the card as a student', shopsHref: '/en/#/explore/shops/',
             farShop: 'No campus on our list is within 10 km of your shop. Students see this card when they search for your area or use their own location near your shop. Your shop is still in the full list.',
             goOn: 'Ask to continue', goOnAsked: 'You have asked to continue. We will contact you on WhatsApp.',
             over: 'The partnership has ended', overText: (d) => `Your card has not been shown since ${d}. Your shop stays in the ordinary list, for free.`, stopped: "Your card's time has ended", stoppedText: (d) => `The last day was ${d}. Your card is not shown now.`, overKeep: 'You can still see your old totals here.',
             month: 'This month', kinds: { open: 'card opened', whatsapp: 'WhatsApp', directions: 'Directions', phone: 'Calls', code: 'code shown' },
-            last: (t) => `Last month: card opened ${t.open}, WhatsApp ${t.whatsapp}, Directions ${t.directions}, Calls ${t.phone}, code shown ${t.code}. Totals only, we don't know who tapped.`,
             still: 'Are the prices still right?', stillText: (d) => `Last confirmed on ${d}.`, yes: 'Yes, still right', changePrice: 'Change prices', thanks: 'Thank you. Prices confirmed today.',
-            today: 'Today', dayOff: 'Your shop is not open on this day.', open: 'Open', closed: 'Closed', closeToday: 'Close today', dates: 'Choose closing dates', closeNote: 'Students see it as soon as you close. The card goes back to normal after midnight.',
-            closedToday: 'Closed today', closedTodayText: 'Students see “Closed today” on your card. It goes back to normal after midnight.', closedUntil: (d) => `Closed until ${d}`, closedUntilText: (d) => `Students see “Closed until ${d}” on your card. It goes back to normal after that day.`, reopen: 'Open again', planned: (a, b) => `Closing dates: ${a} to ${b}.`,
+            now: 'Shown at once', dayOff: 'Your shop is not open on this day.', open: 'Open', closed: 'Closed',
+            closedTodayText: 'Students see “Closed today” on your card. It goes back to normal after midnight.', closedUntil: (d) => `Closed until ${d}`, closedUntilText: (d) => `Students see “Closed until ${d}” on your card. It goes back to normal after that day.`, planned: (a, b) => `Closing dates: ${a} to ${b}.`,
             web: 'Badge for your website', webText: 'Show visitors that you are a SiswaSpecs partner. A tap opens your shop on SiswaSpecs.', webSize: 'Size', webLang: 'Language', webColour: 'Colour', webPick: { kad: 'Card', kecil: 'Small', ms: 'Malay', en: 'English', cerah: 'Light', gelap: 'Dark' },
-            webPeek: 'Preview', webCode: 'Code', webCopy: 'Copy code', webCopied: 'Code copied. Now paste it into your website.', webByHand: 'The code is selected. Copy it by hand.', webHow: 'How to add it', webSteps: ['Copy the code.', 'In your website editor, add an “HTML” or “Embed” block where you want the badge.', 'Paste the code, then save.'], webAfter: 'The offer updates by itself. The badge disappears by itself when your shop is no longer shown.',
-            page: 'Your page', now: 'Shown at once', check: 'We check first', ours: 'We change these for you', change: 'Ask to change', requested: 'Asked',
+            webPeek: 'Preview', webCopy: 'Copy code', webCopied: 'Code copied. Now paste it into your website.', webByHand: 'The code is selected. Copy it by hand.', webHow: 'How to add it', webSteps: ['Copy the code.', 'In your website editor, add an “HTML” or “Embed” block where you want the badge.', 'Paste the code, then save.'], webAfter: 'The offer updates by itself. The badge disappears by itself when your shop is no longer shown.',
+            change: 'Ask to change', requested: 'Asked',
             part: { name: 'Shop name', hours: 'Opening hours', phone: 'Phone number', services: 'Services and prices', photos: 'Photos', offer: 'Student offer', address: 'Address', number: 'WhatsApp number' },
             none: 'Not filled in yet', noOffer: 'No offer', nServices: (n, c) => (n === 1 ? '1 service' : `${n} services`) + (c ? `, ${c} ${c === 1 ? 'price' : 'prices'} changed` : ''), nPhotos: (n) => (n === 1 ? '1 photo' : `${n} photos`), offerIs: (o) => `${o.en || o.ms}, code ${o.code}`,
             undo: 'Cancel the changes', undoAsk: 'Cancel every change that is not approved yet?', undoYes: 'Yes, cancel them', undoNo: 'Keep them', undone: 'Changes cancelled.',
@@ -97,7 +117,7 @@
             review: 'Your page is being checked', reviewText: 'We contact you on WhatsApp after checking. The free period starts when your card is shown.', reviewSteps: ['Sent', 'We check', 'Shown'], reviewEdit: 'See or change what you sent',
             home: 'Back to the shop page', leave: 'Leave without saving?', leaveYes: 'Leave', leaveNo: 'Keep filling in',
             nameHint: 'Write it as on the shop sign.', needName: 'Enter the shop name.',
-            hoursNote: 'Tick the days the shop is open.', days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], from: (d) => `${d}, opens`, to: (d) => `${d}, closes`, badHours: 'Closing time must be after opening time, on the same day.', needDay: 'Tick at least one day.', liveNote: 'Shown at once after saving.',
+            hoursNote: 'Set it once for every day, then change only the days that differ.', days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], from: (d) => `${d}, opens`, to: (d) => `${d}, closes`, badHours: 'Closing time must be after opening time, on the same day.', needDay: 'Tick at least one day.', liveNote: 'Shown at once after saving.',
             phoneNote: "For the Call button on the card. Leave it empty if you don't want this button.",
             priceNote: 'Write the lowest labour price a student pays, without parts. Choose up to 6 services.', priceOf: (s) => `Price, ${s}`, quote: 'By quote', needPrice: 'Enter a price or tick “By quote”.', fullPrice: 'Whole ringgit only, for example 50.', needService: 'Choose at least one service.', addService: 'Add a service', remove: 'Remove', removeOf: (s) => `Remove ${s}`, max: 'You have chosen 6 services.',
             services: ['Format and install Windows', 'Install an SSD', 'Add RAM', 'Replace the battery', 'Replace the screen', 'Replace the keyboard', 'Clean and change thermal paste', 'Recover data', 'Check a used laptop', 'Software help'],
@@ -111,6 +131,8 @@
 
     const box = document.getElementById('rs');
     const switcher = document.getElementById('rs-lang');
+    const menu = document.getElementById('rs-menu');
+    const [menuLang, menuOut] = menu.querySelectorAll('button');
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
     const store = {
         get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -141,7 +163,10 @@
         no: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
         pen: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>',
         plus: '<path d="M12 5v14M5 12h14"/>',
-        close: '<path d="M6 6l12 12M18 6L6 18"/>'
+        close: '<path d="M6 6l12 12M18 6L6 18"/>',
+        shop: '<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-6h4v6"/>',
+        web: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>',
+        now: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>'
     };
     function icon(shape) {
         const node = document.createElement('span');
@@ -243,13 +268,14 @@
     // One save at a time: every button waits, and comes back if it fails.
     async function run(node, busy, act) {
         const label = [...node.childNodes];
-        const were = [...box.querySelectorAll('button')].map((b) => [b, b.disabled]);
+        const were = [...box.querySelectorAll('button'), menuOut].map((b) => [b, b.disabled]);
         const says = box.querySelector('.rs-says');
         if (says) says.textContent = '';
         for (const [b] of were) b.disabled = true;
         if (busy) node.textContent = busy;
         try {
             await act();
+            menuOut.disabled = false;
         } catch (e) {
             for (const [b, off] of were) b.disabled = off;
             if (busy) node.replaceChildren(...label);
@@ -275,8 +301,11 @@
     // again: draws this page in the other language; none, and there is no
     // switch, because something typed would be lost.
     function show(cls, children, { focus = true, again = null } = {}) {
+        const inside = me && cls !== 'is-gate';
         draw = again;
-        switcher.hidden = !again;
+        switcher.hidden = !again || !!inside;
+        menu.hidden = !again || !inside;
+        menu.open = false;
         box.className = 'rs ' + cls;
         box.replaceChildren(...children.flat().filter(Boolean));
         document.title = `${w.title} | SiswaSpecs`;
@@ -288,18 +317,35 @@
     }
     const says = () => h('p', { cls: 'rs-says', role: 'alert' });
 
-    switcher.addEventListener('click', () => {
+    function turn(focus) {
         lang = lang === 'en' ? 'ms' : 'en';
         store.set(LANG, lang);
         words();
         if (draw) draw();
-        switcher.focus();
+        focus.focus();
+    }
+    switcher.addEventListener('click', () => turn(switcher));
+    menuLang.addEventListener('click', () => turn(menu.firstElementChild));
+    menuOut.addEventListener('click', () => {
+        if (editing && editing.dirty) { menu.open = false; return editing.ask(); }
+        run(menuOut, null, async () => {
+            await call('logout', {});
+            me = editing = null;
+            login();
+        });
     });
+    // Something typed would be lost in the other language.
+    menu.addEventListener('toggle', () => { menuLang.hidden = !!(editing && editing.dirty); });
+    document.addEventListener('click', (e) => { if (!menu.contains(e.target)) menu.open = false; });
+    menu.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.firstElementChild.focus(); } });
     function words() {
         w = WORDS[lang];
         document.documentElement.lang = lang;
-        switcher.textContent = w.other;
-        switcher.lang = lang === 'en' ? 'ms' : 'en';
+        for (const b of [switcher, menuLang]) {
+            b.textContent = w.other;
+            b.lang = lang === 'en' ? 'ms' : 'en';
+        }
+        menuOut.textContent = w.logout;
     }
 
     // --- logging in ---
@@ -437,38 +483,156 @@
     }
 
     // text: a line that says what was just done. fresh: the step just finished.
-    function home(text = '', { fresh = null, celebrate = false, warn = '' } = {}) {
+    // calm: drawn again after a small change, so nothing comes in or scrolls.
+    function home(text = '', { fresh = null, celebrate = false, warn = '', calm = false } = {}) {
         editing = null;
         const again = () => home();
-        const out = button(w.logout, 'btn-secondary', (e) => run(e.currentTarget, null, async () => { await call('logout', {}); me = null; login(); }));
-        const head = h('div', { cls: 'rs-head' }, h('div', null, h('h1', null, shopName()), note(me.draft.place)), out);
+        const live = me.state !== 'draft' && me.canEdit;
+        const left = me.endsOn ? Math.round((utc(me.endsOn) - utc(today())) / 86400000) : null;
+        const until = live && me.endsOn && (me.plan === 'paid' ? w.paidTo : w.freeTo)(day(me.endsOn)) + w.daysLeft(left);
+        const head = h('div', { cls: 'rs-head' }, h('h1', null, shopName()), live && badge(w.live, 'live', 'ok'), h('p', { cls: 'rs-n' }, until || me.draft.place));
         const top = [head, says(), text && h('section', { cls: 'rs-card' }, doneLine(text))];
         if (me.state === 'draft') {
             const sent = me.sentAt && !peek;
             show('is-home', [...top.slice(0, sent && celebrate ? 2 : 3), sent ? checking(celebrate) : [rejectedCard(), checklist(fresh)]], { again });
-        } else if (me.canEdit) {
-            const card = rejectedCard() || unsentCard();
-            show('is-home', [top, card, liveCard(), totals(), me.askPrices && pricesCard(!card), todayCard(), pageCard(), me.card && webCard()], { again });
+        } else if (live) {
+            const next = nextBox(left);
+            show('is-home is-shop' + (calm ? ' is-calm' : ''), [top, h('div', { cls: 'rs-grid' }, faceBox(), todayBox(), next, totals(calm), changes(), others(left))], { again, focus: !calm });
+            if (!calm) wave(next);
         } else {
             show('is-home', [top, overCard(), totals()], { again });
         }
         if (warn) say(warn);
     }
+    const panel = (cls, ...children) => h('section', { cls: 'rs-box ' + cls }, ...children);
 
-    function liveCard() {
-        const card = h('section', { cls: 'rs-card is-live' }, h('div', { cls: 'rs-line' }, h('h2', null, w.card), badge(w.live, 'live', 'ok')),
-            h('p', null, w.cardLive + (me.endsOn ? ' ' + (me.plan === 'paid' ? w.paid : w.trial)(day(me.endsOn)) : '')),
-            h('div', { cls: 'rs-links' }, h('a', { href: w.shopsHref + (me.card ? encodeURIComponent(me.card.id) : ''), target: '_blank', rel: 'noopener' }, w.seeCard), !me.requests.includes('continue') && goOn('rs-link')),
-            me.requests.includes('continue') && note(w.goOnAsked));
-        const words = w.farShop;
-        window.ShopPin.isFar(me).then((far) => { if (far) card.append(h('p', { cls: 'rs-n rs-far' }, words)); });
-        return card;
+    // --- the card, as students see it ---
+    const shutText = () => (!me.closedUntil ? '' : me.closedUntil === today() ? w.shutToday : w.shutUntil(day(me.closedUntil, true)));
+    const offerText = (o) => o && ((lang === 'en' && o.en) || o.ms);
+    function picture(id, alt = '') {
+        const urls = me.photoUrls[id];
+        if (!urls) return h('span', { cls: 'rs-nophoto' });
+        const img = h('img', { src: urls.card, alt, decoding: 'async' });
+        img.addEventListener('error', () => img.replaceWith(h('span', { cls: 'rs-nophoto' })));
+        return img;
     }
-    const goOn = (cls) => button(w.goOn, cls, (e) => run(e.currentTarget, w.sending, async () => {
+    function face() {
+        const c = me.live;
+        const offer = offerText(c.offer);
+        return [c.photos[0] ? picture(c.photos[0].id) : h('span', { cls: 'rs-nophoto' }),
+            h('span', { cls: 'rs-gold' }, h('img', { src: '/assets/brand/logo-mark-rakan.svg', alt: '', width: 26, height: 22 }), h('span', null, w.mark, h('b', null, 'SiswaSpecs'))),
+            h('span', { cls: 'rs-front' }, h('strong', null, c.name), h('span', null, c.place), shutText() && h('b', { cls: 'rs-shut' }, shutText()), offer && h('b', { cls: 'rs-offer' }, offer))];
+    }
+    function faceBox() {
+        const open = () => fullCard();
+        const node = panel('is-face', h('button', { type: 'button', cls: 'rs-face', onclick: open }, h('span', { cls: 'sr-only' }, w.fullCard + ': '), face()),
+            h('div', { cls: 'rs-foot' }, h('span', { cls: 'rs-n' }, w.peek), button(w.fullCard, 'rs-link', open)));
+        const words = w.farShop;
+        window.ShopPin.isFar(me).then((far) => { if (far) node.append(h('p', { cls: 'rs-n rs-far' }, words)); });
+        return node;
+    }
+    function fullCard() {
+        const c = me.live;
+        const from = document.activeElement;
+        const node = h('dialog', { cls: 'rs-full', 'aria-label': shopName() }, h('div', { cls: 'rs-face' }, face()),
+            h('div', { cls: 'rs-in' }, h('dl', null, c.services.map((s) => h('div', null, h('dt', null, serviceName(s.key)), h('dd', null, s.priceRm ? 'RM' + s.priceRm : w.byQuote)))),
+                c.offer && note(`${offerText(c.offer)}. ${w.shopSays(c.offer.code)}`), note(window.ShopInfo.hoursText(c.hours, lang)),
+                h('div', { cls: 'rs-links' }, button(w.close, 'btn-secondary', () => node.close()),
+                    me.card && h('a', { href: w.shopsHref + encodeURIComponent(me.card.id), target: '_blank', rel: 'noopener' }, w.seeCard))));
+        node.addEventListener('click', (e) => { if (e.target === node) node.close(); });
+        node.addEventListener('close', () => { node.remove(); from.focus({ preventScroll: true }); });
+        box.append(node);
+        node.showModal();
+    }
+
+    // --- open or closed today ---
+    function sign(open) {
+        const node = h('span', { cls: 'rs-sign' + (open ? ' is-open' : ''), 'aria-hidden': 'true' });
+        node.innerHTML = '<svg viewBox="0 0 60 16"><path d="M8 16L30 3l22 13" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+        node.append(h('b', null, open ? w.open : w.closed));
+        return node;
+    }
+    const weekday = () => (utc(today()).getUTCDay() + 6) % 7;
+    const hoursToday = (d) => window.ShopInfo.hoursText(`${DAYS[weekday()]} ${d.from}-${d.to}`, lang);
+    function todayBox() {
+        const until = me.closedUntil;
+        const d = week(me.draft.hours)[weekday()];
+        const open = !until && d.open;
+        const title = open ? w.openToday : until && until !== today() ? w.closedUntil(day(until, true)) : w.shutNow;
+        const text = open ? hoursToday(d) : !until ? w.dayOff : until === today() ? w.closedTodayText : w.closedUntilText(day(until, true));
+        const flip = h('button', { type: 'button', cls: 'rs-switch', role: 'switch', 'aria-checked': String(open), onclick: () => run(flip, null, async () => {
+            await call('closed-today', { closed: open });
+            await refresh();
+            home('', { calm: true });
+            box.querySelector('.rs-switch, .rs-today button').focus({ preventScroll: true });
+            box.querySelector('.rs-today [role=status]').textContent = box.querySelector('.rs-today h2').textContent;
+        }) }, h('span', null, w.openSwitch), h('i', { 'aria-hidden': 'true' }));
+        return panel('rs-today', h('div', { cls: 'rs-line' }, h('div', null, h('h2', null, title), h('p', { cls: 'rs-n' }, text)), sign(open)),
+            (d.open || until) && flip, button(w.away, 'rs-link', () => edit('closing')),
+            !until && me.closedFrom && note(w.planned(day(me.closedFrom, true), day(me.closedTo, true))), h('p', { cls: 'sr-only', role: 'status' }));
+    }
+
+    // --- one next step, from the mascot. The only gold button here. ---
+    const LATER = 'siswaSpecs_rakanNanti'; // tips put off, and until when
+    const putOff = () => { try { return JSON.parse(store.get(LATER)) || {}; } catch (e) { return {}; } };
+    const later = (k, until) => store.set(LATER, JSON.stringify({ ...putOff(), [k]: until }));
+    function nextBox(left) {
+        const make = (title, text, acts, cls = '') => panel('rs-next ' + cls, h('div', { cls: 'rs-says-it' }, h('div', null, h('h2', null, title), text), h('span', { cls: 'rs-mascot', 'aria-hidden': 'true' })), acts);
+        const say1 = (text) => h('p', null, text);
+        const parts = changed();
+        if (me.rejectReason) {
+            return make(parts.length === 1 ? w.part[parts[0]] : w.changes, [badge(w.rejected, 'no', 'no'), say1(`“${me.rejectReason}”`), note(w.rejectedNote)],
+                parts[0] && cancel(null, button(w.fix(w.part[parts[0]]), 'btn-primary', () => edit(parts[0]))), 'is-no');
+        }
+        if (!me.sentAt && parts.length) {
+            return make(w.unsent, say1(w.unsentText(partList(parts))), cancel(null, button(w.send, 'btn-primary', (e) => run(e.currentTarget, w.sending, () => save({}, true)))));
+        }
+        if (left !== null && left <= 30 && !me.requests.includes('continue')) {
+            return make(w.soon(left), say1(w.soonText(day(me.endsOn))), h('div', { cls: 'rs-acts' }, goOn('btn-primary')));
+        }
+        if (me.askPrices) {
+            return make(w.still, say1(w.stillText(day(me.live.pricesOn))), h('div', { cls: 'rs-acts' }, button(w.yes, 'btn-primary', (e) => run(e.currentTarget, w.saving, async () => {
+                await call('prices-right', {});
+                await refresh();
+                home(w.thanks);
+            })), button(w.changePrice, 'rs-link', () => edit('services'))));
+        }
+        const off = putOff();
+        const tip = [['offer', !me.draft.offer, w.tipOffer, w.tipOfferText, w.tipOfferGo], ['photos', me.draft.photos.length < 3, w.tipPhotos, w.tipPhotosText, w.tipPhotosGo],
+            ['web', !!me.card, w.tipWeb, w.tipWebText, w.tipWebGo]].find(([k, wanted]) => wanted && !(off[k] >= today()));
+        if (!tip) return make(w.allGood, say1(w.allGoodText));
+        return make(tip[2], say1(tip[3]), h('div', { cls: 'rs-acts' }, button(tip[4], 'btn-primary', () => edit(tip[0])), button(w.later, 'rs-link', () => {
+            later(tip[0], plus(today(), 30));
+            home('', { calm: true });
+            const title = box.querySelector('.rs-next h2');
+            title.tabIndex = -1;
+            title.focus({ preventScroll: true });
+        })));
+    }
+    // The mascot moves once: 60 pictures, 10 in a row, in one sheet.
+    function wave(next) {
+        const node = next.querySelector('.rs-mascot');
+        if (still.matches) return;
+        const sheet = new Image();
+        sheet.onload = () => {
+            if (!node.isConnected) return;
+            let at = 0;
+            node.classList.add('is-moving');
+            const timer = setInterval(() => {
+                at++;
+                if (at < 60 && node.isConnected) { node.style.backgroundPosition = `${(at % 10) * 100 / 9}% ${Math.floor(at / 10) * 20}%`; return; }
+                clearInterval(timer);
+                node.classList.remove('is-moving');
+                node.style.backgroundPosition = '';
+            }, 60);
+        };
+        sheet.src = '/assets/brand/mascot-move-talk.webp';
+    }
+    const goOn = (cls, ...text) => h('button', { type: 'button', cls, onclick: (e) => run(e.currentTarget, text.length ? null : w.sending, async () => {
         await call('requests', { kind: 'continue' });
         await refresh();
         home(w.askSent);
-    }));
+    }) }, ...(text.length ? text : [w.goOn]));
     function overCard() {
         const ended = me.state === 'ended';
         return h('section', { cls: 'rs-card' }, h('div', { cls: 'rs-line' }, h('h2', null, ended ? w.over : w.stopped), badge(ended ? w.ended : w.notLive, 'plain', 'close')),
@@ -476,15 +640,29 @@
             me.requests.includes('continue') ? h('p', null, w.goOnAsked) : goOn('btn-primary rs-big'));
     }
 
-    function totals() {
-        const icons = { open: 'eye', whatsapp: 'chat', directions: 'pin', phone: 'phone', code: 'tag' };
-        const list = h('dl', { cls: 'rs-totals' }, Object.keys(icons).map((k) => {
-            const n = me.taps.thisMonth[k];
-            const value = h('dd', null, String(n));
-            if (!still.matches && n > 1) countUp(value, n);
-            return h('div', null, h('dt', null, icon(icons[k]), w.kinds[k]), value);
-        }));
-        return h('section', { cls: 'rs-card' }, h('h2', null, w.month), list, note(w.last(me.taps.lastMonth)));
+    // --- this month, beside last month ---
+    function totals(calm) {
+        const now = me.taps.thisMonth;
+        const last = me.taps.lastMonth;
+        const node = panel('rs-month', h('div', { cls: 'rs-titles' }, h('h2', null, w.month), note(w.private)));
+        if (me.canEdit && ![...Object.values(now), ...Object.values(last)].some(Boolean)) {
+            node.append(h('p', null, w.quiet));
+            return node;
+        }
+        const bar = (label, n, most) => {
+            const i = h('i');
+            i.style.width = `${n / most * 100}%`;
+            return h('div', { cls: 'rs-bar1', 'aria-hidden': 'true' }, h('span', null, label), h('span', null, i), h('span', null, String(n)));
+        };
+        const icons = { whatsapp: 'chat', directions: 'pin', phone: 'phone' };
+        node.append(h('dl', { cls: 'rs-totals' }, Object.keys(icons).map((k) => {
+            const value = h('b', null, String(now[k]));
+            if (!still.matches && now[k] > 1 && !calm) countUp(value, now[k]);
+            const most = Math.max(now[k], last[k], 1);
+            return h('div', null, h('dt', null, icon(icons[k]), w.big[k]), h('dd', null, value,
+                now[k] > last[k] ? h('span', { cls: 'is-up' }, w.more(now[k] - last[k])) : h('span', null, w.before(last[k])), bar(w.month, now[k], most), bar(w.lastMonth, last[k], most)));
+        })), h('p', { cls: 'rs-small' }, ['open', 'code'].map((k) => h('span', null, h('b', null, String(now[k])), ' ' + w.kinds[k]))));
+        return node;
     }
     function countUp(node, n) {
         const began = performance.now();
@@ -497,59 +675,39 @@
         requestAnimationFrame(step);
     }
 
-    function pricesCard(gold) {
-        const card = h('section', { cls: 'rs-card' }, h('h2', null, w.still), h('p', null, w.stillText(day(me.live.pricesOn))),
-            h('div', { cls: 'rs-two' }, button(w.yes, gold ? 'btn-primary' : 'btn-secondary', (e) => run(e.currentTarget, w.saving, async () => {
-                await call('prices-right', {});
-                await refresh();
-                home(w.thanks);
-            })), button(w.changePrice, 'btn-secondary', () => edit('services'))));
-        return card;
+    // --- what the shop can change ---
+    const stateOf = (k) => (!changed().includes(k) ? null : me.sentAt ? badge(w.waiting, 'wait', 'clock') : me.rejectReason ? badge(w.rejected, 'no', 'no') : badge(w.notSent, 'plain', 'pen'));
+    function changes() {
+        const c = me.draft;
+        const pictures = {
+            photos: () => h('span', { cls: 'rs-three' }, c.photos.slice(0, 3).map((x) => picture(x.id)), c.photos.length < 3 && h('span', { cls: 'rs-plus' }, icon('plus'))),
+            services: () => h('span', { cls: 'rs-list' }, c.services.slice(0, 3).map((s) => h('span', null, h('span', null, serviceName(s.key)), h('b', null, s.priceRm ? 'RM' + s.priceRm : w.ask)))),
+            offer: () => (c.offer ? h('span', { cls: 'rs-ticket' }, offerText(c.offer), h('b', null, c.offer.code)) : h('span', { cls: 'rs-ticket is-none' }, w.tipOfferGo)),
+            hours: () => h('span', { cls: 'rs-week' }, week(c.hours).map((d, i) => {
+                const long = d.open ? (Number(d.to.slice(0, 2)) - Number(d.from.slice(0, 2))) * 7.5 : 0;
+                const bar = h('i');
+                bar.style.height = `${d.open ? Math.max(12, Math.min(72, long)) : 5}px`;
+                return h('span', { cls: (d.open ? '' : 'is-off') + (i === weekday() ? ' is-now' : '') }, bar, w.days[i][0]);
+            }))
+        };
+        const d = week(c.hours)[weekday()];
+        const under = { photos: w.ofFive(c.photos.length), services: said('services'), offer: c.offer ? w.showCode : w.noOffer, hours: d.open ? w.todayHours(hoursToday(d).replace(/^[^\d]*/, '')) : w.dayOff };
+        return [h('div', { cls: 'rs-titles rs-wide' }, h('h2', null, w.changeCard), note(w.changeNote)),
+            ...['photos', 'services', 'offer', 'hours'].map((k) => h('button', { type: 'button', cls: 'rs-box rs-tile', onclick: () => edit(k) },
+                h('span', { cls: 'rs-view', 'aria-hidden': 'true' }, pictures[k]()),
+                h('span', { cls: 'rs-under' }, h('span', { cls: 'rs-name' }, h('b', null, w.tile[k]), icon('next')), h('small', null, under[k]), k === 'hours' ? badge(w.now, 'wait', 'now') : stateOf(k)))),
+            me.sentAt && changed().length ? h('div', { cls: 'rs-wide rs-waiting' }, cancel(note(w.sendNote))) : null].filter(Boolean);
     }
-
-    function sign(open) {
-        const node = h('span', { cls: 'rs-sign' + (open ? ' is-open' : ''), 'aria-hidden': 'true' });
-        node.innerHTML = '<svg viewBox="0 0 60 16"><path d="M8 16L30 3l22 13" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
-        node.append(h('b', null, open ? w.open : w.closed));
-        return node;
+    function row(k, shape, title, value, tail) {
+        return h('button', { type: 'button', cls: 'rs-row', onclick: () => edit(k) }, h('span', { cls: 'rs-ic' }, icon(shape)), h('span', null, h('b', null, title), h('small', null, value)), tail, icon('next'));
     }
-    function todayCard() {
-        const closed = me.closedUntil;
-        const now = today();
-        const i = (utc(now).getUTCDay() + 6) % 7;
-        const d = week(me.draft.hours)[i];
-        const act = (path, body, text, focus) => (e) => run(e.currentTarget, w.saving, async () => {
-            await call(path, body);
-            await refresh();
-            home();
-            const to = box.querySelector(focus);
-            if (to) { to.focus({ preventScroll: true }); to.scrollIntoView({ block: 'center' }); }
-            if (text) box.querySelector('.rs-today [role=status]').textContent = text;
-        });
-        const body = closed ? [
-            h('div', { cls: 'rs-line' }, h('div', null, h('h2', null, closed === now ? w.closedToday : w.closedUntil(day(closed, true))), h('p', null, closed === now ? w.closedTodayText : w.closedUntilText(day(closed, true)))), sign(false)),
-            h('div', { cls: 'rs-two' }, button(w.reopen, 'btn-secondary rs-today-act', act('closed-today', { closed: false }, '', '.rs-today-act')))
-        ] : [
-            h('div', { cls: 'rs-line' }, h('div', null, h('h2', null, w.today), h('p', null, d.open ? window.ShopInfo.hoursText(`${DAYS[i]} ${d.from}-${d.to}`, lang) : w.dayOff)), sign(d.open)),
-            h('div', { cls: 'rs-two' }, d.open && button(w.closeToday, 'btn-secondary rs-today-act', act('closed-today', { closed: true }, w.closedToday, '.rs-today-act')),
-                button(w.dates, 'btn-secondary', () => edit('closing'))),
-            note(me.closedFrom ? w.planned(day(me.closedFrom, true), day(me.closedTo, true)) : d.open ? w.closeNote : '')
-        ];
-        return h('section', { cls: 'rs-card rs-today' }, body, h('p', { cls: 'sr-only', role: 'status' }));
-    }
-
-    function row(k, value, tail, to = k) {
-        return h('button', { type: 'button', cls: 'rs-row', onclick: () => edit(to) }, h('span', null, h('b', null, w.part[k]), h('small', null, value)), tail, icon('next'));
-    }
-    function pageCard() {
-        const diff = changed();
-        const tail = (k) => diff.includes(k) && (me.sentAt ? badge(w.waiting, 'wait', 'clock') : me.rejectReason ? badge(w.rejected, 'no', 'no') : badge(w.notSent, 'plain', 'pen'));
-        const ask = (k, value) => (me.requests.includes(k) ? h('div', { cls: 'rs-row' }, h('span', null, h('b', null, w.part[k]), h('small', null, value)), badge(w.requested, 'wait', 'clock')) : row(k, value, h('span', { cls: 'rs-go' }, w.change)));
-        return h('section', { cls: 'rs-card' }, h('h2', null, w.page),
-            h('h3', null, w.now), h('div', { cls: 'rs-rows' }, row('hours', said('hours')), row('phone', said('phone'))),
-            h('h3', null, w.check), h('div', { cls: 'rs-rows' }, ['services', 'photos', 'offer', 'name'].map((k) => row(k, said(k), tail(k)))),
-            me.sentAt && diff.length ? cancel(note(w.sendNote)) : null,
-            h('h3', null, w.ours), h('div', { cls: 'rs-rows' }, ask('address', me.address), ask('number', phone(me.loginPhone))));
+    const waits = (shape, title, value) => h('div', { cls: 'rs-row' }, h('span', { cls: 'rs-ic' }, icon(shape)), h('span', null, h('b', null, title), h('small', null, value)), badge(w.requested, 'wait', 'clock'));
+    function others(left) {
+        const ask = (k, shape, value) => (me.requests.includes(k) ? waits(shape, w.part[k], value) : row(k, shape, w.part[k], value, h('span', { cls: 'rs-go' }, w.change)));
+        const asked = me.requests.includes('continue');
+        return panel('rs-wide', h('h2', null, w.others), h('div', { cls: 'rs-rows' }, row('name', 'shop', w.part.name, said('name'), stateOf('name')), row('phone', 'phone', w.part.phone, said('phone')),
+            ask('address', 'pin', me.address), ask('number', 'chat', phone(me.loginPhone)), me.card && row('web', 'web', w.webRow, w.webRowText),
+            asked ? waits('clock', w.term, w.goOnAsked) : left !== null && left > 30 && goOn('rs-row', h('span', { cls: 'rs-ic' }, icon('clock')), h('span', null, h('b', null, w.term), h('small', null, w.termText)), h('span', { cls: 'rs-go' }, w.termNow))));
     }
 
     // The badge for the shop's own website: a frame of /lencana, which the API
@@ -557,7 +715,7 @@
     const BADGE_TITLE = { ms: 'Kedai rakan SiswaSpecs', en: 'SiswaSpecs partner shop' };
     const BADGE_STYLE = 'border:0;color-scheme:light;max-width:100%';
     let pick = null; // what the shop chose, kept while the page is open
-    function webCard() {
+    function webPart(back) {
         pick = pick || { saiz: 'kad', bahasa: lang, warna: 'cerah' };
         const peek = h('div', { cls: 'rs-peek' });
         const code = h('pre', { cls: 'rs-code' });
@@ -579,20 +737,21 @@
             for (const g of [...groups, colour]) for (const b of g.querySelectorAll('button')) b.setAttribute('aria-pressed', String(Object.values(on).includes(b.dataset.v)));
             told.textContent = '';
         }
-        const copy = button(w.webCopy, 'btn-secondary rs-big', async () => {
+        const see = h('details', null, h('summary', { cls: 'rs-link' }, w.webSee), code);
+        const copy = button(w.webCopy, 'btn-primary rs-big', async () => {
+            later('web', '9999'); // it has the badge: no need to offer it again
             try {
                 await navigator.clipboard.writeText(code.textContent);
                 told.textContent = w.webCopied;
             } catch (e) {
+                see.open = true;
                 getSelection().selectAllChildren(code);
                 told.textContent = w.webByHand;
             }
         });
         draw();
-        return h('section', { cls: 'rs-card rs-web' }, h('h2', null, w.web), h('p', null, w.webText),
-            h('div', { cls: 'rs-picks' }, groups, colour),
-            h('h3', null, w.webPeek), peek, h('h3', null, w.webCode), code, copy, told,
-            h('h3', null, w.webHow), h('ol', null, w.webSteps.map((s) => h('li', null, s))), note(w.webAfter));
+        return [back, h('h1', null, w.web), note(w.webText), h('section', { cls: 'rs-card rs-web' }, h('div', { cls: 'rs-picks' }, groups, colour),
+            h('h3', null, w.webPeek), peek, copy, told, h('h3', null, w.webHow), h('ol', null, w.webSteps.map((s) => h('li', null, s))), note(w.webAfter), see)];
     }
 
     // "Batalkan perubahan": back to what students see now.
@@ -605,19 +764,10 @@
         const b = button(w.undo, beside ? 'btn-secondary' : 'rs-link', () => sure.open(b));
         return [before, beside ? h('div', { cls: 'rs-two' }, beside, b) : b, sure.node];
     }
-    function rejectedCard() {
+    function rejectedCard() { // while a new shop fills in its page
         if (!me.rejectReason) return null;
-        const parts = changed();
-        const to = parts[0];
-        return h('section', { cls: 'rs-card is-no' }, h('div', { cls: 'rs-line' }, h('h2', null, parts.length === 1 ? w.part[to] : w.changes), badge(w.rejected, 'no', 'no')),
-            h('p', null, `“${me.rejectReason}”`), note(me.live ? w.rejectedNote : w.rejectedNew),
-            me.live && to ? cancel(null, button(w.fix(w.part[to]), 'btn-primary', () => edit(to))) : null);
-    }
-    function unsentCard() {
-        const parts = changed();
-        if (me.sentAt || !parts.length) return null;
-        return h('section', { cls: 'rs-card' }, h('div', { cls: 'rs-line' }, h('h2', null, w.unsent), badge(w.notSent, 'plain', 'pen')),
-            h('p', null, w.unsentText(partList(parts))), cancel(null, button(w.send, 'btn-primary', (e) => run(e.currentTarget, w.sending, () => save({}, true)))));
+        return h('section', { cls: 'rs-card is-no' }, h('div', { cls: 'rs-line' }, h('h2', null, w.changes), badge(w.rejected, 'no', 'no')),
+            h('p', null, `“${me.rejectReason}”`), note(w.rejectedNew));
     }
 
     // --- a new shop ---
@@ -705,8 +855,7 @@
             sendNow: (path, check, text) => send(w.save, w.saving, check, async (v) => { await call(path, v); mine.dirty = false; await refresh(); leave(text || (me.live ? w.savedLive : w.saved), { fresh: k }); }, me.live && k !== 'closing' ? w.liveNote : ''),
             ask: (check) => send(w.askSend, w.sending, check, async (v) => { await call('requests', v); mine.dirty = false; await refresh(); leave(w.askSent); }) };
         const touch = () => { mine.dirty = true; };
-        const page = EDITORS[k](parts, touch);
-        show('is-edit', page);
+        show('is-edit', EDITORS[k](parts, touch), { again: () => edit(k) });
     }
 
     const EDITORS = {
@@ -718,25 +867,59 @@
             })];
         },
 
-        hours(p) {
-            const days = week(me.draft.hours).map((d, i) => {
-                const open = tick(w.days[i], { checked: d.open });
-                const from = h('input', { type: 'time', 'aria-label': w.from(w.days[i]), disabled: !d.open });
-                const to = h('input', { type: 'time', 'aria-label': w.to(w.days[i]), disabled: !d.open });
-                from.value = d.from; to.value = d.to;
-                open.input.addEventListener('change', () => { from.disabled = to.disabled = !open.input.checked; });
-                return { node: h('div', { cls: 'rs-day' }, open.node, from, to), open: open.input, from, read: () => ({ open: open.input.checked, from: from.value, to: to.value }) };
-            });
+        // One time for every day, and the days that differ from it.
+        hours(p, touch) {
+            const days = week(me.draft.hours);
+            const key = (d) => `${d.from}-${d.to}`;
+            const times = days.filter((d) => d.open).map(key);
+            const often = (x) => times.filter((y) => y === x).length;
+            const usual = [...times].sort((a, b) => often(b) - often(a))[0] || key(days[0]);
+            const time = (value, label) => { const i = h('input', { type: 'time', 'aria-label': label }); i.value = value; i.addEventListener('input', tell); return i; };
+            const from = field(w.opens, { type: 'time', value: usual.slice(0, 5) });
+            const to = field(w.closes, { type: 'time', value: usual.slice(6) });
+            const own = new Map(); // the days that differ: their two times
+            const differs = (i, d) => own.set(i, { from: time(d.from, w.from(w.days[i])), to: time(d.to, w.to(w.days[i])) });
+            const read = () => days.map((d, i) => { const o = own.get(i); return { open: d.open, from: (o ? o.from : from.input).value, to: (o ? o.to : to.input).value }; });
+            const fits = (v) => !v.open || (v.from && v.to && v.to > v.from);
+            const chips = h('div', { cls: 'rs-days', role: 'group', 'aria-label': w.openDays }, days.map((d, i) => button(w.days[i], 'rs-daychip', (e) => {
+                d.open = !d.open;
+                e.currentTarget.setAttribute('aria-pressed', String(d.open));
+                touch(); paint();
+            }, { 'aria-pressed': String(d.open) })));
+            const list = h('div');
+            const more = h('select', { 'aria-label': w.differ, onchange: () => {
+                const i = Number(more.value);
+                differs(i, { from: from.input.value, to: to.input.value });
+                touch(); paint();
+                own.get(i).from.focus();
+            } });
             const error = h('p', { cls: 'rs-error', role: 'alert' });
-            return [p.back, h('h1', null, w.part.hours), note(w.hoursNote), h('section', { cls: 'rs-card' }, days.map((d) => d.node), error), p.sendNow('hours', () => {
-                const all = days.map((d) => d.read());
-                const wrong = days[all.findIndex((v) => v.open && !(v.from && v.to && v.to > v.from))];
-                error.textContent = wrong ? w.badHours : all.some((v) => v.open) ? '' : w.needDay;
+            const sum = h('p', { cls: 'rs-sum' });
+            function tell() {
+                const all = read();
+                sum.textContent = all.every(fits) ? window.ShopInfo.hoursText(hoursFrom(all), lang) || '' : '';
+                error.textContent = '';
+            }
+            function paint() {
+                list.replaceChildren(...[...own.keys()].sort().filter((i) => days[i].open).map((i) => h('div', { cls: 'rs-day' }, h('b', null, w.days[i]), own.get(i).from, own.get(i).to,
+                    h('button', { type: 'button', cls: 'rs-x', 'aria-label': w.sameAgain(w.days[i]), onclick: () => { own.delete(i); touch(); paint(); more.focus(); } }, icon('close')))));
+                more.replaceChildren(h('option', { value: '' }, w.addDay), ...days.map((d, i) => (d.open && !own.has(i) ? h('option', { value: String(i) }, w.days[i]) : null)).filter(Boolean));
+                tell();
+            }
+            days.forEach((d, i) => { if (d.open && key(d) !== usual) differs(i, d); });
+            for (const f of [from, to]) f.input.addEventListener('input', tell);
+            paint();
+            return [p.back, h('h1', null, w.part.hours), note(w.hoursNote), h('section', { cls: 'rs-card' }, h('h3', null, w.openDays), chips, h('div', { cls: 'rs-pair' }, from.node, to.node), h('h3', null, w.differ), list, more, sum, error), p.sendNow('hours', () => {
+                const all = read();
+                const wrong = all.findIndex((v) => !fits(v));
+                error.textContent = wrong >= 0 ? w.badHours : all.some((v) => v.open) ? '' : w.needDay;
                 if (!error.textContent) return { hours: hoursFrom(all) };
-                (wrong ? wrong.from : days[0].open).focus();
+                (wrong < 0 ? chips.firstElementChild : own.has(wrong) ? own.get(wrong).from : from.input).focus();
                 return null;
             })];
         },
+
+        web: (p) => webPart(p.back),
 
         phone(p) {
             const number = field(w.part.phone, { value: me.draft.phone ? phone(me.draft.phone) : '', type: 'tel', maxlength: '30', placeholder: '03-9100 0000', autocomplete: 'tel', hint: w.phoneNote });
@@ -890,7 +1073,15 @@
             const en = field(w.offerEn, { value: o.en || '', maxlength: '80', placeholder: w.offerEnEg, lang: 'en' });
             const code = field(w.code, { value: o.code || '', maxlength: '12', placeholder: 'UPTM10', hint: w.codeHint, autocapitalize: 'characters', autocomplete: 'off', spellcheck: 'false' });
             code.input.addEventListener('input', () => { code.input.value = code.input.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
-            return [p.back, h('h1', null, w.part.offer), note(w.offerNote), h('section', { cls: 'rs-card' }, ms.node, en.node, code.node), p.sendDraft(() => {
+            const ticket = h('span', { cls: 'rs-ticket' });
+            const draw = () => {
+                const text = (lang === 'en' && en.value) || ms.value;
+                ticket.classList.toggle('is-none', !text && !code.value);
+                ticket.replaceChildren(text || (code.value ? '' : w.noOffer), code.value ? h('b', null, code.value) : '');
+            };
+            for (const f of [ms, en, code]) f.input.addEventListener('input', draw);
+            draw();
+            return [p.back, h('h1', null, w.part.offer), note(w.offerNote), h('section', { cls: 'rs-card' }, h('div', { cls: 'rs-view', 'aria-hidden': 'true' }, ticket), ms.node, en.node, code.node), p.sendDraft(() => {
                 if (!ms.value && !en.value && !code.value) return { offer: null };
                 const okCode = /^[A-Z0-9]{3,12}$/.test(code.value);
                 if (!ms.value) ms.complain(w.needOffer);
