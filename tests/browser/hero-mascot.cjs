@@ -10,7 +10,7 @@
 // - Clicking the mascot: desktop focuses the Ask box in Tanya AI mode (this
 //   file's pages start there); phones only change the bubble (no keyboard
 //   popping up).
-// - The scene fades out in the Compact hero and comes back with "Mula semula".
+// - The scene fades out in the Compact hero and comes back with "Chat baharu".
 // - Reduced motion: the mascot holds still.
 const { chromium } = require('playwright');
 const { say, run, page, askAndWait, check, failures } = require('./motion-chat.cjs');
@@ -91,7 +91,7 @@ const sparks = (t) => t.p.$$eval('.hero-spark', (els) => els.map((e) => { const 
     check(await sheetRequests(t) === 1 && await sheetRequests(t, 'siswa-mascot-hd') === 1, `the chat header loads the small sheet once; the hero's full sheet is not loaded again (${await sheetRequests(t)}, ${await sheetRequests(t, 'siswa-mascot-hd')})`);
 
     await t.p.click('#ai-answer [data-act="ai-new"]'); await t.p.waitForTimeout(900);
-    check(await visible(t, '.hero-scene') && await bubble(t) === 'Hai, saya SiswaSpecs!', `"Mula semula" brings the mascot back, greeting (${await bubble(t)})`);
+    check(await visible(t, '.hero-scene') && await bubble(t) === 'Hai, saya SiswaSpecs!', `"Chat baharu" brings the mascot back, greeting (${await bubble(t)})`);
     check(t.errors.length === 0, `no page errors (${t.errors.join('; ')})`);
     await t.ctx.close();
   }

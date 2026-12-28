@@ -150,7 +150,7 @@ const layout = (t) => t.p.evaluate(() => {
     await t.p.waitForTimeout(500);
     check((await cloth(t, THEMES.raya.cloth, '.ai-avatar canvas')).share < 0.002, 'the chat header mascot stays as usual');
     await t.p.click('#ai-answer [data-act="ai-new"]'); await t.p.waitForTimeout(900);
-    check(await bubble(t) === THEMES.raya.ms, `"Mula semula" brings the festive greeting back (${await bubble(t)})`);
+    check(await bubble(t) === THEMES.raya.ms, `"Chat baharu" brings the festive greeting back (${await bubble(t)})`);
     // Crossing 900px swaps the sheet; the accessory stays.
     await t.p.setViewportSize({ width: 600, height: 844 });
     await t.p.waitForFunction(() => performance.getEntriesByType('resource').some((r) => r.name.endsWith('/siswa-mascot.webp')));

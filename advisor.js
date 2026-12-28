@@ -37,7 +37,7 @@ const advisor = {
         open: false,
         status: 'ready', // ready | streaming | error | unavailable | limited | capped
         threadId: null,
-        items: [],       // {kind:'user'|'assistant'|'cards'|'peers'|'notice', ...}
+        items: [],       // {kind:'user'|'assistant'|'cards'|'peers'|'stopped'|'notice', ...}
         followups: null, // chips under the latest reply; memory only, never saved
         healthChecked: false
     },
@@ -64,12 +64,14 @@ const advisor = {
         this.load();
         this.bindEvents();
         this.renderLog();
+        const box = document.getElementById('hero');
+        if (box && typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.placeAvatar()).observe(box);
         const view = document.getElementById('view-dashboard');
         if (view && !view.classList.contains('hidden')) this.scrollToLatest();
         this.checkHealth();
     },
 
-    // The hero box's own placeholder, put back by "Mula semula".
+    // The hero box's own placeholder, put back by "Chat baharu".
     PLACEHOLDER_START: tr('ai.placeholder'),
     PLACEHOLDER_FOLLOWUP: tr('ai.placeholder-followup'),
 
@@ -85,10 +87,12 @@ const advisor = {
             || (it.kind === 'compare' && this.comparePayload(it.payload))
             || (it.kind === 'shops' && this.shopsPayload(it.payload))
             || (it.kind === 'peers' && this.peersPayload(it.payload))
+            || it.kind === 'stopped'
         )).slice(-this.MAX_ITEMS).map(it => (it.kind === 'peers' ? { kind: 'peers', payload: this.peersPayload(it.payload) }
             : it.kind === 'compare' ? { kind: 'compare', payload: this.comparePayload(it.payload) }
             : it.kind === 'shops' ? { kind: 'shops', payload: this.shopsPayload(it.payload) }
             : it.kind === 'cards' ? { kind: 'cards', payload: it.payload } // never still held after a reload
+            : it.kind === 'stopped' ? { kind: 'stopped' }
             : it.text ? { ...it, text: it.text.slice(0, 4000) } : it)) : [];
     },
 
@@ -114,6 +118,9 @@ const advisor = {
             switch (el.getAttribute('data-act')) {
                 case 'ai-open': this.focusAsk(el.getAttribute('data-source') === 'quickmatch' ? 'quickmatch' : 'nav'); break;
                 case 'ai-retry': this.retry(); break;
+                // The button is "Tanya" again before the click ends: without this
+                // the browser would send the empty box with it.
+                case 'ai-stop': e.preventDefault(); this.stop(); break;
                 case 'ai-new': this.newChat(); break;
                 case 'ai-why': this.toggleWhy(el); break;
                 case 'ai-compare': this.compare(el.getAttribute('data-id')); break;
@@ -150,7 +157,7 @@ const advisor = {
         requestAnimationFrame(wait);
     },
 
-    // "Mula semula": one tap, then a toast with "Kembali ke perbualan" for 8s
+    // "Chat baharu": one tap, then a toast with "Kembali ke perbualan" for 8s
     // (Chat thread spec). An answer still arriving is dropped either way.
     newChat: function() {
         this._runId = (this._runId || 0) + 1; // an answer still arriving writes nothing
@@ -166,7 +173,7 @@ const advisor = {
         this.setStatus('ready');
         this.save();
         this.renderLog();
-        // "Mula semula" itself goes with the Compact hero: the cursor goes to
+        // "Chat baharu" itself goes with the Compact hero: the cursor goes to
         // the Ask box (desktop), not lost on the page.
         this.refocusAsk();
         this._undo = snap;
@@ -181,7 +188,7 @@ const advisor = {
     UNDO_LABEL: tr('ai.undo-label'),
 
     // Puts the cleared thread back as it was, at once (no hero motion: only
-    // a "Mula semula" click arms that). Retired as soon as a new question is
+    // a "Chat baharu" click arms that). Retired as soon as a new question is
     // asked, so it never overwrites a newer chat.
     undoNewChat: function(snap) {
         if (!snap || this._undo !== snap || this.state.items.some(it => it.kind === 'user')) return;
@@ -289,7 +296,10 @@ const advisor = {
         this.clearFollowups();
         this.retireUndo();
         const input = document.getElementById('hero-input');
-        if (origin === 'hero' && input) input.value = '';
+        if (origin === 'hero' && input) {
+            input.value = '';
+            if (typeof hero !== 'undefined') hero.fit(); // back to one line before anything is measured
+        }
         const followup = this.state.items.some(it => it.kind === 'user');
         this.state.items.push({ kind: 'user', text: text });
         // Arms the hero's motion into the Compact hero (hero.js). Bridge
@@ -297,8 +307,18 @@ const advisor = {
         document.dispatchEvent(new CustomEvent('siswaspec:asking', { detail: { text: text.slice(0, 120) } }));
         this.save();
         this.renderLog();
-        if (followup) this.scrollToQuestion();
+        if (followup) {
+            this.scrollToQuestion();
+            const qs = document.querySelectorAll('#ai-log .ai-question');
+            this.play(qs[qs.length - 1], [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], 260);
+        }
         this.run();
+    },
+
+    // A small movement, once, never with reduced motion.
+    play: function(el, frames, ms) {
+        if (!el || typeof el.animate !== 'function' || typeof Motion === 'undefined' || Motion.reduced()) return;
+        el.animate(frames, { duration: ms, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
     },
 
     // A follow-up: one scroll, so the new question's bubble is near the top
@@ -313,30 +333,24 @@ const advisor = {
         // 2026-12-12): the question lands below both.
         const bar = document.querySelector('.hero.is-compact .ai-answer-head');
         const below = (nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0) + (bar ? bar.offsetHeight : 0);
-        this.makeRoom(head.closest('.ai-turn'), below);
+        this.makeRoom(head, below);
         const top = window.scrollY + head.getBoundingClientRect().top - below - 8;
         // Instant: a smooth scroll is cut short when the answer starts to
         // render while it runs (seen on a slow CI runner).
         window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
     },
 
-    // The latest turn is given enough height that its question can reach the
-    // top of the screen even while its answer is short (like an AI chat).
-    // Kept on the turn through re-renders (renderLog), dropped from older ones.
-    makeRoom: function(turn, below) {
-        document.querySelectorAll('#ai-log > .ai-turn').forEach(n => { if (n !== turn) n.style.minHeight = ''; });
-        this._room = null;
-        if (!turn) return;
-        turn.style.minHeight = '';
-        const r = turn.getBoundingClientRect();
-        const status = document.getElementById('ai-status');
-        const statusH = status && !status.classList.contains('hidden') ? status.getBoundingClientRect().height : 0;
-        const after = document.documentElement.scrollHeight - (window.scrollY + r.bottom) - statusH;
-        const need = Math.ceil(window.innerHeight - below - 8 - after);
-        if (need > r.height) {
-            this._room = { index: turn.getAttribute('data-turn'), px: need };
-            turn.style.minHeight = need + 'px';
-        }
+    // The answer area is given enough height that the latest question can
+    // reach the top of the screen even while its answer is short (like an AI
+    // chat). The spare room is below everything (thread, chips, disclaimer,
+    // status), so what belongs to the question stays right under it.
+    makeRoom: function(question, below) {
+        const box = document.getElementById('ai-answer');
+        if (!box) return;
+        box.style.minHeight = '';
+        const top = window.scrollY + question.getBoundingClientRect().top - below - 8;
+        const short = Math.ceil(top + window.innerHeight - document.documentElement.scrollHeight);
+        if (short > 0) box.style.minHeight = Math.ceil(box.getBoundingClientRect().height) + short + 'px';
     },
 
     // Coming back to a conversation (reload, back to Utama, "Kembali ke perbualan"):
@@ -363,7 +377,7 @@ const advisor = {
         // The chip that sent the question goes when the hero
         // turns Compact: focus on it (or on anything hidden) is not a place
         // the student chose, and would leave a keyboard user nowhere.
-        const sender = active && active.closest && (active.closest('.hero-chips') || active.offsetParent === null);
+        const sender = active && active.closest && (active.closest('.hero-chips') || active.closest('#hero-ask') || active.offsetParent === null);
         if (active && active !== document.body && active !== input && !sender && !(active.closest && active.closest('#ai-answer'))) return;
         // Quiet: the mascot keeps its line (bridge.ts onHeroAsk).
         input.dataset.quietFocus = '1';
@@ -374,8 +388,9 @@ const advisor = {
     retry: function() {
         // Re-run the conversation as it stands; the last user message is still there.
         const last = this.state.items[this.state.items.length - 1];
-        if (!last) return;
-        if (last.kind === 'assistant' && last.cut) this.state.items.pop();
+        if (!last || this.state.status === 'streaming') return;
+        if (last.kind === 'stopped') this.state.items.length = this.state.items.map(it => it.kind).lastIndexOf('user') + 1;
+        else if (last.kind === 'assistant' && last.cut) this.state.items.pop();
         // fail() put the question back in the box; retrying sends it, so
         // take it out again (text the student changed stays).
         const input = document.getElementById('hero-input');
@@ -386,6 +401,34 @@ const advisor = {
         this.setStatus('ready');
         this.renderLog();
         this.run();
+    },
+
+    // "Berhenti" (the send button while an answer is coming): ends the request,
+    // keeps the words already written and says so, with "Cuba lagi". Laptops
+    // still waiting for the reply never show. The words are "cut", so they are
+    // never sent back to the model as a whole answer.
+    STOP_AFTER_MS: 400, // the second tap of a double tap on "Tanya" is not a stop
+
+    stop: function() {
+        const live = this._live;
+        if (this.state.status !== 'streaming' || !live || Date.now() - live.at < this.STOP_AFTER_MS) return;
+        this._runId += 1; // what still arrives writes nothing
+        this._live = null;
+        live.controller.abort();
+        const text = live.ctx.text;
+        if (text) { delete text.partial; text.cut = true; }
+        const held = this.state.items.some(it => it.held);
+        const from = this.state.items.map(it => it.kind).lastIndexOf('user');
+        this.state.items = this.state.items.filter((it, i) => i <= from || !(it.held || (held && it.kind === 'peers')
+            || (it === text && !it.text.trim())));
+        this.state.items.push({ kind: 'stopped' });
+        this.state.status = 'stopped'; // not "done" for the phone dock
+        this.setStatus('ready');
+        this.save();
+        this.renderLog();
+        const say = document.getElementById('ai-live');
+        if (say) say.textContent = tr('ai.stopped');
+        this.refocusAsk();
     },
 
     // What the service receives: user and assistant text only. The service
@@ -418,6 +461,7 @@ const advisor = {
         // used to pick the follow-up chips once it finishes.
         const ctx = { text: null, reply: null, args: {}, names: {}, finished: false, need: undefined, cards: undefined, runId: this._runId };
         const current = () => ctx.runId === this._runId;
+        this._live = { controller, ctx, at: Date.now() };
 
         fetch(ADVISOR_BASE + '/agent', {
             method: 'POST',
@@ -469,7 +513,7 @@ const advisor = {
 
     handleEvent: function(evt, ctx) {
         if (!evt || typeof evt.type !== 'string') return;
-        if (ctx.runId !== this._runId) return; // "Mula semula" or a newer run
+        if (ctx.runId !== this._runId) return; // "Chat baharu", "Berhenti" or a newer run
         switch (evt.type) {
             case 'STEP_STARTED':
                 if (typeof evt.stepName === 'string') this.setStep(evt.stepName);
@@ -840,10 +884,24 @@ const advisor = {
         const closed = ['limited', 'capped', 'unavailable'].includes(status);
         if (input) input.disabled = closed;
         if (sendBtn) sendBtn.disabled = closed;
+        this.syncSend(sendBtn, status === 'streaming');
         const box = document.getElementById('ai-answer');
         if (box) box.setAttribute('aria-busy', status === 'streaming' ? 'true' : 'false');
         this.renderStatus();
         this.syncAnswer();
+        this.syncDisclaimer();
+    },
+
+    // "Tanya" is "Berhenti" while an answer is coming. As a plain button it is
+    // not what Enter presses, so typing on never stops an answer by mistake.
+    syncSend: function(btn, busy) {
+        if (!btn || btn.classList.contains('is-stop') === busy) return;
+        btn.classList.toggle('is-stop', busy);
+        btn.type = busy ? 'button' : 'submit';
+        if (busy) btn.setAttribute('data-act', 'ai-stop'); else btn.removeAttribute('data-act');
+        if (busy) this._sendText = btn.textContent;
+        btn.textContent = busy ? tr('ai.stop') : this._sendText;
+        if (busy) btn.prepend(app.el('span', { class: 'hero-ask-stop', 'aria-hidden': 'true' }));
     },
 
     // Tanya's state for the phone dock (bridge, ADR 0006): kept on
@@ -939,6 +997,48 @@ const advisor = {
         return { all: groups, latest: groups.length ? groups[groups.length - 1] : [] };
     },
 
+    // The disclaimer belongs to an answer: shown once the latest turn has one
+    // (not while it is coming, not for one the student stopped). The cards'
+    // own note already says to check the shop; the bottom line then only says
+    // the AI can be wrong.
+    syncDisclaimer: function() {
+        const line = document.querySelector('#ai-answer .ai-disclaimer');
+        if (!line) return;
+        const latest = this.turns().latest;
+        line.hidden = this.state.status === 'streaming' || latest.some(it => it.kind === 'stopped')
+            || !latest.some(it => it.kind !== 'user' && (it.kind !== 'assistant' || it.text));
+        line.textContent = latest.some(it => it.kind === 'cards' || it.kind === 'compare') ? this.DISCLAIMER_SHORT : this.DISCLAIMER;
+    },
+
+    // One mascot (the "avatar" island): beside the newest answer when the box
+    // has room left of the column (styles.css, the same 880px), else in the
+    // chat header. The island itself moves, so there is one player.
+    PAL_FROM_PX: 880,
+
+    placeAvatar: function() {
+        const pal = this._pal || (this._pal = document.querySelector('.ai-answer-head .ai-avatar'));
+        const box = document.getElementById('hero');
+        const title = document.querySelector('.ai-answer-title');
+        if (!pal || !box || !title) return;
+        const width = box.clientWidth; // 0 while another page shows: keep its place
+        if (width) this._palWide = width >= this.PAL_FROM_PX;
+        const turns = document.querySelectorAll('#ai-log > .ai-turn');
+        const turn = this._palWide ? turns[turns.length - 1] : null;
+        if (!turn) {
+            if (pal.parentNode !== title) title.prepend(pal);
+            this._palTurn = null;
+            return;
+        }
+        if (turn.contains(pal)) return;
+        const slot = app.el('span', { class: 'ai-avatar-slot', 'aria-hidden': 'true' }, [pal]);
+        const q = turn.querySelector(':scope > .ai-question');
+        if (q) q.after(slot); else turn.prepend(slot);
+        document.querySelectorAll('#ai-log .ai-avatar-slot').forEach(n => { if (n !== slot) n.remove(); });
+        const at = turn.getAttribute('data-turn');
+        if (this._palTurn !== at) this.play(pal, [{ opacity: 0, transform: 'scale(0.6)' }, { opacity: 1, transform: 'scale(1.06)', offset: 0.6 }, { opacity: 1, transform: 'none' }], 420);
+        this._palTurn = at;
+    },
+
     // The answer area shows while there is a turn, or to say the student is
     // out of messages (limited/capped) before they have asked anything.
     syncAnswer: function(latest) {
@@ -946,6 +1046,12 @@ const advisor = {
         if (!box) return;
         const turn = (latest || this.turns().latest).length > 0;
         box.classList.toggle('hidden', !turn && !['limited', 'capped'].includes(this.state.status));
+    },
+
+    // "RM 3,000" stays on one line. Only on the page: what is saved and sent
+    // back is the advisor's own text.
+    tidy: function(text) {
+        return text.replace(/\bRM (?=\d)/g, 'RM\u00a0');
     },
 
     // What a turn holds, as a short key: a turn whose key is unchanged is
@@ -969,9 +1075,12 @@ const advisor = {
     buildTurn: function(turn, index) {
         const q = turn[0] && turn[0].kind === 'user' ? turn[0] : null;
         const node = app.el('div', { class: 'ai-turn', 'data-turn': String(index) });
-        if (q) node.appendChild(app.el('p', { class: 'ai-question' }, [app.el('span', { class: 'sr-only', text: tr('ai.you') }), q.text]));
+        if (q) node.appendChild(app.el('p', { class: 'ai-question' }, [app.el('span', { class: 'sr-only', text: tr('ai.you') }),
+            // Beside the bubble where there is room (styles.css); "Anda:" says it to screen readers.
+            app.el('span', { class: 'ai-you', 'aria-hidden': 'true' }, [app.lineIcon('user')]), q.text]));
         const waiting = turn.some(it => it.held);
-        turn.forEach(it => { if (it !== q && it.kind === 'assistant') node.appendChild(app.el('p', { class: 'ai-reply', text: it.text })); });
+        turn.forEach(it => { if (it !== q && it.kind === 'assistant') node.appendChild(app.el('p', { class: 'ai-reply', text: this.tidy(it.text) })); });
+        if (turn.some(it => it.kind === 'stopped')) node.appendChild(app.el('p', { class: 'ai-stopped', text: tr('ai.stopped') }));
         if (waiting) return node;
         turn.forEach(it => { if (it.kind === 'cards') node.appendChild(this.buildCards(it.payload, 'ai-why-t' + index + '-')); });
         turn.forEach(it => { if (it.kind === 'compare') { node.appendChild(this.buildCompare(it.payload, it.fresh)); delete it.fresh; } });
@@ -1000,16 +1109,12 @@ const advisor = {
             if (have) have.replaceWith(node); else log.appendChild(node);
         });
         kids.slice(all.length).forEach(n => n.remove());
-        const room = this._room;
-        if (room && all.length === Number(room.index) + 1) {
-            const n = log.querySelector(`:scope > .ai-turn[data-turn="${room.index}"]`);
-            if (n) n.style.minHeight = room.px + 'px';
-        } else this._room = null;
-        if (this.state.followups && this.state.followups.length) log.appendChild(this.buildFollowups(this.state.followups));
-        // The cards' own note already says to check the shop; the bottom line
-        // then only says the AI can be wrong.
-        const disc = box.querySelector('.ai-disclaimer');
-        if (disc) disc.textContent = latest.some(it => it.kind === 'cards' || it.kind === 'compare') ? this.DISCLAIMER_SHORT : this.DISCLAIMER;
+        if (!all.length) box.style.minHeight = '';
+        if (latest.some(it => it.kind === 'stopped')) log.appendChild(app.el('div', { class: 'ai-followups' }, [
+            app.el('button', { type: 'button', class: 'ai-chip motion-anim', 'data-act': 'ai-retry', text: tr('common.retry') })]));
+        else if (this.state.followups && this.state.followups.length) log.appendChild(this.buildFollowups(this.state.followups));
+        this.syncDisclaimer();
+        this.placeAvatar();
         if (typeof hero !== 'undefined') hero.syncCompact();
         const input = document.getElementById('hero-input');
         const asked = latest[0] && latest[0].kind === 'user';
@@ -1026,7 +1131,7 @@ const advisor = {
         const replies = last ? last.querySelectorAll(':scope > .ai-reply') : [];
         const tail = replies.length ? replies[replies.length - 1] : null;
         if (tail) {
-            tail.textContent = text;
+            tail.textContent = this.tidy(text);
             last.setAttribute('data-key', this.turnKey(this.turns().latest));
         } else this.renderLog();
     },

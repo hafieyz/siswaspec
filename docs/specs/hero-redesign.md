@@ -228,6 +228,8 @@ The owner approved the fixes from a Hallmark audit of the button:
 
 ## Answer screen (2026-12-05)
 
+(Parts changed on 2026-12-28: see "Chat page".)
+
 The owner approved this after two grill rounds on the Compact hero. It
 replaces "the Ask box at the top, does not stick".
 
@@ -292,6 +294,8 @@ replaces "the Ask box at the top, does not stick".
 
 ### Centred column (2026-12-06)
 
+(Parts changed on 2026-12-28: see "Chat page".)
+
 The owner approved this after a grill round, because the Answer sat on the
 left of a wide box with an empty right side.
 
@@ -311,6 +315,8 @@ left of a wide box with an empty right side.
 - Tests: `answer-screen.cjs`.
 
 ## Chat thread (2026-12-06)
+
+(Parts changed on 2026-12-28: see "Chat page".)
 
 The owner approved this after two grill rounds, because showing only the
 latest turn behind "Sebelum ini (n)" did not feel like an AI chat. It
@@ -357,6 +363,46 @@ replaces "Sebelum ini" and the single "Anda:" row in the Answer screen above.
   glyph (Hallmark: no symbol glyphs as icons).
 - Tests: `chat-thread.cjs`; `answer-screen.cjs`, `dash-ai.cjs` and
   `shop-cards.cjs` updated.
+
+## Chat page (2026-12-28)
+
+The owner approved this from an interactive mockup, after a design critique of
+the live page. The laptop cards, comparison, shops and "Pengalaman pelajar"
+are unchanged. Where it differs from "Answer screen", "Centred column" and
+"Chat thread" above, this section wins.
+
+- **The box fills the screen from the first question**, so the Ask box stays
+  where it is. (It used to jump about 490px when the first answer came.)
+- **What belongs to a question stays right under it.** "Sedang berfikir…" and
+  its steps, an error with "Cuba lagi", the follow-up chips and then the
+  disclaimer follow the question or answer directly; the spare room that lets
+  a new question reach the top of the screen is below all of them. (They used
+  to sit at the bottom, up to 595px away.) Order in the page: thread, chips,
+  disclaimer, status line, Ask box.
+- **The disclaimer shows once there is an answer**, at 13px: not while one is
+  coming, and not under one the student stopped.
+- **One mascot, beside the newest answer** (66px, left of the column) when the
+  box is 880px or wider; it types there while thinking, so the dots are not
+  shown. Narrower, it stays in the chat header at 44px and the dots show. The
+  same island moves between the two places.
+- **A student icon beside each question**, right of the column, on the same
+  wide screens only (the owner asked for it after the mockup).
+- **"Chat baharu" with a plus replaces "↻ Mula semula"**: outlined, a pill,
+  ending where the column does; "SiswaSpecs AI" starts where the column does.
+  On a box of 320px or less only the plus shows. What it does is unchanged:
+  one tap clears, with "Kembali ke perbualan" for 8 seconds.
+- **"Tanya" becomes "Berhenti" while an answer is coming** (outlined, a small
+  square). It ends the request, keeps the words already written, adds "Anda
+  hentikan jawapan ini." and one "Cuba lagi" chip, which asks the same question
+  again in its place. Laptops still waiting for the reply never show. A
+  stopped answer is never sent back to the AI. Enter never stops an answer
+  (the typed text stays), and neither does the second tap of a double tap.
+- **The answer is in full ink at 16px**, and a price like "RM 3,000" never
+  splits over two lines.
+- **Motion, once:** a new question and "Sedang berfikir…" rise into place, and
+  the mascot pops in beside the new answer. Nothing moves with reduced motion.
+- Tests: `chat-page.cjs`; `answer-screen.cjs`, `chat-avatar.cjs`,
+  `motion-chat.cjs` and `tanya-decision-flow.cjs` updated.
 
 ## Headline wave (2026-12-06)
 Owner's request: "Meh tanya." animates like the 21st.dev TextMotion demo.

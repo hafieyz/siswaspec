@@ -9,7 +9,7 @@
  *   (owner's "unified hero to chat" prototype, 2026-12-05). The Headline,
  *   chips and Floaters fade out, then the Ask box slides down to the bottom
  *   and the Answer shows above it, inside the box (Answer screen: the Ask box
- *   sticks to the bottom of the screen, like an AI chat). "Mula semula" plays
+ *   sticks to the bottom of the screen, like an AI chat). "Chat baharu" plays
  *   it in reverse.
  *   No motion on page load (a returning visitor) or with reduced motion.
  * - Changing hint (owner, 2026-12-05): every ROLL_MS the empty box's hint
@@ -124,7 +124,7 @@ const hero = {
     // Compact once the conversation has a question. advisor.renderLog calls
     // this after every change (each streamed word too), so it only acts on a
     // change of target. Only a student's own action moves it (a question, or
-    // "Mula semula"); a conversation restored on load switches at once.
+    // "Chat baharu"); a conversation restored on load switches at once.
     syncCompact: function() {
         const el = document.getElementById('hero');
         if (!el) return;
@@ -283,7 +283,7 @@ const hero = {
             const form = document.getElementById('hero-ask');
             if (form) form.requestSubmit();
         });
-        // "Mula semula" is the student's own action: arm the motion before the
+        // "Chat baharu" is the student's own action: arm the motion before the
         // advisor's click handler resets the conversation (capture phase).
         document.addEventListener('click', (e) => { if (e.target.closest('[data-act="ai-new"]')) this._armed = Date.now(); }, true);
         // A live question clears the box: fit it back to one line.

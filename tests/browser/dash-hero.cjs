@@ -159,7 +159,7 @@ async function noOverlap(t, tag) {
   // (owner's "unified hero to chat" prototype, 2026-12-05): the Headline,
   // chips and Floaters fade, the Ask box slides down to the bottom and the
   // Answer shows above it inside the box (Answer screen, 2026-12-05; the
-  // sticking itself is checked in answer-screen.cjs). "Mula semula" plays it
+  // sticking itself is checked in answer-screen.cjs). "Chat baharu" plays it
   // in reverse.
   {
     const t = await open(browser, { width: 1366, bodies: [run(say('Baik.'))] });
@@ -195,7 +195,7 @@ async function noOverlap(t, tag) {
     const gap = ar.top - an.bottom;
     check(gap >= 0 && gap < 80, `Compact: the Ask box sits right under the Answer (${Math.round(gap)}px)`);
     check(an.top >= hr.top && an.top - hr.top < 60 && ar.bottom <= hr.bottom + 1 && hr.bottom - ar.bottom < 60, `Compact: the Answer starts at the top of the box and the Ask box ends it (${Math.round(an.top - hr.top)}px, ${Math.round(hr.bottom - ar.bottom)}px)`);
-    check(await t.p.$eval('#hero', (h) => h.contains(document.querySelector('[data-act="ai-new"]'))), 'Compact: "Mula semula" is inside the box');
+    check(await t.p.$eval('#hero', (h) => h.contains(document.querySelector('[data-act="ai-new"]'))), 'Compact: "Chat baharu" is inside the box');
 
     // A returning visitor mid-conversation opens straight in the Compact hero, without motion.
     await t.p.reload();
@@ -208,9 +208,9 @@ async function noOverlap(t, tag) {
     await t.p.click('[data-act="ai-new"]');
     await t.p.waitForTimeout(1000);
     seen = await t.p.evaluate(() => window.__motion);
-    check(seen.slide, '"Mula semula" plays the motion in reverse');
-    check(!(await t.p.$eval('#hero', (e) => e.classList.contains('is-compact'))) && await visible(t, '#hero h1') && await visible(t, '.hero-floaters') && await visible(t, '.hero-chips'), '"Mula semula" restores the full hero, on Tanya AI');
-    check(await t.p.$eval('#hero-input', (e) => e.getAttribute('placeholder')) === 'Kursus apa, bajet berapa?', '"Mula semula" puts the first placeholder back');
+    check(seen.slide, '"Chat baharu" plays the motion in reverse');
+    check(!(await t.p.$eval('#hero', (e) => e.classList.contains('is-compact'))) && await visible(t, '#hero h1') && await visible(t, '.hero-floaters') && await visible(t, '.hero-chips'), '"Chat baharu" restores the full hero, on Tanya AI');
+    check(await t.p.$eval('#hero-input', (e) => e.getAttribute('placeholder')) === 'Kursus apa, bajet berapa?', '"Chat baharu" puts the first placeholder back');
     check(t.errors.length === 0, `compact: no page errors ${t.errors.join(' | ')}`);
     await t.ctx.close();
   }

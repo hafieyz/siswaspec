@@ -9,7 +9,7 @@
 // - Sending scrolls the new question near the top and does not follow the
 //   stream. Coming back (reload, or back to Utama) opens on the latest
 //   question.
-// - "Mula semula" clears in one tap; a toast "Sedia untuk soalan baharu"
+// - "Chat baharu" clears in one tap; a toast "Sedia untuk soalan baharu"
 //   offers "Kembali ke perbualan", which brings the whole thread back (was
 //   "Perbualan dipadam" / "Buat asal" until the owner's change, 2026-12-08).
 // Answer card buttons (same spec, "Answer card"):
@@ -143,7 +143,7 @@ const TOAST_ACTION = ':is([data-sonner-toast][data-front="true"]:not([data-remov
     await t.ctx.close();
   }
 
-  // ---- "Mula semula" and "Buat asal"
+  // ---- "Chat baharu" and "Buat asal"
   {
     const t = await page(browser, { bodies: three() });
     await askAndWait(t, 'Kejuruteraan RM3000');
@@ -164,7 +164,7 @@ const TOAST_ACTION = ':is([data-sonner-toast][data-front="true"]:not([data-remov
     const msgs = t.sent.agent[t.sent.agent.length - 1].messages.filter((m) => m.role === 'user').map((m) => m.content);
     check(msgs.join('|') === 'Kejuruteraan RM3000|Ada yang lebih ringan?|Lagi pilihan', `a follow-up after "Buat asal" carries the whole conversation (${msgs.join('|')})`);
 
-    // A new question after "Mula semula" retires the undo
+    // A new question after "Chat baharu" retires the undo
     await t.p.click('#ai-answer [data-act="ai-new"]'); await t.p.waitForTimeout(300);
     await askAndWait(t, 'Soalan baru');
     check(!(await t.p.evaluate(TOAST_NOW)).btn, 'asking again hides "Buat asal"');

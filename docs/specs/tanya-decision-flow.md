@@ -57,7 +57,7 @@ what else to try; and know whether anyone from their course has written a
    minimums the laptop meets plus the advisor's reason, with no number.
    The Leaderboard formula is unchanged.
 6. Unchanged: "Kongsi" with the WhatsApp logo, "Bandingkan", the shop line,
-   the price line, "Mula semula" and the "Tanya susulan…" placeholder.
+   the price line, "Chat baharu" and the "Tanya susulan…" placeholder.
 
 ### The Review prompt (site + advisor)
 7. The peer line (glossary: **Review prompt**) sits directly below the

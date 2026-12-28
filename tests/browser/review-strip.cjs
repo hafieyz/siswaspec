@@ -115,11 +115,11 @@ const withText = (n, extra = []) => SUBS.slice(0, n).concat(extra);
     });
     check(over.length === 0, `desktop: no Floater covers the strip${over.length ? ' (' + over.join(', ') + ')' : ''}`);
 
-    // Compact hero: hidden; back after "Mula semula"
+    // Compact hero: hidden; back after "Chat baharu"
     await askAndWait(t, 'Kejuruteraan RM3000');
     check(!(await visible(t, '#review-strip')), 'hidden in the Compact hero');
     await t.p.click('#ai-answer [data-act="ai-new"]'); await t.p.waitForTimeout(900);
-    check(await visible(t, '#review-strip'), 'back with the full Hero after "Mula semula"');
+    check(await visible(t, '#review-strip'), 'back with the full Hero after "Chat baharu"');
 
     // A card opens that laptop's Reviews in Teroka
 

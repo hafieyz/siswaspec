@@ -18,7 +18,7 @@ export type MascotSignal =
   | { kind: 'focus'; empty: boolean }   // the Ask box got the cursor
   | { kind: 'input'; empty: boolean }   // the student typed (or cleared it)
   | { kind: 'asking' }                  // a question was sent
-  | { kind: 'full' }                    // the hero is back to full ("Mula semula")
+  | { kind: 'full' }                    // the hero is back to full ("Chat baharu")
   | { kind: 'tap' }                     // the mascot was clicked
   | { kind: 'rest' };                   // a short line's time is up
 

@@ -2308,6 +2308,8 @@ const app = {
         zap:       [['path', { d: 'M13 2L3 14h9l-1 8 10-12h-9l1-8z' }]],
         scale:     [['path', { d: 'M16 16l3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1z' }], ['path', { d: 'M2 16l3-8 3 8c-.9.7-1.9 1-3 1s-2.1-.3-3-1z' }],
                     ['path', { d: 'M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2' }]],
+        // The student, beside their question in the chat.
+        user:      [['circle', { cx: 12, cy: 8, r: 4 }], ['path', { d: 'M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6' }]],
         // Peer summary strip and card badge; after Lucide "users" (ISC).
         users:     [['path', { d: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2' }], ['circle', { cx: 9, cy: 7, r: 4 }],
                     ['path', { d: 'M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75' }]],

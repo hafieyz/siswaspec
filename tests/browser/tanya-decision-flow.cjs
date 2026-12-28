@@ -127,7 +127,7 @@ const lastPrompt = (t) => { const m = t.sent.agent[t.sent.agent.length - 1].mess
       run(cards([VICTUS])),
     ] });
     await askAndWait(t, 'Kejuruteraan RM3000');
-    const order = () => t.p.evaluate(() => [...[...document.querySelectorAll('#ai-log .ai-turn')].pop().children].map((e) => e.className.split(' ')[0]));
+    const order = () => t.p.evaluate(() => [...[...document.querySelectorAll('#ai-log .ai-turn')].pop().children].map((e) => e.className.split(' ')[0]).filter((c) => c !== 'ai-avatar-slot'));
     const o = await order();
     check(JSON.stringify(o) === JSON.stringify(['ai-question', 'ai-reply', 'ai-cards', 'ai-review-prompt']), `question, reply, cards, Review prompt (${o.join(', ')})`);
 
