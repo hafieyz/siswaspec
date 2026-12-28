@@ -65,7 +65,8 @@ for (const { file, frame, maxBytes } of SHEETS) {
 test('the still pictures are the frames the players start from', () => {
   const js = readFileSync('mascot.js', 'utf8');
   for (const [, pal, sheet, start] of js.matchAll(/^ {8}(\w+): \{ sheet: '(\w+)', start: (\d+)/gm)) {
-    assert.deepEqual(STILLS[`mascot-${pal}`], [sheet, +start], pal);
+    // The search mood borrows the idle picture (emptyPal in app.js).
+    assert.deepEqual(STILLS[`mascot-${pal === 'search' ? 'idle' : pal}`], [sheet, +start], pal);
   }
   assert.deepEqual(STILLS['siswa-mascot-still'], ['idle', 0]);
   assert.deepEqual(MOODS, ['idle', 'think', 'talk'], 'the order of the moods in the sheets');

@@ -71,7 +71,7 @@ const strip = (t) => t.p.evaluate(() => {
     await t.p.click('#ai-log .ai-peers');
     await t.p.waitForFunction(() => app.state.activeTab === 'explore', null, { timeout: 5000 }).catch(() => {});
     const f = await t.p.evaluate(() => ({ tab: app.state.activeTab, search: document.getElementById('search-input').value,
-      cat: document.getElementById('filter-category').value, brand: document.getElementById('filter-brand').value,
+      cat: ReviewFilter.state().category, brand: ReviewFilter.state().brand,
       sub: app.state.activeSubtab }));
     check(f.tab === 'explore' && f.sub === 'reviews', `tapping opens Teroka on reviews (${f.tab}/${f.sub})`);
     check(f.search === 'Culinary Arts Management' && f.cat === 'Business-Humanities' && f.brand === 'all',
@@ -109,7 +109,7 @@ const strip = (t) => t.p.evaluate(() => {
     check(s.text === `Lihat 4 ulasan pelajar kategori ${label}`, `category strip uses the category's own name (${s.text})`);
     await t.p.click('#ai-log .ai-peers');
     await t.p.waitForTimeout(300);
-    const f = await t.p.evaluate(() => ({ search: document.getElementById('search-input').value, cat: document.getElementById('filter-category').value }));
+    const f = await t.p.evaluate(() => ({ search: document.getElementById('search-input').value, cat: ReviewFilter.state().category }));
     check(f.search === '' && f.cat === 'Business-Humanities', `category strip: empty search, category filter (${JSON.stringify(f)})`);
     await t.ctx.close();
   }

@@ -86,14 +86,9 @@ const app = {
     // its category) or that category, with the other filters cleared.
     openPeerReviews: function(p) {
         if (!p || !p.category) return;
-        const cat = document.getElementById('filter-category');
-        cat.value = [...cat.options].some(o => o.value === p.category) ? p.category : 'all';
-        document.getElementById('filter-brand').value = 'all';
-        document.getElementById('filter-budget').value = String(this.BUDGET_MAX);
-        document.getElementById('search-input').value = p.scope === 'course' && p.label ? p.label : '';
         this.switchTab('explore', 'reviews');
         this.switchSubtab('reviews', { silent: true });
-        this.handleFilter();
+        ReviewFilter.only({ text: p.scope === 'course' && p.label ? p.label : '', category: p.category });
     },
 
     categoryLabel: function(key) {
@@ -147,7 +142,7 @@ const app = {
     },
 
     fillCategorySelects: function() {
-        ['filter-category', 'share-category', 'qa-tag'].forEach(id => {
+        ['share-category', 'qa-tag'].forEach(id => {
             const sel = document.getElementById(id);
             if (!sel) return;
             const keep = sel.options[0];
@@ -277,8 +272,11 @@ const app = {
                 case 'footer-info': this.toggleFooterInfo(el); break;
                 case 'footer-info-close': this.closeFooterInfo(el); break;
                 case 'sheet-close': this.closeSheet(); break;
-                case 'filter-reset': this.resetFilters(); break;
-                case 'filter-chip': this.removeFilter(el.getAttribute('data-arg')); break;
+                case 'filter-reset': ReviewFilter.clearFilters(); break;
+                case 'filters-clear': ReviewFilter.clearAll(); break;
+                case 'search-clear': ReviewFilter.clearSearch(); break;
+                case 'pick-open': ReviewFilter.toggleMenu(el); break;
+                case 'pick': ReviewFilter.pick(arg, el.getAttribute('data-value'), el); break;
                 default: break;
             }
         });
@@ -287,8 +285,7 @@ const app = {
             const el = e.target.closest('[data-act]');
             if (!el) return;
             switch (el.getAttribute('data-act')) {
-                case 'search': this.handleSearch(); break;
-                case 'filter': this.handleFilter(); break;
+                case 'search': this.renderExploreView(); break;
                 case 'shop-search': this.renderShops(); break;
                 case 'model-search': this.renderModelsFromInput(); break;
                 case 'qm-budget': this.qmUpdateBudget(el.value); break;
@@ -301,8 +298,6 @@ const app = {
             const el = e.target.closest('[data-act]');
             if (!el) return;
             switch (el.getAttribute('data-act')) {
-                case 'filter': this.handleFilter(); break;
-                case 'sort': this.handleSort(); break;
                 case 'shop-search': this.renderShops(); break;
                 case 'shop-campus': this.chooseCampus(); break;
                 case 'model-search': this.renderModelsFromInput(); break;
@@ -2277,6 +2272,7 @@ const app = {
                     ['path', { d: 'M9 8.6c0 3 2.4 5.9 5.6 6.4l1.2-1.3-1.8-1-.9.8a4.6 4.6 0 0 1-2.4-2.4l.8-.9-1-1.8z' }]],
         eye:       [['path', { d: 'M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z' }], ['circle', { cx: 12, cy: 12, r: 2.8 }]],
         check:     [['path', { d: 'M5 12.5l4.5 4.5L19 7.5' }]],
+        x:         [['path', { d: 'M6 6l12 12M18 6L6 18' }]],
         chevron:   [['path', { d: 'M6 9l6 6 6-6' }]],
         pin:       [['path', { d: 'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z' }], ['circle', { cx: 12, cy: 10, r: 2.5 }]],
         go:        [['path', { d: 'M21 3L3 10.5l7.5 3L13.5 21z' }]],
@@ -2551,75 +2547,9 @@ const app = {
         if (typeof reviewStrip !== 'undefined') reviewStrip.render(this.state);
     },
 
-    handleSearch: function() { this.renderExploreView(); },
-    handleFilter: function() {
-        // formatPrice for the same reason as the Quick Match slider: this was the
-        // other place printing "RM10000" instead of "RM 10,000".
-        const val = document.getElementById('filter-budget').value;
-        document.getElementById('budget-display').textContent = this.formatPrice(val);
-        this.renderExploreView();
-    },
-    handleSort: function() { this.renderExploreView(); },
-
-    // ---- Teroka on phone (UI/UX spec, Phase 3c) -------------------------
-    // Below this width the filters live in a bottom sheet behind "Tapis".
-    SHEET_QUERY: '(max-width: 640px)',
-    BUDGET_MAX: 10000,
-
-    activeFilters: function() {
-        const out = [];
-        const cat = document.getElementById('filter-category').value;
-        const brand = document.getElementById('filter-brand').value;
-        const budget = parseInt(document.getElementById('filter-budget').value, 10);
-        if (cat !== 'all') out.push({ key: 'category', text: this.categoryLabel(cat) });
-        if (brand !== 'all') out.push({ key: 'brand', text: brand });
-        if (budget < this.BUDGET_MAX) out.push({ key: 'budget', text: tr('filter.under', { price: this.formatPrice(budget) }) });
-        return out;
-    },
-
-    // "Tapis (n)", the removable chips above the results, and the result count
-    // on "Tunjuk hasil". The chips are hidden on desktop by CSS, where the
-    // controls themselves are always in view.
-    updateFilterUi: function(count) {
-        const active = this.activeFilters();
-        const btn = document.getElementById('filter-open');
-        if (btn) {
-            btn.textContent = active.length ? tr('filter.button-count', { n: active.length }) : tr('filter.button');
-            btn.classList.toggle('has-active', active.length > 0);
-        }
-        const show = document.getElementById('filter-show');
-        if (show) show.textContent = tr('filter.show-results', { count });
-        const chips = document.getElementById('filter-chips');
-        if (chips) {
-            chips.replaceChildren(...active.map(f => this.el('button', {
-                type: 'button', class: 'filter-chip', 'data-act': 'filter-chip', 'data-arg': f.key,
-                'aria-label': tr('filter.remove-aria', { text: f.text })
-            }, [f.text, this.el('span', { 'aria-hidden': 'true', text: ' ×' })])));
-        }
-    },
-
-    removeFilter: function(key) {
-        const chips = [...document.querySelectorAll('#filter-chips .filter-chip')];
-        const idx = chips.findIndex(c => c.getAttribute('data-arg') === key);
-        if (key === 'category') document.getElementById('filter-category').value = 'all';
-        else if (key === 'brand') document.getElementById('filter-brand').value = 'all';
-        else if (key === 'budget') document.getElementById('filter-budget').value = String(this.BUDGET_MAX);
-        else return;
-        this.handleFilter();
-        // The chip that had focus is gone: move to the next one, or to "Tapis".
-        const left = document.querySelectorAll('#filter-chips .filter-chip');
-        const next = left[Math.min(Math.max(idx, 0), left.length - 1)] || document.getElementById('filter-open');
-        if (next && next.offsetParent !== null) next.focus();
-    },
-
-    resetFilters: function() {
-        document.getElementById('filter-category').value = 'all';
-        document.getElementById('filter-brand').value = 'all';
-        document.getElementById('filter-budget').value = String(this.BUDGET_MAX);
-        this.handleFilter();
-    },
-
     // ---- Bottom sheets (phone only) -------------------------------------
+    SHEET_QUERY: '(max-width: 640px)',
+
     // One helper for every sheet (filters, "Lagi"): dialog role while open,
     // focus moves in and back to the opener, Tab is trapped, Escape and the
     // backdrop close it, a swipe down on its head closes it, and widening past
@@ -2679,7 +2609,7 @@ const app = {
 
     openFilterSheet: function() {
         this.openSheet(document.getElementById('filter-sheet'), document.getElementById('filter-open'),
-            document.getElementById('filter-backdrop'), document.getElementById('filter-category'));
+            document.getElementById('filter-backdrop'), document.querySelector('#filter-sheet .filter-opt[aria-pressed="true"]'));
     },
     closeFilterSheet: function() { this.closeSheet(); },
 
@@ -2821,34 +2751,12 @@ const app = {
     },
 
     renderExploreView: function() {
-        const search = document.getElementById('search-input').value.toLowerCase();
-        const category = document.getElementById('filter-category').value;
-        const brand = document.getElementById('filter-brand').value;
-        const budget = parseInt(document.getElementById('filter-budget').value);
-        const sort = document.getElementById('sort-select').value;
-
-        // A course search also matches other spellings of that course (the
-        // chat's peer strip searches by the course's most common name).
-        const course = search ? this.cleanCourse(search) : '';
-        let filtered = this.state.allSubmissions.filter(s => {
-            const matchSearch = s.laptopModel.toLowerCase().includes(search) || s.laptopBrand.toLowerCase().includes(search)
-                || s.course.toLowerCase().includes(search) || (course && this.cleanCourse(s.course).includes(course));
-            const matchCat = category === 'all' || s.courseCategory === category;
-            const matchBrand = brand === 'all' || s.laptopBrand === brand;
-            // The slider's top means no limit: dearer laptops exist.
-            const matchBudget = budget >= this.BUDGET_MAX || s.priceRm <= budget;
-            return matchSearch && matchCat && matchBrand && matchBudget;
-        });
-        this.updateFilterUi(filtered.length);
-        if (typeof ReviewWall !== 'undefined') ReviewWall.render({ shown: filtered.length, narrowed: !!search.trim() || sort !== 'helpful' || this.activeFilters().length > 0 });
-
-        if (sort === 'helpful') filtered.sort((a, b) => b.helpfulCount - a.helpfulCount);
-        if (sort === 'newest') filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-        if (sort === 'rating') filtered.sort((a, b) => b.rating - a.rating);
-        if (sort === 'price-asc') filtered.sort((a, b) => a.priceRm - b.priceRm);
-        if (sort === 'price-desc') filtered.sort((a, b) => b.priceRm - a.priceRm);
+        const filtered = ReviewFilter.apply(this.state.allSubmissions);
+        ReviewFilter.render(filtered.length);
+        if (typeof ReviewWall !== 'undefined') ReviewWall.render({ shown: filtered.length, narrowed: ReviewFilter.narrowed() });
 
         const grid = document.getElementById('explore-grid');
+        if (!filtered.length && this.state.reviewsStatus === 'ok' && this.state.allSubmissions.length) { ReviewFilter.drawNone(grid); return; }
         grid.innerHTML = '';
 
         if (this.state.reviewsStatus !== 'ok') {
@@ -2868,32 +2776,6 @@ const app = {
                         : null
                 ])
             ]));
-            return;
-        }
-
-        if (filtered.length === 0) {
-            // A category with no reviews at all (the 4 added in Phase 3b start
-            // empty) says so and points to Kongsi and the AI, instead of
-            // looking like a filter that went wrong.
-            const noneInCat = category !== 'all'
-                && !this.state.allSubmissions.some(s => s.courseCategory === category);
-            if (noneInCat) {
-                const label = this.categoryLabel(category);
-                grid.appendChild(this.el('div', { class: 'full-width text-center empty-cat' }, [
-                    this.el('p', { text: tr('reviews.none-in-cat', { label }) }),
-                    this.el('p', { class: 'empty-cat-actions' }, [
-                        this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'tab', 'data-arg': 'share', text: tr('reviews.share-yours') }),
-                        typeof advisor !== 'undefined' && advisor.enabled()
-                            ? this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'ai-open', text: tr('reviews.ask-ai-cat', { label }) })
-                            : null
-                    ])
-                ]));
-                return;
-            }
-            grid.appendChild(this.el('p', {
-                class: 'full-width text-center',
-                text: tr('reviews.none-match')
-            }));
             return;
         }
 
@@ -3245,14 +3127,14 @@ const app = {
 
     // The mascot where a page has nothing to show yet (owner, 2026-12-25). The
     // still picture is markup; mascot.js, downloaded with the pages that can
-    // be empty (showTab), makes it move.
+    // be empty (showTab), makes it move. Without a place it says nothing.
     emptyPal: function(mood, place) {
-        const lines = [1, 2, 3].map(n => tr(`pal.${place}-${n}`));
+        const lines = place ? [1, 2, 3].map(n => tr(`pal.${place}-${n}`)) : [];
         const pal = this.el('div', { class: 'empty-pal', 'data-pal': mood, 'data-lines': JSON.stringify(lines) }, [
-            this.el('p', { class: 'empty-pal-say', role: 'status', text: lines[0] }),
-            this.el('button', { type: 'button', class: 'empty-pal-tap', 'aria-label': tr('pal.tap') }, [
+            place ? this.el('p', { class: 'empty-pal-say', role: 'status', text: lines[0] }) : null,
+            this.el('button', { type: 'button', class: 'empty-pal-tap', 'aria-label': tr(place ? 'pal.tap' : 'pal.only') }, [
                 this.el('span', {}, [
-                    this.el('img', { loading: 'lazy', src: `/assets/brand/mascot-${mood}.webp`, alt: '', width: 320, height: 320 }),
+                    this.el('img', { loading: 'lazy', src: `/assets/brand/mascot-${mood === 'search' ? 'idle' : mood}.webp`, alt: '', width: 320, height: 320 }),
                     this.el('canvas', { 'aria-hidden': 'true' })
                 ])
             ])

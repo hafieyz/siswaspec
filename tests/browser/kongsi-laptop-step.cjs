@@ -152,7 +152,7 @@ const step = (p) => p.evaluate(() => app._shareStep || 1);
   // 7. Teroka shows "Tak pasti" as "tidak dinyatakan"; it is never a graphics card.
   {
     const { ctx, p, errors } = await open(browser);
-    await p.evaluate(() => { app.switchTab('explore', 'reviews'); document.getElementById('search-input').value = 'Unsure Book'; app.handleFilter(); });
+    await p.evaluate(() => { app.switchTab('explore', 'reviews'); document.getElementById('search-input').value = 'Unsure Book'; app.renderExploreView(); });
     await p.waitForTimeout(300);
     const text = await p.$eval('#explore-grid', (g) => g.textContent);
     check(/CPU tidak dinyatakan/.test(text) && /GPU tidak dinyatakan/.test(text) && !/Tak pasti/.test(text), 'Teroka card shows "CPU/GPU tidak dinyatakan", never "Tak pasti"');
@@ -163,7 +163,7 @@ const step = (p) => p.evaluate(() => app._shareStep || 1);
   }
   {
     const { ctx, p } = await open(browser, '/en/');
-    await p.evaluate(() => { app.switchTab('explore', 'reviews'); document.getElementById('search-input').value = 'Unsure Book'; app.handleFilter(); });
+    await p.evaluate(() => { app.switchTab('explore', 'reviews'); document.getElementById('search-input').value = 'Unsure Book'; app.renderExploreView(); });
     await p.waitForTimeout(300);
     const text = await p.$eval('#explore-grid', (g) => g.textContent);
     const label = await p.$eval('label[for="share-cpu-unsure"]', (l) => l.textContent.trim());

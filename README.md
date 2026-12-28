@@ -28,6 +28,7 @@ Shopee/Lazada) datang dari JSON dalam repo di bawah `data/`.
 | `advisor.js` | AI advisor: kotak Tanya, jawapan dan kad laptop. Dimuat selepas `app.js` |
 | `hero.js` | Hero Utama: kotak Tanya, chip contoh, borang kursus + bajet (desktop), hero padat, menu Komuniti |
 | `review-wall.js` | Dinding ulasan bergerak di Teroka: bila ia dipapar, dan ulasan penuh dalam dialog |
+| `review-filter.js` | Carian, penapis dan susunan ulasan di Teroka: menu dengan bilangan, tag, helaian di telefon, dan maskot bila tiada hasil |
 | `review-strip.js` | Jalur ulasan bergerak di bawah hero, bila cukup ulasan sebenar |
 | `tips-strip.js` | Soalan biasa pelajar baharu di Tanya Komuniti: baris bergerak, maskot menjawab |
 | `motion.js` | Pembantu animasi kongsi (`Motion`): ikut `prefers-reduced-motion`, berhenti bila di luar skrin |

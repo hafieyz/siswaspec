@@ -38,7 +38,7 @@ async function open(browser, jpeg, { url = '/', width = 1280, height = 900, sche
   await p.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI)); });
   await p.goto(SITE + url);
   await p.waitForFunction(() => app.state.reviewsStatus === 'ok');
-  await p.evaluate(() => { document.getElementById('sort-select').value = 'newest'; app.switchTab('explore'); app.renderExploreView(); });
+  await p.evaluate(() => { app.switchTab('explore'); app.renderExploreView(); });
   await p.waitForSelector('#explore-grid .laptop-card');
   await p.waitForTimeout(700); // the cards' entrance
   return { ctx, p, asked, errors };

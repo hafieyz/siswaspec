@@ -114,7 +114,7 @@ async function open(browser, url, opts = {}) {
     check(cats[0] === D['cat.cs'] && cats[2] === D['cat.engineering'], `${lang}: Quick Match course cards (${cats.slice(0, 3).join(', ')})`);
     const prio = await p.$$eval('#qm-prio-cards .qm-cat-name', (e) => e.map((x) => x.textContent));
     check(prio.join('|') === [D['qm.prio-performance'], D['qm.prio-balanced']].join('|'), `${lang}: Quick Match priority cards (${prio.join(', ')})`);
-    const opt = await p.$eval('#filter-category', (s) => s.options[1] && s.options[1].textContent);
+    const opt = await p.$eval('#filter-sheet .filter-opt[data-value="CS"]', (b) => b.firstChild.textContent);
     check(opt === D['cat.cs'], `${lang}: course filter options (${opt})`);
     check(await p.evaluate(() => app.categoryLabel('Health-Medicine')) === D['cat.health-medicine'], `${lang}: course tag labels`);
     const step = await p.evaluate(() => { app.showShareStep(2, false); return document.getElementById('share-step-status').textContent; });
