@@ -1,6 +1,6 @@
 # SSM certificate of partner shops
 
-Status: **waiting for the owner's approval.** Agreed over 16 questions on
+Status: approved 2026-12-28 ("Lulus dan mula bina"), approach A. Agreed over 16 questions on
 2026-12-28, then a clickable mockup:
 https://claude.ai/artifact/LKXwXGnumMtd4dfAHs9Djh
 
@@ -278,7 +278,7 @@ hand.
 
 ## Decided while writing this
 
-Not asked in the 16 questions. Say so if any is wrong.
+Not asked in the 16 questions; approved with this document.
 
 1. PDF is turned into a picture in the browser, not on the server (approach A).
 2. A card that was taken off the site needs a checked certificate to come back.
