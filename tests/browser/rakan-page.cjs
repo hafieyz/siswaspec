@@ -21,23 +21,31 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const TAPS = { open: 0, code: 0, whatsapp: 0, directions: 0, phone: 0 };
 const EMPTY = { name: 'Kedai Komputer Contoh', place: 'Cheras, Kuala Lumpur', hours: null, phone: null, whatsapp: '60123456789', services: [{ key: 'windows', priceRm: null }, { key: 'ssd', priceRm: null }], pricesOn: null, offer: null, photos: [] };
 const FULL = { ...EMPTY, hours: 'Mo-Sa 10:00-19:00; Su off', phone: '60391000000', services: [{ key: 'windows', priceRm: 50 }, { key: 'ssd', priceRm: 40 }, { key: 'screen', priceRm: null }], pricesOn: '2026-09-20', offer: { ms: '10% diskaun upah servis', en: null, code: 'UPTM10' }, photos: ['front', 'counter', 'service'].map((label, i) => ({ id: 'abc'[i].repeat(32), label })) };
-const shop = (extra) => ({ state: 'draft', canEdit: true, rev: 1, draft: copy(EMPTY), live: null, sentAt: null, rejectReason: null, askPrices: false, closedToday: false, closedFrom: null, closedTo: null, address: '12, Jalan Contoh, Cheras', lat: 3.13, lon: 101.74, loginPhone: '60123456789', plan: 'trial', endsOn: null, endedOn: null, requests: [], taps: { thisMonth: { ...TAPS }, lastMonth: { ...TAPS } }, ...extra });
+const shop = (extra) => ({ state: 'draft', canEdit: true, rev: 1, draft: copy(EMPTY), live: null, sentAt: null, rejectReason: null, askPrices: false, closedToday: false, closedFrom: null, closedTo: null, certificate: null, address: '12, Jalan Contoh, Cheras', lat: 3.13, lon: 101.74, loginPhone: '60123456789', plan: 'trial', endsOn: null, endedOn: null, requests: [], taps: { thisMonth: { ...TAPS }, lastMonth: { ...TAPS } }, ...extra });
 const live = (extra) => shop({ state: 'live', rev: 7, draft: copy(FULL), live: copy(FULL), endsOn: '2027-03-24', taps: { thisMonth: { open: 86, whatsapp: 14, directions: 23, phone: 6, code: 9 }, lastMonth: { open: 61, whatsapp: 9, directions: 17, phone: 4, code: 5 } }, ...extra });
 // Without premises (docs/specs/shops-without-premises.md): no address, no pin.
 const GOES = { address: null, lat: null, lon: null, reach: { ways: ['visit', 'campus'], campuses: ['uptm', 'ukm'] } };
 const TODAY = '2026-12-24';
+// The SSM certificate (docs/specs/ssm-certificate.md). The API says null until
+// its database has the new columns: then the page asks for nothing.
+const cert = (due, over = {}) => ({ state: due, due, reason: null, checkedOn: due === 'none' ? null : '2026-01-02', expiresOn: { soon: '2027-01-23', expired: '2026-12-24', valid: '2027-12-31' }[due] || null, ...over });
+const refused = (reason, due = 'none', over = {}) => cert(due, { state: 'rejected', reason, ...over });
+const NEEDS = ['none', 'expired', 'asked'];
 const digits = (v) => v && v.replace(/\D/g, '').replace(/^0/, '60');
 
 function fakeApi(over = {}) {
   const api = { me: null, signedIn: true, writes: [], fail: null, link: CODE, first: true, ...over };
   const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
-  const missing = (c) => [...['name', 'place', 'hours', 'whatsapp', 'services', 'photos'].filter((k) => !c[k] || c[k].length === 0)];
+  const missing = (c) => {
+    const { state, certificate: k } = api.me;
+    return [...['name', 'place', 'hours', 'whatsapp', 'services', 'photos'].filter((x) => !c[x] || c[x].length === 0), ...(k && state !== 'live' && k.state !== 'waiting' && NEEDS.includes(k.due) ? ['certificate'] : [])];
+  };
   api.handle = async (route) => {
     const req = route.request();
     const url = new URL(req.url());
     const p = url.pathname.replace('/rakan-api/', '');
     const post = req.method() === 'POST';
-    const photo = p === 'photos';
+    const photo = p === 'photos' || p === 'certificate';
     const body = post && !photo ? req.postDataJSON() : null;
     if (post) api.writes.push({ path: p + url.search, body, header: req.headers()['x-rakan'], type: req.headers()['content-type'], bytes: photo ? req.postDataBuffer() : null });
     if (api.fail) { const f = api.fail; api.fail = null; return f === 'drop' ? route.abort() : json(route, ...f); }
@@ -59,6 +67,7 @@ function fakeApi(over = {}) {
     if (p === 'closing') { me.closedFrom = body.first; me.closedTo = body.last; return json(route, 200, { status: 'saved' }); }
     if (p === 'prices-right') { me.askPrices = false; me.draft.pricesOn = me.live.pricesOn = TODAY; return json(route, 200, { status: 'saved' }); }
     if (p === 'requests') { if (!me.requests.includes(body.kind)) me.requests.push(body.kind); return json(route, 202, { status: 'ok' }); }
+    if (p === 'certificate') { me.certificate = { ...me.certificate, state: 'waiting', reason: null }; return json(route, 201, { status: 'waiting' }); }
     if (photo) { const f = { id: 'def'[me.rev % 3].repeat(32), label: url.searchParams.get('label') }; me.draft.photos.push(f); me.rev++; return json(route, 201, { id: f.id, rev: me.rev }); }
     if (body.rev !== me.rev) return json(route, 409, { detail: 'stale' });
     if (p === 'discard') { me.draft = copy(me.live); me.rev++; me.sentAt = me.rejectReason = null; return json(route, 200, { rev: me.rev }); }
@@ -105,6 +114,15 @@ const step = (p) => p.textContent('.rs-next h2');
 const focus = (p) => p.evaluate(() => document.activeElement.textContent.trim() || document.activeElement.getAttribute('aria-label') || document.activeElement.tagName);
 const clean = async (p, errors, what) => { const bad = await p.evaluate(() => [window.__csp, window.__pwned]); check(!errors.length && !bad[0].length && !bad[1], `${what}: no errors, no CSP violations (${JSON.stringify([errors, bad])})`); };
 const image = async (p, w = 2400, h = 1800) => Buffer.from(await p.evaluate(([a, b]) => { const c = document.createElement('canvas'); c.width = a; c.height = b; c.getContext('2d').fillRect(0, 0, a, b); return c.toDataURL('image/png').split(',')[1]; }, [w, h]), 'base64');
+
+// A picture as the API gets it: its size, and how much of each half is dark.
+const picture = (p, bytes) => p.evaluate(async (b) => {
+  const img = new Image(); img.src = 'data:image/jpeg;base64,' + b; await img.decode();
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const dark = (y) => { const d = g.getImageData(0, y, c.width, c.height / 2).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 90) n++; return n / (d.length / 4); };
+  return { w: c.width, h: c.height, top: dark(0), bottom: dark(c.height / 2) };
+}, bytes.toString('base64'));
 
 const BADGE = '<!DOCTYPE html><html lang="ms"><title>SiswaSpecs</title><body><a href="https://siswaspecs.com/">Kedai rakan</a></body></html>'; // the real one is the API's
 const parts = {
@@ -673,6 +691,210 @@ const parts = {
     await ctx.close();
   },
 
+  // The SSM certificate of a new shop: the fifth step, sent as one picture.
+  async 'sijil baru'(browser) {
+    const api = fakeApi({ me: shop({ draft: copy(FULL), certificate: cert('none') }) });
+    const { ctx, p, errors } = await open(browser, api);
+    const library = []; p.on('request', (r) => { if (/pdfjs/.test(r.url())) library.push(r.url()); });
+    const li = p.locator('.rs-steps li').nth(4);
+    check(/4 daripada 5 siap\. Kad anda belum dilihat pelajar\./.test(await p.textContent('.rs')) && same(await gold(p), ['Sambung: Sijil SSM']) && await li.textContent() === '5Sijil SSMGambar atau PDF. Pelajar tidak nampak sijil ini.Isi', `a fifth step (${await li.textContent()})`);
+    check(await p.locator('.rs-steps li').last().locator('.rs-nb').textContent() === '+', 'the offer stays last, as a choice');
+    await p.locator('.rs .btn-primary').click();
+    await h1(p, 'Sijil SSM');
+    check(same(await gold(p), []) && same(await p.$$eval('.sm-eg li b', (e) => e.map((x) => x.textContent)), ['Nama perniagaan', 'Nombor pendaftaran', 'Tarikh luput', 'Alamat perniagaan']) && await p.locator('.sm-pic[role=img]').getAttribute('aria-label') === 'Contoh sijil dengan empat bahagian bertanda' && /CONTOH/.test(await p.textContent('.sm-pic')), 'an example first, with what we need to see; nothing to send yet');
+    check(/Jangan hantar “Maklumat Perniagaan”/.test(await p.textContent('.sm-only')) && /Sdn\. Bhd\. atau PLT\?/.test(await p.textContent('.sm-co')) && /Fail dipadam sebaik sahaja kami selesai semak/.test(await p.textContent('.sm-keep')) && /sebelum kadnya dipaparkan/.test(await p.textContent('.rs')), 'which document not to send, and what happens to the file');
+    const file = p.locator('.rs input[type=file]');
+    const no = async (f, text, what) => { await file.setInputFiles(f); check(await says(p, text) && same(await gold(p), []) && await p.locator('.sm-drop').isEnabled(), what); };
+    await no({ name: 'sijil.docx', mimeType: 'application/msword', buffer: Buffer.from('x') }, 'Pilih fail JPG, PNG, WebP atau PDF.', 'another kind of file is named');
+    await no({ name: 'besar.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(10 * 1024 * 1024 + 1) }, 'Fail ini lebih besar daripada 10 MB. Ambil gambar biasa atau pilih PDF yang lebih kecil.', 'over 10 MB is stopped here');
+    await no({ name: 'rosak.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') }, 'Gambar ini tidak dapat dibaca. Ambil semula gambar sijil itu.', 'a picture that can\'t be read says so');
+    await file.setInputFiles({ name: `${XSS.replace('/', '')}.png`, mimeType: 'image/png', buffer: await image(p, 1800, 2400) });
+    await p.locator('.sm-file:visible').waitFor();
+    check(same(await gold(p), ['Hantar sijil']) && await p.textContent('.sm-fn b') === `${XSS}.png` && await p.textContent('.sm-fn small') === 'Gambar' && await p.locator('.sm-thumb img').getAttribute('src').then((x) => x.startsWith('data:image/jpeg')) && !await p.locator('.sm-drop').isVisible(), 'a picture is ready to send: its name as text, and what it looks like');
+    check(await focus(p) === 'Tukar' && await p.textContent('.sm-yours .rs-error') === '', 'the focus is on changing it, and the old error is gone');
+    await file.setInputFiles({ name: 'x.txt', mimeType: 'text/plain', buffer: Buffer.from('x') });
+    check(await says(p, 'Pilih fail JPG, PNG, WebP atau PDF.') && await p.textContent('.sm-fn b') === `${XSS}.png` && same(await gold(p), ['Hantar sijil']), 'a wrong second choice leaves the first');
+    check(!library.length, `no PDF was chosen: its reader is not downloaded (${library})`);
+    await press(p, 'Kembali ke halaman kedai');
+    check(await p.locator('.rs-ask:visible').count() === 1, 'leaving without sending asks first');
+    await press(p, 'Terus mengisi');
+    api.fail = 'drop';
+    await press(p, 'Hantar sijil');
+    check(await says(p, 'Sijil belum dihantar. Semak internet anda, kemudian cuba lagi.') && same(await gold(p), ['Hantar sijil']) && await p.locator('.rs .btn-primary').isEnabled(), 'no connection: said, and the file is still there');
+    api.fail = [503, { detail: 'photos not available' }];
+    await press(p, 'Hantar sijil');
+    check(await says(p, 'Sijil tidak dapat dihantar sekarang. Cuba lagi nanti.'), 'our side down: not called a photo');
+    api.fail = [422, { detail: 'not a photo' }];
+    await press(p, 'Hantar sijil');
+    check(await says(p, 'Gambar ini tidak dapat dibaca. Ambil semula gambar sijil itu.'), 'refused as a picture: said');
+    await press(p, 'Hantar sijil');
+    check(await says(p, 'Sijil dihantar. Kami akan semak dan hubungi anda melalui WhatsApp.') && /5 daripada 5 siap/.test(await p.textContent('.rs')), 'sent, and counted before we have checked it');
+    const up = api.writes.at(-1);
+    const seen = await picture(p, up.bytes);
+    check(up.path === 'certificate' && up.type === 'image/jpeg' && up.header === '1' && seen.w === 1500 && seen.h === 2000, `one JPEG, 2,000 pixels on the long side (${up.path}, ${up.type}, ${seen.w} x ${seen.h})`);
+    check(/is-done/.test(await li.getAttribute('class')) && /is-new/.test(await li.getAttribute('class')) && /Dihantar, sedang disemak/.test(await li.textContent()) && same(await gold(p), ['Hantar untuk semakan']), 'the step is done, and the page can be sent');
+    await p.locator('.rs .btn-primary').click();
+    await p.waitForSelector('.celebrate');
+    check(await p.textContent('.celebrate h2') === 'Halaman dan sijil anda sedang disemak' && same(await gold(p), []), 'the last page names both');
+    await press(p, 'Lihat atau ubah apa yang dihantar');
+    await li.locator('button').click();
+    await h1(p, 'Sijil SSM');
+    check(/Sijil anda sudah kami terima/.test(await p.textContent('.rs')) && /Sedang disemak/.test(await p.textContent('.rs')) && await p.textContent('.sm-fn b') === `${XSS}.png` && same(await gold(p), []) && await p.locator('.sm-eg').count() === 0, 'a certificate that waits says so');
+    await press(p, 'Tukar fail');
+    check(await p.locator('.sm-drop').isVisible() && await p.locator('.sm-eg').count() === 1, 'and can be changed until then');
+    await p.goBack(); await p.waitForSelector('.is-home');
+    await p.reload(); await p.waitForSelector('.celebrate');
+    await press(p, 'Lihat atau ubah apa yang dihantar');
+    await li.locator('button').click();
+    check(await h1(p, 'Sijil SSM') && await p.locator('.sm-file').count() === 0, 'loaded again: no name, because we never send the file back');
+    await clean(p, errors, 'new shop certificate');
+    await ctx.close();
+  },
+
+  // A PDF becomes one picture in the browser, under the site's own CSP.
+  async 'sijil pdf'(browser) {
+    const maker = await browser.newPage();
+    const pdf = async (n) => { await maker.setContent(Array.from({ length: n }, (_, i) => `<h1 style="break-before:${i ? 'page' : 'auto'};font:700 60px serif">CERTIFICATE ${i + 1}</h1><p style="font:30px serif">${'REGISTRATION NO. 202601012345 '.repeat(12)}</p>`).join('')); return maker.pdf({ format: 'A4' }); };
+    const [one, two, three] = [await pdf(1), await pdf(2), await pdf(3)];
+    await maker.close();
+    const api = fakeApi({ me: live({ certificate: cert('none') }) });
+    const { ctx, p, errors } = await open(browser, api);
+    const choose = (buffer, name = 'sijil.pdf', mimeType = 'application/pdf') => p.locator('.rs input[type=file]').setInputFiles({ name, mimeType, buffer });
+    const send = async (buffer, ...how) => {
+      await row(p, 'Sijil SSM').click();
+      if (await p.getByRole('button', { name: 'Tukar fail', exact: true }).count()) await press(p, 'Tukar fail');
+      await choose(buffer, ...how);
+      await p.locator('.sm-file:visible').waitFor({ timeout: 20000 });
+      const kind = await p.textContent('.sm-fn small');
+      await press(p, 'Hantar sijil');
+      await p.waitForSelector('.is-home');
+      return { kind, ...await picture(p, api.writes.at(-1).bytes), type: api.writes.at(-1).type };
+    };
+    const a = await send(one);
+    check(a.kind === 'Fail PDF' && a.type === 'image/jpeg' && a.w === 1414 && a.h === 2000 && a.top > 0.01, `a PDF is sent as a picture, 2,000 pixels high, with its words (${JSON.stringify(a)})`);
+    const b = await send(two, 'sijil', ''); // some phones give no type and no ending
+    check(b.kind === 'Fail PDF' && b.w === 1414 && b.h === 4000 && b.top > 0.01 && b.bottom > 0.01, `two pages go under each other (${JSON.stringify(b)})`);
+    await row(p, 'Sijil SSM').click();
+    await press(p, 'Tukar fail');
+    const sent = api.writes.length;
+    for (const [f, text, what] of [
+      [three, 'PDF ini ada lebih 2 halaman. Hantar sijil sahaja, bukan Maklumat Perniagaan.', 'three pages is not a certificate'],
+      [Buffer.from('%PDF-1.7 broken'), 'PDF ini tidak dapat dibuka. Ambil gambar sijil itu dan hantar gambarnya.', 'a broken PDF: send a picture instead']]) {
+      await choose(f);
+      await p.waitForFunction((t) => document.querySelector('.sm-yours .rs-error').textContent === t, text, { timeout: 20000 }).catch(() => {});
+      check(await says(p, text) && same(await gold(p), []) && await p.locator('.sm-drop').isEnabled(), what);
+    }
+    const blank = await (async () => { const m = await browser.newPage(); await m.setContent('<p>&nbsp;</p>'); const x = await m.pdf({ format: 'A4' }); await m.close(); return x; })();
+    await choose(blank);
+    check(await says(p, 'PDF ini tidak dapat dibuka. Ambil gambar sijil itu dan hantar gambarnya.') && api.writes.length === sent, 'a page that comes out empty is not sent');
+    await clean(p, errors.filter((e) => !/^Warning/.test(e)), 'certificate as PDF');
+    await ctx.close();
+
+    const off = await open(browser, fakeApi({ me: live({ certificate: cert('none') }) }), { lang: 'en' });
+    await off.ctx.route(/pdfjs/, (r) => r.abort());
+    await row(off.p, 'SSM certificate').click();
+    await off.p.locator('.rs input[type=file]').setInputFiles({ name: 'a.pdf', mimeType: 'application/pdf', buffer: one });
+    check(await says(off.p, "This PDF can't be opened. Take a picture of the certificate and send that."), 'an old phone or a lost connection: send a picture');
+    await off.ctx.close();
+  },
+
+  // A live shop: one reminder at the top, gone while a file waits.
+  async 'sijil hidup'(browser) {
+    const all = {
+      ms: { row: 'Sijil SSM', up: 'Muat naik', cards: [
+        [cert('none'), 'Perlu dibuat', 'Muat naik sijil SSM anda', 'Kami kini semak sijil setiap kedai rakan. Kad anda kekal dipaparkan.', 'Muat naik sijil', 'Belum disemak'],
+        [cert('asked'), 'Perlu dibuat', 'Hantar sijil SSM terkini', 'Kami perlu semak semula sijil anda. Kad anda kekal dipaparkan.', 'Muat naik sijil', 'Perlu disemak semula'],
+        [cert('soon'), 'Tinggal 30 hari', 'Sijil SSM luput pada 23 Januari 2027', 'Perbaharui di SSM, kemudian muat naik sijil baharu di sini.', 'Muat naik sijil baharu', 'Sah hingga 23 Januari 2027'],
+        [cert('expired'), 'Sudah luput', 'Sijil SSM luput pada 24 Disember 2026', 'Kad anda masih dipaparkan. Kami mungkin turunkannya jika sijil baharu belum diterima.', 'Muat naik sijil baharu', 'Luput pada 24 Disember 2026'],
+        [refused('ic'), 'Belum lulus', 'Sijil SSM perlu dihantar semula', 'Fail itu menunjukkan nombor IC. Hantar helaian sijil sahaja.Fail tadi sudah kami padam.', 'Muat naik semula', 'Fail itu menunjukkan nombor IC. Hantar helaian sijil sahaja.'],
+        [refused('unchecked', 'soon'), 'Belum lulus', 'Sijil SSM perlu dihantar semula', 'Fail tadi sudah dipadam kerana belum disemak dalam 30 hari. Sila hantar semula.', 'Muat naik semula', 'Fail tadi sudah dipadam kerana belum disemak dalam 30 hari. Sila hantar semula.']],
+      calm: [[cert('valid'), 'Sah hingga 31 Disember 2027', 'Kemas kini'], [cert('valid', { expiresOn: null }), 'Disahkan pada 2 Januari 2026', 'Kemas kini'], [cert('expired', { state: 'waiting' }), 'Sedang disemak', 'Lihat'], [refused('blurry', 'valid'), 'Gambar kabur. Ambil semula di tempat terang, dengan seluruh sijil dalam gambar.', 'Muat naik']] },
+      en: { row: 'SSM certificate', up: 'Upload', cards: [
+        [cert('none'), 'To do', 'Upload your SSM certificate', 'We now check the certificate of every partner shop. Your card stays up.', 'Upload certificate', 'Not checked yet'],
+        [cert('asked'), 'To do', 'Send your latest SSM certificate', 'We need to check it again. Your card stays up.', 'Upload certificate', 'Needs another check'],
+        [cert('soon', { expiresOn: '2026-12-25' }), '1 day left', 'Your SSM certificate expires on 25 December 2026', 'Renew it with SSM, then upload the new certificate here.', 'Upload new certificate', 'Valid until 25 December 2026'],
+        [cert('expired'), 'Expired', 'Your SSM certificate expired on 24 December 2026', 'Your card is still up. We may take it down if we do not get a new certificate.', 'Upload new certificate', 'Expired on 24 December 2026'],
+        [refused('mismatch', 'expired'), 'Not approved', 'Please send your SSM certificate again', "The name or number does not match your shop's details.We have deleted the last file.", 'Upload again', "The name or number does not match your shop's details."]],
+      calm: [[cert('valid'), 'Valid until 31 December 2027', 'Update'], [cert('none', { state: 'waiting' }), 'Being checked', 'See'], [refused('other', 'valid'), 'That file is not an SSM registration certificate. See the example on the upload page.', 'Upload']] }
+    };
+    for (const [lang, w] of Object.entries(all)) {
+      for (const [k, tag, title, text, button, small] of w.cards) {
+        const { ctx, p, errors } = await open(browser, fakeApi({ me: live({ certificate: k }) }), { lang });
+        const card = p.locator('.rs-grid > .rs-ssm');
+        const said = [await card.locator('.rs-badge').textContent(), await card.locator('h2').textContent(), (await card.locator('p').allTextContents()).join(''), await gold(p)];
+        check(same(said, [tag, title, text, [button]]) && await p.locator('.rs-next').count() === 0 && await card.locator('.rs-mascot img').count() === 1 && await card.evaluate((e) => e === e.parentNode.firstElementChild), `${lang} ${k.state} ${k.due}: one card on top, one gold button (${JSON.stringify(said)})`);
+        check(await row(p, w.row).textContent() === `${w.row}${small}${w.up}` && !/Nanti|Later/.test(await card.textContent()), `${lang} ${k.state} ${k.due}: the row says the same, and it can't be put off (${await row(p, w.row).textContent()})`);
+        await clean(p, errors, `${lang} ${k.state} ${k.due}`);
+        await ctx.close();
+      }
+      for (const [k, small, go] of w.calm) {
+        const { ctx, p } = await open(browser, fakeApi({ me: live({ certificate: k }) }), { lang });
+        check(await p.locator('.rs-ssm').count() === 0 && await p.locator('.rs-next').count() === 1 && await row(p, w.row).textContent() === `${w.row}${small}${go}`, `${lang} ${k.state} ${k.due}: only the row (${await row(p, w.row).textContent()})`);
+        await ctx.close();
+      }
+    }
+
+    // Something else has to be done as well: it stays, without a second gold button.
+    const price = { draft: { ...copy(FULL), services: [{ key: 'windows', priceRm: 55 }] } };
+    for (const [me, title, button] of [[{ ...price, rejectReason: 'Harga?' }, 'Servis dan harga', 'Betulkan servis dan harga'], [price, 'Perubahan belum dihantar', 'Hantar untuk semakan'], [{ endsOn: '2027-01-05' }, 'Tinggal 12 hari lagi', 'Minta sambung'], [{ askPrices: true }, 'Harga masih betul?', 'Ya, masih betul']]) {
+      const { ctx, p } = await open(browser, fakeApi({ me: live({ ...me, certificate: cert('expired') }) }));
+      check(await step(p) === title && await p.getByRole('button', { name: button, exact: true }).isVisible() && same(await gold(p), ['Muat naik sijil baharu']), `with a reminder: "${title}" can still be done (${JSON.stringify(await gold(p))})`);
+      await ctx.close();
+    }
+
+    const api = fakeApi({ me: live({ certificate: refused('blurry', 'expired') }) });
+    const { ctx, p, errors } = await open(browser, api);
+    await press(p, 'Muat naik semula');
+    await h1(p, 'Sijil SSM');
+    check(/Belum lulus.*Gambar kabur\./.test(await p.textContent('.rs-card.is-no')) && await p.locator('.sm-eg').count() === 1, 'the reason is on the upload page too');
+    await p.locator('.rs input[type=file]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: await image(p, 800, 1000) });
+    await press(p, 'Hantar sijil');
+    check(await says(p, 'Sijil dihantar. Kami akan semak dan hubungi anda melalui WhatsApp.') && await p.locator('.rs-ssm').count() === 0 && /Sedang disemak/.test(await row(p, 'Sijil SSM').textContent()), 'sent: the reminder goes away');
+    const small = await picture(p, api.writes.at(-1).bytes);
+    check(small.w === 800 && small.h === 1000, 'a small picture is not made larger');
+    api.me.certificate = cert('valid');
+    await p.reload(); await p.waitForSelector('.is-home');
+    await row(p, 'Sijil SSM').click();
+    check(await h1(p, 'Sijil SSM') && /Kad anda kekal dipaparkan sementara kami semak/.test(await p.textContent('.rs')) && await p.locator('.sm-drop').isVisible(), 'a new certificate can be sent at any time');
+    await clean(p, errors, 'live shop certificate');
+    await ctx.close();
+
+    const over = await open(browser, fakeApi({ me: live({ state: 'ended', canEdit: false, live: null, endedOn: '2026-12-01', certificate: cert('expired') }) }));
+    check(!/SSM/.test(await over.p.textContent('.rs')), 'an ended shop is not asked');
+    await over.ctx.close();
+  },
+
+  // A new shop whose certificate was refused, before and after sending its page.
+  async 'sijil ditolak'(browser) {
+    const api = fakeApi({ me: shop({ draft: copy(FULL), certificate: refused('expired') }) });
+    const { ctx, p, errors } = await open(browser, api);
+    const li = p.locator('.rs-steps li').nth(4);
+    check(/Sijil SSM perlu dihantar semula.*Belum lulus.*Sijil itu sudah luput\. Perbaharui di SSM, kemudian hantar sijil baharu\./.test(await p.textContent('.rs-card.is-no')) && same(await gold(p), ['Muat naik semula']) && /is-back/.test(await li.getAttribute('class')) && /4 daripada 5 siap/.test(await p.textContent('.rs')), 'refused: the step opens again, with the reason');
+    await p.locator('.rs .btn-primary').click();
+    check(await h1(p, 'Sijil SSM') && await p.locator('.rs-card.is-no').count() === 1, 'and leads to the upload');
+    await clean(p, errors, 'refused certificate');
+    await ctx.close();
+    for (const [k, title, button] of [[refused('blurry'), 'Sijil SSM perlu dihantar semula', 'Muat naik semula'], [cert('none'), 'Muat naik sijil SSM anda', 'Muat naik sijil'], [cert('expired'), 'Sijil SSM luput pada 24 Disember 2026', 'Muat naik sijil baharu']]) {
+      const s = await open(browser, fakeApi({ me: shop({ draft: copy(FULL), sentAt: '2026-12-24T04:00:00Z', certificate: k }) }));
+      check(await s.p.locator('.rs-card h2').first().textContent() === title && same(await gold(s.p), [button]) && await s.p.locator('.celebrate').count() === 1 && !/masih dipaparkan|kekal dipaparkan/.test(await s.p.textContent('.rs')), `page sent, certificate ${k.state}: what is missing comes first (${JSON.stringify(await gold(s.p))})`);
+      await press(s.p, button);
+      check(await h1(s.p, 'Sijil SSM'), 'and opens the upload');
+      await s.ctx.close();
+    }
+    const fine = await open(browser, fakeApi({ me: shop({ draft: copy(FULL), sentAt: '2026-12-24T04:00:00Z', certificate: cert('valid') }) }));
+    check(await fine.p.textContent('.celebrate h2') === 'Halaman anda sedang disemak' && same(await gold(fine.p), []), 'a checked certificate: only the page is being checked');
+    await press(fine.p, 'Lihat atau ubah apa yang dihantar');
+    check(/Disahkan, sah hingga 31 Disember 2027/.test(await fine.p.locator('.rs-steps li').nth(4).textContent()), 'and the step has its date');
+    await fine.ctx.close();
+    // Another tab: the API still says no, in the words of this page.
+    const late = fakeApi({ me: shop({ draft: copy(FULL), certificate: cert('valid') }) });
+    const t = await open(browser, late);
+    late.me.certificate = refused('mismatch');
+    await press(t.p, 'Hantar untuk semakan');
+    check(await says(t.p, 'Sambung: Sijil SSM') && same(await gold(t.p), ['Muat naik semula']), 'refused meanwhile: the page is not sent, and says what is left');
+    await t.ctx.close();
+  },
+
   async rest(browser) {
     const over = fakeApi({ me: live({ state: 'ended', canEdit: false, live: null, endedOn: '2026-12-01' }) });
     const a = await open(browser, over);
@@ -733,6 +955,13 @@ const pages = {
   ditolak: [{ me: live({ rejectReason: 'Harga pasang SSD RM450 nampak tersilap. Boleh semak semula?', draft: { ...copy(FULL), services: [{ key: 'ssd', priceRm: 450 }] } }) }],
   kosong: [{ me: live({ draft: { ...copy(FULL), offer: null, photos: FULL.photos.slice(0, 1) }, live: { ...copy(FULL), offer: null, photos: FULL.photos.slice(0, 1) }, taps: { thisMonth: { ...TAPS }, lastMonth: { ...TAPS } }, endsOn: '2027-01-05' }) }],
   tiadakedai: [{ me: live({ ...GOES, closedToday: true }) }],
+  sijilstep: [{ me: shop({ draft: copy(FULL), certificate: cert('none') }) }],
+  sijilsemula: [{ me: shop({ draft: copy(FULL), certificate: refused('blurry') }) }],
+  sijildisemak: [{ me: shop({ draft: copy(FULL), sentAt: '2026-12-24T04:00:00Z', certificate: refused('mismatch') }) }],
+  sijilbelum: [{ me: live({ certificate: cert('none') }) }],
+  sijilluput: [{ me: live({ askPrices: true, certificate: cert('expired') }) }],
+  sijiltolak: [{ me: live({ certificate: refused('blurry', 'soon') }) }],
+  sijilsah: [{ me: live({ certificate: refused('unchecked', 'valid') }) }],
   tamat: [{ me: live({ state: 'ended', canEdit: false, live: null, endedOn: '2026-12-01' }) }],
 };
 const EDIT = { harga: 'Harga', foto: 'Foto', tawaran: 'Tawaran', waktu: 'Waktu', alamat: 'Alamat', lencana: 'Lencana laman web' };
@@ -756,6 +985,19 @@ for (const [width, scheme, lang] of [[320, 'light', 'ms'], [390, 'dark', 'ms'], 
     for (const [name, [state, how]] of Object.entries(pages)) {
       const { ctx, p } = await open(browser, fakeApi(copy(state)), { width, scheme, lang, ...how });
       await look(p, name);
+      await ctx.close();
+    }
+    // The upload page: empty, refused, with a file, and one that waits.
+    for (const [name, k] of [['sijil', cert('none')], ['sijil-semula', refused('blurry')], ['sijil-tunggu', cert('none', { state: 'waiting' })]]) {
+      const { ctx, p } = await open(browser, fakeApi({ me: live({ certificate: k }) }), { width, scheme, lang });
+      await row(p, lang === 'en' ? 'SSM certificate' : 'Sijil SSM').click();
+      await p.waitForSelector('.is-edit');
+      await look(p, name);
+      if (name === 'sijil') {
+        await p.locator('.rs input[type=file]').setInputFiles({ name: 'sijil-kedai-yang-namanya-sangat-panjang-sekali-2026-12-24.png', mimeType: 'image/png', buffer: await image(p, 900, 1200) });
+        await p.locator('.sm-file:visible').waitFor();
+        await look(p, 'sijil-fail');
+      }
       await ctx.close();
     }
     if (lang === 'en') return;

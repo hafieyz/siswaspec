@@ -13,6 +13,14 @@ const ROOT_EXT = /\.(html|js|css)$/; // index.html, app.js, styles.css … (conf
 
 if (!existsSync(join(DIST, 'islands', 'loader.js'))) throw new Error('dist/islands/loader.js missing: run vite build first');
 for (const d of DIRS) cpSync(join(ROOT, d), join(DIST, d), { recursive: true });
+// Reads a PDF in the browser on a partner shop's page (rakan-ssm.js); nothing
+// else loads it. .js, not .mjs, so that every server gives the right type.
+const PDFJS = join(ROOT, 'node_modules', 'pdfjs-dist');
+for (const [from, to] of [
+  ['legacy/build/pdf.min.mjs', 'pdf.min.js'], ['legacy/build/pdf.worker.min.mjs', 'pdf.worker.min.js'], ['LICENSE', 'LICENSE.txt'],
+  // Pictures inside scanned PDFs, without WebAssembly (our CSP does not allow it).
+  ...['jbig2_nowasm_fallback.js', 'openjpeg_nowasm_fallback.js', 'LICENSE_JBIG2', 'LICENSE_PDFJS_JBIG2', 'LICENSE_OPENJPEG', 'LICENSE_PDFJS_OPENJPEG'].map((f) => ['wasm/' + f, f.endsWith('.js') ? f : f + '.txt']),
+]) cpSync(join(PDFJS, from), join(DIST, 'vendor', 'pdfjs', to));
 const rootFiles = readdirSync(ROOT).filter((f) => ROOT_EXT.test(f) && statSync(join(ROOT, f)).isFile());
 for (const f of [...FILES, ...rootFiles]) {
   cpSync(join(ROOT, f), join(DIST, f));

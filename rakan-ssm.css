@@ -1,0 +1,67 @@
+/* The SSM certificate on a partner shop's page (rakan-ssm.js, after
+   rakan-shop.css). The example keeps its paper colours in the dark theme. */
+
+/* The example, and what to look for */
+.sm-eg { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 1.1rem; align-items: center; }
+.sm-pic, .sm-cert { display: block; box-sizing: border-box; width: 100%; height: auto; }
+.sm-pic { padding: 12px 14px 10px 10px; border-radius: 12px; background: var(--paper-3); }
+.sm-cert { overflow: visible; filter: drop-shadow(0 2px 6px oklch(20% 0.02 60 / 0.28)); }
+.sm-eg ol { display: grid; gap: 0.7rem; margin: 0; padding: 0; list-style: none; }
+.sm-eg li { position: relative; display: grid; margin: 0; padding-left: 38px; min-height: 28px; line-height: 1.35; }
+.sm-eg li::before { content: attr(data-n); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 27px; height: 27px; border-radius: 50%; background: #a34d08; color: #fffdf6; font-size: 0.875rem; font-weight: 700; }
+.sm-eg small { font-size: 0.8125rem; color: var(--ink-2); }
+.rs .sm-co { margin: 1rem 0 0; font-size: var(--text-sm); }
+.rs .sm-only { display: flex; gap: 0.55rem; align-items: flex-start; margin: 1rem 0 0; padding: 0.7rem 0.8rem; border-radius: 10px; background: var(--accent-wash); font-size: var(--text-sm); font-weight: 600; }
+.sm-only .rs-i { color: var(--accent-deep); }
+
+/* Choosing a file */
+.sm-drop { display: grid; place-content: center; justify-items: center; gap: 0.4rem; box-sizing: border-box; width: 100%; min-height: 104px; padding: 1rem; border: 2px dashed var(--control-border); border-radius: 12px; background: var(--accent-wash); color: var(--accent-deep); font: 600 1rem var(--font-body); cursor: pointer; }
+.sm-drop:hover { border-color: var(--accent-deep); }
+.sm-drop:disabled { cursor: progress; }
+.sm-drop .rs-i svg { width: 26px; height: 26px; }
+.rs .sm-drop + p { margin: 0.6rem 0 0; }
+.rs .sm-yours .rs-error { margin-top: 0.6rem; }
+.sm-file { display: flex; align-items: center; gap: 0.9rem; margin: 0.25rem 0 0.75rem; padding: 0.7rem; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); }
+.sm-thumb { flex: none; width: 84px; height: 84px; overflow: hidden; border-radius: 7px; background: var(--paper-3); }
+.sm-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.sm-fn { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
+.sm-fn small { font-size: 0.8125rem; color: var(--ink-2); }
+.sm-file .rs-link { justify-content: center; min-width: 44px; }
+.rs .sm-look { margin: 0; font-weight: 600; }
+.rs .sm-keep { display: flex; gap: 0.55rem; align-items: flex-start; margin: 0.25rem 0 0; }
+.sm-keep .rs-i { margin-top: 0.15rem; }
+.is-edit > h1 + .rs-card { margin-top: 0.75rem; }
+
+/* Sent back: the step and the row */
+.is-back .rs-nb { border-color: var(--danger); color: var(--danger); }
+.rs .is-back .rs-tx small, .rs .sm-no { font-weight: 600; color: color-mix(in srgb, var(--danger) 85%, var(--ink)); }
+
+/* The reminder, above everything else on a live shop's page */
+.rs-ssm { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) 132px; align-items: center; gap: 1rem; border-color: var(--accent); background: var(--accent-wash); }
+.rs-ssm.is-no { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 9%, var(--card)); }
+.rs .rs-ssm h2 { margin: 0.55rem 0 0.25rem; font-size: var(--text-lg); }
+.rs .rs-ssm .btn-primary { margin-top: 0.4rem; }
+.rs-ssm .rs-mascot { width: 132px; height: 132px; }
+.rs-ssm .rs-badge { background: var(--card); }
+/* No next step beside the card: opening today takes its place too. */
+.is-short .rs-today { grid-row: span 2; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+.is-short .rs-today > .rs-line { width: 100%; }
+
+@media (max-width: 900px) {
+    .rs-ssm { order: -2; }
+    .is-short .rs-today { grid-row: auto; }
+}
+@media (max-width: 560px) {
+    .sm-eg { grid-template-columns: minmax(0, 1fr); }
+    .rs .rs-ssm { grid-template-columns: minmax(0, 1fr) 84px; align-items: start; gap: 0.5rem 0.75rem; }
+    .rs-ssm-t { display: contents; }
+    .rs-ssm .rs-badge { justify-self: start; }
+    .rs-ssm .rs-mascot { grid-area: 1 / 2 / 3 / 3; width: 84px; height: 84px; }
+    .rs .rs-ssm :is(h2, p) { margin: 0; }
+    .rs .rs-ssm h2 { grid-column: 1; font-size: var(--text-md); }
+    .rs-ssm :is(p, .btn-primary) { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .sm-mark { transform-box: fill-box; transform-origin: 100% 0; animation: rs-badge 0.45s calc(var(--i) * 0.16s) cubic-bezier(0.3, 1.4, 0.5, 1) backwards; }
+    .is-edit .sm-thumb { animation: rs-pop 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+}
