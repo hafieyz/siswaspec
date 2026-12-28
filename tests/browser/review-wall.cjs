@@ -20,7 +20,7 @@ const SUBS = [
   row('photo', 24, { name: 'Aina Sofea', university: 'Universiti Malaya', course: 'Perakaunan', laptopBrand: 'Acer', laptopModel: 'Swift 3', hasPhoto: true, reviewText: LONG }),
   row('broken', 23, { name: 'Badrul', laptopModel: 'Broken 1', hasPhoto: true }),
   row('evil', 22, { name: XSS, laptopModel: XSS, reviewText: XSS }),
-  row('dear', 21, { name: 'Danial', laptopModel: 'Dear 1', priceRm: 18000 }), // above the budget slider's top
+  row('dear', 21, { name: 'Danial', laptopModel: 'Dear 1', priceRm: 18000 }),
   ...FIXTURE.submissions,
 ];
 
@@ -178,17 +178,15 @@ async function axe(p) {
     check(new RegExp(`Hasil carian.*${n} ulasan`).test(await head(p)), `with its own heading and count (${await head(p)})`);
     await p.fill('#search-input', ''); await p.waitForTimeout(150);
     check(await shown(p, '.review-wall') && !still(await moved(p)), 'clearing it brings the moving wall back');
-    await p.selectOption('#filter-brand', 'Acer'); await p.waitForTimeout(100);
-    check(!await shown(p, '.review-wall'), 'a filter shows still cards'); await p.selectOption('#filter-brand', 'all');
-    await p.selectOption('#sort-select', 'price-asc'); await p.waitForTimeout(100);
-    check(!await shown(p, '.review-wall'), 'a chosen order shows still cards'); await p.selectOption('#sort-select', 'helpful');
+    const pick = async (key, value) => { await p.click('#filter-' + key); await p.click(`.pick-menu [data-value="${value}"]`); await p.waitForTimeout(100); };
+    await pick('brand', 'Acer');
+    check(!await shown(p, '.review-wall'), 'a filter shows still cards'); await pick('brand', 'all');
     check(await p.$eval('#reviews-all', (b) => b.innerText.trim()) === 'Lihat semua ulasan', 'the link says "Lihat semua ulasan"');
     await p.click('#reviews-all'); await p.waitForTimeout(100);
     check(!await shown(p, '.review-wall') && await p.$$eval('#explore-grid .laptop-card', (e) => e.length) === SUBS.length, 'it lists every review, still');
-    const budget = (v) => p.$eval('#filter-budget', (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, v);
     const dear = () => p.$$eval('#explore-grid .laptop-model', (e) => e.some((x) => x.textContent === 'Dear 1'));
-    const atTop = await dear(); await budget('9500'); const below = await dear(); await budget('10000');
-    check(atTop && !below, `the budget at its top hides nothing, lower it does (${atTop}, ${below})`);
+    const any = await dear(); await pick('price', 'high'); const high = await dear(); await pick('price', 'low'); const low = await dear(); await pick('price', 'all');
+    check(any && high && !low, `the dearest laptop is in "Semua harga" and the last range, not the first (${any}, ${high}, ${low})`);
     await p.hover('#explore-grid .laptop-card'); await p.waitForTimeout(400);
     const flat = await p.$$eval('#explore-grid .laptop-card', ([c, other]) => { const s = getComputedStyle(c); return [s.transform, s.boxShadow, s.borderTopColor === getComputedStyle(other).borderTopColor].join(' '); });
     check(flat === 'none none true', `plain cards, which open nothing, do not react to the mouse (${flat})`);

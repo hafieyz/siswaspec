@@ -17,7 +17,7 @@ Teroka > Ulasan opens on a wall of review cards that drift up and down, after
   because a toast would be hidden behind it.
 - **It stops** under the mouse, with keyboard focus, for 4 seconds after a
   touch, behind an open review, and off screen. No pause button (owner).
-- **Plain cards instead** when the student searches, filters or picks an order,
+- **Plain cards instead** when the student searches or filters (review-filter.md),
   after "Lihat semua ulasan" (until the page is loaded again; "Papar ulasan
   bergerak" undoes it), with reduced motion, with fewer than 6 reviews, and
   when the island cannot load.

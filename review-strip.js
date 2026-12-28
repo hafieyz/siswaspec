@@ -126,10 +126,8 @@ const reviewStrip = {
     // That laptop's Reviews in Teroka: other filters cleared so none hides it.
     open: function(model) {
         if (typeof advisor !== 'undefined') advisor.track('hero_review_card_click');
-        const search = document.getElementById('search-input');
-        if (search) search.value = model || '';
         app.switchTab('explore', 'reviews');
-        app.resetFilters();
+        ReviewFilter.only({ text: model || '' });
     },
 
     init: function() {

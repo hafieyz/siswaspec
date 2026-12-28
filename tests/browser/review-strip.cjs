@@ -123,7 +123,7 @@ const withText = (n, extra = []) => SUBS.slice(0, n).concat(extra);
 
     // A card opens that laptop's Reviews in Teroka
 
-    await t.p.selectOption('#filter-brand', { index: 1 }).catch(() => {}); // a stale filter must not hide it
+    await t.p.evaluate(() => ReviewFilter.pick('brand', 'Dell', document.body)); // a stale filter must not hide it
     await centre(); await t.p.waitForTimeout(150); // the strip stops under the pointer
     const model = await t.p.evaluate(() => { const r = document.querySelector('.review-strip-viewport').getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest('.review-card').dataset.model; });
     const first = SUBS.find((s) => s.laptopModel === model);
@@ -133,7 +133,7 @@ const withText = (n, extra = []) => SUBS.slice(0, n).concat(extra);
       tab: !document.getElementById('view-explore').classList.contains('hidden'),
       reviews: !document.getElementById('pane-reviews').classList.contains('hidden'),
       search: document.getElementById('search-input').value,
-      brand: document.getElementById('filter-brand').value,
+      brand: ReviewFilter.state().brand,
       models: [...document.querySelectorAll('#explore-grid .laptop-model')].map((e) => e.textContent.trim()),
     }));
     check(teroka.tab && teroka.reviews, 'a card opens the Reviews in Teroka');

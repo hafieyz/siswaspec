@@ -99,33 +99,16 @@ const visible = (p, sel) => p.$eval(sel, (e) => { const r = e.getBoundingClientR
     const t = await load(browser, { width });
     await go(t.p, '#/explore/reviews');
     const f = await t.p.evaluate(() => {
-      const ids = ['#search-input', '#filter-category', '#filter-brand', '#pane-reviews .budget-filter', '#sort-select'];
-      const els = ids.map((s) => document.querySelector(s));
-      const textWidth = (font, text) => {
-        const probe = document.createElement('span');
-        probe.style.cssText = `font:${font};position:absolute;visibility:hidden;white-space:nowrap`;
-        probe.textContent = text; document.body.appendChild(probe);
-        const w = probe.getBoundingClientRect().width; probe.remove(); return w;
-      };
-      // Rows by top edge (the budget box is a little taller: its label sits above the slider).
-      const rows = [];
-      els.forEach((e, i) => { const r = e.getBoundingClientRect(); const row = rows.find((x) => Math.abs(x.mid - (r.top + r.bottom) / 2) < 20); if (row) row.items.push(ids[i]); else rows.push({ mid: (r.top + r.bottom) / 2, items: [ids[i]] }); });
-      // Generous margins: a select's arrow takes more than its padding says,
-      // and text renders a few px wider on some machines (CI).
-      const fits = ['#search-input', '#filter-category', '#filter-brand', '#sort-select'].map((sel) => {
-        const e = document.querySelector(sel), cs = getComputedStyle(e);
-        const texts = e.tagName === 'SELECT' ? [...e.options].map((o) => o.text) : [e.placeholder];
-        const need = Math.max(...texts.map((x) => textWidth(cs.font, x))) + (e.tagName === 'SELECT' ? 16 : 0) + 8;
-        const room = e.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-        return { sel, need: Math.round(need), room: Math.round(room) };
-      });
-      const label = document.querySelector('#pane-reviews .budget-filter label');
-      fits.push({ sel: 'budget label', need: Math.round(textWidth(getComputedStyle(label).font, label.textContent) + 8), room: Math.round(label.parentElement.getBoundingClientRect().width) });
-      return { missing: els.some((e) => !e), rows: rows.map((r) => r.items.length), fits, overflow: document.documentElement.scrollWidth > innerWidth };
+      const els = ['#search-input', '#filter-category', '#filter-brand', '#filter-price'].map((q) => document.querySelector(q));
+      const input = els[0], cs = getComputedStyle(input), probe = document.createElement('span');
+      probe.style.cssText = `font:${cs.font};position:absolute;visibility:hidden;white-space:nowrap`;
+      probe.textContent = input.placeholder; document.body.appendChild(probe);
+      const need = probe.getBoundingClientRect().width + 8; probe.remove();
+      return { rows: new Set(els.map((e) => Math.round(e.getBoundingClientRect().top))).size, need: Math.round(need),
+        room: Math.round(input.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)), overflow: document.documentElement.scrollWidth > innerWidth };
     });
-    check(!f.missing, `D3 ${width}: all five filters exist`);
-    check(f.rows.length <= 2 && f.rows.every((n) => n >= 2), `D3 ${width}: no filter sits alone on a row (per row: ${f.rows})`);
-    for (const x of f.fits) check(x.room >= x.need, `D3 ${width}: ${x.sel} shows its longest text in full, with room to spare (room ${x.room}px, needs ${x.need}px)`);
+    check(f.rows === 1, `D3 ${width}: search and the three filters share one row (${f.rows})`);
+    check(f.room >= f.need, `D3 ${width}: the search hint shows in full (room ${f.room}px, needs ${f.need}px)`);
     check(!f.overflow, `D3 ${width}: no sideways scroll`);
     await t.ctx.close();
   }

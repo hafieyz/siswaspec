@@ -32,10 +32,10 @@ const lastOption = (p, id) => p.$eval('#' + id, (s) => {
 (async () => {
   const browser = await chromium.launch();
 
-  // Malay page: the three selects end with Lain-lain; Quick Match has 8 cards.
+  // Malay page: the two selects end with Lain-lain; Quick Match has 8 cards.
   {
     const { ctx, p, errors } = await open(browser, '/');
-    for (const id of ['share-category', 'filter-category', 'qa-tag']) {
+    for (const id of ['share-category', 'qa-tag']) {
       const o = await lastOption(p, id);
       check(o.value === 'Other' && o.text === 'Lain-lain' && o.count === 10, `${id} ends with Lain-lain (${JSON.stringify(o)})`);
     }
@@ -45,7 +45,7 @@ const lastOption = (p, id) => p.$eval('#' + id, (s) => {
     check(qm.length === 8 && !qm.includes('Other'), `Quick Match keeps its 8 category cards (${qm.join(',')})`);
 
     // Teroka: filtering by Lain-lain shows the Other review and its chip.
-    await p.evaluate(() => { app.switchTab('explore', 'reviews'); document.getElementById('filter-category').value = 'Other'; app.handleFilter(); });
+    await p.evaluate(() => { app.switchTab('explore', 'reviews'); ReviewFilter.only({ category: 'Other' }); });
     await p.waitForTimeout(300);
     const r = await p.evaluate(() => ({
       cards: [...new Set([...document.querySelectorAll('#explore-grid [data-id]')].map((c) => c.getAttribute('data-id')))],
@@ -71,7 +71,7 @@ const lastOption = (p, id) => p.$eval('#' + id, (s) => {
   // English page: the option is called Other.
   {
     const { ctx, p } = await open(browser, '/en/');
-    for (const id of ['share-category', 'filter-category', 'qa-tag']) {
+    for (const id of ['share-category', 'qa-tag']) {
       const o = await lastOption(p, id);
       check(o.value === 'Other' && o.text === 'Other', `/en/ ${id} ends with Other (${JSON.stringify(o)})`);
     }

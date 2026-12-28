@@ -14,6 +14,7 @@ clean fur, a rounder body, a silver laptop with the SiswaSpecs star, and brighte
 | Chat header | moves with the answer: listens, types, talks |
 | Jadi Rakan, the Admin page | moves |
 | Tanya Komuniti tips, Bandingkan, empty podium, 404, the Rakan page | plays for 12 seconds, again on a tap |
+| Teroka, no review matches | searches with a magnifying glass while on screen (review-filter.md) |
 | The thank-you after Kongsi or an application | a still picture |
 
 Its moods, places, sizes, words and festive outfits are the same as before. The link preview card
