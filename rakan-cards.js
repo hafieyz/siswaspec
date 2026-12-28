@@ -9,7 +9,8 @@
     const icon = (name, cls) => app.lineIcon(name, cls);
     Object.assign(app.LINE_ICONS, {
         copy: [['rect', { x: 9, y: 9, width: 11, height: 11, rx: 2 }], ['path', { d: 'M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1' }]],
-        close: [['path', { d: 'M6 6l12 12M18 6L6 18' }]]
+        close: [['path', { d: 'M6 6l12 12M18 6L6 18' }]],
+        toolbox: [['rect', { x: 3, y: 8, width: 18, height: 12, rx: 2 }], ['path', { d: 'M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13.500h18M10.500 12v3h3v-3' }]]
     });
     const wide = window.matchMedia('(min-width: 761px)');
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -26,6 +27,10 @@
     const logo = () => el('img', { src: '/assets/brand/logo-mark-rakan.svg', alt: '', width: 30, height: 25, decoding: 'async' });
 
     const mark = () => el('span', { class: 'rakan-mark' }, [logo(), el('span', { text: tr('rakan.mark') })]);
+
+    // A partner without premises (docs/specs/shops-without-premises.md): p.reach.
+    const noShop = () => el('p', { class: 'rakan-noshop' }, [icon('toolbox'), tr('rakan.no-shop')]);
+    const chatUrl = (p) => (/^60\d{8,10}$/.test(p.whatsapp || '') ? `https://wa.me/${p.whatsapp}?text=${encodeURIComponent(tr('rakan.whatsapp-text') + ' ')}` : null);
 
     // --- The large photo view ------------------------------------------------
     let view = null;
@@ -131,7 +136,7 @@
             el('small', { text: tr('rakan.offer') }),
             el('strong', { text }),
             p.offer.code ? codeButton(p, says) : null,
-            p.offer.code ? el('p', { class: 'rakan-use' }, [el('span', { text: tr('rakan.code-use') }), says]) : null
+            p.offer.code ? el('p', { class: 'rakan-use' }, [el('span', { text: p.reach ? tr('rakan.code-use-meet') : tr('rakan.code-use') }), says]) : null
         ]);
     }
 
@@ -144,7 +149,8 @@
             el('h4', { text: tr('rakan.prices') }),
             el('dl', null, p.services.map((s) => el('div', null, [
                 el('dt', { text: word('rakan.s-' + s.key, 'rakan.p-other') }), el('dd', { text: price(s) })]))),
-            priced ? el('p', { class: 'shop-extra', text: tr('rakan.labour') + (date ? ' ' + tr('rakan.from-shop', { date }) : '') }) : null
+            priced ? el('p', { class: 'shop-extra', text: tr('rakan.labour') + (date ? ' ' + tr('rakan.from-shop', { date }) : '') }) : null,
+            p.reach ? el('p', { class: 'rakan-safe' }, [el('b', { text: tr('rakan.safe-title') }), tr('rakan.safe')]) : null
         ]);
     }
 
@@ -168,17 +174,19 @@
     function closedText(p) {
         const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }).format(new Date());
         if (!/^\d{4}-\d\d-\d\d$/.test(p.closedUntil || '') || p.closedUntil < today) return '';
-        if (p.closedUntil === today) return tr('rakan.closed-today');
-        return tr('rakan.closed-until', { date: new Date(p.closedUntil + 'T00:00:00Z').toLocaleDateString(app.locale(), { timeZone: 'UTC', day: 'numeric', month: 'long' }) });
+        if (p.closedUntil === today) return p.reach ? tr('rakan.no-service-today') : tr('rakan.closed-today');
+        const date = new Date(p.closedUntil + 'T00:00:00Z').toLocaleDateString(app.locale(), { timeZone: 'UTC', day: 'numeric', month: 'long' });
+        return p.reach ? tr('rakan.no-service-until', { date }) : tr('rakan.closed-until', { date });
     }
 
     function card(p, from, note, startOpen) {
-        const place = [ShopInfo.place({ city: p.place }), from ? tr('shops.km-from', { km: p.km.toFixed(1), name: from.name }) : ''].filter(Boolean).join(', ');
+        const place = p.reach ? `${ShopInfo.around(p.place, I18n.lang)}. ${ShopInfo.waysText(p.reach.ways, I18n.lang)}.`
+            : [ShopInfo.place({ city: p.place }), from ? tr('shops.km-from', { km: p.km.toFixed(1), name: from.name }) : ''].filter(Boolean).join(', ');
         const offer = p.offer && ((I18n.lang === 'en' && p.offer.en) || p.offer.ms);
         const hours = ShopInfo.hoursText(p.hours, I18n.lang);
         const closed = closedText(p);
         const tel = p.phone ? ShopInfo.telHref('+' + p.phone) : null;
-        const chat = /^60\d{8,10}$/.test(p.whatsapp || '') ? `https://wa.me/${p.whatsapp}?text=${encodeURIComponent(tr('rakan.whatsapp-text') + ' ')}` : null;
+        const chat = chatUrl(p);
         const link = (kind, ic, href, text, label, main) => {
             const a = el('a', Object.assign({ class: main ? 'btn-primary' : 'btn-secondary', href, 'aria-label': label },
                 kind === 'phone' ? {} : { target: '_blank', rel: 'noopener noreferrer' }), [icon(ic), text]);
@@ -222,12 +230,13 @@
                 el('h3', { text: p.name }),
                 badge(note),
                 el('div', { class: 'rakan-info' }, [
+                    p.reach ? noShop() : null,
                     el('p', { class: 'shop-meta', text: place }),
                     closed ? el('p', { class: 'rakan-closed', text: closed }) : null,
                     offer ? el('p', { class: 'rakan-line' }, [el('span', { text: tr('rakan.offer-line') }), ' ' + offer]) : null]),
                 el('div', { class: 'rakan-acts' }, [
                     chat ? link('whatsapp', 'whatsapp', chat, 'WhatsApp', tr('rakan.whatsapp-name', { name: p.name }), true) : null,
-                    link('directions', 'pin', ShopInfo.directionsUrl(p), tr('shops.directions'), tr('shops.directions-to', { name: p.name })),
+                    p.reach ? null : link('directions', 'pin', ShopInfo.directionsUrl(p), tr('shops.directions'), tr('shops.directions-to', { name: p.name })),
                     tel ? link('phone', 'phone', tel, tr('shops.call'), tr('shops.call-name', { name: p.name })) : null]),
                 small]),
             details]);
@@ -235,7 +244,7 @@
         return node;
     }
 
-    // partners: within reach of `from`, nearest first, each with its km.
+    // partners: in the order they are shown, each shop with its km from `from`.
     // searched: these answer a search, so they are not "near" the starting point.
     function render(box, partners, from, feePaid, searched) {
         box.hidden = !partners.length;
@@ -250,5 +259,5 @@
         box.setAttribute('data-ready', '');
     }
 
-    window.RakanCards = { render, mark };
+    window.RakanCards = { render, mark, noShop, chatUrl };
 })();

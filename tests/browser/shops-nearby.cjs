@@ -84,6 +84,10 @@ const sorted = (n) => n.length > 5 && n.every((x, i) => Number.isFinite(x) && (!
     check(!(await p.isVisible('#shop-search')), `${lang}: the search starts closed`);
     await p.click('.shop-more > summary'); await p.fill('#shop-search', 'zzzz');
     check(L.none.test(await p.textContent('#shop-list')) && !(await p.isVisible('#shop-far')), `${lang}: a search with no match says so`);
+    await p.fill('#shop-search', 'Shah Alam');
+    const first = await Promise.all([p.waitForEvent('popup', { timeout: 3000 }).catch(() => null), p.click('#shop-list .shop-card >> nth=0 >> a')]);
+    check(!!first[0], `${lang}: the first tap after typing a search opens the link`);
+    if (first[0]) await first[0].close();
     await p.fill('#shop-search', ''); await p.selectOption('#shop-state', 'Pulau Pinang'); c = await cards(p);
     check(c.length >= 11 && c.every((x) => /Pulau Pinang/.test(x.meta)) && !(await p.isVisible('#shop-far')), `${lang}: Pulau Pinang shops are under Pulau Pinang (${c.length})`);
     check((await p.getAttribute('#shop-join', 'href')) === L.join, `${lang}: the shop owners' link`);

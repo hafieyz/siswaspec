@@ -6,11 +6,13 @@
         ms: {
             days: ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu', 'Ahad'],
             every: 'Setiap hari', to: 'hingga', and: 'dan', closed: 'Tutup', holidays: 'cuti umum',
+            around: 'Sekitar', or: 'atau', ways: { visit: 'datang ke tempat pelajar', campus: 'jumpa di kampus', post: 'terima laptop melalui pos' },
             part: (h) => (h < 12 ? 'pagi' : h === 12 ? 'tengah hari' : h < 19 ? 'petang' : 'malam')
         },
         en: {
             days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
             every: 'Every day', to: 'to', and: 'and', closed: 'Closed', holidays: 'public holidays',
+            around: 'Around', or: 'or', ways: { visit: 'comes to you', campus: 'meets on campus', post: 'takes laptops by post' },
             part: (h) => (h < 12 ? 'am' : 'pm')
         }
     };
@@ -73,5 +75,14 @@
     // An area that already ends in a state gets the chosen one instead.
     const joinPlace = (area, state) => place({ city: splitPlace(area).area, state });
 
-    window.ShopInfo = { hoursText, telHref, directionsUrl, place, STATES, splitPlace, joinPlace };
+    // A partner without premises (docs/specs/shops-without-premises.md): the
+    // area it works in, never an address, and how it takes a laptop.
+    const around = (area, lang) => `${WORDS[lang === 'en' ? 'en' : 'ms'].around} ${area}`;
+    const waysText = (ways, lang) => {
+        const w = WORDS[lang === 'en' ? 'en' : 'ms'];
+        const text = join(Object.keys(w.ways).filter((k) => ways.includes(k)).map((k) => w.ways[k]), w.or);
+        return text.charAt(0).toUpperCase() + text.slice(1);
+    };
+
+    window.ShopInfo = { hoursText, telHref, directionsUrl, place, STATES, splitPlace, joinPlace, around, waysText };
 })();

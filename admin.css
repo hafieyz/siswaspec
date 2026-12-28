@@ -579,6 +579,11 @@ fieldset .rk-field + .rk-field, fieldset .rk-field { margin-top: 10px; }
 .rk-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .rk-where { font-size: .9rem; font-weight: 600; }
 .rk-where:empty { display: none; }
+.rk-seats { display: grid; gap: 4px; }
+.rk-seats .rk-where { margin: 0; }
+.rk-kind { display: grid; gap: 14px; min-width: 0; }
+.rk-kind > * { margin-block: 0; }
+#rakan .rr-kind, #detail .rr-kind { margin-bottom: 4px; }
 
 .rk-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .rk-acts button, .rk-acts a { white-space: nowrap; }
@@ -685,6 +690,7 @@ fieldset .rk-field + .rk-field, fieldset .rk-field { margin-top: 10px; }
 .rk-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .rk-sides > div { display: grid; grid-template-rows: auto 1fr auto; gap: 4px; min-width: 0; }
 .rk-sides p { margin: 0; overflow-wrap: anywhere; }
+.rk-places { display: grid; align-content: start; gap: 2px; overflow-wrap: anywhere; }
 .rk-sides .rk-map { margin-top: 4px; }
 .rk-sides .sp-still { height: 150px; }
 @media (max-width: 640px) { .rk-sides { grid-template-columns: minmax(0, 1fr); } }
@@ -942,6 +948,8 @@ fieldset .rk-field + .rk-field, fieldset .rk-field { margin-top: 10px; }
 .rk-preview { display: grid; gap: 10px; padding: 18px; overflow: hidden; border-radius: 14px; background: oklch(32% .03 50); color: oklch(97% .01 85); font-size: .9rem; overflow-wrap: anywhere; }
 .rk-preview img { width: calc(100% + 36px); max-width: none; margin: -18px -18px 4px; aspect-ratio: 16 / 9; object-fit: cover; }
 .rk-preview p { margin: 0; }
+.rk-preview .rk-noshop { justify-self: start; margin-top: -4px; padding: 2px 10px; border-radius: 6px; background: oklch(97% .01 85); color: oklch(32% .03 50); font-weight: 600; }
+.rk-preview .rk-noshop + .rk-place { margin-top: 0; }
 .rk-preview .rk-place { margin-top: -8px; color: oklch(86% .02 80); }
 .rk-offer { justify-self: start; padding: 7px 12px; border-radius: 9px; background: var(--accent); color: var(--on-accent); }
 .rk-offer strong, .rk-offer small { display: block; font-size: .875rem; }

@@ -21,6 +21,8 @@ const partner = (o = {}) => ({
   pricesOn: '2026-12-24', askPrice: false, ...o });
 const SECOND = partner({ id: 'rk-2', shopId: LISTED.id, lat: LISTED.lat, lon: LISTED.lon, name: 'Asashi', photos: photos(1), phone: null, offer: { ms: 'Pemeriksaan percuma', en: null, code: 'CEK' } });
 const THIRD = partner({ id: 'rk-3', lat: 3.15, lon: 101.75, name: '<img src=x onerror=window.__x=1> IT', photos: [], offer: null, hours: null, services: [{ key: 'ram', priceRm: null }], pricesOn: null, askPrice: true });
+// No premises: no position and no address (docs/specs/shops-without-premises.md).
+const goes = (o = {}) => partner({ id: 'rk-n', lat: null, lon: null, name: 'Servis Contoh', reach: { ways: ['visit', 'campus'], campuses: ['uptm', 'ukm'] }, ...o });
 const FAR = partner({ id: 'rk-far', lat: 3.3, lon: 101.9, name: 'Contoh Jauh' });
 
 // The worst photo for white text: pure white.
@@ -152,6 +154,84 @@ const parts = {
       await ctx.close();
     }
   },
+  // Partners without premises: at the campuses they go to, after the shops.
+  async noshop(browser) {
+    const now = await browser.newPage(); const today = await now.evaluate(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }).format(new Date())); await now.close();
+    for (const [lang, width, theme] of [['ms', 1280, 'light'], ['en', 320, 'dark']]) {
+      const ms = lang === 'ms';
+      const { ctx, p, errors, taps } = await open(browser, { lang, width, theme, partners: [goes(), SECOND, partner()], ...noMotion });
+      check(JSON.stringify(await names(p)) === '["Kedai Komputer Contoh","Asashi","Servis Contoh"]', `${lang}: shops first, nearest first, then the one without premises (${await names(p)})`);
+      const c = p.locator('.rakan-card').nth(2);
+      const tag = ms ? 'Tiada kedai fizikal' : 'No physical shop';
+      check(await c.locator('.rakan-noshop').innerText() === tag && await p.locator('.rakan-noshop').count() === 1, `${lang}: only it has the label "${tag}"`);
+      check(await c.locator('.shop-meta').innerText() === (ms ? 'Sekitar Cheras, Kuala Lumpur. Datang ke tempat pelajar atau jumpa di kampus.' : 'Around Cheras, Kuala Lumpur. Comes to you or meets on campus.'), `${lang}: the area and how, no distance (${await c.locator('.shop-meta').innerText()})`);
+      check(JSON.stringify(await c.locator('.rakan-acts a').evaluateAll((e) => e.map((a) => a.textContent.trim()))) === JSON.stringify(['WhatsApp', ms ? 'Telefon' : 'Call']), `${lang}: no directions to a place that is not there`);
+      await c.locator('summary').click();
+      const text = (await c.innerText()).replace(/\s+/g, ' ');
+      check(text.includes(ms ? 'Tunjuk kod dan kad pelajar semasa berjumpa.' : 'Show the code and your student card when you meet.') && !/kaunter|counter/.test(text), `${lang}: the code is shown when they meet`);
+      check(text.includes(ms ? 'Sebelum serah laptop Jumpa di tempat awam seperti di kampus, salin fail penting dahulu, dan bayar selepas laptop siap.' : 'Before you hand over your laptop Meet in a public place such as your campus, copy your important files first, and pay after the laptop is ready.') && await p.locator('.rakan-safe').count() === 1, `${lang}: with the safety advice, on this card only`);
+      check(!/null|undefined|NaN/.test(await p.locator('#rakan-shops').innerText()), `${lang}: no gaps`);
+      check(!(await p.locator('#shop-list').innerText()).includes('Servis Contoh') && (width < 860 || await p.locator('.leaflet-marker-icon.rakan-pin').count() === 2), `${lang}: not among the shops by distance, nor on the map`);
+      const look = await p.evaluate(() => ({ over: document.documentElement.scrollWidth > innerWidth, small: [...document.querySelectorAll('#rakan-shops :is(a, button, summary)')].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 44 && !e.closest('.rakan-thumbs')).length }));
+      await p.evaluate(axeCore);
+      const bad = await p.evaluate(() => axe.run('#rakan-shops', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] }).then((r) => r.violations.map((v) => v.id + ' ' + v.nodes[0].target)));
+      check(!look.over && !look.small && !bad.length, `${lang}: fits at ${width}, 44px targets, axe finds nothing (${JSON.stringify(look)} ${bad})`);
+      if (process.env.SHOTS) await c.screenshot({ path: `${process.env.SHOTS}/noshop-${width}.png` });
+
+      // Somewhere else: only a campus it goes to.
+      await p.selectOption('#shop-campus', 'ukm');
+      check(JSON.stringify(await names(p)) === '["Servis Contoh"]', `${lang}: at another campus it goes to, its card alone`);
+      await p.selectOption('#shop-campus', 'usm');
+      check(!(await p.isVisible('#rakan-shops')), `${lang}: not at a campus it does not go to`);
+
+      // A search finds it, in the list too, last and with the label.
+      await p.click('.shop-more > summary'); await p.fill('#shop-search', 'Cheras');
+      const row = p.locator('#shop-list .shop-card').last();
+      check((await names(p)).includes('Servis Contoh') && await row.locator('.rakan-noshop').innerText() === tag && await row.locator('.shop-meta').innerText() === (ms ? 'Sekitar Cheras, Kuala Lumpur' : 'Around Cheras, Kuala Lumpur'), `${lang}: a search finds its card and a labelled row, last (${await names(p)}, ${JSON.stringify(await row.innerText())})`);
+      const links = await row.locator('a').evaluateAll((e) => e.map((a) => [a.textContent.trim(), a.href, a.rel]));
+      check(links.length === 2 && links[0][0] === 'WhatsApp' && links[0][1].startsWith('https://wa.me/60123456789?text=') && /noopener/.test(links[0][2]) && links[1][1] === 'tel:+60391234567', `${lang}: the row has WhatsApp instead of directions (${links})`);
+      if (process.env.SHOTS) await row.screenshot({ path: `${process.env.SHOTS}/noshop-row-${width}.png` });
+      const [pop] = await Promise.all([p.waitForEvent('popup', { timeout: 6000 }), row.locator('a').first().click()]);
+      await pop.close(); await p.waitForTimeout(100);
+      check(taps.includes('rk-n/tap/whatsapp'), `${lang}: its taps are counted (${taps})`);
+      await p.selectOption('#shop-campus', '');
+      check((await names(p)).includes('Servis Contoh') && !errors.length, `${lang}: with no starting point as well, no errors (${errors})`);
+      await ctx.close();
+    }
+
+    // Found by its name or by a state that has nothing else.
+    const perlis = await open(browser, { partners: [goes({ place: 'Kangar, Perlis', closedUntil: today })] });
+    await perlis.p.click('.shop-more > summary');
+    await perlis.p.selectOption('#shop-state', 'Perlis');
+    check(JSON.stringify(await names(perlis.p)) === '["Servis Contoh"]' && await perlis.p.locator('#shop-list .shop-card').count() === 1, 'its state is in the filter');
+    check(await perlis.p.locator('.rakan-closed').innerText() === 'Tiada servis hari ini', 'closed today reads "no service today"');
+    await perlis.ctx.close();
+
+    // From the student's own position: a campus it goes to within 10 km.
+    for (const [lat, lon, sees] of [[3.13, 101.74, true], [5.35, 100.3, false]]) {
+      const { ctx, p } = await open(browser, { partners: [goes()], ctxOpts: { geolocation: { latitude: lat, longitude: lon }, permissions: ['geolocation'] } });
+      await p.selectOption('#shop-campus', ''); await p.click('#btn-locate');
+      await p.waitForFunction(() => app.state.userPos);
+      await p.waitForTimeout(100);
+      check(await p.isVisible('#rakan-shops') === sees, `own position: ${sees ? 'shown near' : 'not far from'} its campuses`);
+      await ctx.close();
+    }
+
+    // Several take turns, a new order each day.
+    const three = await open(browser, { partners: ['a', 'b', 'c'].map((x) => goes({ id: 'rk-' + x, name: 'Servis ' + x })) });
+    const orders = await three.p.evaluate(() => { const real = Date.now; const out = []; for (let d = 0; d < 6; d += 1) { Date.now = () => real() + d * 864e5; for (let i = 0; i < 2; i += 1) { app.renderShops(); out.push([...document.querySelectorAll('.rakan-card h3')].map((e) => e.textContent.slice(-1)).join('')); } } Date.now = real; return out; });
+    check(new Set(orders).size > 1 && orders.every((o, i) => o.length === 3 && (i % 2 === 0 || o === orders[i - 1])), `several take turns by day, the same all day (${orders})`);
+    await three.ctx.close();
+
+    // The link on its own page: from the first campus it goes to.
+    for (const delay of [0, 1800]) {
+      const { ctx, p } = await open(browser, { delay, at: '/rk-n', partners: [partner(), goes({ reach: { ways: ['campus'], campuses: ['ukm', 'uptm'] } })] });
+      await p.waitForFunction(() => document.querySelector('.rakan-card h3')?.textContent === 'Servis Contoh').catch(() => {});
+      check(await p.inputValue('#shop-campus') === 'ukm' && JSON.stringify(await names(p)) === '["Servis Contoh"]' && (await p.textContent('#shop-origin-note')) === '', `a link to it opens the first campus it goes to (${delay}, ${await p.inputValue('#shop-campus')})`);
+      await ctx.close();
+    }
+  },
+
   async closed(browser) {
     const now = await browser.newPage(); const today = await now.evaluate(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }).format(new Date())); await now.close();
     const later = new Date(Date.parse(today) + 5 * 864e5).toISOString().slice(0, 10);

@@ -23,8 +23,11 @@ const FULL = { name: 'Laptop Contoh', place: 'Cheras, Kuala Lumpur', hours: 'Mo-
 const partner = (id, extra) => ({ id, shopId: null, state: 'draft', rev: 1, contactName: 'Contoh', contactPhone: '60123456789', ssm: '202601012345', address: '12, Jalan Contoh', lat: 3.13, lon: 101.74, notes: '', agreedOn: '2026-12-20', ssmCheckedOn: '2026-12-21', addressCheckedOn: '2026-12-21', plan: 'trial', amountRm: null, paidOn: null, startsOn: null, endsOn: null, endedOn: null, draft: structuredClone(EMPTY), live: null, hasPassword: false, rejectReason: null, sentAt: null, closedUntil: null, taps: { thisMonth: { ...TAPS }, lastMonth: { ...TAPS } }, ...extra });
 const live = (id, extra) => partner(id, { state: 'live', rev: 4, startsOn: '2026-12-01', endsOn: '2027-03-01', draft: structuredClone(FULL), live: structuredClone(FULL), taps: { thisMonth: { ...TAPS, open: 86 }, lastMonth: { open: 61, code: 5, whatsapp: 9, directions: 17, phone: 4 } }, ...extra });
 
+// Without premises (docs/specs/shops-without-premises.md): no address, no pin.
+const GOES = { address: null, lat: null, lon: null, reach: { ways: ['visit', 'campus'], campuses: ['uptm', 'ukm'] } };
+
 const CODE = 'k3nYz-0123456789_abcdefghijk';
-const request = (id, kind, value, extra) => ({ id, kind, value, status: 'open', lat: null, lon: null, nowLat: 3.13, nowLon: 101.74, place: 'Cheras, Kuala Lumpur', partnerId: 'rk-1', shopName: 'Laptop Contoh', contactPhone: '60123456789', address: '12, Jalan Contoh', endsOn: '2027-03-01', createdAt: '2026-12-24T01:12:00Z', ...extra });
+const request = (id, kind, value, extra) => ({ id, kind, value, status: 'open', lat: null, lon: null, nowLat: 3.13, nowLon: 101.74, place: 'Cheras, Kuala Lumpur', partnerId: 'rk-1', shopName: 'Laptop Contoh', contactPhone: '60123456789', address: '12, Jalan Contoh', reach: null, nowReach: null, endsOn: '2027-03-01', createdAt: '2026-12-24T01:12:00Z', ...extra });
 
 // The API keeps numbers as digits from 60.
 const digits = (v) => v && v.replace(/\D/g, '').replace(/^0/, '60');
@@ -61,12 +64,15 @@ function fakeApi(over = {}) {
       const all = [...api.waiting, ...api.rejected];
       const a = all.find((x) => x.id === id);
       if (!a) return json(route, 404, { detail: 'not found' });
+      if (action === 'approve' && !a.reach !== !body.campuses) return json(route, 422, { detail: 'wrong kind of place' });
       api.waiting = api.waiting.filter((x) => x !== a); api.rejected = api.rejected.filter((x) => x !== a);
-      if (action === 'approve') { api.partners.unshift(partner('rk-new', { shopId: body.shopId, lat: body.lat, lon: body.lon, draft: { ...EMPTY, name: a.shopName, place: a.area, services: a.services.map((key) => ({ key, priceRm: null })) } })); return json(route, 201, { id: 'rk-new' }); }
+      if (action === 'approve') { api.partners.unshift(partner('rk-new', { shopId: body.shopId, lat: body.lat, lon: body.lon, reach: a.reach ? { ways: a.reach.ways, campuses: body.campuses } : null, draft: { ...EMPTY, name: a.shopName, place: a.area, services: a.services.map((key) => ({ key, priceRm: null })) } })); return json(route, 201, { id: 'rk-new' }); }
       if (action === 'status') (body.status === 'rejected' ? api.rejected : api.waiting).push({ ...a, status: body.status, reason: body.reason || null });
       return json(route, 200, {});
     }
     if (kind === 'requests') { const r = api.requests.find((y) => y.id === id); if (!r) return json(route, 404, {}); r.status = body.status; if (body.status === 'done' && r.kind === 'number') api.partners.find((y) => y.id === r.partnerId).contactPhone = r.value; return json(route, 200, {}); }
+    const oneKind = (b) => (b.reach ? b.address == null && b.lat == null && !b.shopId && !('other' in b.reach) : !!b.address && b.lat != null);
+    if ((!id || action === 'details') && !photo && !oneKind(body)) return json(route, 422, { detail: 'an address and a position, or a reach' });
     if (!id) { api.partners.unshift(partner('rk-own', { ...body, contactPhone: digits(body.contactPhone) })); return json(route, 201, { id: 'rk-own' }); }
     const x = api.partners.find((y) => y.id === id);
     if (photo && api.hold) await api.hold;
@@ -99,7 +105,7 @@ async function open(browser, api, { width = 1280, scheme = 'light', reduce = tru
   p.on('console', (m) => { if (m.type() === 'error' && !/status of (401|404|409|422|500|503)/.test(m.text())) errors.push(m.text()); });
   await p.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI)); });
   await p.clock.install({ time: new Date('2026-12-24T04:30:00Z') });
-  await p.goto(SITE + '/admin.html' + hash);
+  await p.goto(SITE + '/admin.html' + hash, { timeout: 30000 }); // every part opens its page at once
   await p.fill('#password', 'not-the-real-password');
   await p.fill('#code', '123456');
   await p.click('button.primary');
@@ -265,6 +271,149 @@ const parts = {
     check(same(api.writes.at(-1).body.position, { lat: 3.14, lon: 101.76, place: 'Cheras, Kuala Lumpur' }), 'and takes pasted numbers');
     await clean(p, errors, 'address');
     await ctx.close();
+  },
+
+  // A shop without premises: the SSM address by photo, campuses for a position.
+  async goes(browser) {
+    const api = fakeApi({
+      waiting: [app('a1', { ...GOES, reach: { ...GOES.reach, other: null } }), app('a2', { ...GOES, shopName: 'Servis Contoh', reach: { ways: ['campus', 'post'], campuses: [], other: XSS } })],
+      partners: [...[1, 2, 3, 4].map((n) => live('rk-' + n)), live('rk-5', { ...GOES, reach: { ways: ['visit'], campuses: ['uptm'] } }), live('rk-6', { ...GOES, reach: { ways: ['visit'], campuses: ['ukm'] } })],
+    });
+    const { ctx, p, errors } = await open(browser, api, TODAY);
+    check(/Wants to be a partner, no physical shop, Cheras/.test(await p.textContent('#queue')), 'the list on Today says there is no physical shop');
+    const one = p.locator('#detail .rk-app');
+    const text = () => one.textContent();
+    check(/No physical shop\./.test(await one.locator('.rk-meta').textContent()) && /Goes to the student's place, meets on campus/.test(await text()) && !/null|undefined/.test(await text()), `and so does the application, with how it works (${await text()})`);
+    check(await one.locator('.rk-map, .rk-spot').count() === 0 && !/already in our list|Open map/.test(await text()), 'nothing about a map or our list of shops');
+    check(/delete the photo/.test(await text()) && decodeURIComponent(await one.getByRole('link', { name: 'Open WhatsApp' }).getAttribute('href')).startsWith('https://wa.me/60123456789?text=Hai') && /Tutup nombor kad pengenalan/.test(decodeURIComponent(await one.getByRole('link', { name: 'Open WhatsApp' }).getAttribute('href'))), 'the message that asks for the SSM certificate is ready');
+    await p.evaluate(() => { navigator.clipboard.writeText = (t) => { window.__copied = t; return Promise.resolve(); }; });
+    await press(one, 'Copy message');
+    check(await says(p, 'Message copied.') && /sijil SSM/.test(await p.evaluate(() => window.__copied)), 'or can be copied');
+    const approve = one.getByRole('button', { name: 'Approve', exact: true });
+    check(await approve.isDisabled() && /UPTM already has 5 partners\. Remove it, or use the waiting list\./.test(await text()) && /UPTM: 5 of 5 partner places used\.UKM: 1 of 5 partner places used\./.test(await text()), 'shops of both kinds share the five places of a campus');
+    await one.getByRole('button', { name: 'Remove UPTM, Cheras' }).click();
+    check(await approve.isDisabled() && /To approve: check the SSM number, confirm the SSM address\./.test(await text()) && !/UPTM: /.test(await text()), 'without the full campus, both checks are left');
+    await by(one, 'The SSM number is real').check(); await by(one, 'The SSM address is confirmed').check();
+    check(await approve.isEnabled(), 'then it can be approved');
+    api.fail = [409, { detail: 'full' }];
+    await approve.click();
+    check(await says(p, 'One of these campuses already has 5 partners. Remove it, or use the waiting list.'), 'a campus that filled up meanwhile is explained');
+    await approve.click();
+    await one.locator('.celebrate').waitFor();
+    check(same(api.writes.filter((w) => w.path.startsWith('applications')).at(-1).body, { ssmChecked: true, addressChecked: true, shopId: null, campuses: ['ukm'] }), `approved with the campuses that are left, and no position (${JSON.stringify(api.writes.at(-2).body)})`);
+    await press(p, 'Next thing');
+    const two = p.locator('#detail .rk-app');
+    check((await two.textContent()).includes(XSS) && /not on our list/.test(await two.textContent()), 'a typed campus is shown as text');
+    await by(two, 'The SSM number is real').check(); await by(two, 'The SSM address is confirmed').check();
+    check(await two.getByRole('button', { name: 'Approve', exact: true }).isDisabled() && /To approve: choose a campus\./.test(await two.textContent()), 'with no campus of ours it can only wait');
+    await press(two, 'Waiting list'); await two.locator('.rk-done').waitFor();
+    check(same(api.writes.at(-1).body, { status: 'waitlist' }) && /Kampus anda belum ada dalam senarai kami/.test(await two.locator('.rk-bubble').textContent()), 'on the waiting list, with the reason in the message');
+    await clean(p, errors, 'no premises');
+    await ctx.close();
+  },
+
+  // It moves to other campuses, closes its premises or opens a shop.
+  async moves(browser) {
+    const asked = { ways: ['campus'], campuses: ['uptm', 'um'], other: 'Kampus Contoh' };
+    const api = fakeApi({ partners: [live('rk-1', GOES), live('rk-2'), live('rk-3', GOES)], requests: [
+      request('q1', 'address', 'Cheras, Kuala Lumpur', { ...GOES, reach: asked, nowReach: GOES.reach, nowLat: null, nowLon: null }),
+      request('q2', 'address', 'Bangi, Selangor', { partnerId: 'rk-2', reach: { ways: ['visit'], campuses: ['ukm'], other: null } }),
+      request('q3', 'address', '88, Jalan Baharu', { ...GOES, partnerId: 'rk-3', reach: null, nowReach: GOES.reach, nowLat: null, nowLon: null, lat: 3.15, lon: 101.75 })] });
+    const { ctx, p, errors } = await open(browser, api, TODAY);
+    const queue = await p.textContent('#queue');
+    check(/Wants to change its campuses/.test(queue) && /Closed its premises/.test(queue) && /Opened a physical shop/.test(queue), 'the list says which of the three it is');
+    const one = p.locator('#detail .rk-request');
+    check(/UPTM, Cheras.*UKM, Bangi/.test(await one.locator('.rk-sides > div').first().textContent()) && /Meets on campus.*UPTM, Cheras.*UM, Kuala Lumpur.*Kampus Contoh, not on our list/.test(await one.locator('.rk-sides > div').last().textContent()) && await one.locator('.sp-still').count() === 0, `campuses now and asked for, without a map (${await one.locator('.rk-sides').textContent()})`);
+    check(/UPTM: 2 of 5 partner places used\./.test(await one.textContent()), 'its own place is not counted against it');
+    await one.getByRole('button', { name: 'Remove UM, Kuala Lumpur' }).click();
+    await press(one, 'Change campuses and area');
+    await one.locator('.rk-done').waitFor();
+    check(same(api.writes.at(-1).body, { status: 'done', position: { campuses: ['uptm'], place: 'Cheras, Kuala Lumpur' } }) && /Students see it now/.test(await one.textContent()), `changed at once (${JSON.stringify(api.writes.at(-1).body)})`);
+    await press(p, 'Next thing');
+    check(/12, Jalan Contoh/.test(await one.textContent()) && await one.locator('.sp-still').count() === 1 && await one.getByRole('link', { name: 'Open WhatsApp' }).count() === 1 && await by(one, 'Area students see').inputValue() === 'Bangi', 'closing the premises: the old address, the SSM message and the area it wrote');
+    await one.getByRole('button', { name: 'Remove UKM, Bangi' }).click();
+    await press(one, 'Change to no physical shop');
+    check(/Choose at least one campus\./.test(await one.textContent()) && !api.writes.some((w) => w.path === 'requests/q2'), 'a campus is needed');
+    await by(one, 'Campuses it can reach').selectOption('ukm');
+    api.fail = [409, { detail: 'full' }];
+    await press(one, 'Change to no physical shop');
+    check(await says(p, 'One of these campuses already has 5 partners. Remove it, or use the waiting list.'), 'a full campus is explained');
+    await press(one, 'Change to no physical shop');
+    await one.locator('.rk-done').waitFor();
+    check(same(api.writes.at(-1).body, { status: 'done', position: { campuses: ['ukm'], place: 'Bangi, Selangor' } }), 'the premises are gone from the card');
+    await press(p, 'Next thing');
+    check(/88, Jalan Baharu/.test(await one.textContent()) && await one.locator('.sp-still').count() === 1 && await one.locator('.rr-campuses').count() === 0, 'a shop that opened: its address and pin');
+    await press(one, 'Change address');
+    await one.locator('.rk-done').waitFor();
+    check(same(api.writes.at(-1).body, { status: 'done', position: { lat: 3.15, lon: 101.75, place: 'Cheras, Kuala Lumpur' } }), 'and it is a shop with premises from then on');
+    await clean(p, errors, 'moves');
+    await ctx.close();
+  },
+
+  // Added by the owner, and its four tabs.
+  async 'goes, adding'(browser) {
+    const api = fakeApi({ partners: [] });
+    const { ctx, p, errors } = await open(browser, api);
+    await press(p, 'Add a shop');
+    const left = () => p.locator('.rk-left button').allTextContents();
+    await p.getByRole('radio', { name: /^No physical shop/ }).check();
+    check(await by(p, 'Address').isHidden() && await by(p, 'Position on the map').isHidden() && !await p.getByText('Is this shop already in our list?').isVisible() && same((await left()).slice(-3), ['How it gives its service', 'Campuses it can reach', 'Tick: SSM address confirmed']), `without premises other things are needed (${await left()})`);
+    await press(p, 'Add this shop');
+    check((await p.locator('.rk-error:visible').allTextContents()).slice(-2).join() === 'Choose at least one way.,Choose at least one campus.' && !api.writes.length, 'and each is named');
+    for (const [k, v] of [['Shop name', 'Servis Contoh'], ['Contact name', 'A'], ['Contact WhatsApp number', '012-345 6789'], ['SSM number', '202601012345']]) await by(p, k).fill(v);
+    await by(p, 'I checked this SSM number').check();
+    await by(p, 'Receive laptops by post').check();
+    check(/Post alone is not enough/.test(await p.textContent('#rakan')), 'post alone is not enough');
+    await by(p, 'Meet on campus').check();
+    await by(p, 'Campuses it can reach').selectOption('uptm');
+    check(/UPTM: 0 of 5 partner places used\./.test(await p.textContent('#rakan')) && same(await left(), ['Tick: SSM address confirmed']), 'the places left at that campus show');
+    await p.evaluate(() => { navigator.clipboard.writeText = (t) => { window.__copied = t; return Promise.resolve(); }; });
+    await press(p, 'Copy message');
+    check(await says(p, 'Message copied.') && /Servis Contoh.*sijil SSM/.test(await p.evaluate(() => window.__copied)), 'the message for the SSM certificate can be copied');
+    await by(p, 'I confirmed the SSM address').check();
+    await press(p, 'Add this shop');
+    await p.locator('.rk-steps').waitFor();
+    const { path: where, body } = api.writes.find((w) => w.path === 'partners');
+    check(where === 'partners' && same(body.reach, { ways: ['campus', 'post'], campuses: ['uptm'] }) && !body.address && body.lat == null && body.shopId === null && body.ssmChecked && body.addressChecked, `it is added without an address (${JSON.stringify(body)})`);
+    const words = await p.textContent('#rakan');
+    check(/Service hours/.test(words) && !/Opening hours/.test(words), 'its card has service hours');
+    check(same(await by(p, 'What the new photo shows').locator('option').evaluateAll((o) => o.map((x) => x.value)), ['service', 'laptops', 'parts', 'other']), 'and no shop front or counter to photograph');
+    await by(p, 'Area').fill('Cheras'); await by(p, 'State').selectOption('Kuala Lumpur');
+    const see = await p.textContent('.rk-preview');
+    check(/No physical shop/.test(see) && /Around Cheras, Kuala Lumpur/.test(see) && !/Directions/.test(see), `the preview has the label, the area and no directions (${see})`);
+    await press(p, 'Discard');
+    await toTab(p, 'Private');
+    check(await by(p, 'Address').isHidden() && await by(p, 'Same shop in our list').isHidden() && /SSM address checked/.test(await p.textContent('#rakan')), 'private details hold no address');
+    await p.getByRole('button', { name: 'Remove UPTM, Cheras' }).click();
+    await press(p, 'Save');
+    check(/Choose at least one campus\./.test(await p.textContent('#rakan')) && api.writes.at(-1).path !== 'partners/rk-own/details', 'a campus stays needed');
+    await by(p, 'Campuses it can reach').selectOption('ukm');
+    await press(p, 'Save');
+    check(await says(p, 'Details saved.') && same(api.writes.at(-1).body.reach, { ways: ['campus', 'post'], campuses: ['ukm'] }) && !api.writes.at(-1).body.address, 'and other campuses can be saved');
+    await clean(p, errors, 'adding without premises');
+    await ctx.close();
+
+    const on = await open(browser, fakeApi({ partners: [live('rk-1', { ...GOES, hasPassword: true })] }));
+    check(/Cheras, Kuala Lumpur, no physical shop/.test(await on.p.locator('.rk-open').textContent()), 'the list of shops tells them apart');
+    await on.p.locator('.rk-open').click();
+    const summary = await on.p.textContent('#rakan');
+    check(!/Directions/.test(summary) && !/nearest campus/i.test(summary) && /Shown to students at UPTM, Cheras or UKM, Bangi/.test(summary) && !/Arah/.test(decodeURIComponent(await on.p.getByRole('link', { name: "Send last month's report" }).getAttribute('href'))), 'its summary has no directions, and says where the card shows');
+    await clean(on.p, on.errors, 'summary without premises');
+    await on.ctx.close();
+
+    // A shop that closed its premises, changed by the owner.
+    const closed = fakeApi({ partners: [live('rk-1', { shopId: 'o-n1' })] });
+    const c = await open(browser, closed);
+    await c.p.locator('.rk-open').click();
+    await toTab(c.p, 'Private');
+    check(await c.p.getByRole('link', { name: 'Open WhatsApp' }).isHidden(), 'a shop with premises is not asked for its certificate');
+    await c.p.getByRole('radio', { name: /^No physical shop/ }).check();
+    check(/ditukar kepada tanpa kedai fizikal/.test(decodeURIComponent(await c.p.getByRole('link', { name: 'Open WhatsApp' }).getAttribute('href'))), 'until the owner says it has none any more');
+    await by(c.p, 'Meet on campus').check(); await by(c.p, 'Campuses it can reach').selectOption('ukm');
+    await press(c.p, 'Save');
+    check(await says(c.p, 'Details saved.') && same(closed.writes.at(-1).body.reach, { ways: ['campus'], campuses: ['ukm'] }) && closed.writes.at(-1).body.shopId === null && !('address' in closed.writes.at(-1).body), 'its address, pin and listing are let go');
+    await clean(c.p, c.errors, 'closing in admin');
+    await c.ctx.close();
   },
 
   async full(browser) {
@@ -776,7 +925,7 @@ const parts = {
 };
 for (const [width, scheme] of [[320, 'light'], [390, 'dark'], [900, 'light'], [1280, 'light'], [1280, 'dark']]) {
   parts[`look ${width} ${scheme}`] = async (browser) => {
-    const api = fakeApi({ waiting: [app('a1', { lat: 3.1276, lon: 101.7374 }), app('a2', { shopName: 'Kedai Komputer Dengan Nama Yang Sangat Panjang Sekali Sdn Bhd', status: 'info', lat: 3.1276, lon: 101.7374 })], rejected: [app('a3', { status: 'rejected', reason: 'details' })], partners: [live('rk-1'), partner('rk-2'), live('rk-4', { draft: { ...structuredClone(FULL), name: 'Kedai Tukar', services: [{ key: 'windows', priceRm: 55 }], photos: [FULL.photos[1]] }, sentAt: '2026-12-24T03:02:00Z' }), partner('rk-5', { draft: { ...structuredClone(FULL), name: 'Kedai Baharu' }, sentAt: '2026-12-24T03:12:00Z' })], requests: [request('q1', 'password'), request('q2', 'number', '601123456789'), request('q3', 'address', '88, Jalan Baharu yang Panjang Sekali Namanya, Taman Contoh, 56100 Cheras', { lat: 3.14, lon: 101.75 }), request('q4', 'continue')] });
+    const api = fakeApi({ waiting: [app('a1', { lat: 3.1276, lon: 101.7374 }), app('a9', { ...GOES, shopName: 'Servis Contoh', reach: { ...GOES.reach, other: 'Kampus Contoh' } }), app('a2', { shopName: 'Kedai Komputer Dengan Nama Yang Sangat Panjang Sekali Sdn Bhd', status: 'info', lat: 3.1276, lon: 101.7374 })], rejected: [app('a3', { status: 'rejected', reason: 'details' })], partners: [live('rk-1'), partner('rk-2'), live('rk-4', { draft: { ...structuredClone(FULL), name: 'Kedai Tukar', services: [{ key: 'windows', priceRm: 55 }], photos: [FULL.photos[1]] }, sentAt: '2026-12-24T03:02:00Z' }), partner('rk-5', { draft: { ...structuredClone(FULL), name: 'Kedai Baharu' }, sentAt: '2026-12-24T03:12:00Z' })], requests: [request('q1', 'password'), request('q2', 'number', '601123456789'), request('q3', 'address', '88, Jalan Baharu yang Panjang Sekali Namanya, Taman Contoh, 56100 Cheras', { lat: 3.14, lon: 101.75 }), request('q4', 'continue')] });
     const { ctx, p } = await open(browser, api, { width, scheme });
     const steps = {
       list: async () => { await p.locator('.rk-hold summary').click(); await p.locator('.rk-rejected summary').click(); await press(p.locator('.rk-app').first(), 'Edit position'); await press(p.locator('.rk-app').first(), 'Reject'); },
@@ -789,7 +938,9 @@ for (const [width, scheme] of [[320, 'light'], [390, 'dark'], [900, 'light'], [1
       draft: async () => { await press(p, 'Back to shops'); await p.locator('.rk-open', { hasText: 'No name yet' }).click(); },
       add: async () => { await press(p, 'Back to shops'); await press(p, 'Add a shop'); await press(p, 'Add this shop'); },
       'add, pin': async () => { await by(p, 'Position on the map').fill('3.1276, 101.7374'); await p.locator('.rk-map').waitFor(); },
+      'add, no shop': async () => { await p.getByRole('radio', { name: /^No physical shop/ }).check(); await by(p, 'Campuses it can reach').selectOption('uptm'); },
       today: async () => { await at(p, 'Today'); await p.locator('#queue button').first().click(); },
+      'today, no shop': async () => { if (await p.locator('#detail-close').isVisible()) await p.locator('#detail-close').click(); await p.locator('#queue button', { hasText: 'no physical shop' }).click(); await by(p, 'The SSM number is real').check(); },
     };
     for (const [name, go] of Object.entries(steps)) {
       await go();

@@ -53,6 +53,22 @@ test('directions name the shop only', () => {
   assert.equal(S.directionsUrl({ lat: 3.1, lon: 101.7 }), 'https://www.google.com/maps/dir/?api=1&destination=3.1,101.7');
 });
 
+test('a shop without premises: the area is not an address, and the ways in one sentence', () => {
+  assert.equal(S.around('Cheras, Kuala Lumpur', 'ms'), 'Sekitar Cheras, Kuala Lumpur');
+  assert.equal(S.around('Cheras, Kuala Lumpur', 'en'), 'Around Cheras, Kuala Lumpur');
+  const cases = [
+    [['visit'], 'Datang ke tempat pelajar', 'Comes to you'],
+    [['campus'], 'Jumpa di kampus', 'Meets on campus'],
+    [['campus', 'visit'], 'Datang ke tempat pelajar atau jumpa di kampus', 'Comes to you or meets on campus'],
+    [['visit', 'campus', 'post'], 'Datang ke tempat pelajar, jumpa di kampus atau terima laptop melalui pos', 'Comes to you, meets on campus or takes laptops by post'],
+    [['visit', 'odd'], 'Datang ke tempat pelajar', 'Comes to you'],
+  ];
+  for (const [ways, ms, en] of cases) {
+    assert.equal(S.waysText(ways, 'ms'), ms);
+    assert.equal(S.waysText(ways, 'en'), en);
+  }
+});
+
 test('the place is not said twice', () => {
   assert.equal(S.place({ city: 'Cheras', state: 'Kuala Lumpur' }), 'Cheras, Kuala Lumpur');
   assert.equal(S.place({ city: 'Kuala Lumpur', state: 'Kuala Lumpur' }), 'Kuala Lumpur');

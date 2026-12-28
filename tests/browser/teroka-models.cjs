@@ -65,6 +65,12 @@ async function load(browser, width) {
   const word = (named.find((x) => x.dn && !x.m.name.toLowerCase().includes(x.dn.toLowerCase())) || named[1]).m.name.split(/\s+/).find((w) => w.length > 5);
   await p.fill('#model-search', word); await p.waitForTimeout(400);
   check(await p.$$eval('#model-grid .model-card', (e) => e.length) > 0, `search still matches words from the raw title ("${word}")`);
+  // Leaving the box must not draw the list again: that loses the tap that left it.
+  check(await p.evaluate(() => {
+    const row = document.querySelector('#model-list > *, #models-list > *, .model-card');
+    document.getElementById('model-search').dispatchEvent(new Event('change', { bubbles: true }));
+    return !!row && row.isConnected;
+  }), 'the first tap after typing a search is not lost');
   await p.fill('#model-search', ''); await p.waitForTimeout(300);
 
   // A keyboard user on a card stays on it when the grid rebuilds (the clean
