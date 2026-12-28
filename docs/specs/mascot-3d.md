@@ -12,9 +12,9 @@ clean fur, a rounder body, a silver laptop with the SiswaSpecs star, and brighte
 |---|---|
 | Utama | moves, follows the pointer, wears the festive outfits |
 | Chat header | moves with the answer: listens, types, talks |
-| Jadi Rakan | moves, one per language |
+| Jadi Rakan, the Admin page | moves |
 | Tanya Komuniti tips, Bandingkan, empty podium, 404, the Rakan page | plays for 12 seconds, again on a tap |
-| Kongsi celebration, Admin | a still picture |
+| The thank-you after Kongsi or an application | a still picture |
 
 Its moods, places, sizes, words and festive outfits are the same as before. The link preview card
 (`assets/og-card-mascot.jpg`) is the owner's own artwork and did not change.
