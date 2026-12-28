@@ -151,8 +151,9 @@ button.rs-face { cursor: pointer; }
 .rs-says-it { display: grid; grid-template-columns: minmax(0, 1fr) 112px; align-items: center; gap: 0.6rem; }
 .rs-says-it h2 { font-size: var(--text-md); }
 .rs-says-it .rs-badge { margin-bottom: 0.5rem; }
-.rs-mascot { width: 112px; height: 112px; background: url("/assets/brand/mascot-look.webp") 0 0 / contain no-repeat; }
-.rs-mascot.is-moving { background: url("/assets/brand/mascot-move-talk.webp") 0 0 / 1000% 600%; }
+.rs-mascot { position: relative; width: 112px; height: 112px; }
+.rs-mascot img, .rs-mascot canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rs-mascot.is-live img { visibility: hidden; }
 
 .rs-tile { grid-column: span 3; display: flex; flex-direction: column; padding: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: transform 0.18s, border-color 0.18s; }
 .rs-tile:hover { border-color: var(--accent); transform: translateY(-3px); }

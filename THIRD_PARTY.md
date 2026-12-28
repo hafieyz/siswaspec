@@ -14,7 +14,7 @@ similar); paid components only with the owner's approval.
 | Sonner | 2.0.8 | https://github.com/emilkowalski/sonner | MIT | Toasts, the toaster island (`src/islands/toaster/`); its inline `<style>` is stripped at build time for the CSP (`vite.config.ts`) |
 | Motion | 15.0.1 | https://github.com/motiondivision/motion | MIT | The podium island's animation (`src/islands/podium/`): only `motion/mini`'s animate and Motion's spring, about 4 KB gzip (the React components with LazyMotion were about 31 KB, too much for ADR 0010) |
 | Tailwind CSS (generated CSS only) | 4.3.5 | https://github.com/tailwindlabs/tailwindcss | MIT | `src/styles/islands.css` |
-| SiswaSpecs mascot, Variant 2 (sprite sheet and eye motion) | 2026-12-12 | Supplied by the site owner (SiswaVariant2 package) | Owned by the site owner | The hero mascot and the chat header mascot (`src/islands/hero-mascot/`, `src/islands/avatar/`, `src/lib/siswa-motion.ts`); one shared sheet `assets/brand/siswa-mascot.webp` (re-encoded at 192px frames) and the first-paint still `assets/brand/siswa-mascot-still.webp` |
+| SiswaSpecs mascot in 3D (pictures) | 2026-12-28 | Made for the site owner (`scripts/mascot/`, docs/specs/mascot-3d.md), after their SiswaVariant2 artwork of 2026-12-12 | Owned by the site owner | Every mascot on the site: `assets/brand/siswa-mascot*.webp` and `mascot-*.webp`. The way the frames are played and the eyes move (`src/lib/siswa-motion.ts`) comes from the SiswaVariant2 package |
 | Bricolage Grotesque, Geist (Latin variable fonts, Fontsource) | 5.3.1 | https://fontsource.org | SIL OFL 1.1 | Every page, from `vendor/fonts/` (ADR 0016) |
 
 ## Build and test only (not shipped)
@@ -28,6 +28,7 @@ similar); paid components only with the owner's approval.
 | Playwright | 1.63.0 | Apache-2.0 |
 | axe-core | 4.14.1 | MPL-2.0 (test tool only, not shipped) |
 | Lighthouse | 13.7.0 | Apache-2.0 |
+| three.js | 0.187.0 | MIT (only to take the mascot's pictures, `scripts/make-mascot.mjs`; not in `package.json`) |
 | Rolldown (its minifier) | 1.3.4 | MIT (minifies the site's scripts in `dist/`, `scripts/minify-static.mjs`; already part of Vite) |
 | Lightning CSS | 1.33.0 | MPL-2.0 (build tool only: minifies `styles.css` in `dist/`; none of its code ships; already used by Tailwind's Vite plugin) |
 

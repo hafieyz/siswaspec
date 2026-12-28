@@ -1209,7 +1209,7 @@ body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--spa
     .hero:not(.is-compact) .hero-orbit-split { display: block; mask-image: none; }
     .hero:not(.is-compact) .hero-mascot { height: 75%; bottom: 10%; }
     .hero:not(.is-compact) .hero-pool { bottom: 8%; width: 75%; }
-    .hero:not(.is-compact) .hero-bubble { top: -9%; left: 50%; rotate: -4deg; font-size: var(--text-base); padding: 0.75rem 1.0625rem; border-radius: 22px 22px 22px 4px; }
+    .hero:not(.is-compact) .hero-bubble { top: -13%; left: 50%; rotate: -4deg; font-size: var(--text-base); padding: 0.75rem 1.0625rem; border-radius: 22px 22px 22px 4px; }
     /* Every line the mascot says stays inside the hero on small desktop windows. */
     @media (max-width: 1199px) { .hero:not(.is-compact) .hero-bubble { left: 34%; } }
     .hero:not(.is-compact) .hero-headline { width: 100%; text-align: left; margin: 0; }
