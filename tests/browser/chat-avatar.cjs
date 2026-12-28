@@ -1,8 +1,9 @@
-// The chat header mascot (owner, 2026-12-12): the SiswaSpecs mascot (Variant 2)
-// in place of the sparkle beside "SiswaSpecs AI", as the avatar island.
+// The chat's mascot (owner, 2026-12-12), as the avatar island: beside the
+// newest answer on wide screens, 66px (owner, 2026-12-28; chat-page.cjs), else
+// in the chat header, 44px.
 // - Mood follows the advisor: "thinking" while an answer is worked out,
 //   "replying" while its words stream in, "idle" when it is done.
-// - A fixed 44px square: the header band keeps its height.
+// - A fixed size: the header band keeps its height.
 // - It animates; with reduced motion it holds still.
 // - Until the sprite sheet loads (or if it never does) the sparkle shows.
 // - Decoration only: aria-hidden, the title names the AI.
@@ -36,16 +37,21 @@ const ready = (t) => t.p.waitForSelector('.ai-avatar canvas[data-avatar-ready]:n
     check(await ready(t), 'the mascot loads and replaces the sparkle');
     check(!(await t.p.$('.ai-avatar .ai-avatar-sparkle')), 'the sparkle is gone once the mascot shows');
     const box = await t.p.$eval('.ai-avatar canvas', (c) => { const r = c.getBoundingClientRect(); return { w: r.width, h: r.height, px: c.width, aria: c.getAttribute('aria-hidden'), host: c.closest('.ai-avatar').getAttribute('aria-hidden') }; });
-    check(box.w === 44 && box.h === 44, `the mascot is a 44px square (${box.w}x${box.h})`);
-    check(box.px === 44, `the canvas draws at its shown size times the pixel ratio (${box.px}px at 1x)`);
+    check(box.w === 66 && box.h === 66, `beside the answer the mascot is a 66px square (${box.w}x${box.h})`);
+    check(box.px === 66, `the canvas draws at its shown size times the pixel ratio (${box.px}px at 1x)`);
     check(box.aria === 'true' && box.host === 'true', 'the mascot is decoration for screen readers');
-    // The band's height is set by Mula semula (44px); the mascot fits inside it.
+    // Narrower: in the header, 44px. Chat baharu (44px) sets the band's
+    // height, and the mascot fits inside it.
+    await t.p.setViewportSize({ width: 800, height: 800 }); await t.p.waitForTimeout(250);
+    const small = await t.p.$eval('.ai-answer-head .ai-avatar canvas', (c) => ({ w: c.getBoundingClientRect().width, px: c.width })).catch(() => null);
+    check(small && small.w === 44 && small.px === 44, `in the header it is a 44px square, drawn at that size (${JSON.stringify(small)})`);
     const band = await t.p.evaluate(() => {
       const h = document.querySelector('.ai-answer-head'), b = h.querySelector('[data-act="ai-new"]'), s = getComputedStyle(h);
       return { inner: h.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom), button: b.getBoundingClientRect().height };
     });
     check(band.inner === band.button, `the header band does not grow: its height is still the button's (${band.inner} vs ${band.button})`);
     check(await t.p.$eval('.ai-answer-title', (e) => e.textContent.trim()) === 'SiswaSpecs AI', 'the title still reads "SiswaSpecs AI"');
+    await t.p.setViewportSize({ width: 1366, height: 800 }); await t.p.waitForTimeout(250);
 
     const a = await snap(t); await t.p.waitForTimeout(700); const b = await snap(t);
     check(a.ink > 200, `the canvas shows the mascot (${a.ink} painted pixels)`);

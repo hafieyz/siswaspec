@@ -89,6 +89,8 @@
   "ai.step-course": "Menyemak keperluan kursus…",
   "ai.step-search": "Mencari laptop dalam bajet…",
   "ai.step-thinking": "Sedang berfikir…",
+  "ai.stop": "Berhenti",
+  "ai.stopped": "Anda hentikan jawapan ini.",
   "ai.student": "Pelajar",
   "ai.too-long-n": "Mesej terlalu panjang. Hadkan kepada {MAX_CHARS} aksara.",
   "ai.undo-label": "Kembali ke perbualan",

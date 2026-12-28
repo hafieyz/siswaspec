@@ -177,7 +177,7 @@ export function onHeroAsk(cb: (s: HeroAskSignal) => void, doc: Document = docume
   const box = doc.getElementById('hero-input') as HTMLTextAreaElement | null;
   if (!box) return () => {};
   // data-quiet-focus: the page put the cursor back itself (after an answer,
-  // "Mula semula"); the mascot only reacts to the student's own focus.
+  // "Chat baharu"); the mascot only reacts to the student's own focus.
   const focus = () => { if (!box.dataset.quietFocus) cb({ kind: 'focus', empty: !box.value.trim() }); };
   const input = () => cb({ kind: 'input', empty: !box.value.trim() });
   box.addEventListener('focus', focus);

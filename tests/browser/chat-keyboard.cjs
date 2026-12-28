@@ -4,11 +4,11 @@
 // - Ask box: Enter sends, Shift+Enter starts a new line; Tab goes to "Tanya",
 //   then the example chips; Enter on a chip asks it.
 // - After an answer the cursor is back in the Ask box (desktop).
-// - The answer: Tab reaches "Mula semula", every card's shop link and
+// - The answer: Tab reaches "Chat baharu", every card's shop link and
 //   "Kenapa ini?", and the follow-up chips, in reading order. Enter and Space
 //   open and close "Kenapa ini?" (aria-expanded follows). Enter on a
 //   follow-up chip asks it.
-// - "Mula semula" from the keyboard leaves the cursor in the Ask box, not
+// - "Chat baharu" from the keyboard leaves the cursor in the Ask box, not
 //   lost on the page.
 // - Desktop: Tab reaches "Pilih kursus"; the form works from the keyboard
 //   (course with the arrow keys, budget, "Cari laptop").
@@ -56,7 +56,7 @@ async function tabTo(p, test, n = 40, key = 'Tab') {
 (async () => {
   const browser = await chromium.launch();
 
-  // ---- Ask box, chips, the answer, "Kenapa ini?", follow-ups, Mula semula
+  // ---- Ask box, chips, the answer, "Kenapa ini?", follow-ups, Chat baharu
   {
     const t = await page(browser, { bodies: [run(cards3(), say('Ini tiga pilihan.')), run(say('Jawapan kedua.'))] });
     const { p } = t;
@@ -85,13 +85,13 @@ async function tabTo(p, test, n = 40, key = 'Tab') {
     check(await p.evaluate(() => document.activeElement && document.activeElement.id === 'hero-input'), `after the answer the cursor is back in the Ask box (${await focus(p)})`);
 
     // Into the answer, backwards from the Ask box: follow-up chips, then each
-    // card's links and "Kenapa ini?", then "Mula semula".
+    // card's links and "Kenapa ini?", then "Chat baharu".
     const back = await tabTo(p, () => document.activeElement.matches('#ai-answer [data-act="ai-new"]'), 60, 'Shift+Tab');
-    check(back.ok, `Shift+Tab from the Ask box reaches "Mula semula" (${back.seen.length} steps)`);
+    check(back.ok, `Shift+Tab from the Ask box reaches "Chat baharu" (${back.seen.length} steps)`);
     const passed = back.seen.join(' | ');
     check(/ai-chip/.test(passed), `on the way: the follow-up chips (${passed.slice(0, 300)})`);
     check((passed.match(/ai-why-btn/g) || []).length === 3, `on the way: all three "Kenapa ini?" buttons (${(passed.match(/ai-why-btn/g) || []).length})`);
-    check(await ring(p), '"Mula semula" shows a focus ring');
+    check(await ring(p), '"Chat baharu" shows a focus ring');
 
     // "Kenapa ini?" with Enter and Space.
     const why = await tabTo(p, () => document.activeElement.matches('.ai-why-btn'), 20);
@@ -111,12 +111,12 @@ async function tabTo(p, test, n = 40, key = 'Tab') {
     await settle(p);
     check(t.sent.agent.length === 2, 'Enter on a follow-up chip asks it');
 
-    // "Mula semula" from the keyboard: the cursor lands in the Ask box.
+    // "Chat baharu" from the keyboard: the cursor lands in the Ask box.
     await p.focus('#ai-answer [data-act="ai-new"]');
     await p.keyboard.press('Enter');
     await settle(p);
-    check(await p.evaluate(() => !document.getElementById('hero').classList.contains('is-compact')), '"Mula semula": back to the full hero');
-    check(await p.evaluate(() => document.activeElement && document.activeElement.id === 'hero-input'), `"Mula semula" from the keyboard: the cursor is in the Ask box (${await focus(p)})`);
+    check(await p.evaluate(() => !document.getElementById('hero').classList.contains('is-compact')), '"Chat baharu": back to the full hero');
+    check(await p.evaluate(() => document.activeElement && document.activeElement.id === 'hero-input'), `"Chat baharu" from the keyboard: the cursor is in the Ask box (${await focus(p)})`);
     await t.ctx.close();
   }
 

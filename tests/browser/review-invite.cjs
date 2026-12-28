@@ -55,7 +55,7 @@ const mounted = (t) => t.p.waitForFunction(() => document.querySelector('[data-i
     await askAndWait(t, 'Kejuruteraan RM3000');
     check(!(await visible(t, '#hero-invite')), 'hidden in the Compact hero');
     await t.p.click('#ai-answer [data-act="ai-new"]'); await t.p.waitForTimeout(900);
-    check(await visible(t, '#hero-invite'), 'back with the full Hero after "Mula semula"');
+    check(await visible(t, '#hero-invite'), 'back with the full Hero after "Chat baharu"');
     await t.ctx.close();
   }
 

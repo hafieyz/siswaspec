@@ -235,7 +235,12 @@ const TOAST_ACTION = ':is([data-sonner-toast][data-front="true"]:not([data-remov
     check(st.label === 'Sedang berfikir…' && st.shown, tag + 'orb starts with "Sedang berfikir…" ' + JSON.stringify(st));
     check(st.orbHidden === true, tag + 'the orb drawing is aria-hidden');
     check(st.working, tag + 'hero box is busy (is-working) while the AI works');
+    // Wide screens show the mascot thinking there instead (chat-page.cjs).
+    check(st.anims === 0 && await t.p.$eval('#ai-status .ai-orb', (e) => !e.getClientRects().length), tag + 'wide: the mascot is there, not the orb');
+    await t.p.setViewportSize({ width: 390, height: 800 }); await t.p.waitForTimeout(100);
+    st = await orbState(t);
     check(reduced ? st.anims === 0 : st.anims > 0, tag + (reduced ? 'orb is still' : 'orb animates') + ' (' + st.anims + ')');
+    await t.p.setViewportSize({ width: 1366, height: 800 }); await t.p.waitForTimeout(100);
     await drive(t, [{ type: 'STEP_STARTED', stepName: 'search_laptops' }]);
     st = await orbState(t);
     check(st.label === 'Mencari laptop dalam bajet…', tag + 'STEP_STARTED search_laptops changes the label: ' + st.label);
