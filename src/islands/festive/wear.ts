@@ -42,8 +42,8 @@ const TOP = 300, DEEP = 270, SHARP = 400;
 
 // Points on the cloth, from its middle: the angle round the body (0 is the
 // front), and how far down.
-const at: At = (angle, down) => [250 * Math.sin(angle), 40 * Math.cos(angle) + down];
-const KNOT = at(-47 * RAD, 4);
+const at: At = (angle, down) => [250 * Math.sin(angle), 34 * Math.cos(angle) + down];
+const KNOT = at(-43 * RAD, 2);
 
 // Where that middle goes for a pose. It moves and tilts a little less than the
 // face does.
@@ -51,7 +51,7 @@ function follow(c: Ctx, scale: number, [x, y, u, v]: readonly number[]) {
   const tilt = Math.atan2(v - y, u - x) * 0.5;
   c.setTransform(scale, 0, 0, scale, 0, -TOP * scale);
   c.transform(Math.cos(tilt), Math.sin(tilt), -0.4 * Math.sin(tilt), 1,
-    331 + ((x + u) / 2 - 350) * 0.35, 397 + ((y + v) / 2 - 345) * 0.8);
+    331 + ((x + u) / 2 - 350) * 0.35, 387 + ((y + v) / 2 - 345) * 0.8);
 }
 
 function band(c: Ctx, top: number, bottom: number) {
@@ -183,7 +183,7 @@ function drawBand(c: Ctx, o: Cloth) {
 function drawEnds(c: Ctx, o: Cloth) {
   if (!o.ends) return;
   const { fringe, pattern } = o.ends;
-  for (const [turn, length, w] of [[0.3, 78, 40], [-0.05, 88, 42]]) {
+  for (const [turn, length, w] of [[0.34, 56, 38], [-0.02, 64, 40]]) {
     const shape = () => {
       c.beginPath(); c.moveTo(-w * 0.32, 0);
       c.bezierCurveTo(-w * 0.5, length * 0.4, -w * 0.62, length * 0.7, -w * 0.55, length);

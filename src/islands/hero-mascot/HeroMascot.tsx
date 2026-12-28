@@ -3,7 +3,7 @@
 // (mascotLine.ts). Decoration: the scene is aria-hidden, because the Ask box
 // and the status line already say everything the bubble says.
 //
-// - First paint is a 10 KB still picture (index.html); this island loads
+// - First paint is a 13 KB still picture (index.html); this island loads
 //   after the page has, and swaps in the animation once its sheet is ready.
 //   The sheet is the one the chat header mascot uses, so it loads once.
 // - Clicking the mascot puts the cursor in the Ask box on desktop and the

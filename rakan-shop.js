@@ -498,7 +498,7 @@
         } else if (live) {
             const next = nextBox(left);
             show('is-home is-shop' + (calm ? ' is-calm' : ''), [top, h('div', { cls: 'rs-grid' }, faceBox(), todayBox(), next, totals(calm), changes(), others(left))], { again, focus: !calm });
-            if (!calm) wave(next);
+            if (!calm && window.Mascot) Mascot.watch(next.querySelector('.rs-mascot')); // mascot.js: it moves for a while, then rests
         } else {
             show('is-home', [top, overCard(), totals()], { again });
         }
@@ -577,7 +577,7 @@
     const putOff = () => { try { return JSON.parse(store.get(LATER)) || {}; } catch (e) { return {}; } };
     const later = (k, until) => store.set(LATER, JSON.stringify({ ...putOff(), [k]: until }));
     function nextBox(left) {
-        const make = (title, text, acts, cls = '') => panel('rs-next ' + cls, h('div', { cls: 'rs-says-it' }, h('div', null, h('h2', null, title), text), h('span', { cls: 'rs-mascot', 'aria-hidden': 'true' })), acts);
+        const make = (title, text, acts, cls = '') => panel('rs-next ' + cls, h('div', { cls: 'rs-says-it' }, h('div', null, h('h2', null, title), text), h('span', { cls: 'rs-mascot', 'aria-hidden': 'true', 'data-pal': 'talk' }, h('img', { src: '/assets/brand/mascot-talk.webp', alt: '' }), h('canvas'))), acts);
         const say1 = (text) => h('p', null, text);
         const parts = changed();
         if (me.rejectReason) {
@@ -608,25 +608,6 @@
             title.tabIndex = -1;
             title.focus({ preventScroll: true });
         })));
-    }
-    // The mascot moves once: 60 pictures, 10 in a row, in one sheet.
-    function wave(next) {
-        const node = next.querySelector('.rs-mascot');
-        if (still.matches) return;
-        const sheet = new Image();
-        sheet.onload = () => {
-            if (!node.isConnected) return;
-            let at = 0;
-            node.classList.add('is-moving');
-            const timer = setInterval(() => {
-                at++;
-                if (at < 60 && node.isConnected) { node.style.backgroundPosition = `${(at % 10) * 100 / 9}% ${Math.floor(at / 10) * 20}%`; return; }
-                clearInterval(timer);
-                node.classList.remove('is-moving');
-                node.style.backgroundPosition = '';
-            }, 60);
-        };
-        sheet.src = '/assets/brand/mascot-move-talk.webp';
     }
     const goOn = (cls, ...text) => h('button', { type: 'button', cls, onclick: (e) => run(e.currentTarget, text.length ? null : w.sending, async () => {
         await call('requests', { kind: 'continue' });

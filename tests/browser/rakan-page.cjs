@@ -601,18 +601,29 @@ const parts = {
     await b.ctx.close();
 
     const c = await open(browser, fakeApi({ me: live() }), { reduce: false });
-    const moving = c.p.waitForSelector('.rs-mascot.is-moving').then(() => true, () => false); // once its picture is here
+    const live1 = c.p.waitForSelector('.rs-mascot.is-live').then(() => true, () => false); // once its picture is here
     const loops = await c.p.evaluate(() => document.getAnimations().filter((x) => x.effect.getComputedTiming().iterations === Infinity).length);
     check(loops === 0 && await c.p.evaluate(() => document.getAnimations().some((x) => /^rs-/.test(x.animationName || ''))), 'things move, once');
     await c.p.clock.runFor(2000);
     check(await c.p.textContent('.rs-totals dd > b') === '14', 'the totals count up to the right number');
-    check(await moving, 'the mascot moves');
-    await c.p.clock.runFor(5000);
-    check(await c.p.locator('.rs-mascot.is-moving').count() === 0, 'once, then stands still');
+    // Its pictures come without eyes: the player draws them (they were missing here until 2026-12-28).
+    const pal = () => c.p.$eval('.rs-mascot canvas', (e) => {
+      const px = e.getContext('2d').getImageData(0, 0, e.width, e.height).data;
+      let eyes = 0;
+      for (let y = Math.round(e.height * 0.4); y < e.height * 0.54; y++) for (let x = Math.round(e.width * 0.3); x < e.width * 0.75; x++) if (px[(y * e.width + x) * 4] < 40 && px[(y * e.width + x) * 4 + 3] > 200) eyes++;
+      return { eyes: eyes / e.width / e.height, look: e.toDataURL() };
+    });
+    check(await live1, 'the mascot moves');
+    const one = await pal(); await c.p.clock.runFor(500); // not at a blink, every 2.9 s
+    const two = await pal();
+    check(one.look !== two.look && one.eyes > 0.002 && two.eyes > 0.002, `with its eyes (${one.eyes.toFixed(4)}, ${two.eyes.toFixed(4)})`);
+    await c.p.clock.runFor(13000);
+    const rest = await pal(); await c.p.clock.runFor(600);
+    check(rest.look === (await pal()).look, 'once, then stands still');
     await c.p.getByRole('switch').click();
     await c.p.waitForFunction(() => document.querySelector('.rs-sign b').textContent === 'Tutup');
     await c.p.clock.runFor(200);
-    check(await c.p.textContent('.rs-totals dd > b') === '14' && await c.p.locator('.rs-mascot.is-moving').count() === 0, 'closing today does not start it all again');
+    check(await c.p.textContent('.rs-totals dd > b') === '14' && await c.p.locator('.rs-mascot.is-live').count() === 0, 'closing today does not start it all again');
     await c.ctx.close();
     const d = await open(browser, fakeApi({ me: live() }));
     check(await d.p.evaluate(() => document.getAnimations().filter((x) => /^rs-/.test(x.animationName || '')).length) === 0, 'reduced motion: nothing moves');

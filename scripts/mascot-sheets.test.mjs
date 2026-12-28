@@ -1,9 +1,10 @@
-// The mascot sprite sheets: 15 x 12 frames each, smoothed so the fur does not
-// shimmer (owner, 2026-12-13). Keeps their shape and weight from drifting
+// The mascot sprite sheets: 15 x 12 frames each, pictures of the 3D model
+// (docs/specs/mascot-3d.md, owner 2026-12-28). Keeps their shape and weight from drifting
 // when they are replaced: the player reads the frame size from the width.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, statSync } from 'node:fs';
+import { globSync, readFileSync, statSync } from 'node:fs';
+import { MOODS, STILLS } from './mascot/moves.js';
 
 // WebP canvas size from the VP8X header (animated or alpha WebP).
 function webpSize(file) {
@@ -59,3 +60,19 @@ for (const { file, frame, maxBytes } of SHEETS) {
     assert.ok(statSync(file).size <= maxBytes, `${statSync(file).size} bytes`);
   });
 }
+
+// The still picture is the frame each player starts from, so nothing jumps when it takes over.
+test('the still pictures are the frames the players start from', () => {
+  const js = readFileSync('mascot.js', 'utf8');
+  for (const [, pal, sheet, start] of js.matchAll(/^ {8}(\w+): \{ sheet: '(\w+)', start: (\d+)/gm)) {
+    assert.deepEqual(STILLS[`mascot-${pal}`], [sheet, +start], pal);
+  }
+  assert.deepEqual(STILLS['siswa-mascot-still'], ['idle', 0]);
+  assert.deepEqual(MOODS, ['idle', 'think', 'talk'], 'the order of the moods in the sheets');
+});
+
+test('only the script that takes the pictures uses three.js, never the site', () => {
+  const files = [...globSync('*.js'), ...globSync('*.html'), ...globSync('src/**/*.{ts,tsx}'), 'package.json'];
+  assert.ok(files.length > 20);
+  for (const f of files) assert.doesNotMatch(readFileSync(f, 'utf8'), /['"]three['"/]|three\.module/, f);
+});

@@ -391,7 +391,10 @@ Owner's hero mockup (SiswaSpecs-Offline), agreed in a grilling round on
   orbit lines, a warm glow and a speech bubble; a dotted texture behind the
   full hero fades out toward the bottom. All decoration (aria-hidden), in
   both themes, in the site's fonts.
-- **Loading:** first paint is a 10 KB still picture
+- **3D look (owner, 2026-12-28):** the pictures now come from a 3D model,
+  see `docs/specs/mascot-3d.md`. The fur notes further down are about the
+  pictures before that.
+- **Loading:** first paint is a 13 KB still picture
   (`assets/brand/siswa-mascot-still.webp`). The hero-mascot island loads
   after the page and swaps in the animation from the sheet the chat header
   mascot uses (`assets/brand/siswa-mascot.webp`), so it loads once.
