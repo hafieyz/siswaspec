@@ -16,12 +16,15 @@
     'data': 'Recover data', 'used-check': 'Check a used laptop', 'software': 'Software help'
   };
   const LABELS = { front: 'Shop front', counter: 'Counter', service: 'Service area', laptops: 'Laptops', parts: 'Parts', other: 'Other' };
+  const AWAY = ['service', 'laptops', 'parts', 'other']; // what a shop without premises can photograph
+  const WAYS = { visit: "Goes to the student's place", campus: 'Meets on campus', post: 'Takes laptops by post' };
   const REASONS = { area: 'Outside our area', ssm: 'SSM not confirmed', address: 'Address not confirmed', details: 'Details missing' };
   const PARTS = { name: 'Shop name', place: 'Area', hours: 'Opening hours', whatsapp: 'WhatsApp number', services: 'Services', pricesOn: 'Date the prices were confirmed', photos: 'Photos', offer: 'Student offer' };
   const MISSING = { name: 'shop name', place: 'area', hours: 'opening hours', whatsapp: 'WhatsApp number', services: 'services', pricesOn: 'date the prices were confirmed' };
   const PRICES_HIDE_MONTHS = 4; // then students see "Ask the shop", as in the API
   const NEAR_KM = 10;
   const MOST = 5;
+  const NO_SHOP = 'No physical shop';
   const NEVER_SHOWN = 'Never shown to students.';
 
   // Coordinates, or a full Google Maps link that holds them. A short link
@@ -119,7 +122,7 @@
       changed: `Hai, perubahan ${name} di SiswaSpecs sudah diluluskan dan kini dipaparkan. Terima kasih.`,
       refused: `Hai, kami sudah semak halaman ${name} di SiswaSpecs. Ada perkara yang perlu dibetulkan: ${app.reason} Apa yang anda isi masih tersimpan. Betulkan dan hantar semula di siswaspecs.com/rakan.`,
       info: `Hai, terima kasih kerana memohon menjadi rakan SiswaSpecs untuk ${name}. Sebelum kami boleh luluskan, kami perlukan: `,
-      certificate: `Hai, terima kasih kerana mahu menjadi rakan SiswaSpecs untuk ${name}. Kami perlu mengesahkan alamat perniagaan anda. Sila hantar gambar sijil SSM di sini. Tutup nombor kad pengenalan dahulu. Kami padam gambar itu selepas semakan dan tidak menyimpan alamat anda.`,
+      certificate: `Hai, ${app.partnerId ? `kami sudah terima permintaan ${name} untuk ditukar kepada tanpa kedai fizikal` : `terima kasih kerana mahu menjadi rakan SiswaSpecs untuk ${name}`}. Kami perlu mengesahkan alamat perniagaan anda. Sila hantar gambar sijil SSM di sini. Tutup nombor kad pengenalan dahulu. Kami padam gambar itu selepas semakan dan tidak menyimpan alamat anda.`,
       waitlist: `Hai, terima kasih kerana memohon menjadi rakan SiswaSpecs untuk ${name}. ${goes && !goes.campuses.length ? 'Kampus anda belum ada dalam senarai kami.' : `Tempat rakan di ${goes ? 'kampus' : 'kawasan'} anda sudah penuh buat masa ini.`} Permohonan anda ada dalam senarai menunggu dan kami simpan selama 12 bulan. Kami akan hubungi anda apabila ada tempat.`,
       area: `Hai, terima kasih kerana memohon menjadi rakan SiswaSpecs untuk ${name}. Buat masa ini kami belum sampai ke ${goes ? 'kampus' : 'kawasan kedai'} anda. Kami simpan permohonan anda selama 12 bulan dan akan hubungi anda jika kami buka di sana.`,
       ssm: `Hai, terima kasih kerana memohon menjadi rakan SiswaSpecs untuk ${name}. Kami tidak dapat mengesahkan nombor SSM yang diberi, jadi permohonan ini belum dapat diluluskan. ${again}`,
@@ -329,7 +332,7 @@
       draw();
       return { head, frame, links, panel, get text() { return spot.value; }, input: spot.input, get at() { return position(spot.value); }, complain(text) { open(true); spot.complain(text); spot.input.focus(); } };
     }
-    const reach = spots => `${distance(spots.km)} from ${spots.nearest.name}. ${spots.km <= NEAR_KM ? `${spots.used} of ${MOST} partner places used.` : 'Outside our area for now.'}`;
+    const nearest = spots => `${distance(spots.km)} from ${spots.nearest.name}. ${spots.km <= NEAR_KM ? `${spots.used} of ${MOST} partner places used.` : 'Outside our area for now.'}`;
     // One thing to check, with what is needed to check it. Green once ticked.
     function step(tick, ...more) {
       const node = add(element('div', null, 'rk-step'), tick.node, ...more);
@@ -346,6 +349,43 @@
       });
       return node;
     }
+
+    // --- a shop without premises (docs/specs/shops-without-premises.md) ---
+    const how = ways => {
+      const text = Object.keys(WAYS).filter(key => ways.includes(key)).map(key => WAYS[key]);
+      return [text[0], ...text.slice(1).map(way => way[0].toLowerCase() + way.slice(1))].join(', ');
+    };
+    const campusName = id => data.campuses.find(campus => campus.id === id)?.label || id;
+    // Its address is on its SSM certificate, often a home. The owner looks at a
+    // photo of it, so no page here has a box for it. app(): whose certificate.
+    function certificate(app) {
+      const text = () => message('certificate', app());
+      const open = app().contactPhone && link('Open WhatsApp', whatsapp(app().contactPhone, text()), 'outline');
+      const take = button('Copy message', 'outline', async () => {
+        try {
+          await navigator.clipboard.writeText(text());
+          notify('Message copied.');
+        } catch { notify("Couldn't copy the message. Try again.", true); }
+      });
+      return [element('p', 'Ask for a photo of the SSM certificate on WhatsApp. Check the name and address, then delete the photo. It may show a home address, so nothing is typed or stored here.'),
+        add(element('div', null, 'rk-acts'), open, take)];
+    }
+    // The campuses it goes to, which the owner can change, and the partner
+    // places left at each. full: the first campus without room, or null.
+    function chooser(value, self, changed) {
+      const pick = window.RakanReach.campuses({ lang: 'en', kit: 'rk', owner: true, id: 'rk-' + ++serial, value, known: data.campuses, changed: () => { draw(); changed(); } });
+      const lines = element('div', null, 'rk-seats');
+      const box = {
+        node: add(element('div'), pick.node, lines), input: pick.input,
+        get value() { return pick.value.campuses; },
+        get full() { return seats(box.value, data.partners, data.campuses, self).find(c => c.full)?.campus || null; },
+        complain: pick.complain, wrong: pick.wrong, focus: pick.focus
+      };
+      const draw = () => lines.replaceChildren(...seats(box.value, data.partners, data.campuses, self).map(c => element('p', `${c.campus.name}: ${c.used} of ${MOST} partner places used.`, 'rk-where')));
+      draw();
+      return box;
+    }
+    const noRoom = campus => `${campus.name} already has ${MOST} partners. Remove it, or use the waiting list.`;
     function done(text) {
       const node = element('p', null, 'rk-done');
       node.tabIndex = -1;
@@ -405,6 +445,7 @@
         'number in use': 'Another partner already logs in with that number.',
         'already open': 'The shop has asked again. Load the page again to see it.',
         full: 'A campus near this shop already has 5 partners. Use the waiting list.',
+        'campus full': 'One of these campuses already has 5 partners. Remove it, or use the waiting list.',
         'listing taken': 'Another partner already has that shop from our list.',
         'end date passed': 'The end date has passed. Set a new one under Period first.',
         'too many photos': 'The page already has 5 photos. Save any you removed, then try again.',
@@ -509,23 +550,14 @@
 
     const STATUS = { new: ['Waiting', 'wait', 'clock'], info: ['Asked for more', 'plain'], waitlist: ['Waiting list', 'plain'], rejected: ['Rejected', 'no'] };
 
-    function applicationCard(app, opened, alone) {
-      const card = folding('rk-app', app.shopName, opened, alone);
-      const { node, body, toggle, state } = card;
-      const meta = add(element('p', null, 'rk-meta'), 'Sent ', timestamp(app.createdAt), `. ${app.area}.`);
-      add(node, card.head, meta, body);
-      const draw = () => state.replaceChildren(badge(...STATUS[app.status]));
-
+    // What the owner checks about the place of an application, one for each
+    // kind: nodes to show, what is left(), why it is full(), and the body().
+    function premisesOf(app, wake) {
       const spot = spotter({ pinned: app.lat == null ? null : { lat: app.lat, lon: app.lon }, known: position(app.address), changed: () => { suggest(); wake(); } });
       const where = element('p', null, 'rk-where');
-      const ssm = choice('checkbox', 'The SSM number is real', '');
       const address = choice('checkbox', 'The address and pin match', '');
       const listed = element('div');
       const listedName = 'rk-listed-' + ++serial;
-      const approve = button('Approve', 'primary', approveIt);
-      const why = element('p', null, 'quiet');
-      why.id = 'rk-' + ++serial;
-      approve.setAttribute('aria-describedby', why.id);
       let picked; // the listing the owner chose; undefined until then
 
       function suggest() {
@@ -544,21 +576,62 @@
         const none = choice('radio', 'No, it is a new shop', listedName, chosen === null);
         listed.append(group('Is this shop already in our list?', ...options.map(o => o.node), none.node));
       }
+      listed.addEventListener('change', event => { picked = event.target.value === 'on' ? null : event.target.value; });
+      address.input.addEventListener('change', wake);
+      suggest();
+      return {
+        nodes: [step(address, element('p', app.address), link('Open map', mapUrl(app.address)), spot.head, spot.frame, spot.links, spot.panel, where), listed],
+        left: () => [!address.input.checked && 'check the address', !spot.at && 'add the position'],
+        full() {
+          const spots = spot.at && room(spot.at, data.partners, data.campuses);
+          where.textContent = spots ? nearest(spots) : '';
+          return spots && spots.full ? `${spots.full.name} already has ${MOST} partners within ${NEAR_KM} km. Use the waiting list.` : '';
+        },
+        body() {
+          const chosen = listed.querySelector('input:checked');
+          return { shopId: chosen && chosen.value !== 'on' ? chosen.value : null, ...spot.at };
+        },
+        refused: failed
+      };
+    }
+    function campusesOf(app, wake) {
+      const address = choice('checkbox', 'The SSM address is confirmed', '');
+      const chosen = chooser(app.reach.campuses, undefined, wake);
+      address.input.addEventListener('change', wake);
+      return {
+        nodes: [step(address, ...certificate(() => app)), chosen.node],
+        left: () => [!address.input.checked && 'confirm the SSM address', !chosen.value.length && 'choose a campus'],
+        full: () => (chosen.full ? noRoom(chosen.full) : ''),
+        body: () => ({ shopId: null, campuses: chosen.value }),
+        refused: noSeat
+      };
+    }
+    const noSeat = (error, node) => failed(error.detail === 'full' ? { ...error, detail: 'campus full' } : error, node);
+
+    function applicationCard(app, opened, alone) {
+      const card = folding('rk-app', app.shopName, opened, alone);
+      const { node, body, toggle, state } = card;
+      const meta = add(element('p', null, 'rk-meta'), 'Sent ', timestamp(app.createdAt), `. ${app.area}.`, app.reach && ' ', app.reach && element('strong', NO_SHOP + '.'));
+      add(node, card.head, meta, body);
+      const draw = () => state.replaceChildren(badge(...STATUS[app.status]));
+
+      const ssm = choice('checkbox', 'The SSM number is real', '');
+      const place = app.reach ? campusesOf(app, wake) : premisesOf(app, wake);
+      const approve = button('Approve', 'primary', approveIt);
+      const why = element('p', null, 'quiet');
+      why.id = 'rk-' + ++serial;
+      approve.setAttribute('aria-describedby', why.id);
+
       function wake() {
-        const place = spot.at;
-        const spots = place && room(place, data.partners, data.campuses);
-        where.textContent = place ? reach(spots) : '';
-        const left = [!ssm.input.checked && 'check the SSM number', !address.input.checked && 'check the address', !place && 'add the position'].filter(Boolean);
-        const full = spots && spots.full;
+        const left = [!ssm.input.checked && 'check the SSM number', ...place.left()].filter(Boolean);
+        const full = place.full();
         const ready = !left.length && !full;
         if (ready && approve.disabled) approve.classList.add('wake');
         if (!ready) approve.classList.remove('wake');
         approve.disabled = !ready;
-        why.textContent = full ? `${full.name} already has ${MOST} partners within ${NEAR_KM} km. Use the waiting list.`
-          : left.length ? `To approve: ${left.join(', ')}.` : 'Approving does not publish anything.';
+        why.textContent = full || (left.length ? `To approve: ${left.join(', ')}.` : 'Approving does not publish anything.');
       }
-      listed.addEventListener('change', event => { picked = event.target.value === 'on' ? null : event.target.value; });
-      for (const tick of [ssm, address]) tick.input.addEventListener('change', wake);
+      ssm.input.addEventListener('change', wake);
 
       function decide(focus) {
         draw();
@@ -574,11 +647,11 @@
           app.repeat && element('p', 'This phone or SSM number is also in another application or belongs to a partner.', 'rk-note'),
           facts([
             ['Contact', element('span', `${app.contactName}, ${phone(app.contactPhone)}`)],
-            ['Services', element('span', app.services.map(key => SERVICES[key] || key).join(', '))]]),
+            ['Services', element('span', app.services.map(key => SERVICES[key] || key).join(', '))],
+            ...(app.reach ? [['How', element('span', how(app.reach.ways))]] : []),
+            ...(app.reach?.other ? [['Also asked for', element('span', app.reach.other + ', not on our list')]] : [])]),
           step(ssm, add(element('div', null, 'rk-line'), element('strong', app.ssm), copy(app.ssm))),
-          step(address, element('p', app.address), link('Open map', mapUrl(app.address)), spot.head, spot.frame, spot.links, spot.panel, where),
-          listed, why, reject.node, acts);
-        suggest();
+          ...place.nodes, why, reject.node, acts);
         wake();
         if (focus) toggle.focus({ preventScroll: true });
       }
@@ -615,12 +688,10 @@
       }
 
       async function approveIt() {
-        const chosen = listed.querySelector('input:checked');
-        const shopId = chosen && chosen.value !== 'on' ? chosen.value : null;
         let made;
         try {
-          made = await save(node, approve, 'Approving…', 'applications/' + at(app.id, 'approve'), { ssmChecked: true, addressChecked: true, shopId, ...spot.at });
-        } catch (error) { return failed(error, approve); }
+          made = await save(node, approve, 'Approving…', 'applications/' + at(app.id, 'approve'), { ssmChecked: true, addressChecked: true, ...place.body() });
+        } catch (error) { return place.refused(error, approve); }
         logged();
         if (!data) return;
         data.waiting = data.waiting.filter(item => item !== app);
@@ -703,7 +774,7 @@
       const mark = old && 'Changed';
       if (differs('name')) row('Shop name', old?.name, p.draft.name, mark);
       if (!old) {
-        row('Opening hours', null, window.ShopInfo.hoursText(p.draft.hours, 'en') || p.draft.hours);
+        row(p.reach ? 'Service hours' : 'Opening hours', null, window.ShopInfo.hoursText(p.draft.hours, 'en') || p.draft.hours);
         row('Phone to call', null, p.draft.phone ? phone(p.draft.phone) : 'No call button');
       }
       const same = [];
@@ -776,7 +847,7 @@
       async function approve(b) {
         try { await save(node, b, 'Approving…', 'partners/' + at(p.id, 'publish'), { rev: p.rev }); } catch (error) {
           if (gone(error)) return;
-          if (error.detail?.missing) return notify('Still needed: ' + list(error.detail.missing) + '. Add it on the shop page.', true);
+          if (error.detail?.missing) return notify('Still needed: ' + list(error.detail.missing, p) + '. Add it on the shop page.', true);
           return failed(error, b);
         }
         logged();
@@ -813,12 +884,21 @@
     }
 
     // --- requests: what shops ask the owner to do ---
+    // What "address" means for the two kinds of shop.
+    const MOVES = {
+      address: { title: 'Change address', ask: 'Wants to change its address', go: 'Change address' },
+      campuses: { title: 'Change campuses or area', ask: 'Wants to change its campuses', go: 'Change campuses and area' },
+      closed: { title: 'No physical shop any more', ask: 'Closed its premises', go: 'Change to no physical shop' },
+      opened: { title: 'Opened a physical shop', ask: 'Opened a physical shop', go: 'Change address' }
+    };
+    const moving = r => (r.reach ? (r.nowReach ? 'campuses' : 'closed') : r.nowReach ? 'opened' : 'address');
+
     function requestCard(r) {
       const node = element('article', null, 'card rk-request');
       const state = element('span');
       const body = element('div', null, 'rk-inside');
       const shop = { id: r.partnerId, shopName: r.shopName || 'Kedai anda', contactPhone: r.contactPhone };
-      const title = { password: 'Forgot password', address: 'Change address', number: 'Change WhatsApp number', continue: 'Wants to continue' }[r.kind];
+      const title = { password: 'Forgot password', address: MOVES[moving(r)].title, number: 'Change WhatsApp number', continue: 'Wants to continue' }[r.kind];
       add(node, add(element('header', null, 'rk-head'), element('h3', title), state),
         add(element('p', null, 'rk-meta'), `${r.shopName || 'No name yet'}, `, timestamp(r.createdAt)), body);
       const drop = () => { if (!data) return; data.requests = data.requests.filter(item => item !== r); moved(); };
@@ -857,43 +937,64 @@
           end('Link made. Finish sending it in WhatsApp.', letter);
         });
       }
+      const side = (name, ...more) => add(element('div'), element('p', name, 'quiet'), ...more);
+      const places = (reach, other) => add(element('div', null, 'rk-places'), element('p', how(reach.ways)), ...reach.campuses.map(id => element('b', campusName(id))), other && element('b', other + ', not on our list'));
+      const was = () => (r.nowReach ? side('Now', places(r.nowReach))
+        : side('Now', element('p', r.address), add(element('div', null, 'rk-map'), window.ShopPin.still('en', { lat: r.nowLat, lon: r.nowLon }).node)));
+      const live = () => data?.partners.find(p => p.id === r.partnerId)?.state === 'live';
+      const changeTo = async (b, position, refused, text) => {
+        try {
+          await save(node, b, 'Changing…', path, { status: 'done', position });
+        } catch (error) { return refused(error, b); }
+        logged();
+        const on = live();
+        drop();
+        follow();
+        end(text(on));
+      };
       // The address, the position and the area change together, on the live card
       // too. The owner may have moved the pin the shop sent.
       function newAddress() {
-        const now = { lat: r.nowLat, lon: r.nowLon };
+        const start = r.nowLat == null ? undefined : { lat: r.nowLat, lon: r.nowLon };
         const where = element('p', null, 'rk-where');
         const say = () => {
           const place = spot.at;
           const near = place && room(place, data.partners, data.campuses, r.partnerId);
           where.textContent = near ? `New position: ${distance(near.km)} from ${near.nearest.label}.` : '';
         };
-        const spot = spotter({ pinned: r.lat == null ? null : { lat: r.lat, lon: r.lon }, known: position(r.value), start: now, changed: say });
+        const spot = spotter({ pinned: r.lat == null ? null : { lat: r.lat, lon: r.lon }, known: position(r.value), start, changed: say });
         const area = areaBox('Area students see', r.place);
-        const go = button('Change address', 'primary', async b => {
+        const go = button('Change address', 'primary', b => {
           const place = spot.at;
           const line = area.read();
           if (!line) area.first.focus();
           if (!place) spot.complain(spot.text ? wrongSpot(spot.text).text : 'Choose the new position on the map, or paste the two numbers.');
           if (!line || !place) return;
-          try {
-            await save(node, b, 'Changing…', path, { status: 'done', position: { ...place, place: line } });
-          } catch (error) {
-            if (error.detail !== 'full') return failed(error, b);
+          return changeTo(b, { ...place, place: line }, (error, node) => {
+            if (error.detail !== 'full') return failed(error, node);
             notify('A campus near the new position already has 5 partners, so this shop cannot move there.', true);
-            return b.focus({ preventScroll: true });
-          }
-          logged();
-          const live = data?.partners.find(p => p.id === r.partnerId)?.state === 'live';
-          drop();
-          follow();
-          end(live ? 'Address changed. Students see the new place now.' : 'Address changed.');
+            node.focus({ preventScroll: true });
+          }, on => (on ? 'Address changed. Students see the new place now.' : 'Address changed.'));
         });
         say();
-        const side = (name, address, ...more) => add(element('div'), element('p', name, 'quiet'), address, ...more);
-        return [add(element('div', null, 'rk-sides'),
-          side('Now', element('p', r.address), add(element('div', null, 'rk-map'), window.ShopPin.still('en', now).node)),
-          side('Shop wants', add(element('p'), element('b', r.value)), spot.frame)),
-        where, add(spot.links, link('Search the address', mapUrl(r.value))), spot.panel, add(element('div', null, 'rk-pair'), area.area.node, area.state.node), [go]];
+        return [add(element('div', null, 'rk-sides'), was(), side('Shop wants', add(element('p'), element('b', r.value)), spot.frame)),
+          where, add(spot.links, link('Search the address', mapUrl(r.value))), spot.panel, add(element('div', null, 'rk-pair'), area.area.node, area.state.node), [go]];
+      }
+      // The same without premises: campuses for a position. r.value is the area.
+      function newReach() {
+        const chosen = chooser(r.reach.campuses, r.partnerId, () => {});
+        const area = areaBox('Area students see', r.value);
+        const go = button(MOVES[moving(r)].go, 'primary', b => {
+          const line = area.read();
+          const wrong = chosen.wrong();
+          chosen.complain(wrong);
+          if (!line) area.first.focus();
+          if (wrong) chosen.focus();
+          if (!line || wrong) return;
+          return changeTo(b, { campuses: chosen.value, place: line }, noSeat, on => (on ? 'Changed. Students see it now.' : 'Changed.'));
+        });
+        return [add(element('div', null, 'rk-sides'), was(), side('Shop wants', places(r.reach, r.reach.other))),
+          ...(r.nowReach ? [] : certificate(() => r)), chosen.node, add(element('div', null, 'rk-pair'), area.area.node, area.state.node), [go]];
       }
       const visit = () => button('Open shop page', 'outline', () => { const p = data.partners.find(item => item.id === r.partnerId); if (p) openShop(p); });
 
@@ -903,7 +1004,7 @@
         const what = {
           password: () => [element('p', `The new link goes to ${phone(r.contactPhone)}, the number you confirmed. Not sure it was the shop? Ask them first.`),
             [add(button('', 'primary', newLink), icon('chat'), 'Send new link')]],
-          address: newAddress,
+          address: r.reach ? newReach : newAddress,
           number: () => [facts([['Now', element('span', phone(r.contactPhone))], ['Shop wants', element('b', wants)]]),
             element('p', 'Call the old number to confirm before you change it.'),
             [button('Change number', 'primary', finish(`Number changed. The shop now logs in with ${wants}.`, follow))]],
@@ -911,7 +1012,7 @@
             [visit(), button('Mark as done', 'outline', finish('Marked as done.'))]]
         }[r.kind]();
         const acts = add(element('div', null, 'rk-acts rk-decide'), ...what.pop(), button('Dismiss', 'outline', dismiss));
-        if (r.kind === 'address') what.push(element('p', 'The live card stays the same until you press Change address.', 'quiet'));
+        if (r.kind === 'address') what.push(element('p', `The live card stays the same until you press ${MOVES[moving(r)].go}.`, 'quiet'));
         body.replaceChildren(...what, acts);
         if (focus) acts.querySelector('button').focus({ preventScroll: true });
       }
@@ -922,7 +1023,7 @@
     // --- the list of partner shops ---
     const shopName = p => p.draft.name || p.live?.name || 'No name yet';
     const STATES = { live: ['Live', 'live', 'tick'], draft: ['Not published', 'plain'], stopped: ['Off, date passed', 'no'], ended: ['Ended', 'plain'] };
-    const list = keys => keys.map(key => MISSING[key] || key).join(', ');
+    const list = (keys, p) => keys.map(key => (key === 'hours' && p.reach ? 'service hours' : MISSING[key] || key)).join(', ');
     function period(p) {
       if (p.state === 'ended') return 'Ended ' + day(p.endedOn);
       if (p.endsOn) return `${p.plan === 'paid' ? 'Paid' : 'Free'} until ${day(p.endsOn)}`;
@@ -939,7 +1040,7 @@
       return add(node, bar);
     }
     function note(p) {
-      if (p.state === 'draft') return p.sentAt ? 'Sent its page, waiting for you' : p.missing.length ? 'Still needed: ' + list(p.missing) : 'Ready to publish';
+      if (p.state === 'draft') return p.sentAt ? 'Sent its page, waiting for you' : p.missing.length ? 'Still needed: ' + list(p.missing, p) : 'Ready to publish';
       const live = p.state === 'live';
       return period(p) + (live && p.live?.pricesOn && monthsAgo(p.live.pricesOn) >= 3 ? '. Ask if the prices are still right' : '')
         + (live && p.closedUntil ? `. Closed until ${day(p.closedUntil)}` : '')
@@ -1017,7 +1118,7 @@
       row.style.setProperty('--i', Math.min(index, 9));
       const seen = p.state === 'live' && add(element('span', null, 'rk-seen'), element('strong', `${p.taps.thisMonth.open} opened`), element('small', 'this month'));
       const place = p.draft.place || p.live?.place;
-      return add(row, add(element('span', null, 'rk-names'), element('strong', shopName(p)), place && element('small', place)), badge(...STATES[p.state]),
+      return add(row, add(element('span', null, 'rk-names'), element('strong', shopName(p)), (place || p.reach) && element('small', [place, p.reach && (place ? 'no physical shop' : NO_SHOP)].filter(Boolean).join(', '))), badge(...STATES[p.state]),
         add(element('span', null, 'rk-until'), element('small', note(p)), life(p)), seen, icon('next'));
     }
 
@@ -1042,8 +1143,9 @@
       return head;
     }
 
-    // Contact, SSM, address, position and notes: never on the card. changed: the
-    // position was set without typing.
+    // Contact, SSM, where it is and notes: never on the card. Where it is has
+    // two sets of boxes, one hidden: address and position, or how it goes to
+    // students. changed: something was set without typing.
     function privateFields(p, changed) {
       const f = {
         contactName: field('Contact name', p.contactName, { maxLength: 80 }),
@@ -1051,19 +1153,36 @@
         ssm: field('SSM number', p.ssm, { maxLength: 40 }),
         address: field('Address', p.address, { maxLength: 300 }),
         spot: spotter({ known: p.lat == null ? null : { lat: p.lat, lon: p.lon }, changed }),
+        kind: window.RakanReach.kind({ lang: 'en', kit: 'rk', owner: true, id: 'rk-' + ++serial, value: p.reach ? 'none' : 'shop', changed: () => { settle(); changed(); } }),
+        ways: window.RakanReach.ways({ lang: 'en', kit: 'rk', owner: true, id: 'rk-' + ++serial, value: p.reach?.ways, changed }),
+        campuses: chooser(p.reach?.campuses || [], p.id, changed),
         notes: field(p.id ? 'Your notes' : 'Your notes (optional)', p.notes, { maxLength: 500 })
       };
+      const goes = () => f.kind.value === 'none';
+      const kinds = { shop: [], none: [] }; // what each kind shows
+      function settle() {
+        for (const node of kinds.shop) node.hidden = goes();
+        for (const node of kinds.none) node.hidden = !goes();
+      }
       // Each box that is not right yet, with what to say.
       function wrong() {
         return [
           [f.contactName, !f.contactName.value && 'Enter a name.'],
           [f.contactPhone, !phoneOk(f.contactPhone.value) && 'Enter a Malaysian phone number.'],
           [f.ssm, (f.ssm.value.match(/\d/g) || []).length < 5 && 'Enter the SSM number.'],
-          [f.address, !f.address.value && 'Enter the address.'],
-          [f.spot, wrongSpot(f.spot.text)?.text]].filter(([, text]) => text);
+          ...(goes() ? [[f.ways, f.ways.wrong()], [f.campuses, f.campuses.wrong()]]
+            : [[f.address, !f.address.value && 'Enter the address.'], [f.spot, wrongSpot(f.spot.text)?.text]])].filter(([, text]) => text);
       }
-      const read = shopId => ({ contactName: f.contactName.value, contactPhone: f.contactPhone.value, ssm: f.ssm.value, address: f.address.value, ...f.spot.at, shopId, notes: f.notes.value });
-      return { f, wrong, read };
+      const read = shopId => ({ contactName: f.contactName.value, contactPhone: f.contactPhone.value, ssm: f.ssm.value,
+        ...(goes() ? { reach: { ways: f.ways.value, campuses: f.campuses.value }, shopId: null } : { address: f.address.value, ...f.spot.at, shopId }), notes: f.notes.value });
+      // The question, then both sets, each in one box.
+      function where(shop, none) {
+        kinds.shop.push(add(element('div', null, 'rk-kind'), ...shop));
+        kinds.none.push(add(element('div', null, 'rk-kind'), f.ways.node, f.campuses.node, ...none));
+        settle();
+        return [f.kind.node, ...kinds.shop, ...kinds.none];
+      }
+      return { f, wrong, read, goes, where, onlyShop(node) { kinds.shop.push(node); settle(); return node; } };
     }
     function complainAll(bad) {
       for (const [box, text] of bad) box.complain(text);
@@ -1073,10 +1192,11 @@
     // For a shop that agreed in person: one card for each thing to check, and at
     // the end what is still missing.
     function newPartner() {
-      const name = field('Shop name', '', { maxLength: 80, hint: 'As on the shop sign. It goes on the card students see.' });
-      const { f, wrong, read } = privateFields({}, changed);
+      const name = field('Shop name', '', { maxLength: 80, hint: 'As on the shop sign or the SSM certificate. It goes on the card students see.' });
+      const { f, wrong, read, goes, where: whereIt, onlyShop } = privateFields({}, changed);
       const ssm = choice('checkbox', 'I checked this SSM number', '');
       const address = choice('checkbox', 'I confirmed the address and the pin', '');
+      const papers = choice('checkbox', 'I confirmed the SSM address', '');
       const agreed = field('Date the shop agreed to the partner conditions', today(), { type: 'date', max: today() });
       const where = element('p', null, 'rk-where');
       const listed = element('div', null, 'rk-listed');
@@ -1113,21 +1233,27 @@
         const spots = f.spot.at && room(f.spot.at, data.partners, data.campuses);
         const bad = new Map(wrong());
         if (spots?.full) bad.set(f.spot, `${spots.full.name} already has ${MOST} partners within ${NEAR_KM} km. Use the waiting list.`);
+        if (f.campuses.full) bad.set(f.campuses, noRoom(f.campuses.full));
         return [
           [name, !name.value && 'Enter the shop name.', 'Shop name'],
           [f.contactName, bad.get(f.contactName), 'Contact name'],
           [f.contactPhone, bad.get(f.contactPhone), 'Contact WhatsApp number'],
           [f.ssm, bad.get(f.ssm), 'SSM number'],
           [ssm, !ssm.input.checked, 'Tick: SSM number checked'],
-          [f.address, bad.get(f.address), 'Address'],
-          [f.spot, bad.get(f.spot), 'Position on the map'],
-          [address, !address.input.checked, 'Tick: address and pin confirmed'],
+          ...(goes() ? [
+            [f.ways, bad.get(f.ways), 'How it gives its service'],
+            [f.campuses, bad.get(f.campuses), 'Campuses it can reach'],
+            [papers, !papers.input.checked, 'Tick: SSM address confirmed']
+          ] : [
+            [f.address, bad.get(f.address), 'Address'],
+            [f.spot, bad.get(f.spot), 'Position on the map'],
+            [address, !address.input.checked, 'Tick: address and pin confirmed']]),
           [agreed, !agreed.value && 'Choose the date.', 'Date the shop agreed']].filter(([, text]) => text);
       }
       const visitBox = box => { box.input.scrollIntoView({ block: 'center' }); box.input.focus({ preventScroll: true }); };
       function draw() {
         const spots = f.spot.at && room(f.spot.at, data.partners, data.campuses);
-        where.textContent = spots && spots.nearest ? reach(spots) : '';
+        where.textContent = spots && spots.nearest ? nearest(spots) : '';
         compare();
         const rest = todo();
         count.textContent = rest.length ? `${rest.length} still needed` : 'Ready to add';
@@ -1171,8 +1297,9 @@
         card('The shop', name.node),
         card('Contact person', element('p', NEVER_SHOWN, 'quiet'), add(element('div', null, 'rk-pair'), f.contactName.node, f.contactPhone.node)),
         card('Check the business', f.ssm.node, ssm.node),
-        card('Where it is', f.address.node, f.spot.panel, f.spot.head, f.spot.frame, where, f.spot.links, address.node),
-        card(null, listed),
+        card('Where it is', ...whereIt([f.address.node, f.spot.panel, f.spot.head, f.spot.frame, where, f.spot.links, address.node],
+          [...certificate(() => ({ shopName: name.value || 'kedai anda', reach: { ways: [], campuses: [] } })), papers.node])),
+        onlyShop(card(null, listed)),
         card('Agreement', agreed.node, f.notes.node),
         card(null, count, left, add(element('div', null, 'rk-acts'), go), element('p', 'Next: fill in the card, then publish.', 'quiet'))];
       const head = page('Add a shop', null, ...cards);
@@ -1316,7 +1443,7 @@
     function publishButton(p, trouble) {
       return button(p.live ? 'Publish changes' : 'Publish', 'primary', async b => {
         try { await save(panel, b, 'Publishing…', 'partners/' + at(p.id, 'publish'), { rev: p.rev }); } catch (error) {
-          if (error.detail?.missing) return notify('Still needed: ' + list(error.detail.missing) + '.', true);
+          if (error.detail?.missing) return notify('Still needed: ' + list(error.detail.missing, p) + '.', true);
           return trouble(error, b);
         }
         await reopen(p.id, p.live ? 'Published.' : 'Published. Students can see this shop now.').catch(load);
@@ -1332,7 +1459,7 @@
         node.hidden = p.state === 'live' && !p.changed;
         go.hidden = unsaved;
         go.disabled = p.missing.length > 0;
-        why.textContent = unsaved ? 'Save or discard your changes before you publish.' : p.missing.length ? 'To publish, add: ' + list(p.missing) + '.'
+        why.textContent = unsaved ? 'Save or discard your changes before you publish.' : p.missing.length ? 'To publish, add: ' + list(p.missing, p) + '.'
           : p.live ? 'Students see the old version until you publish.' : 'Show the card to the shop before you publish.';
       }
       draw();
@@ -1369,7 +1496,7 @@
         const all = [...['name', 'place', 'hours', 'whatsapp', 'services'].map(key => [key, !p.missing.includes(key)]),
           ...(p.missing.includes('pricesOn') ? [['pricesOn', false]] : []), ['photos', c.photos.length > 0, true], ['offer', !!c.offer, true]];
         parts.replaceChildren(...all.map(([key, done, optional]) => {
-          const label = PARTS[key] + (optional && !done ? ' (optional)' : '');
+          const label = (key === 'hours' && p.reach ? 'Service hours' : PARTS[key]) + (optional && !done ? ' (optional)' : '');
           const b = button('', 'outline', () => fill(key));
           b.classList.toggle('done', done);
           return add(b, done && icon('tick'), label, done && element('span', ', done', 'sr-only'));
@@ -1401,10 +1528,11 @@
         const prices = element('dl');
         for (const s of c.services) add(prices, add(element('div'), element('dt', SERVICES[s.key] || s.key), element('dd', hidden ? 'Ask the shop' : price(s.priceRm))));
         node.replaceChildren();
-        add(node, image, element('h3', c.name || 'No name yet'), c.place && element('p', c.place, 'rk-place'),
+        add(node, image, element('h3', c.name || 'No name yet'), p.reach && element('p', NO_SHOP, 'rk-noshop'),
+          c.place && element('p', p.reach ? window.ShopInfo.around(c.place, 'en') : c.place, 'rk-place'), p.reach && element('p', how(p.reach.ways)),
           offer && add(element('p', null, 'rk-offer'), element('strong', offer), c.offer.code && element('small', 'Code ' + c.offer.code)),
           c.services.length > 0 && prices, hours && element('p', hours),
-          add(element('p', null, 'rk-calls'), c.whatsapp && element('span', 'WhatsApp'), element('span', 'Directions'), c.phone && element('span', 'Call')));
+          add(element('p', null, 'rk-calls'), c.whatsapp && element('span', 'WhatsApp'), !p.reach && element('span', 'Directions'), c.phone && element('span', 'Call')));
       }
       return { node, draw };
     }
@@ -1416,19 +1544,20 @@
       add(card, add(element('header', null, 'rk-head'), element('h3', 'This month'), p.startsOn && now.open > was.open && element('span', 'Up from last month', 'rk-up')));
       if (!p.startsOn) add(card, element('p', 'Numbers start when the shop goes live.'));
       else {
-        const rows = [['Opened', 'open'], ['Directions', 'directions'], ['WhatsApp', 'whatsapp'], ['Calls', 'phone'], ['Code views', 'code']];
+        const rows = [['Opened', 'open'], ...(p.reach ? [] : [['Directions', 'directions']]), ['WhatsApp', 'whatsapp'], ['Calls', 'phone'], ['Code views', 'code']];
         const most = Math.max(1, ...rows.flatMap(([, key]) => [now[key], was[key]]));
         const bar = n => { const node = element('i'); node.style.width = 100 * n / most + '%'; return node; };
         const chart = element('dl', null, 'rk-versus');
         for (const [name, key] of rows) add(chart, add(element('div'), element('dt', name), add(element('dd'), add(element('span'), bar(now[key]), bar(was[key])), element('b', String(now[key])), element('small', '/ ' + was[key]))));
         const [y, m] = today().split('-').map(Number);
         const month = new Intl.DateTimeFormat('ms-MY', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 2, 1)));
-        const report = `Hai, ini laporan ${month} untuk ${shopName(p)} di SiswaSpecs. Kad dibuka: ${was.open}. WhatsApp: ${was.whatsapp}. Arah: ${was.directions}. Telefon: ${was.phone}. Kod dilihat: ${was.code}. Ini jumlah tekanan sahaja, kami tidak tahu siapa yang menekan.`;
+        const report = `Hai, ini laporan ${month} untuk ${shopName(p)} di SiswaSpecs. Kad dibuka: ${was.open}. WhatsApp: ${was.whatsapp}.${p.reach ? '' : ` Arah: ${was.directions}.`} Telefon: ${was.phone}. Kod dilihat: ${was.code}. Ini jumlah tekanan sahaja, kami tidak tahu siapa yang menekan.`;
         add(card, chart, element('p', 'Gold is this month, grey is the whole of last month.', 'quiet'),
           p.state !== 'ended' && add(element('div', null, 'rk-acts'), link("Send last month's report", whatsapp(p.contactPhone, report), 'outline')));
       }
-      const near = p.state !== 'ended' && room(p, data.partners, data.campuses, p.id);
-      const far = near && near.nearest && near.km > NEAR_KM && element('p', `The nearest campus is ${near.nearest.name}, ${distance(near.km)} away. Students see this card when they search for its area or use their own location within ${NEAR_KM} km of the shop.`, 'quiet rk-far');
+      const near = p.state !== 'ended' && !p.reach && room(p, data.partners, data.campuses, p.id);
+      const goesTo = p.reach && p.state !== 'ended' && new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(p.reach.campuses.map(campusName));
+      const far = goesTo ? element('p', `Shown to students at ${goesTo}, to those within ${NEAR_KM} km of a campus on this list, and in searches for its area or name.`, 'quiet rk-far') : near && near.nearest && near.km > NEAR_KM && element('p', `The nearest campus is ${near.nearest.name}, ${distance(near.km)} away. Students see this card when they search for its area or use their own location within ${NEAR_KM} km of the shop.`, 'quiet rk-far');
       const see = preview(p);
       see.draw(p.live || p.draft);
       return add(element('div', null, 'rk-duo'), add(card, far),
@@ -1460,6 +1589,7 @@
     function cardTab(p, ui) {
       const c = p.draft;
       const card = element('section', null, 'card');
+      const labels = Object.fromEntries(Object.entries(LABELS).filter(([key]) => !p.reach || AWAY.includes(key)));
       const name = field('Shop name', c.name, { maxLength: 80 });
       const place = areaBox('Area', c.place, 'Shown under the name with the state, for example: Cheras');
       const ring = field('Phone number to call', c.phone && phone(c.phone), { type: 'tel', maxLength: 30, hint: 'Leave empty to show no call button.' });
@@ -1470,8 +1600,8 @@
         const open = choice('checkbox', DAY_NAMES[i], '', d.open);
         const from = Object.assign(element('input'), { type: 'time', value: d.from, disabled: !d.open });
         const to = Object.assign(element('input'), { type: 'time', value: d.to, disabled: !d.open });
-        from.setAttribute('aria-label', DAY_NAMES[i] + ' opens');
-        to.setAttribute('aria-label', DAY_NAMES[i] + ' closes');
+        from.setAttribute('aria-label', DAY_NAMES[i] + (p.reach ? ' starts' : ' opens'));
+        to.setAttribute('aria-label', DAY_NAMES[i] + (p.reach ? ' ends' : ' closes'));
         open.input.addEventListener('change', () => { from.disabled = to.disabled = !open.input.checked; });
         return { node: add(row, open.node, from, to), from, to, read: () => ({ open: open.input.checked, from: from.value, to: to.value }) };
       });
@@ -1515,7 +1645,7 @@
           const image = src ? Object.assign(element('img'), { src, alt: LABELS[photo.label] }) : element('p', 'No preview', 'quiet');
           const label = element('select');
           label.setAttribute('aria-label', `What photo ${index + 1} shows`);
-          for (const [key, text] of Object.entries(LABELS)) label.append(new Option(text, key));
+          for (const [key, text] of Object.entries({ [photo.label]: LABELS[photo.label], ...labels })) label.append(new Option(text, key));
           label.value = photo.label;
           label.addEventListener('change', () => { photo.label = label.value; changed(); });
           const cover = index === 0 ? element('span', 'Main photo', 'rk-cover')
@@ -1525,7 +1655,7 @@
         }));
         more.hidden = photos.length >= 5;
       }
-      const kind = select('What the new photo shows', LABELS);
+      const kind = select('What the new photo shows', labels);
       const file = Object.assign(element('input'), { type: 'file', accept: 'image/jpeg,image/png,image/webp', id: 'rk-' + ++serial });
       const fileLabel = element('label', 'Add a photo');
       fileLabel.htmlFor = file.id;
@@ -1569,7 +1699,7 @@
         if (!line) bad.push(place.first);
         for (const box of [ring, chat]) if (box.value && !phoneOk(box.value)) complain(box, 'Enter a Malaysian phone number.');
         const wrong = days.find(d => { const v = d.read(); return v.open && !(v.from && v.to && v.to > v.from); });
-        hoursError.textContent = wrong ? 'Closing time must be after opening time, on the same day.' : '';
+        hoursError.textContent = wrong ? `${p.reach ? 'The end must be after the start' : 'Closing time must be after opening time'}, on the same day.` : '';
         hoursError.hidden = !wrong;
         if (wrong) bad.push(wrong.from);
         const chosen = services.filter(s => s.tick.checked);
@@ -1601,11 +1731,11 @@
       draw();
       add(card, element('p', 'What students see. Saving does not publish.', 'quiet'),
         name.node, add(element('div', null, 'rk-pair'), place.area.node, place.state.node), add(element('div', null, 'rk-pair'), chat.node, ring.node),
-        group('Opening hours', ...days.map(d => d.node), hoursError),
+        group(p.reach ? 'Service hours' : 'Opening hours', ...days.map(d => d.node), hoursError),
         group('Services and prices, up to 6', element('p', 'The starting price for labour only. Students are told parts are not included. Leave it empty for “By quote”.', 'quiet'), ...services.map(s => s.node), servicesError),
         pricesOn.node,
         group('Student offer', offer.node, offerEn.node, code.node),
-        group('Photos, up to 5', element('p', 'The main photo should show the shop sign. Avoid faces, screens with personal data and price posters.', 'quiet'), strip, more, photoNote));
+        group('Photos, up to 5', element('p', `The main photo should show ${p.reach ? 'its work or tools' : 'the shop sign'}. Avoid faces, screens with personal data and price posters.`, 'quiet'), strip, more, photoNote));
       // Where "Fill in the card" goes for each part.
       for (const [part, box] of Object.entries({ name: name.input, place: place.area.input, hours: days[0].node.querySelector('input'), whatsapp: chat.input, services: services[0].tick, pricesOn: pricesOn.input, photos: c.photos.length >= 5 ? strip.querySelector('select') : file, offer: offer.input })) box.dataset.part = part;
       return add(element('div', null, 'rk-duo'), card, add(element('div', null, 'rk-see'), element('h3', 'Live preview'), see.node));
@@ -1645,7 +1775,7 @@
 
     function privateTab(p, ui) {
       const card = element('section', null, 'card');
-      const { f, wrong, read } = privateFields(p, ui.dirty);
+      const { f, wrong, read, where, onlyShop } = privateFields(p, ui.dirty);
       const taken = data.partners.filter(other => other.id !== p.id).map(other => other.shopId);
       const shops = data.shops.filter(shop => !taken.includes(shop.id)).sort((a, b) => a.name.localeCompare(b.name));
       const listing = select('Same shop in our list', { '': 'Not in our list', ...Object.fromEntries(shops.map(s => [s.id, `${s.name}, ${s.city || s.state}`])) }, p.shopId || '');
@@ -1655,7 +1785,8 @@
         if (bad.length) return complainAll(bad);
         return { path: 'details', body: read(listing.input.value || null), text: 'Details saved.' };
       });
-      add(card, element('h3', 'Private details'), element('p', `${NEVER_SHOWN} Agreed ${day(p.agreedOn)}, SSM checked ${day(p.ssmCheckedOn)}, address checked ${day(p.addressCheckedOn)}.`, 'quiet'), f.contactName.node, f.contactPhone.node, f.ssm.node, f.address.node, f.spot.head, f.spot.frame, f.spot.links, f.spot.panel, listing.node, f.notes.node);
+      add(card, element('h3', 'Private details'), element('p', `${NEVER_SHOWN} Agreed ${day(p.agreedOn)}, SSM checked ${day(p.ssmCheckedOn)}, ${p.reach ? 'SSM address' : 'address'} checked ${day(p.addressCheckedOn)}.`, 'quiet'), f.contactName.node, f.contactPhone.node, f.ssm.node, ...where([f.address.node, f.spot.head, f.spot.frame, f.spot.links, f.spot.panel],
+        p.reach ? [] : certificate(() => ({ shopName: shopName(p), contactPhone: p.contactPhone, partnerId: p.id, reach: { ways: [], campuses: [] } }))), onlyShop(listing.node), f.notes.node);
       return add(element('div', null, 'rk-duo'), card, add(element('div', null, 'rk-side'), p.state !== 'ended' && loginCard(p), endCard(p)));
     }
 
@@ -1685,15 +1816,15 @@
     addEventListener('beforeunload', event => { if (unsaved || uploading) event.preventDefault(); });
 
     // Everything here that waits for the owner, each with its own card (Today).
-    const ASKS = { password: ['Forgot password', 'key'], address: ['Wants to change its address', 'pin'], number: ['Wants a new WhatsApp number', 'phone'], continue: ['Wants to continue', 'clock'] };
+    const ASKS = { password: ['Forgot password', 'key'], address: ['', 'pin'], number: ['Wants a new WhatsApp number', 'phone'], continue: ['Wants to continue', 'clock'] };
     function jobs() {
       if (!data) return [];
       const mine = version;
       const job = (key, shape, title, sub, at, card) => ({ key, group: 'shops', icon: shape, title, sub, at, wait: true, ref: mine, card, stays: () => mine === version });
       return [
-        ...data.waiting.filter(app => app.status === 'new').map(app => job('application:' + app.id, 'shop', app.shopName, `Wants to be a partner, ${app.area}`, app.createdAt, () => applicationCard(app, true, true).node)),
+        ...data.waiting.filter(app => app.status === 'new').map(app => job('application:' + app.id, 'shop', app.shopName, `Wants to be a partner, ${app.reach ? 'no physical shop, ' : ''}${app.area}`, app.createdAt, () => applicationCard(app, true, true).node)),
         ...sent().map(p => job('change:' + p.id, 'edit', shopName(p), p.live ? 'Changed its page' : 'Sent its new page', p.sentAt, () => changeCard(p).node)),
-        ...data.requests.map(r => job('request:' + r.id, ASKS[r.kind][1], r.shopName || 'No name yet', ASKS[r.kind][0], r.createdAt, () => requestCard(r)))
+        ...data.requests.map(r => job('request:' + r.id, ASKS[r.kind][1], r.shopName || 'No name yet', r.kind === 'address' ? MOVES[moving(r)].ask : ASKS[r.kind][0], r.createdAt, () => requestCard(r)))
       ];
     }
     // The partner shops in short: how many are live, which end within 14 days

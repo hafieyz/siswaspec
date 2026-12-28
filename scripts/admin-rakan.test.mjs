@@ -112,6 +112,7 @@ test('a shop without premises holds a place at the campuses it goes to, not near
 test('messages for a shop without premises ask for the certificate and name no shop address', () => {
   const app = { shopName: 'Servis A & B', contactPhone: '60123456789', reach: { ways: ['visit'], campuses: ['uptm'], other: null } };
   const ask = R.message('certificate', app);
+  assert.match(R.message('certificate', { ...app, partnerId: 'rk-1' }), /^Hai, kami sudah terima permintaan .+ untuk ditukar kepada tanpa kedai fizikal\. Kami perlu mengesahkan/);
   assert.ok(ask.includes('Servis A & B') && /sijil SSM/.test(ask) && /Tutup nombor kad pengenalan/.test(ask) && /padam gambar/.test(ask) && /tidak menyimpan alamat/.test(ask));
   assert.match(R.message('address', app), /alamat SSM/);
   assert.doesNotMatch(R.message('address', app), /alamat kedai/);

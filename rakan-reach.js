@@ -15,7 +15,7 @@
             needWay: 'Pilih sekurang-kurangnya satu cara.', postOnly: 'Pos sahaja belum cukup. Pilih juga datang ke tempat pelajar atau jumpa di kampus.',
             campuses: 'Kampus yang anda boleh sampai', add: 'Tambah kampus', full: 'Sudah 5 kampus', hint: 'Pilih sehingga 5. Kad anda dipaparkan kepada pelajar di kampus ini.',
             loading: 'Memuatkan senarai kampus…', broken: 'Senarai tidak dapat dimuatkan', drop: (c) => `Buang ${c}`, added: (c) => `${c} ditambah.`, dropped: (c) => `${c} dibuang.`, needCampus: 'Pilih sekurang-kurangnya satu kampus.',
-            missing: 'Kampus saya tiada dalam senarai', name: 'Nama kampus', nameHint: 'Kami simpan permohonan anda dalam senarai menunggu sehingga kampus itu ada di SiswaSpecs.', needName: 'Isi nama kampus.',
+            missing: 'Kampus saya tiada dalam senarai', name: 'Nama kampus', nameHint: 'Kami simpan permohonan anda dalam senarai menunggu sehingga kampus itu ada di SiswaSpecs.', partnerHint: 'Kami beritahu anda apabila kampus itu ada di SiswaSpecs.', needName: 'Isi nama kampus.',
             mind: 'Jangan tulis alamat rumah di sini. Kami akan semak alamat SSM anda melalui WhatsApp dan tidak menyimpannya.'
         },
         en: {
@@ -24,7 +24,7 @@
             needWay: 'Choose at least one way.', postOnly: "Post alone is not enough. Also choose going to the student's place or meeting on campus.",
             campuses: 'Campuses you can reach', add: 'Add a campus', full: '5 campuses chosen', hint: 'Choose up to 5. Your card is shown to students at these campuses.',
             loading: 'Loading the campuses…', broken: "The list couldn't load", drop: (c) => `Remove ${c}`, added: (c) => `${c} added.`, dropped: (c) => `${c} removed.`, needCampus: 'Choose at least one campus.',
-            missing: 'My campus is not on the list', name: 'Name of the campus', nameHint: 'We keep your application on the waiting list until that campus is on SiswaSpecs.', needName: 'Enter the name of the campus.',
+            missing: 'My campus is not on the list', name: 'Name of the campus', nameHint: 'We keep your application on the waiting list until that campus is on SiswaSpecs.', partnerHint: 'We tell you when that campus is on SiswaSpecs.', needName: 'Enter the name of the campus.',
             mind: 'Do not write a home address here. We will check your SSM address on WhatsApp and will not store it.'
         }
     };
@@ -96,9 +96,10 @@
     }
 
     // Up to 5 campuses. known: the list, for a page that has it; otherwise
-    // open() loads it. asks: a campus we do not have can be typed. value is
+    // open() loads it. asks: a campus we do not have can be typed; partner: it
+    // is a partner already, so nothing goes on a waiting list. value is
     // { campuses, other }.
-    function campuses({ lang, kit, id, value = [], known = null, asks = false, owner, changed = () => {} }) {
+    function campuses({ lang, kit, id, value = [], known = null, asks = false, partner = false, owner, changed = () => {} }) {
         const w = words(lang, owner);
         const { error, complain } = complainer(id, kit);
         let all = known;
@@ -113,7 +114,7 @@
         const miss = make('input', { type: 'checkbox', id: id + '-missing' });
         const name = make('input', { type: 'text', id: id + '-name', maxLength: 80, autocomplete: 'off' });
         name.setAttribute('aria-describedby', `${id}-name-hint ${error.id}`);
-        const typed = make('div', { className: `${kit}-field rr-in` }, make('label', { htmlFor: name.id, textContent: w.name }), name, make('small', { id: id + '-name-hint', textContent: w.nameHint }));
+        const typed = make('div', { className: `${kit}-field rr-in` }, make('label', { htmlFor: name.id, textContent: w.name }), name, make('small', { id: id + '-name-hint', textContent: partner ? w.partnerHint : w.nameHint }));
         const node = make('div', { className: 'rr-where' }, box, asks && make('label', { className: kit + '-tick' }, miss, make('span', { textContent: w.missing })), asks && typed, error, said);
 
         const names = new Map();

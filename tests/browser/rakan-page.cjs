@@ -23,6 +23,8 @@ const EMPTY = { name: 'Kedai Komputer Contoh', place: 'Cheras, Kuala Lumpur', ho
 const FULL = { ...EMPTY, hours: 'Mo-Sa 10:00-19:00; Su off', phone: '60391000000', services: [{ key: 'windows', priceRm: 50 }, { key: 'ssd', priceRm: 40 }, { key: 'screen', priceRm: null }], pricesOn: '2026-09-20', offer: { ms: '10% diskaun upah servis', en: null, code: 'UPTM10' }, photos: ['front', 'counter', 'service'].map((label, i) => ({ id: 'abc'[i].repeat(32), label })) };
 const shop = (extra) => ({ state: 'draft', canEdit: true, rev: 1, draft: copy(EMPTY), live: null, sentAt: null, rejectReason: null, askPrices: false, closedToday: false, closedFrom: null, closedTo: null, address: '12, Jalan Contoh, Cheras', lat: 3.13, lon: 101.74, loginPhone: '60123456789', plan: 'trial', endsOn: null, endedOn: null, requests: [], taps: { thisMonth: { ...TAPS }, lastMonth: { ...TAPS } }, ...extra });
 const live = (extra) => shop({ state: 'live', rev: 7, draft: copy(FULL), live: copy(FULL), endsOn: '2027-03-24', taps: { thisMonth: { open: 86, whatsapp: 14, directions: 23, phone: 6, code: 9 }, lastMonth: { open: 61, whatsapp: 9, directions: 17, phone: 4, code: 5 } }, ...extra });
+// Without premises (docs/specs/shops-without-premises.md): no address, no pin.
+const GOES = { address: null, lat: null, lon: null, reach: { ways: ['visit', 'campus'], campuses: ['uptm', 'ukm'] } };
 const TODAY = '2026-12-24';
 const digits = (v) => v && v.replace(/\D/g, '').replace(/^0/, '60');
 
@@ -88,7 +90,7 @@ async function open(browser, api, { width = 390, scheme = 'light', reduce = true
   await p.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI)); });
   if (lang) await p.addInitScript((l) => localStorage.setItem('siswaSpecs_rakanLang', l), lang);
   await p.clock.install({ time: new Date('2026-12-24T04:30:00Z') });
-  await p.goto(SITE + '/rakan.html' + hash);
+  await p.goto(SITE + '/rakan.html' + hash, { timeout: 30000 }); // every part opens its page at once
   if (wait) await p.waitForSelector('.rs:not(.is-waiting) h1');
   return { ctx, p, errors };
 }
@@ -487,6 +489,96 @@ const parts = {
     await off.ctx.close();
   },
 
+  // A partner without premises: its own words, no directions, no map.
+  async noshop(browser) {
+    for (const [lang, w] of Object.entries({
+      ms: { tag: 'Tiada kedai fizikal', place: 'Sekitar Cheras, Kuala Lumpur', row: 'Kampus dan kawasan', now: 'Cheras, Kuala Lumpur, 2 kampus', name: 'Nama perniagaan', hoursRow: 'Waktu', hours: 'Waktu servis', starts: 'Mula', ways: 'Datang ke tempat pelajar atau jumpa di kampus.', code: 'Pelajar tunjuk kod semasa berjumpa', photos: 'Foto', photo: 'Foto kerja anda', title: 'Anda beri servis hari ini', sw: 'Ada servis hari ini', shut: 'Tiada servis hari ini', sign: 'Cuti' },
+      en: { tag: 'No physical shop', place: 'Around Cheras, Kuala Lumpur', row: 'Campuses and area', now: 'Cheras, Kuala Lumpur, 2 campuses', name: 'Business name', hoursRow: 'Hours', hours: 'Service hours', starts: 'Starts', ways: 'Comes to you or meets on campus.', code: 'Students show the code when you meet', photos: 'Photos', photo: 'Photos of your work', title: 'You give service today', sw: 'Service today', shut: 'No service today', sign: 'Day off' },
+    })) {
+      const api = fakeApi({ me: live({ ...GOES, draft: { ...copy(FULL), photos: copy(FULL.photos.slice(2)) }, live: { ...copy(FULL), photos: copy(FULL.photos.slice(2)) } }) });
+      const { ctx, p, errors } = await open(browser, api, { lang });
+      const text = () => p.textContent('.rs');
+      check((await p.textContent('.rs-front')).includes(w.tag) && (await p.textContent('.rs-front')).includes(w.place) && await p.locator('.rs-far').count() === 0, `${lang}: the card has the label and the area (${await p.textContent('.rs-front')})`);
+      check(same(await p.$$eval('.rs-totals dd > b', (e) => e.map((x) => x.textContent)), ['14', '6']), `${lang}: no count of directions nobody can ask for`);
+      check(await p.textContent('.rs-today h2') === w.title && (await row(p, w.row).textContent()).includes(w.now) && await row(p, w.name).count() === 1 && (await text()).includes(w.code), `${lang}: its own words (${await p.textContent('.rs-today h2')}, ${await row(p, w.row).textContent()})`);
+      check(!/kedai (dibuka|ditutup)|your shop is|shop front|kaunter|null|undefined/i.test(await text()), `${lang}: no shop to open or close`);
+      await p.getByRole('switch', { name: w.sw }).click();
+      await p.waitForFunction(() => document.querySelector('.rs-switch').getAttribute('aria-checked') === 'false');
+      check(await p.textContent('.rs-sign b') === w.sign && await p.textContent('.rs-front .rs-shut') === w.shut && (await p.textContent('.rs-today')).includes(`“${w.shut}”`), `${lang}: a day off reads "${w.shut}"`);
+      await p.locator('button.rs-face').click();
+      check((await p.textContent('.rs-full')).includes(w.ways), `${lang}: the full card says how`);
+      await p.keyboard.press('Escape');
+      await row(p, w.hoursRow).click();
+      check(await h1(p, w.hours) && await by(p, w.starts).inputValue() === '10:00', `${lang}: service hours`);
+      await p.goBack(); await p.waitForSelector('.is-home');
+      await row(p, w.photos).click();
+      check(await h1(p, w.photo) && same(await p.locator('.rs select').first().locator('option').evaluateAll((e) => e.map((o) => o.value)), ['service', 'laptops', 'parts', 'other']), `${lang}: no shop front or counter to photograph`);
+      await p.goBack(); await p.waitForSelector('.is-home');
+      await clean(p, errors, `${lang} no shop`);
+      await ctx.close();
+    }
+    // One that closed its shop keeps an old photo's label until it changes it.
+    const old = await open(browser, fakeApi({ me: live(GOES) }));
+    await row(old.p, 'Foto').click();
+    check(same(await old.p.locator('.rs select').first().locator('option').evaluateAll((e) => e.map((o) => o.value)), ['front', 'service', 'laptops', 'parts', 'other']) && await old.p.locator('.rs select').first().inputValue() === 'front', 'an old photo keeps its label');
+    await old.ctx.close();
+  },
+
+  // Asking to change where it is: another address, no shop any more, or a new one.
+  async where(browser) {
+    const api = fakeApi({ me: live() });
+    const { ctx, p, errors } = await open(browser, api);
+    await row(p, 'Alamat').click();
+    await h1(p, 'Minta ubah alamat');
+    check(await p.locator('.rs [value="shop"]').isChecked() && await by(p, 'Alamat baharu').isVisible() && !await p.locator('.rr-where').isVisible(), 'a shop with an address is asked for the new one');
+    await p.locator('.rs [value="none"]').check();
+    check(!await by(p, 'Alamat baharu').isVisible() && await p.locator('.rr-mind').isVisible() && await by(p, 'Kawasan servis').inputValue() === 'Cheras' && await by(p, 'Negeri').inputValue() === 'Kuala Lumpur', 'no shop any more: how, where, and its area is filled in already');
+    await press(p, 'Hantar permintaan');
+    check(await says(p, 'Pilih sekurang-kurangnya satu cara.') && await says(p, 'Pilih sekurang-kurangnya satu kampus.') && await p.evaluate(() => document.activeElement.value) === 'visit', 'both are needed, and the first gets the focus');
+    await by(p, 'Jumpa di kampus').check();
+    await by(p, 'Kampus yang anda boleh sampai').selectOption('uptm');
+    await by(p, 'Kawasan servis').fill('Bangi'); await by(p, 'Negeri').selectOption('Selangor');
+    await press(p, 'Hantar permintaan');
+    await h1(p, 'Kedai Komputer Contoh');
+    check(same(api.writes.at(-1).body, { kind: 'address', reach: { ways: ['campus'], campuses: ['uptm'], other: null }, area: 'Bangi, Selangor' }), `asked for once, with no address (${JSON.stringify(api.writes.at(-1).body)})`);
+    check(/Diminta/.test(await p.locator('.rs-row', { hasText: 'Alamat' }).textContent()), 'and it waits');
+    await clean(p, errors, 'closing the shop');
+    await ctx.close();
+
+    const goes = fakeApi({ me: live(GOES) });
+    const t = await open(browser, goes);
+    await row(t.p, 'Kampus dan kawasan').click();
+    await h1(t.p, 'Minta ubah kampus atau kawasan');
+    await t.p.locator('.rr-camp button').first().waitFor();
+    check(await t.p.locator('.rs [value="none"]').isChecked() && same(await t.p.locator('.rr-camp button').allTextContents(), ['UPTM, Cheras', 'UKM, Bangi']) && await by(t.p, 'Datang ke tempat pelajar').isChecked() && !await t.p.locator('.rr-mind').isVisible(), 'without premises: starts from what is true now');
+    await press(t.p, 'Hantar permintaan');
+    check(await says(t.p, 'Tiada apa yang berubah.') && goes.writes.length === 0, 'the same again is not sent');
+    await t.p.getByRole('button', { name: 'Buang UKM, Bangi' }).click();
+    await by(t.p, 'Kampus saya tiada dalam senarai').check();
+    check(!/senarai menunggu/.test(await t.p.textContent('.rs')), 'a partner is not told about the waiting list');
+    await by(t.p, 'Nama kampus').fill('Kampus Contoh');
+    await press(t.p, 'Hantar permintaan');
+    await t.p.waitForSelector('.is-home');
+    check(same(goes.writes.at(-1).body, { kind: 'address', reach: { ways: ['visit', 'campus'], campuses: ['uptm'], other: 'Kampus Contoh' }, area: 'Cheras, Kuala Lumpur' }), `other campuses are asked for (${JSON.stringify(goes.writes.at(-1).body)})`);
+    await clean(t.p, t.errors, 'changing campuses');
+    await t.ctx.close();
+
+    const opened = fakeApi({ me: live(GOES) });
+    const o = await open(browser, opened, { lang: 'en' });
+    await row(o.p, 'Campuses and area').click();
+    await o.p.locator('.rs [value="shop"]').check();
+    await by(o.p, 'New address').fill('88, Jalan Baharu');
+    await press(o.p, 'Mark on the map');
+    await o.p.locator('.sp-pick .leaflet-tile-loaded').first().waitFor();
+    await o.p.locator('.sp-me').click();
+    await o.p.locator('.sp-use:enabled').click();
+    await press(o.p, 'Send the request');
+    await o.p.waitForSelector('.is-home');
+    check(same(opened.writes.at(-1).body, { kind: 'address', address: '88, Jalan Baharu', lat: 3.15, lon: 101.75 }), `it opened a shop: address and pin (${JSON.stringify(opened.writes.at(-1).body)})`);
+    await clean(o.p, o.errors, 'opening a shop');
+    await o.ctx.close();
+  },
+
   // One time for all days, and the days that differ.
   async hours(browser) {
     const raw = 'Mo-Th 10:00-19:00; Fr 15:00-19:00; Sa 10:00-19:00; Su off';
@@ -640,6 +732,7 @@ const pages = {
   tanya: [{ me: live({ askPrices: true, closedToday: true }) }],
   ditolak: [{ me: live({ rejectReason: 'Harga pasang SSD RM450 nampak tersilap. Boleh semak semula?', draft: { ...copy(FULL), services: [{ key: 'ssd', priceRm: 450 }] } }) }],
   kosong: [{ me: live({ draft: { ...copy(FULL), offer: null, photos: FULL.photos.slice(0, 1) }, live: { ...copy(FULL), offer: null, photos: FULL.photos.slice(0, 1) }, taps: { thisMonth: { ...TAPS }, lastMonth: { ...TAPS } }, endsOn: '2027-01-05' }) }],
+  tiadakedai: [{ me: live({ ...GOES, closedToday: true }) }],
   tamat: [{ me: live({ state: 'ended', canEdit: false, live: null, endedOn: '2026-12-01' }) }],
 };
 const EDIT = { harga: 'Harga', foto: 'Foto', tawaran: 'Tawaran', waktu: 'Waktu', alamat: 'Alamat', lencana: 'Lencana laman web' };
@@ -648,7 +741,7 @@ for (const [width, scheme, lang] of [[320, 'light', 'ms'], [390, 'dark', 'ms'], 
     const look = async (p, name) => {
       const s = await p.evaluate(() => {
         const shown = (e) => e.getClientRects().length > 0 && !e.closest('.sr-only');
-        const small = [...document.querySelectorAll('.rs button, .rs select, .rs input:not([type=checkbox]):not([type=file]), .rs-bar button, .rs-bar summary')].filter(shown).filter((e) => { const r = e.getBoundingClientRect(); return r.height < 43.5 || r.width < 43.5; }).map((e) => (e.textContent || e.className).trim().slice(0, 30));
+        const small = [...document.querySelectorAll('.rs button, .rs select, .rs input:not([type=checkbox]):not([type=file]):not([type=radio]), .rs .rr-pick, .rs-bar button, .rs-bar summary')].filter(shown).filter((e) => { const r = e.getBoundingClientRect(); return r.height < 43.5 || r.width < 43.5; }).map((e) => (e.textContent || e.className).trim().slice(0, 30));
         const wrapped = [...document.querySelectorAll('.rs .btn-primary, .rs .btn-secondary, .rs-link')].filter(shown).filter((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].filter((x) => x.width > 1).map((x) => Math.round(x.bottom / 12))).size > 2 || e.scrollWidth > e.clientWidth + 1; }).map((e) => e.textContent);
         const past = (e, inner) => { const a = e.getBoundingClientRect(); const b = inner.getBoundingClientRect(); return b.width > 0 && (b.right > a.right + 1 || b.bottom > a.bottom + 1 || b.top < a.top - 1); };
         const cut = [...document.querySelectorAll('.rs-box:not(.is-face), .rs-ticket')].filter(shown).filter((e) => [...e.querySelectorAll('*')].some((i) => !i.closest('.sr-only') && past(e, i))).map((e) => e.textContent.slice(0, 30));
@@ -671,7 +764,8 @@ for (const [width, scheme, lang] of [[320, 'light', 'ms'], [390, 'dark', 'ms'], 
       await row(p, part).click();
       await p.waitForSelector('.is-edit');
       await look(p, name);
-      await p.goBack(); await p.waitForSelector('.is-home');
+      if (name === 'alamat') { await p.locator('.rs [value="none"]').check(); await by(p, 'Kampus yang anda boleh sampai').selectOption('uptm'); await by(p, 'Kampus saya tiada dalam senarai').check(); await look(p, 'kampus'); await p.locator('.rs [value="shop"]').check(); await press(p, 'Kembali ke halaman kedai'); await press(p, 'Keluar'); } else await p.goBack();
+      await p.waitForSelector('.is-home');
     }
     await ctx.close();
   };

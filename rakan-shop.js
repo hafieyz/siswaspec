@@ -69,6 +69,20 @@
             offerNote: 'Tidak wajib. Pelajar tunjuk kod ini di kedai. Jika tiada tawaran, kosongkan semua ruangan.', offerMs: 'Tawaran', offerEg: '10% diskaun upah servis', offerEn: 'Tawaran dalam bahasa Inggeris (tidak wajib)', offerEnEg: '10% off labour', code: 'Kod', codeHint: '3 hingga 12 huruf besar dan nombor sahaja.', needOffer: 'Isi tawaran.', needCode: 'Isi kod, 3 hingga 12 huruf dan nombor.',
             closing: 'Tarikh tutup', closingNote: 'Untuk cuti atau hari kedai tidak dibuka. Kad anda memberitahu pelajar, dan kembali biasa selepas hari terakhir.', firstDay: 'Hari pertama', lastDay: 'Hari terakhir', needDates: 'Pilih kedua-dua tarikh.', badDates: 'Hari terakhir mesti hari ini atau kemudian, dan tidak sebelum hari pertama.', farDates: 'Pilih hari terakhir dalam masa 120 hari dari sekarang.', clear: 'Buang tarikh tutup', cleared: 'Tarikh tutup dibuang.',
             askAddress: 'Minta ubah alamat', askAddressNote: 'Kami semak alamat baharu, kemudian ubah kad dan kedudukan pada peta.', current: 'Sekarang', newAddress: 'Alamat baharu', linkAddress: 'Tulis alamat penuh, bukan pautan. Tandakan lokasi pada peta di bawah.', needPin: 'Tandakan lokasi baharu di peta.', needAddress: 'Isi alamat baharu, tidak lebih 300 aksara.',
+            noShop: 'Tiada kedai fizikal', area: 'Kawasan servis', state: 'Negeri', pickState: 'Pilih negeri', needArea: 'Isi kawasan servis.', needState: 'Pilih negeri.',
+            // A partner without premises: these words instead.
+            goes: {
+                shutToday: 'Tiada servis hari ini', shutUntil: (d) => `Tiada servis hingga ${d}`,
+                openToday: 'Anda beri servis hari ini', shutNow: 'Tiada servis hari ini', openSwitch: 'Ada servis hari ini', open: 'Servis', closed: 'Cuti', dayOff: 'Anda tidak beri servis pada hari ini.', noName: 'Perniagaan anda',
+                closedTodayText: 'Pelajar nampak “Tiada servis hari ini” pada kad anda. Kad kembali biasa selepas tengah malam.', closedUntil: (d) => `Tiada servis hingga ${d}`, closedUntilText: (d) => `Pelajar nampak “Tiada servis hingga ${d}” pada kad anda. Kad kembali biasa selepas hari itu.`, planned: (a, b) => `Tarikh tiada servis: ${a} hingga ${b}.`,
+                tipPhotos: 'Tambah foto kerja anda', tipPhotosText: 'Tunjukkan kerja dan alat anda, supaya pelajar lebih yakin.', quiet: 'Belum ada yang menekan kad anda. Nombor WhatsApp dan panggilan akan muncul di sini.', showCode: 'Pelajar tunjuk kod semasa berjumpa',
+                overText: (d) => `Kad anda tidak lagi dipaparkan sejak ${d}.`, needOwner: 'Kami perlu melengkapkan kawasan servis dahulu. Beritahu kami melalui WhatsApp.',
+                part: { name: 'Nama perniagaan', hours: 'Waktu servis', address: 'Kampus dan kawasan' }, step: { hours: 'Hari dan waktu anda beri servis', photos: 'Sekurang-kurangnya satu foto kerja anda' }, places: (area, n) => `${area}, ${n} kampus`,
+                nameHint: 'Tulis seperti pada sijil SSM.', needName: 'Isi nama perniagaan.', openDays: 'Hari servis', opens: 'Mula', closes: 'Tamat', from: (d) => `${d}, mula`, to: (d) => `${d}, tamat`, badHours: 'Waktu tamat mesti selepas waktu mula, pada hari yang sama.',
+                photoTitle: 'Foto kerja anda', photoNote: 'Foto utama muncul pada kad sebelum dibuka.', offerNote: 'Tidak wajib. Pelajar tunjuk kod ini semasa berjumpa. Jika tiada tawaran, kosongkan semua ruangan.',
+                closing: 'Tarikh tiada servis', closingNote: 'Untuk cuti atau hari anda tidak beri servis. Kad anda memberitahu pelajar, dan kembali biasa selepas hari terakhir.', clear: 'Buang tarikh ini', cleared: 'Tarikh dibuang.',
+                askAddress: 'Minta ubah kampus atau kawasan', askAddressNote: 'Kami semak dahulu. Kad anda kekal seperti sekarang sehingga kami luluskan.'
+            },
             askNumber: 'Minta ubah nombor WhatsApp', askNumberNote: 'Anda juga log masuk dengan nombor ini. Kami telefon nombor lama untuk pengesahan sebelum mengubahnya.', newNumber: 'Nombor baharu', askSend: 'Hantar permintaan', askSent: 'Permintaan dihantar. Kami akan hubungi anda melalui WhatsApp.'
         },
         en: {
@@ -125,6 +139,19 @@
             offerNote: 'Optional. Students show this code in the shop. If you have no offer, leave every box empty.', offerMs: 'Offer in Malay', offerEg: '10% diskaun upah servis', offerEn: 'Offer in English (optional)', offerEnEg: '10% off labour', code: 'Code', codeHint: '3 to 12 capital letters and numbers only.', needOffer: 'Enter the offer.', needCode: 'Enter a code of 3 to 12 letters and numbers.',
             closing: 'Closing dates', closingNote: 'For holidays or days the shop is not open. Your card tells students, and goes back to normal after the last day.', firstDay: 'First day', lastDay: 'Last day', needDates: 'Choose both dates.', badDates: 'The last day must be today or later, and not before the first day.', farDates: 'Choose a last day within 120 days from now.', clear: 'Remove the closing dates', cleared: 'Closing dates removed.',
             askAddress: 'Ask to change the address', askAddressNote: 'We check the new address, then change the card and the position on the map.', current: 'Now', newAddress: 'New address', linkAddress: 'Write the full address, not a link. Mark the location on the map below.', needPin: 'Mark the new location on the map.', needAddress: 'Enter the new address, at most 300 characters.',
+            noShop: 'No physical shop', area: 'Service area', state: 'State', pickState: 'Choose the state', needArea: 'Enter the service area.', needState: 'Choose the state.',
+            goes: {
+                shutToday: 'No service today', shutUntil: (d) => `No service until ${d}`,
+                openToday: 'You give service today', shutNow: 'No service today', openSwitch: 'Service today', open: 'Working', closed: 'Day off', dayOff: 'You give no service on this day.', noName: 'Your business',
+                closedTodayText: 'Students see “No service today” on your card. It goes back to normal after midnight.', closedUntil: (d) => `No service until ${d}`, closedUntilText: (d) => `Students see “No service until ${d}” on your card. It goes back to normal after that day.`, planned: (a, b) => `No service: ${a} to ${b}.`,
+                tipPhotos: 'Add photos of your work', tipPhotosText: 'Show your work and your tools, so students can trust you.', quiet: 'Nobody has tapped your card yet. WhatsApp and calls will show here.', showCode: 'Students show the code when you meet',
+                overText: (d) => `Your card has not been shown since ${d}.`, needOwner: 'We need to add your service area first. Tell us on WhatsApp.',
+                part: { name: 'Business name', hours: 'Service hours', address: 'Campuses and area' }, step: { hours: 'The days and times you give service', photos: 'At least one photo of your work' }, places: (area, n) => `${area}, ${n === 1 ? '1 campus' : `${n} campuses`}`,
+                nameHint: 'Write it as on the SSM certificate.', needName: 'Enter the business name.', openDays: 'Service days', opens: 'Starts', closes: 'Ends', from: (d) => `${d}, starts`, to: (d) => `${d}, ends`, badHours: 'The end must be after the start, on the same day.',
+                photoTitle: 'Photos of your work', photoNote: 'The main photo appears on the card before it is opened.', offerNote: 'Optional. Students show this code when you meet. If you have no offer, leave every box empty.',
+                closing: 'Dates without service', closingNote: 'For holidays or days you give no service. Your card tells students, and goes back to normal after the last day.', clear: 'Remove these dates', cleared: 'Dates removed.',
+                askAddress: 'Ask to change campuses or area', askAddressNote: 'We check it first. Your card stays as it is until we approve.'
+            },
             askNumber: 'Ask to change the WhatsApp number', askNumberNote: 'You also log in with this number. We call the old number to confirm before we change it.', newNumber: 'New number', askSend: 'Send the request', askSent: 'Request sent. We will contact you on WhatsApp.'
         }
     };
@@ -165,6 +192,7 @@
         plus: '<path d="M12 5v14M5 12h14"/>',
         close: '<path d="M6 6l12 12M18 6L6 18"/>',
         shop: '<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-6h4v6"/>',
+        toolbox: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13.500h18M10.500 12v3h3v-3"/>',
         web: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>',
         now: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>'
     };
@@ -263,7 +291,7 @@
             clearTimeout(timer);
         }
     }
-    const refresh = async () => { me = await call('me'); };
+    const refresh = async () => { me = await call('me'); words(); };
 
     // One save at a time: every button waits, and comes back if it fails.
     async function run(node, busy, act) {
@@ -340,6 +368,7 @@
     menu.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.firstElementChild.focus(); } });
     function words() {
         w = WORDS[lang];
+        if (me && me.reach) w = { ...w, ...w.goes, part: { ...w.part, ...w.goes.part }, step: { ...w.step, ...w.goes.step } };
         document.documentElement.lang = lang;
         for (const b of [switcher, menuLang]) {
             b.textContent = w.other;
@@ -521,21 +550,22 @@
         const offer = offerText(c.offer);
         return [c.photos[0] ? picture(c.photos[0].id) : h('span', { cls: 'rs-nophoto' }),
             h('span', { cls: 'rs-gold' }, h('img', { src: '/assets/brand/logo-mark-rakan.svg', alt: '', width: 26, height: 22 }), h('span', null, w.mark, h('b', null, 'SiswaSpecs'))),
-            h('span', { cls: 'rs-front' }, h('strong', null, c.name), h('span', null, c.place), shutText() && h('b', { cls: 'rs-shut' }, shutText()), offer && h('b', { cls: 'rs-offer' }, offer))];
+            h('span', { cls: 'rs-front' }, h('strong', null, c.name), me.reach && h('span', { cls: 'rs-noshop' }, icon('toolbox'), w.noShop),
+                h('span', null, me.reach ? window.ShopInfo.around(c.place, lang) : c.place), shutText() && h('b', { cls: 'rs-shut' }, shutText()), offer && h('b', { cls: 'rs-offer' }, offer))];
     }
     function faceBox() {
         const open = () => fullCard();
         const node = panel('is-face', h('button', { type: 'button', cls: 'rs-face', onclick: open }, h('span', { cls: 'sr-only' }, w.fullCard + ': '), face()),
             h('div', { cls: 'rs-foot' }, h('span', { cls: 'rs-n' }, w.peek), button(w.fullCard, 'rs-link', open)));
         const words = w.farShop;
-        window.ShopPin.isFar(me).then((far) => { if (far) node.append(h('p', { cls: 'rs-n rs-far' }, words)); });
+        if (!me.reach) window.ShopPin.isFar(me).then((far) => { if (far) node.append(h('p', { cls: 'rs-n rs-far' }, words)); });
         return node;
     }
     function fullCard() {
         const c = me.live;
         const from = document.activeElement;
         const node = h('dialog', { cls: 'rs-full', 'aria-label': shopName() }, h('div', { cls: 'rs-face' }, face()),
-            h('div', { cls: 'rs-in' }, h('dl', null, c.services.map((s) => h('div', null, h('dt', null, serviceName(s.key)), h('dd', null, s.priceRm ? 'RM' + s.priceRm : w.byQuote)))),
+            h('div', { cls: 'rs-in' }, me.reach && h('p', null, window.ShopInfo.waysText(me.reach.ways, lang) + '.'), h('dl', null, c.services.map((s) => h('div', null, h('dt', null, serviceName(s.key)), h('dd', null, s.priceRm ? 'RM' + s.priceRm : w.byQuote)))),
                 c.offer && note(`${offerText(c.offer)}. ${w.shopSays(c.offer.code)}`), note(window.ShopInfo.hoursText(c.hours, lang)),
                 h('div', { cls: 'rs-links' }, button(w.close, 'btn-secondary', () => node.close()),
                     me.card && h('a', { href: w.shopsHref + encodeURIComponent(me.card.id), target: '_blank', rel: 'noopener' }, w.seeCard))));
@@ -635,8 +665,8 @@
             i.style.width = `${n / most * 100}%`;
             return h('div', { cls: 'rs-bar1', 'aria-hidden': 'true' }, h('span', null, label), h('span', null, i), h('span', null, String(n)));
         };
-        const icons = { whatsapp: 'chat', directions: 'pin', phone: 'phone' };
-        node.append(h('dl', { cls: 'rs-totals' }, Object.keys(icons).map((k) => {
+        const icons = { whatsapp: 'chat', ...(me.reach ? {} : { directions: 'pin' }), phone: 'phone' };
+        node.append(h('dl', { cls: 'rs-totals' + (me.reach ? ' is-two' : '') }, Object.keys(icons).map((k) => {
             const value = h('b', null, String(now[k]));
             if (!still.matches && now[k] > 1 && !calm) countUp(value, now[k]);
             const most = Math.max(now[k], last[k], 1);
@@ -687,7 +717,7 @@
         const ask = (k, shape, value) => (me.requests.includes(k) ? waits(shape, w.part[k], value) : row(k, shape, w.part[k], value, h('span', { cls: 'rs-go' }, w.change)));
         const asked = me.requests.includes('continue');
         return panel('rs-wide', h('h2', null, w.others), h('div', { cls: 'rs-rows' }, row('name', 'shop', w.part.name, said('name'), stateOf('name')), row('phone', 'phone', w.part.phone, said('phone')),
-            ask('address', 'pin', me.address), ask('number', 'chat', phone(me.loginPhone)), me.card && row('web', 'web', w.webRow, w.webRowText),
+            ask('address', 'pin', me.reach ? w.places(me.draft.place, me.reach.campuses.length) : me.address), ask('number', 'chat', phone(me.loginPhone)), me.card && row('web', 'web', w.webRow, w.webRowText),
             asked ? waits('clock', w.term, w.goOnAsked) : left !== null && left > 30 && goOn('rs-row', h('span', { cls: 'rs-ic' }, icon('clock')), h('span', null, h('b', null, w.term), h('small', null, w.termText)), h('span', { cls: 'rs-go' }, w.termNow))));
     }
 
@@ -968,6 +998,7 @@
         photos(p, touch) {
             let list = me.draft.photos.map((x) => ({ ...x }));
             let kept = JSON.stringify(list); // as saved
+            const labels = me.reach ? LABELS.slice(2) : LABELS; // no shop front or counter without premises
             let picking = false;
             let last = null;
             const count = h('h2', { role: 'status' });
@@ -988,7 +1019,7 @@
                 grid.replaceChildren(...list.map((x, i) => {
                     const label = labelName(x.label);
                     const urls = me.photoUrls[x.id];
-                    const select = h('select', { 'aria-label': w.labelOf(i + 1), onchange: () => { x.label = select.value; touch(); paint(); grid.querySelectorAll('select')[i].focus(); } }, LABELS.map((l) => h('option', { value: l }, labelName(l))));
+                    const select = h('select', { 'aria-label': w.labelOf(i + 1), onchange: () => { x.label = select.value; touch(); paint(); grid.querySelectorAll('select')[i].focus(); } }, (labels.includes(x.label) ? labels : [x.label, ...labels]).map((l) => h('option', { value: l }, labelName(l))));
                     select.value = x.label;
                     const item = h('li', { cls: x.id === fresh ? 'is-new' : null }, h('div', { cls: 'rs-photo' },
                         urls ? h('img', { src: urls.card, alt: label, width: 240, height: 180 }) : h('span', null, w.noPreview),
@@ -1021,7 +1052,7 @@
                 run(add, w.adding, async () => {
                     let out;
                     try { ({ out } = await window.ReviewPhoto.shrink(chosen)); } catch (e) { out = null; }
-                    const label = LABELS.find((l) => !list.some((x) => x.label === l)) || 'other';
+                    const label = labels.find((l) => !list.some((x) => x.label === l)) || 'other';
                     try {
                         if (!out) throw Object.assign(new Error(), { status: 422 });
                         // The API adds to what it has, so it needs the changes made here first.
@@ -1092,10 +1123,45 @@
             }, w.saved)];
         },
 
+        // Where it is: an address, or how and where it goes without premises
+        // (rakan-reach.js). Both kinds' boxes stay, one hidden.
         address(p, touch) {
+            const reach = window.RakanReach;
+            const now = me.reach || { ways: [], campuses: [] };
+            const old = window.ShopInfo.splitPlace(me.draft.place || '');
+            const kind = reach.kind({ lang, kit: 'rs', id: 'rs-kind', value: me.reach ? 'none' : 'shop', changed: settle });
             const next = field(w.newAddress, { maxlength: '300', autocomplete: 'street-address' });
-            const pin = window.ShopPin.field({ lang, id: 'rs-pin', errorClass: 'rs-error', start: { lat: me.lat, lon: me.lon }, changed: touch });
-            return [p.back, h('h1', null, w.askAddress), note(w.askAddressNote), h('section', { cls: 'rs-card' }, h('p', null, h('strong', null, w.current + ': '), me.address), next.node, pin.node), p.ask(() => {
+            const pin = window.ShopPin.field({ lang, id: 'rs-pin', errorClass: 'rs-error', start: me.lat == null ? null : { lat: me.lat, lon: me.lon }, changed: touch });
+            const ways = reach.ways({ lang, kit: 'rs', id: 'rs-ways', value: now.ways, changed: touch });
+            const area = field(w.area, { value: old.area, maxlength: '60', autocomplete: 'off' });
+            const state = h('select', { id: 'rs-state', 'aria-describedby': 'rs-state-e' }, h('option', { value: '' }, w.pickState), window.ShopInfo.STATES.map((x) => h('option', null, x)));
+            state.value = old.state || '';
+            const stateError = h('p', { id: 'rs-state-e', cls: 'rs-error', hidden: true });
+            const badState = (text) => { stateError.textContent = text; stateError.hidden = !text; if (text) state.setAttribute('aria-invalid', 'true'); else state.removeAttribute('aria-invalid'); };
+            state.addEventListener('change', () => { badState(''); touch(); });
+            const where = reach.campuses({ lang, kit: 'rs', id: 'rs-campuses', value: now.campuses, asks: true, partner: true, changed: touch });
+            const shop = h('div', null, next.node, pin.node);
+            const none = h('div', null, ways.node, h('div', { cls: 'rs-pair' }, area.node, h('div', { cls: 'rs-field' }, h('label', { for: state.id }, w.state), state, stateError)), where.node, !me.reach && reach.mind(lang));
+            function settle() {
+                const gone = kind.value === 'none';
+                shop.hidden = gone;
+                none.hidden = !gone;
+                if (gone) where.open();
+            }
+            settle();
+            const goesBody = () => {
+                const place = window.ShopInfo.joinPlace(area.value, state.value);
+                const wrong = [[ways, ways.wrong()], [area, area.value ? '' : w.needArea], [{ complain: badState, input: state }, state.value ? '' : w.needState], [where, where.wrong()]];
+                for (const [part, text] of wrong) part.complain(text);
+                const first = wrong.find(([, text]) => text);
+                if (first) { (first[0].focus ? first[0] : first[0].input).focus(); return null; }
+                const body = { kind: 'address', reach: { ways: ways.value, ...where.value }, area: place };
+                const flat = (x) => [[...x.ways].sort(), [...x.campuses].sort(), x.other || null];
+                if (me.reach && same(flat(body.reach), flat(me.reach)) && place === me.draft.place) { say(w.same); return null; }
+                return body;
+            };
+            return [p.back, h('h1', null, w.askAddress), note(w.askAddressNote), h('section', { cls: 'rs-card' }, me.address && h('p', null, h('strong', null, w.current + ': '), me.address), kind.node, shop, none), p.ask(() => {
+                if (kind.value === 'none') return goesBody();
                 const wrong = !next.value ? w.needAddress : window.ShopPin.isLink(next.value) ? w.linkAddress : '';
                 const unmarked = !pin.value && !pin.broken;
                 next.complain(wrong);
