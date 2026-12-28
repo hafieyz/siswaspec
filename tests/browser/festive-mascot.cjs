@@ -6,11 +6,11 @@ const { chromium } = require('playwright');
 const { say, run, page, askAndWait, check, failures } = require('./motion-chat.cjs');
 
 const THEMES = {
-  ny: { ms: 'Selamat Tahun Baru!', en: 'Happy New Year!', spark: 'rgb(106, 90, 224)', first: 'popper.webp', cloth: [38, 52, 111], share: 0.021 },
+  ny: { ms: 'Selamat Tahun Baru!', en: 'Happy New Year!', spark: 'rgb(106, 90, 224)', first: 'popper.webp', cloth: [38, 52, 111], share: 0.01 },
   cny: { ms: 'Selamat Tahun Baru Cina!', en: 'Happy Chinese New Year!', spark: 'rgb(197, 32, 42)', first: 'lantern.webp', cloth: [197, 32, 42], share: 0.003 },
-  ramadan: { ms: 'Salam Ramadan!', en: 'Ramadan greetings!', spark: 'rgb(47, 125, 95)', first: 'moon.webp', cloth: [95, 159, 131], share: 0.025 },
+  ramadan: { ms: 'Salam Ramadan!', en: 'Ramadan greetings!', spark: 'rgb(47, 125, 95)', first: 'moon.webp', cloth: [95, 159, 131], share: 0.01 },
   raya: { ms: 'Selamat Hari Raya!', en: 'Selamat Hari Raya!', spark: 'rgb(13, 107, 86)', first: 'ketupat.svg', cloth: [13, 90, 74], share: 0.003 },
-  haji: { ms: 'Salam Aidiladha!', en: 'Salam Aidiladha!', spark: 'rgb(160, 122, 44)', first: 'mosque.webp', cloth: [251, 248, 240], share: 0.008 },
+  haji: { ms: 'Salam Aidiladha!', en: 'Salam Aidiladha!', spark: 'rgb(160, 122, 44)', first: 'mosque.webp', cloth: [251, 248, 240], near: 20, share: 0.005 },
   kaamatan: { ms: 'Selamat Pesta Kaamatan!', en: 'Happy Kaamatan!', spark: 'rgb(181, 101, 29)', first: 'rice.webp', cloth: [216, 65, 47], share: 0.0006 },
   gawai: { ms: 'Selamat Hari Gawai!', en: 'Happy Gawai!', spark: 'rgb(181, 101, 29)', first: 'rice.webp', cloth: [216, 65, 47], share: 0.0006 },
   merdeka: { ms: 'Selamat Hari Merdeka!', en: 'Happy Merdeka Day!', spark: 'rgb(16, 33, 107)', first: 'wau.svg' },
@@ -35,17 +35,18 @@ const open = async (browser, theme, o = {}) => {
 };
 const bubble = (t) => t.p.$eval('.hero-bubble', (e) => e.textContent.trim());
 // How many pixels of the mascot are close to the cloth's colour, and a hash.
-// The laptop's blues and greys count a little (under 2% for ny and ramadan).
-const cloth = (t, rgb, sel = '.hero-mascot canvas') => t.p.$eval(sel, (c, [r, g, b]) => {
+// near: how far off a colour may be. The laptop is a cool light grey, so haji's warm white
+// has to match more closely than the others.
+const cloth = (t, rgb, sel = '.hero-mascot canvas', near = 70) => t.p.$eval(sel, (c, [r, g, b, near]) => {
   const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
   let n = 0, h = 0;
   for (let i = 0; i < d.length; i += 4) {
-    if (d[i + 3] > 200 && Math.abs(d[i] - r) + Math.abs(d[i + 1] - g) + Math.abs(d[i + 2] - b) < 70) n++;
+    if (d[i + 3] > 200 && Math.abs(d[i] - r) + Math.abs(d[i + 1] - g) + Math.abs(d[i + 2] - b) < near) n++;
     h = (h * 31 + d[i] + d[i + 1] * 3) >>> 0;
   }
   return { share: n / (c.width * c.height), h };
-}, rgb);
-const wears = (t, rgb) => t.p.waitForTimeout(900).then(() => cloth(t, rgb)).then((x) => x.share);
+}, [...rgb, near]);
+const wears = (t, rgb, near) => t.p.waitForTimeout(900).then(() => cloth(t, rgb, undefined, near)).then((x) => x.share);
 const layout = (t) => t.p.evaluate(() => {
   const r = (e) => e.getBoundingClientRect();
   const hit = (a, b) => a.width && b.width && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -73,7 +74,7 @@ const layout = (t) => t.p.evaluate(() => {
     check(pics.length === (want.cloth ? 4 : 3) && pics.every(([s, alt, w]) => s.startsWith('/assets/festive/') && alt === '' && w > 0) && pics[0][0].endsWith(want.first), `${id}: its pictures replace the usual ones (${pics.map((x) => x[0].split('/').pop()).join(', ')})`);
     check(await t.p.$eval('.hero-spark', (e) => getComputedStyle(e).color) === want.spark, `${id}: the sparks take its colour`);
     if (want.cloth) {
-      const share = await wears(t, want.cloth);
+      const share = await wears(t, want.cloth, want.near);
       check(share > want.share, `${id}: the mascot wears its cloth (${(share * 100).toFixed(1)}% of the picture)`);
     } else {
       const flag = await t.p.$eval('.hero-flag', (e) => { const f = e.getBoundingClientRect(), h = document.getElementById('hero').getBoundingClientRect(); return { w: e.naturalWidth, alt: e.alt, in: f.right <= h.right && f.top > h.top }; });
@@ -182,7 +183,7 @@ const layout = (t) => t.p.evaluate(() => {
   jobs.push(async () => {
     const t = await open(browser, 'none');
     for (const [id, want] of Object.entries(THEMES)) if (want.cloth) {
-      const share = await wears(t, want.cloth);
+      const share = await wears(t, want.cloth, want.near);
       check(share < want.share, `a plain mascot has almost none of ${id}'s colour (${(share * 100).toFixed(2)}%)`);
     }
     await t.ctx.close();
