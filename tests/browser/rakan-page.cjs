@@ -2,6 +2,7 @@
 // later changes. Every /rakan-api call and the photo bucket are faked, in the
 // API's shapes and with its rules.
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { chromium } = require('playwright');
 const axe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
@@ -97,6 +98,7 @@ async function open(browser, api, { width = 390, scheme = 'light', reduce = true
   p.on('pageerror', (e) => errors.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error' && !/status of (401|409|410|422|429|500|503)|ERR_FAILED/.test(m.text())) errors.push(m.text()); });
   await p.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI)); });
+  if (!reduce) await p.addInitScript(() => { window.__moved = []; document.addEventListener('animationstart', (e) => window.__moved.push(e.animationName), true); });
   if (lang) await p.addInitScript((l) => localStorage.setItem('siswaSpecs_rakanLang', l), lang);
   await p.clock.install({ time: new Date('2026-12-24T04:30:00Z') });
   await p.goto(SITE + '/rakan.html' + hash, { timeout: 30000 }); // every part opens its page at once
@@ -706,7 +708,9 @@ const parts = {
     const file = p.locator('.rs input[type=file]');
     const no = async (f, text, what) => { await file.setInputFiles(f); check(await says(p, text) && same(await gold(p), []) && await p.locator('.sm-drop').isEnabled(), what); };
     await no({ name: 'sijil.docx', mimeType: 'application/msword', buffer: Buffer.from('x') }, 'Pilih fail JPG, PNG, WebP atau PDF.', 'another kind of file is named');
-    await no({ name: 'besar.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(10 * 1024 * 1024 + 1) }, 'Fail ini lebih besar daripada 10 MB. Ambil gambar biasa atau pilih PDF yang lebih kecil.', 'over 10 MB is stopped here');
+    const big = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sijil-')), 'besar.jpg'); fs.writeFileSync(big, Buffer.alloc(10 * 1024 * 1024 + 1)); // from disk: slow to send to the browser as text
+    await no(big, 'Fail ini lebih besar daripada 10 MB. Ambil gambar biasa atau pilih PDF yang lebih kecil.', 'over 10 MB is stopped here');
+    fs.rmSync(path.dirname(big), { recursive: true });
     await no({ name: 'rosak.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') }, 'Gambar ini tidak dapat dibaca. Ambil semula gambar sijil itu.', 'a picture that can\'t be read says so');
     await file.setInputFiles({ name: `${XSS.replace('/', '')}.png`, mimeType: 'image/png', buffer: await image(p, 1800, 2400) });
     await p.locator('.sm-file:visible').waitFor();
@@ -917,7 +921,7 @@ const parts = {
     const c = await open(browser, fakeApi({ me: live() }), { reduce: false });
     const live1 = c.p.waitForSelector('.rs-mascot.is-live').then(() => true, () => false); // once its picture is here
     const loops = await c.p.evaluate(() => document.getAnimations().filter((x) => x.effect.getComputedTiming().iterations === Infinity).length);
-    check(loops === 0 && await c.p.evaluate(() => document.getAnimations().some((x) => /^rs-/.test(x.animationName || ''))), 'things move, once');
+    check(loops === 0 && await c.p.waitForFunction(() => window.__moved.some((name) => /^rs-/.test(name))).then(() => true, () => false), 'things move, once');
     await c.p.clock.runFor(2000);
     check(await c.p.textContent('.rs-totals dd > b') === '14', 'the totals count up to the right number');
     // Its pictures come without eyes: the player draws them (they were missing here until 2026-12-28).

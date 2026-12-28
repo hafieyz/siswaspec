@@ -137,6 +137,7 @@ async function open(browser, api, { width = 1280, scheme = 'light', reduce = tru
 }
 // How much waits, from the menu.
 const tab = (p) => p.$eval('#due', (e) => Number(e.textContent));
+const left = (p, n) => p.waitForFunction((x) => Number(document.querySelector('#due').textContent) === x, n, { timeout: 4000 }).then(() => true, () => false); // after a load
 const says = (p, text) => p.waitForFunction((t) => document.querySelector('#status').textContent === t, text, { timeout: 4000 }).then(() => true, async () => { console.log('  status: ' + await p.textContent('#status')); return false; });
 const press = (where, name) => where.getByRole('button', { name, exact: true }).click();
 const at = (p, name) => p.locator('#menu').getByRole('link', { name: new RegExp('^' + name) }).click();
@@ -528,7 +529,7 @@ const parts = {
     late.partners[0].certificate = cert('none');
     await l.p.evaluate(() => document.querySelector('.sm-page img').dispatchEvent(new Event('error')));
     await press(l.p.locator('#detail'), 'Try again');
-    check(await says(l.p, 'That was already handled. The list has been loaded again.') && await tab(l.p) === 0, 'gone meanwhile: the list is loaded again');
+    check(await says(l.p, 'That was already handled. The list has been loaded again.') && await left(l.p, 0), 'gone meanwhile: the list is loaded again');
     await l.ctx.close();
 
     // Its page was sent as well: that can't be approved before the certificate.
@@ -578,7 +579,7 @@ const parts = {
     const g = await open(browser, gone, TODAY);
     gone.partners[0].certificate = cert('valid'); gone.fail = [409, { detail: 'not expired' }];
     await press(g.p.locator('#detail'), 'Give 14 days');
-    check(await says(g.p, 'That was already handled. The list has been loaded again.') && await tab(g.p) === 0, 'checked meanwhile: the list is loaded again');
+    check(await says(g.p, 'That was already handled. The list has been loaded again.') && await left(g.p, 0), 'checked meanwhile: the list is loaded again');
     await g.ctx.close();
   },
 
