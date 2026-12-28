@@ -71,7 +71,8 @@ const read = (t) => t.p.$$eval(CARD, (els) => { const c = els[els.length - 1]; c
   };
   const partners = async () => {
     const u = at('uptm');
-    const two = [partner('rk-1', '<img src=x onerror=window.__x=1> IT', u.lat + 0.04, u.lon), partner('rk-2', 'Rakan Kedua', u.lat + 0.06, u.lon)];
+    const two = [partner('rk-1', '<img src=x onerror=window.__x=1> IT', u.lat + 0.04, u.lon), partner('rk-2', 'Rakan Kedua', u.lat + 0.06, u.lon),
+      partner('rk-n', 'Servis Tanpa Kedai', null, null, { reach: { ways: ['visit'], campuses: ['uptm'] } })]; // never here: it has no distance
     let t = await open(browser, { bodies: [run(shops({ campus: 'uptm' }), say('Saya cari.'))] }, { partners: two });
     await askAndWait(t, 'UPTM?'); await ready(t);
     let c = await read(t);

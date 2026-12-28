@@ -20,7 +20,7 @@ const SAYS = [
   ['the monthly report', /laporan setiap bulan/i, /report every month/i],
   ['we help set up', /anda beri maklumat, kami siapkan/i, /you give us the details, we prepare/i],
   ['SSM', /berdaftar dengan SSM/i, /registered with SSM/i],
-  ['an address that can be checked', /alamat kedai yang boleh disahkan/i, /address we can check/i],
+  ['an address that can be checked', /alamat kedai atau alamat SSM yang boleh disahkan/i, /a shop address or SSM address we can check/i],
   ['clear starting prices', /harga bermula yang jelas/i, /clear starting prices/i],
   ['a quote before repairs', /sebut harga sebelum/i, /quote before/i],
   ['paid shops are labelled', /dilabel dengan jelas/i, /clearly labelled/i],

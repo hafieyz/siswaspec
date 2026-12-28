@@ -4,6 +4,10 @@
    the checks here only save a trip. A shop is never told that its number is
    already known: the API answers the same either way.
 
+   A shop without premises says how and where it works instead of an address
+   (rakan-reach.js, docs/specs/shops-without-premises.md). Both kinds' boxes
+   stay on the page, one hidden, so a changed mind loses nothing.
+
    One language shows at a time. When it changes, rakan-join.js calls
    RakanForm.carry, and what was typed moves to the other form. */
 (function () {
@@ -32,6 +36,12 @@
             agreeStore: ['Saya setuju SiswaSpecs menyimpan butiran ini untuk menyemak permohonan. <a href="/privasi.html" target="_blank" rel="noopener">Dasar privasi</a>', 'Tandakan kotak simpan butiran untuk meneruskan.'],
             send: 'Hantar permohonan', sending: 'Menghantar…',
             never: 'Kami tidak meminta nombor kad pengenalan, dokumen atau butiran bank.',
+            none: {
+                shopName: ['Nama perniagaan', '', '', 'Isi nama perniagaan.'],
+                area: ['Kawasan servis', '', '', 'Isi kawasan servis.'],
+                state: ['Negeri', '', '', 'Pilih negeri.'],
+                never: 'Kami tidak meminta nombor kad pengenalan atau butiran bank.'
+            },
             fix: (n) => `${n} perkara perlu dibetulkan`,
             failed: 'Permohonan tidak dapat dihantar', failedText: 'Semua yang anda isi masih di sini. Cuba lagi sebentar, atau',
             busy: 'Terlalu banyak cubaan', busyText: 'Tunggu seminit, kemudian hantar semula, atau',
@@ -56,6 +66,12 @@
             agreeStore: ['I agree that SiswaSpecs keeps these details to check the application. <a href="/privasi.html#english" target="_blank" rel="noopener">Privacy notice</a>', 'Tick the box about keeping details to continue.'],
             send: 'Send application', sending: 'Sending…',
             never: 'We never ask for an IC number, documents or bank details.',
+            none: {
+                shopName: ['Business name', '', '', 'Enter the business name.'],
+                area: ['Service area', '', '', 'Enter the service area.'],
+                state: ['State', '', '', 'Choose the state.'],
+                never: 'We never ask for an IC number or bank details.'
+            },
             fix: (n) => (n === 1 ? '1 thing to fix' : `${n} things to fix`),
             failed: "The application couldn't be sent", failedText: 'Everything you filled in is still here. Try again in a moment, or',
             busy: 'Too many tries', busyText: 'Wait a minute and send again, or',
@@ -68,7 +84,9 @@
     const ssmOk = (v) => (v.match(/[0-9]/g) || []).length >= 5;
     const TEXT = ['shopName', 'address', 'area', 'ssm', 'contactName', 'whatsapp'];
     const LONGEST = { shopName: 80, address: 300, area: 60, ssm: 40, contactName: 80, whatsapp: 30 };
-    const ORDER = ['shopName', 'address', 'pin', 'area', 'state', 'ssm', 'services', 'contactName', 'whatsapp', 'agreeRules', 'agreeStore'];
+    const ORDER = ['shopName', 'ways', 'address', 'pin', 'area', 'state', 'campuses', 'ssm', 'services', 'contactName', 'whatsapp', 'agreeRules', 'agreeStore'];
+    const SHOP = ['address', 'pin']; // asked of a shop with premises
+    const NONE = ['ways', 'campuses']; // asked of one without
     const FILL = { shopName: 'organization', address: 'street-address', contactName: 'name', whatsapp: 'tel' };
 
     const forms = {};
@@ -91,14 +109,14 @@
         const tick = (k) => `<label class="rf-tick"><input id="${id(k)}" type="checkbox" name="${k}" aria-describedby="${id(k)}-error"><span>${w[k][0]}</span></label>${error(k)}`;
         return `<div class="rf-summary" tabindex="-1" role="alert" hidden></div>
             <p class="rf-note">${w.intro}</p>
-            <${h}>${w.shop}</${h}>${field('shopName')}${field('address')}<div class="rf-map"></div><div class="rf-pair">${field('area')}${states}</div>${field('ssm')}
+            <${h}>${w.shop}</${h}><div class="rf-ask"></div>${field('shopName')}<div class="rf-ways"></div>${field('address')}<div class="rf-map"></div><div class="rf-pair">${field('area')}${states}</div><div class="rf-where"></div>${field('ssm')}<div class="rf-mind"></div>
             <fieldset id="${id('services')}" tabindex="-1" aria-describedby="${id('services')}-error"><legend>${w.services[0]}</legend><div class="rf-services">${SERVICES.map((s, i) =>
         `<label class="rf-tick"><input type="checkbox" name="services" value="${s}"><span>${w.names[i]}</span></label>`).join('')}</div>${error('services')}</fieldset>
             <${h}>${w.person}</${h}><div class="rf-pair">${field('contactName')}${field('whatsapp')}</div>
             ${tick('agreeRules')}${tick('agreeStore')}
             <div class="rf-website" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
             <button type="submit" class="btn-primary">${w.send}</button>
-            <p class="rf-note">${w.never}</p>`;
+            <p class="rf-note rf-never">${w.never}</p>`;
     }
 
     function start(box) {
@@ -117,18 +135,40 @@
         const at = (k) => form.querySelector(`#rf-${lang}-${k}`);
         const pin = window.ShopPin.field({ lang, id: `rf-${lang}-pin`, errorClass: 'rf-error', warnFar: true, changed: () => { if (good('pin')) mark('pin', true); } });
         form.querySelector('.rf-map').replaceWith(pin.node);
+        const reach = window.RakanReach;
+        const kind = reach.kind({ lang, kit: 'rf', id: `rf-${lang}-kind`, changed: () => { settle(); if (none()) where.open(); } });
+        const ways = reach.ways({ lang, kit: 'rf', id: `rf-${lang}-ways` });
+        const where = reach.campuses({ lang, kit: 'rf', id: `rf-${lang}-campuses`, asks: true });
+        const mind = reach.mind(lang);
+        for (const [spot, node] of [['ask', kind.node], ['ways', ways.node], ['where', where.node], ['mind', mind]]) form.querySelector('.rf-' + spot).replaceWith(node);
+        for (const node of [ways.node, where.node, mind]) node.classList.add('rr-in');
+        const none = () => kind.value === 'none';
+        const asked = (k) => !(none() ? SHOP : NONE).includes(k);
+        const said = (k) => (none() && w.none[k]) || w[k];
+        // The boxes and words of the chosen kind.
+        function settle() {
+            for (const node of [ways.node, where.node, mind]) node.hidden = !none();
+            for (const node of [at('address').parentNode, pin.node]) node.hidden = none();
+            for (const k of ['shopName', 'area']) form.querySelector(`label[for="${at(k).id}"]`).textContent = said(k)[0];
+            form.querySelector('.rf-never').textContent = said('never');
+            for (const k of ORDER) if (!at(k + '-error').hidden) mark(k, !asked(k) || good(k));
+        }
         const services = () => [...form.querySelectorAll('[name="services"]:checked')].map((e) => e.value);
         const good = (k) => {
             if (k === 'services') return services().length > 0;
             if (k === 'agreeRules' || k === 'agreeStore') return at(k).checked;
             // A map that will not open must not stop an application.
             if (k === 'pin') return !!pin.value || pin.broken;
+            if (k === 'ways') return !ways.wrong();
+            if (k === 'campuses') return !where.wrong();
             const v = at(k).value.trim();
             if (k === 'address' && window.ShopPin.isLink(v)) return false;
             return k === 'whatsapp' ? phoneOk(v) : k === 'ssm' ? ssmOk(v) : v !== '';
         };
-        const say = (k) => (k === 'address' && at(k).value.trim() ? w.linkAddress : w[k].length === 4 ? w[k][3] : w[k][1]);
+        const say = (k) => (k === 'ways' ? ways.wrong() : k === 'campuses' ? where.wrong()
+            : k === 'address' && at(k).value.trim() ? w.linkAddress : said(k).length === 4 ? said(k)[3] : said(k)[1]);
         const mark = (k, ok) => {
+            if (NONE.includes(k)) return (k === 'ways' ? ways : where).complain(ok ? '' : say(k));
             const error = at(k + '-error');
             error.textContent = ok ? '' : say(k);
             error.hidden = ok;
@@ -163,14 +203,14 @@
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
             if (sending) return;
-            const bad = ORDER.filter((k) => { const ok = good(k); mark(k, ok); return !ok; });
+            const bad = ORDER.filter((k) => { const ok = !asked(k) || good(k); mark(k, ok); return !ok; });
             if (bad.length) {
                 const list = document.createElement('ul');
                 for (const k of bad) {
                     const a = document.createElement('a');
                     a.href = '#' + at(k).id;
                     a.textContent = say(k);
-                    a.addEventListener('click', (ev) => { ev.preventDefault(); at(k).focus(); });
+                    a.addEventListener('click', (ev) => { ev.preventDefault(); (k === 'ways' ? ways : k === 'campuses' ? where : at(k)).focus(); });
                     list.append(document.createElement('li'));
                     list.lastChild.append(a);
                 }
@@ -182,9 +222,10 @@
             sending = true;
             all.forEach((f) => f.wait());
             const body = { website: form.elements.website.value, services: services(), agreeRules: true, agreeStore: true };
-            for (const k of TEXT) body[k] = at(k).value.trim();
+            for (const k of TEXT) if (asked(k)) body[k] = at(k).value.trim();
             body.area = window.ShopInfo.joinPlace(body.area, at('state').value);
-            if (pin.value) Object.assign(body, pin.value);
+            if (none()) body.reach = { ways: ways.value, ...where.value };
+            else if (pin.value) Object.assign(body, pin.value);
             const stop = new AbortController();
             const timer = setTimeout(() => stop.abort(), TIMEOUT_MS);
             const status = await fetch(API, {
@@ -195,8 +236,9 @@
             all.forEach((f) => f.answer(status));
         });
 
+        settle();
         forms[lang] = {
-            form, pin,
+            form, pin, kind, ways, where,
             wait() {
                 summary.hidden = true;
                 button.disabled = true;
@@ -222,7 +264,9 @@
                     if (e.type === 'checkbox') mine[i].checked = e.checked;
                     else mine[i].value = e.value;
                 });
-                pin.copy(from.pin);
+                for (const part of ['pin', 'kind', 'ways', 'where']) forms[lang][part].copy(from[part]);
+                settle();
+                if (none()) where.open();
                 ORDER.forEach((k) => mark(k, true));
                 summary.hidden = true;
             }

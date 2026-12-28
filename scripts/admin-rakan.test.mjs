@@ -96,6 +96,31 @@ test('room near a campus: five drafts or live partners fill it', () => {
   assert.ok(far.km > 10 && far.full === null);
 });
 
+test('a shop without premises holds a place at the campuses it goes to, not near its area', () => {
+  const at = { lat: 3.1276, lon: 101.7374 };
+  const shop = (id, state = 'live') => ({ id, state, lat: 3.13, lon: 101.74 });
+  const goes = (id, ...ids) => ({ id, state: 'live', lat: null, lon: null, reach: { ways: ['visit'], campuses: ids } });
+  const partners = [shop('a'), shop('b'), shop('c', 'ended'), goes('d', 'uptm', 'ukm'), goes('e', 'usm')];
+  assert.equal(R.room(at, partners, campuses).used, 3);
+  const seats = plain(R.seats(['ukm', 'uptm'], partners, campuses).map((s) => [s.campus.id, s.used, s.full]));
+  assert.deepEqual(seats, [['ukm', 1, false], ['uptm', 3, false]]);
+  assert.deepEqual(plain(R.seats(['uptm'], partners, campuses, 'd').map((s) => s.used)), [2], 'the shop itself is not counted');
+  assert.equal(R.seats(['uptm'], [...partners, shop('f'), shop('g')], campuses)[0].full, true);
+  assert.deepEqual(plain(R.seats(['gone'], partners, campuses)), [], 'a campus we do not have is left out');
+});
+
+test('messages for a shop without premises ask for the certificate and name no shop address', () => {
+  const app = { shopName: 'Servis A & B', contactPhone: '60123456789', reach: { ways: ['visit'], campuses: ['uptm'], other: null } };
+  const ask = R.message('certificate', app);
+  assert.ok(ask.includes('Servis A & B') && /sijil SSM/.test(ask) && /Tutup nombor kad pengenalan/.test(ask) && /padam gambar/.test(ask) && /tidak menyimpan alamat/.test(ask));
+  assert.match(R.message('address', app), /alamat SSM/);
+  assert.doesNotMatch(R.message('address', app), /alamat kedai/);
+  assert.match(R.message('waitlist', app), /kampus anda sudah penuh/);
+  assert.match(R.message('waitlist', { ...app, reach: { ways: ['visit'], campuses: [], other: 'Kampus X' } }), /belum ada dalam senarai kami/);
+  for (const kind of ['approved', 'link', 'published', 'changed', 'refused', 'info', 'waitlist', 'area', 'ssm', 'address', 'details', 'certificate'])
+    assert.ok(!/undefined|\u2014|\u00b7/.test(R.message(kind, { ...app, link: 'x', reason: 'y' })), kind);
+});
+
 test('every message is in Malay, names the shop and keeps passwords out', () => {
   const app = { shopName: 'Kedai A & B', contactPhone: '60123456789', link: C.loginLink('a'.repeat(30) + '-'), reason: 'Harga tersilap.' };
   for (const kind of ['approved', 'link', 'published', 'changed', 'refused', 'info', 'waitlist', 'area', 'ssm', 'address', 'details']) {

@@ -297,10 +297,13 @@ const app = {
         document.addEventListener('change', (e) => {
             const el = e.target.closest('[data-act]');
             if (!el) return;
+            // A text box drew its results as it was typed in. Drawing them again
+            // when it loses focus would lose the tap that took the focus.
+            const typed = el.matches('input[type="text"], input[type="search"]');
             switch (el.getAttribute('data-act')) {
-                case 'shop-search': this.renderShops(); break;
+                case 'shop-search': if (!typed) this.renderShops(); break;
                 case 'shop-campus': this.chooseCampus(); break;
-                case 'model-search': this.renderModelsFromInput(); break;
+                case 'model-search': if (!typed) this.renderModelsFromInput(); break;
                 case 'compare': this.toggleCompare(el.getAttribute('data-id'), el.checked); break;
                 default: break;
             }
@@ -995,7 +998,8 @@ const app = {
             .then(data => {
                 const rows = (Array.isArray(data.partners) ? data.partners : []).filter(p =>
                     p && typeof p.id === 'string' && typeof p.name === 'string' && p.name &&
-                    typeof p.lat === 'number' && typeof p.lon === 'number' && Array.isArray(p.services) && Array.isArray(p.photos));
+                    (p.reach ? Array.isArray(p.reach.ways) && Array.isArray(p.reach.campuses) : typeof p.lat === 'number' && typeof p.lon === 'number') &&
+                    Array.isArray(p.services) && Array.isArray(p.photos));
                 if (!rows.length) return undefined;
                 return Promise.all([
                     this.loadFile('link', { rel: 'stylesheet', href: '/rakan-cards.css' }),
@@ -1007,9 +1011,10 @@ const app = {
     },
 
     // The full list with the partners in it, once each: a listed shop takes
-    // the partner's confirmed details, a new one is added.
+    // the partner's confirmed details, a new one is added. Every one has a
+    // position; partners without premises are in noShopPartners.
     allShops: function() {
-        const partners = this.state.partners || [];
+        const partners = (this.state.partners || []).filter(p => !p.reach);
         if (!partners.length) return this.state.shops;
         const details = p => {
             const { area, state } = ShopInfo.splitPlace(p.place);
@@ -1022,11 +1027,21 @@ const app = {
             .concat(partners.filter(p => !known.has(p.shopId)).map(p => ({ id: p.shopId || p.id, city: p.place, state: null, ...details(p) })));
     },
 
+    // Partners without premises (docs/specs/shops-without-premises.md): no
+    // address and no distance, so they are in the list only when a search
+    // finds them, and never on the map.
+    noShopPartners: function() {
+        return (this.state.partners || []).filter(p => p.reach).map(p => {
+            const { area, state } = ShopInfo.splitPlace(p.place);
+            return { ...p, city: state ? area : p.place, state: state || null, phone: p.phone ? '+' + p.phone : null, rakan: true };
+        });
+    },
+
     // Only states that have a shop, partners' included, so none leads nowhere.
     fillStates: function() {
         const sel = document.getElementById('shop-state');
         if (!sel) return;
-        const states = Array.from(new Set(this.allShops().map(s => s.state).filter(Boolean))).sort();
+        const states = Array.from(new Set(this.allShops().concat(this.noShopPartners()).map(s => s.state).filter(Boolean))).sort();
         if (states.join() === Array.from(sel.options).slice(1).map(o => o.value).join()) return;
         const chosen = sel.value;
         while (sel.options.length > 1) sel.remove(1);
@@ -1036,7 +1051,9 @@ const app = {
 
     // Within 10 km of the starting point, nearest first. A search looks
     // somewhere else: then the partners it found, at most 5, nearest first or,
-    // with no starting point, in an order that changes each day.
+    // with no starting point, in an order that changes each day. Partners
+    // without premises come after the shops, in that daily order: at a campus
+    // they go to, or within 10 km of one.
     renderPartners: function(from, rows) {
         const box = document.getElementById('rakan-shops');
         if (!box || !window.RakanCards) return;
@@ -1045,10 +1062,13 @@ const app = {
         const day = Math.floor((Date.now() + 8 * 3600000) / 86400000);
         const turn = id => Array.from(id + day).reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
         const found = new Set(rows.map(s => s.id));
+        const here = !from ? [] : from.id ? [from.id]
+            : (this.state.campuses || []).filter(c => this.distanceKm(from.lat, from.lon, c.lat, c.lon) <= 10).map(c => c.id);
+        const near = p => (p.reach ? p.reach.campuses.some(id => here.includes(id)) : p.km <= 10);
         const cards = (this.state.partners || [])
-            .map(p => (from ? { ...p, km: this.distanceKm(from.lat, from.lon, p.lat, p.lon) } : p))
-            .filter(p => (searching ? found.has(p.shopId || p.id) : from && p.km <= 10))
-            .sort((a, b) => (from ? a.km - b.km : turn(a.id) - turn(b.id)));
+            .map(p => (from && !p.reach ? { ...p, km: this.distanceKm(from.lat, from.lon, p.lat, p.lon) } : p))
+            .filter(p => (searching ? found.has(p.shopId || p.id) : from && near(p)))
+            .sort((a, b) => !!a.reach - !!b.reach || (from && !a.reach ? a.km - b.km : turn(a.id) - turn(b.id)));
         window.RakanCards.render(box, searching ? cards.slice(0, 5) : cards, from, this.state.partnersPay, searching);
     },
 
@@ -1081,10 +1101,24 @@ const app = {
         this.loadPartners().then(() => {
             const p = (this.state.partners || []).find(x => x.id === id);
             if (!p || this._locating !== run) return;
+            if (p.reach) return this.startFromReach(p, run);
             this.state.userPos = { lat: p.lat, lon: p.lon, name: p.name };
             const sel = document.getElementById('shop-campus');
             if (sel) sel.value = '';
             this.setOriginNote(tr('shops.from-partner', { name: p.name }));
+            if (this._shopsLoaded) this.renderShops();
+        });
+    },
+
+    // One without premises has no place to start from: its first campus.
+    startFromReach: function(p, run) {
+        this.loadShopData().catch(() => {}).then(() => {
+            const campus = p.reach.campuses.find(id => (this.state.campuses || []).some(c => c.id === id));
+            if (!campus || this._locating !== run) return;
+            this.state.userPos = null;
+            const sel = document.getElementById('shop-campus');
+            if (sel) sel.value = campus;
+            this.setOriginNote('');
             if (this._shopsLoaded) this.renderShops();
         });
     },
@@ -1116,17 +1150,13 @@ const app = {
         const q = (document.getElementById('shop-search') || {}).value || '';
         const st = (document.getElementById('shop-state') || {}).value || 'all';
         const needle = q.trim().toLowerCase();
-        let rows = this.allShops().slice();
-        if (st !== 'all') rows = rows.filter(s => s.state === st);
-        if (needle) {
-            rows = rows.filter(s =>
-                s.name.toLowerCase().includes(needle) ||
-                (s.city || '').toLowerCase().includes(needle));
-        }
+        const found = s => (st === 'all' || s.state === st) &&
+            (!needle || s.name.toLowerCase().includes(needle) || (s.city || '').toLowerCase().includes(needle));
+        const rows = this.allShops().filter(found);
         const from = this.shopOrigin();
         rows.forEach(s => { s._km = from ? this.distanceKm(from.lat, from.lon, s.lat, s.lon) : undefined; });
         if (from) rows.sort((a, b) => a._km - b._km);
-        return rows;
+        return needle || st !== 'all' ? rows.concat(this.noShopPartners().filter(found)) : rows;
     },
 
     distanceKm: function(aLat, aLon, bLat, bLon) {
@@ -1140,24 +1170,27 @@ const app = {
     },
 
     shopItem: function(s, from) {
-        const place = ShopInfo.place(s);
-        const where = from ? tr('shops.km-from', { km: s._km.toFixed(1), name: from.name }) : '';
+        const place = s.reach ? ShopInfo.around(s.place, I18n.lang) : ShopInfo.place(s);
+        const where = from && !s.reach ? tr('shops.km-from', { km: s._km.toFixed(1), name: from.name }) : '';
         const note = (I18n.lang === 'en' && s.note_en) || s.note;
         const hours = ShopInfo.hoursText(s.hours, I18n.lang);
         const tel = ShopInfo.telHref(s.phone);
         const action = (kind, icon, href, text, label) => this.el('a', Object.assign({
             class: 'btn-secondary', href, 'aria-label': label, 'data-act': 'shop-tap', 'data-id': s.id, 'data-kind': kind
-        }, kind === 'directions' ? { target: '_blank', rel: 'noopener noreferrer' } : {}), [this.lineIcon(icon), text]);
-        return this.el('li', { class: 'shop-card', 'data-act': 'shop-focus', 'data-id': s.id }, [
+        }, kind === 'phone' ? {} : { target: '_blank', rel: 'noopener noreferrer' }), [this.lineIcon(icon), text]);
+        const chat = s.reach && window.RakanCards.chatUrl(s);
+        return this.el('li', { class: 'shop-card', ...(s.reach ? {} : { 'data-act': 'shop-focus' }), 'data-id': s.id }, [
             this.el('h3', { class: 'shop-name' }, [s.name, s.rakan ? window.RakanCards.mark() : null]),
+            s.reach ? window.RakanCards.noShop() : null,
             this.el('p', { class: 'shop-meta', text: [place, where].filter(Boolean).join(', ') }),
             note ? this.el('p', { class: 'shop-extra', text: note }) : null,
             hours ? this.el('p', { class: 'shop-extra', text: hours }) : null,
             s.source === 'curated' ? this.el('span', { class: 'badge badge-trusted', text: tr('shops.checked') }) : null,
             this.el('div', { class: 'shop-acts' }, [
-                action('directions', 'pin', ShopInfo.directionsUrl(s), tr('shops.directions'), tr('shops.directions-to', { name: s.name })),
+                chat ? action('whatsapp', 'whatsapp', chat, 'WhatsApp', tr('rakan.whatsapp-name', { name: s.name })) : null,
+                s.reach ? null : action('directions', 'pin', ShopInfo.directionsUrl(s), tr('shops.directions'), tr('shops.directions-to', { name: s.name })),
                 tel ? action('phone', 'phone', tel, tr('shops.call'), tr('shops.call-name', { name: s.name }))
-                    : this.el('span', { class: 'shop-extra', text: tr('shops.no-phone') })
+                    : chat ? null : this.el('span', { class: 'shop-extra', text: tr('shops.no-phone') })
             ])
         ]);
     },
@@ -1190,7 +1223,8 @@ const app = {
         // Only for the whole list: a search can leave out the shops nearby.
         const far = document.getElementById('shop-far');
         if (far) {
-            far.hidden = !(from && rows.length === this.allShops().length && rows.length && rows[0]._km > 5);
+            const placed = rows.filter(s => !s.reach);
+            far.hidden = !(from && placed.length === this.allShops().length && placed.length && placed[0]._km > 5);
             far.textContent = far.hidden ? '' : tr('shops.none-near', { name: from.name });
         }
 
@@ -1213,7 +1247,7 @@ const app = {
                     ? tr('shops.showing', { shown, total: rows.length })
                     : tr('shops.found', { total: rows.length }));
         }
-        this.renderShopMap(rows);
+        this.renderShopMap(rows.filter(s => !s.reach));
     },
 
     // Leaflet (vendored, 144 KB + CSS) is only needed by Kedai berdekatan, so

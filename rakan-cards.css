@@ -13,6 +13,11 @@
 .rakan-info > * { margin: 0; }
 .rakan-info > * + * { margin-top: 0.25rem; }
 .rakan-closed { width: fit-content; padding: 0.15rem 0.5rem; border-radius: 6px; background: var(--ink); color: var(--paper); font-size: var(--text-sm); font-weight: 600; }
+/* No premises, on the card and in the list. */
+.rakan-noshop { display: inline-flex; align-items: center; gap: 0.4rem; width: fit-content; max-width: 100%; padding: 0.15rem 0.6rem 0.15rem 0.45rem; border: 1px solid var(--control-border); border-radius: 6px; background: var(--card); color: var(--ink); font-size: var(--text-sm); font-weight: 600; line-height: 1.5; }
+.rakan-noshop svg { flex: none; width: 1.15em; height: 1.15em; color: var(--accent-deep); }
+.rakan-info > .rakan-noshop + * { margin-top: 0.4rem; }
+.shop-card > .rakan-noshop { margin: 0.3rem 0 0.15rem; }
 .rakan-line { font-size: var(--text-sm); font-weight: 600; overflow-wrap: anywhere; }
 .rakan-line span { font-weight: 400; color: var(--ink-2); }
 .rakan-acts { display: flex; gap: 0.5rem; }
@@ -30,6 +35,8 @@
 .rakan-services dl div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.4rem 0; border-bottom: 1px solid var(--rule-2); }
 .rakan-services dd { margin: 0; font-weight: 600; text-align: right; white-space: nowrap; }
 .rakan-services p, .rakan-side p { margin: 0; }
+.rakan-services .rakan-safe { margin: 1rem 0 0; padding: 0.75rem; border: 1px solid var(--rule); border-radius: var(--radius); font-size: var(--text-sm); }
+.rakan-safe b { display: block; color: var(--ink); font-weight: 600; }
 .rakan-side { display: grid; gap: 0.5rem; align-content: start; min-width: 0; }
 
 /* The offer and its code, under a cover that peels back. */

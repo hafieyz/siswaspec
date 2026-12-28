@@ -94,29 +94,36 @@
       .filter(s => s.km <= 1).sort((a, b) => b.same - a.same || a.km - b.km).slice(0, 4);
   }
 
-  // The same count as the API: drafts and live partners within 10 km.
+  // The same count as the API: drafts and live partners that hold a place at a
+  // campus. A shop does so within 10 km, one without premises where it goes.
+  const holders = (campus, partners, self) => partners.filter(p => p.id !== self && (p.state === 'draft' || p.state === 'live')
+    && (p.reach ? p.reach.campuses.includes(campus.id) : km(p, campus) <= NEAR_KM)).length;
   function room(at, partners, campuses, self) {
-    const holding = partners.filter(p => p.id !== self && (p.state === 'draft' || p.state === 'live'));
-    const near = campuses.map(campus => ({ campus, km: km(at, campus), used: holding.filter(p => km(p, campus) <= NEAR_KM).length }))
+    const near = campuses.map(campus => ({ campus, km: km(at, campus), used: holders(campus, partners, self) }))
       .sort((a, b) => a.km - b.km);
     const full = near.find(c => c.km <= NEAR_KM && c.used >= MOST);
     return { nearest: near[0]?.campus ?? null, km: near[0]?.km ?? Infinity, used: near[0]?.used ?? 0, full: full ? full.campus : null };
   }
+  // The same for the campuses a shop without premises chose.
+  const seats = (ids, partners, campuses, self) => ids.map(id => campuses.find(campus => campus.id === id)).filter(Boolean)
+    .map(campus => { const used = holders(campus, partners, self); return { campus, used, full: used >= MOST }; });
 
   function message(kind, app) {
     const name = app.shopName;
+    const goes = app.reach; // a shop without premises
     const again = 'Anda boleh hantar permohonan semula di siswaspecs.com/jadi-rakan.html.';
     return {
       approved: `Hai, permohonan ${name} untuk menjadi rakan SiswaSpecs sudah diluluskan. Tekan pautan ini untuk tetapkan kata laluan dan lengkapkan halaman kedai anda. Pautan sah selama 3 hari dan hanya boleh digunakan sekali: ${app.link}`,
       link: `Hai, ini pautan untuk menetapkan kata laluan halaman rakan ${name} di SiswaSpecs. Jika anda tidak memintanya, abaikan mesej ini. Pautan sah selama 3 hari dan hanya boleh digunakan sekali: ${app.link}`,
-      published: `Hai, halaman ${name} sudah kami semak dan kad anda kini dipaparkan di SiswaSpecs. Terima kasih. Anda boleh ubah waktu buka, harga dan foto bila-bila masa di siswaspecs.com/rakan.`,
+      published: `Hai, halaman ${name} sudah kami semak dan kad anda kini dipaparkan di SiswaSpecs. Terima kasih. Anda boleh ubah ${goes ? 'waktu servis' : 'waktu buka'}, harga dan foto bila-bila masa di siswaspecs.com/rakan.`,
       changed: `Hai, perubahan ${name} di SiswaSpecs sudah diluluskan dan kini dipaparkan. Terima kasih.`,
       refused: `Hai, kami sudah semak halaman ${name} di SiswaSpecs. Ada perkara yang perlu dibetulkan: ${app.reason} Apa yang anda isi masih tersimpan. Betulkan dan hantar semula di siswaspecs.com/rakan.`,
       info: `Hai, terima kasih kerana memohon menjadi rakan SiswaSpecs untuk ${name}. Sebelum kami boleh luluskan, kami perlukan: `,
-      waitlist: `Hai, terima kasih kerana memohon menjadi rakan SiswaSpecs untuk ${name}. Tempat rakan di kawasan anda sudah penuh buat masa ini. Permohonan anda ada dalam senarai menunggu dan kami simpan selama 12 bulan. Kami akan hubungi anda apabila ada tempat.`,
-      area: `Hai, terima kasih kerana memohon menjadi rakan SiswaSpecs untuk ${name}. Buat masa ini kami belum sampai ke kawasan kedai anda. Kami simpan permohonan anda selama 12 bulan dan akan hubungi anda jika kami buka di sana.`,
+      certificate: `Hai, terima kasih kerana mahu menjadi rakan SiswaSpecs untuk ${name}. Kami perlu mengesahkan alamat perniagaan anda. Sila hantar gambar sijil SSM di sini. Tutup nombor kad pengenalan dahulu. Kami padam gambar itu selepas semakan dan tidak menyimpan alamat anda.`,
+      waitlist: `Hai, terima kasih kerana memohon menjadi rakan SiswaSpecs untuk ${name}. ${goes && !goes.campuses.length ? 'Kampus anda belum ada dalam senarai kami.' : `Tempat rakan di ${goes ? 'kampus' : 'kawasan'} anda sudah penuh buat masa ini.`} Permohonan anda ada dalam senarai menunggu dan kami simpan selama 12 bulan. Kami akan hubungi anda apabila ada tempat.`,
+      area: `Hai, terima kasih kerana memohon menjadi rakan SiswaSpecs untuk ${name}. Buat masa ini kami belum sampai ke ${goes ? 'kampus' : 'kawasan kedai'} anda. Kami simpan permohonan anda selama 12 bulan dan akan hubungi anda jika kami buka di sana.`,
       ssm: `Hai, terima kasih kerana memohon menjadi rakan SiswaSpecs untuk ${name}. Kami tidak dapat mengesahkan nombor SSM yang diberi, jadi permohonan ini belum dapat diluluskan. ${again}`,
-      address: `Hai, terima kasih kerana memohon menjadi rakan SiswaSpecs untuk ${name}. Kami tidak dapat mengesahkan alamat kedai yang diberi, jadi permohonan ini belum dapat diluluskan. ${again}`,
+      address: `Hai, terima kasih kerana memohon menjadi rakan SiswaSpecs untuk ${name}. Kami tidak dapat mengesahkan ${goes ? 'alamat SSM anda' : 'alamat kedai yang diberi'}, jadi permohonan ini belum dapat diluluskan. ${again}`,
       details: `Hai, terima kasih kerana memohon menjadi rakan SiswaSpecs untuk ${name}. Butiran yang diberi belum lengkap, jadi permohonan ini belum dapat diluluskan. ${again}`
     }[kind];
   }
@@ -1730,5 +1737,5 @@
     };
   }
 
-  window.RakanAdmin = { start, week, hoursFrom, position, wrongSpot, mapUrl, similar, nearby, room, message, whatsapp, phone, addMonths, left };
+  window.RakanAdmin = { start, week, hoursFrom, position, wrongSpot, mapUrl, similar, nearby, room, seats, message, whatsapp, phone, addMonths, left };
 })();
