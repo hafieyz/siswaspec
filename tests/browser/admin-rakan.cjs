@@ -27,11 +27,16 @@ const live = (id, extra) => partner(id, { state: 'live', rev: 4, startsOn: '2026
 const GOES = { address: null, lat: null, lon: null, reach: { ways: ['visit', 'campus'], campuses: ['uptm', 'ukm'] } };
 
 const CODE = 'k3nYz-0123456789_abcdefghijk';
+// The SSM certificate (docs/specs/ssm-certificate.md). null: before its SQL.
+const cert = (due, extra) => ({ state: due, due, reason: null, checkedOn: due === 'none' ? null : '2026-12-01', expiresOn: { valid: '2027-12-31', soon: '2027-01-10', expired: '2026-12-24' }[due] || null, askedOn: null, waitUntil: null, late: false, file: null, sentAt: null, ...extra });
+const F1 = 'f'.repeat(32), F2 = 'e'.repeat(32);
+const sentCert = (extra) => cert('none', { state: 'waiting', file: F1, sentAt: '2026-12-24T03:14:00Z', ...extra });
 const request = (id, kind, value, extra) => ({ id, kind, value, status: 'open', lat: null, lon: null, nowLat: 3.13, nowLon: 101.74, place: 'Cheras, Kuala Lumpur', partnerId: 'rk-1', shopName: 'Laptop Contoh', contactPhone: '60123456789', address: '12, Jalan Contoh', reach: null, nowReach: null, endsOn: '2027-03-01', createdAt: '2026-12-24T01:12:00Z', ...extra });
 
 // The API keeps numbers as digits from 60.
 const digits = (v) => v && v.replace(/\D/g, '').replace(/^0/, '60');
 const missing = (c) => [...['name', 'place', 'hours', 'whatsapp'].filter((k) => !c[k]), ...(c.services.length ? [] : ['services']), ...(!c.pricesOn && c.services.some((s) => s.priceRm) ? ['pricesOn'] : [])];
+const needsCert = (x) => x.state !== 'live' && !!x.certificate && ['none', 'expired'].includes(x.certificate.due);
 
 function fakeApi(over = {}) {
   const api = { signedIn: false, writes: [], fail: null, off: false, down: false, waiting: [], rejected: [], partners: [], requests: [], ...over };
@@ -52,14 +57,20 @@ function fakeApi(over = {}) {
       if (api.off) return json(route, 503, { detail: 'Rakan not available' });
       if (api.down) return json(route, 500, {});
       return json(route, 200, p === 'applications' ? { waiting: api.waiting, rejected: api.rejected }
-        : api.partners.map((x) => ({ ...x, changed: !same(x.draft, x.live), missing: missing(x.draft), photoUrls: Object.fromEntries([...x.draft.photos, ...(x.live?.photos || [])].map((f) => [f.id, { full: `${BUCKET}/partners/${f.id}-full.webp`, card: `${BUCKET}/partners/${f.id}-card.webp` }])) })));
+        : api.partners.map((x) => ({ ...x, changed: !same(x.draft, x.live), missing: [...missing(x.draft), ...(needsCert(x) ? ['certificate'] : [])], photoUrls: Object.fromEntries([...x.draft.photos, ...(x.live?.photos || [])].map((f) => [f.id, { full: `${BUCKET}/partners/${f.id}-full.webp`, card: `${BUCKET}/partners/${f.id}-card.webp` }])) })));
+    }
+    if (/certificate$/.test(p) && req.method() === 'GET') {
+      api.looks = (api.looks || 0) + 1;
+      const x = api.partners.find((y) => p === `partners/${y.id}/certificate`);
+      if (api.noLink) { const [st, b] = api.noLink; api.noLink = null; return json(route, st, b); }
+      return x?.certificate?.file ? json(route, 200, { id: x.certificate.file, url: `${BUCKET}/certificates/${x.certificate.file}.webp?look=${api.looks}` }) : json(route, 404, {});
     }
     if (req.method() !== 'POST') return json(route, 404, {});
     const photo = p.endsWith('/photos');
     const body = photo ? null : req.postDataJSON();
     api.writes.push({ path: p + url.search, body, admin: req.headers()['x-admin'], type: req.headers()['content-type'], bytes: photo ? req.postDataBuffer() : null });
     if (api.fail) { const [s, b] = api.fail; api.fail = null; return json(route, s, b); }
-    const [kind, id, action] = p.split('/');
+    const [kind, id, action, decision] = p.split('/');
     if (kind === 'applications') {
       const all = [...api.waiting, ...api.rejected];
       const a = all.find((x) => x.id === id);
@@ -70,10 +81,21 @@ function fakeApi(over = {}) {
       if (action === 'status') (body.status === 'rejected' ? api.rejected : api.waiting).push({ ...a, status: body.status, reason: body.reason || null });
       return json(route, 200, {});
     }
+    if (action === 'certificate') {
+      const x = api.partners.find((y) => y.id === id), c = x.certificate, checked = { state: body?.expiresOn === undefined ? c.due : 'valid', due: 'valid', reason: null, checkedOn: '2026-12-24', expiresOn: body?.expiresOn ?? null, askedOn: null, waitUntil: null, late: false, file: null, sentAt: null };
+      if (/verify|reject/.test(decision) && body.file !== c.file) return json(route, 409, { detail: 'replaced' });
+      if (/verify|seen/.test(decision) && x.reach && !body.addressChecked) return json(route, 422, { detail: 'address not checked' });
+      if (/verify|seen/.test(decision)) x.certificate = checked;
+      if (decision === 'reject') Object.assign(c, { state: 'rejected', reason: body.reason, file: null, sentAt: null });
+      if (decision === 'ask') Object.assign(c, { state: 'asked', due: 'asked', reason: null, askedOn: '2026-12-24' });
+      if (decision === 'wait') { Object.assign(c, { waitUntil: '2027-01-07', late: false }); return json(route, 200, { until: '2027-01-07' }); }
+      return json(route, 200, {});
+    }
     if (kind === 'requests') { const r = api.requests.find((y) => y.id === id); if (!r) return json(route, 404, {}); r.status = body.status; if (body.status === 'done' && r.kind === 'number') api.partners.find((y) => y.id === r.partnerId).contactPhone = r.value; return json(route, 200, {}); }
     const oneKind = (b) => (b.reach ? b.address == null && b.lat == null && !b.shopId && !('other' in b.reach) : !!b.address && b.lat != null);
     if ((!id || action === 'details') && !photo && !oneKind(body)) return json(route, 422, { detail: 'an address and a position, or a reach' });
-    if (!id) { api.partners.unshift(partner('rk-own', { ...body, contactPhone: digits(body.contactPhone) })); return json(route, 201, { id: 'rk-own' }); }
+    if (!id && (body.certificate || body.address) && !body.addressChecked) return json(route, 422, { detail: 'the address is checked first' });
+    if (!id) { api.partners.unshift(partner('rk-own', { ...body, contactPhone: digits(body.contactPhone), addressCheckedOn: body.addressChecked ? '2026-12-24' : null, certificate: body.certificate ? cert('valid', { expiresOn: body.certificate.expiresOn }) : cert('none') })); return json(route, 201, { id: 'rk-own' }); }
     const x = api.partners.find((y) => y.id === id);
     if (photo && api.hold) await api.hold;
     if (photo) { const f = { id: 'c'.repeat(32), label: url.searchParams.get('label') }; x.draft.photos.push(f); x.rev++; return json(route, 201, { id: f.id, rev: x.rev }); }
@@ -82,7 +104,7 @@ function fakeApi(over = {}) {
     if (action === 'link') { api.requests.forEach((r) => { if (r.partnerId === id && r.kind === 'password') r.status = 'done'; }); return json(route, 201, { code: CODE, expiresAt: '2026-12-27T04:30:00Z' }); }
     if (action === 'reject') Object.assign(x, { sentAt: body.reason ? null : '2026-12-24T03:02:00Z', rejectReason: body.reason });
     if (action === 'publish') Object.assign(x, { sentAt: null, rejectReason: null, state: 'live', live: structuredClone(x.draft), startsOn: '2026-12-24', endsOn: '2027-03-24' });
-    if (action === 'hide') Object.assign(x, { state: 'draft', live: null });
+    if (action === 'hide') { Object.assign(x, { state: 'draft', live: null }); if (x.certificate) x.certificate.late = false; }
     if (action === 'end') Object.assign(x, { state: 'ended', live: null, endedOn: '2026-12-24' });
     if (action === 'term' || action === 'details') Object.assign(x, body, body.contactPhone && { contactPhone: digits(body.contactPhone) });
     if (action === 'delete') api.partners = api.partners.filter((y) => y !== x);
@@ -232,8 +254,8 @@ const parts = {
     await press(one, 'Move the pin');
     await box.locator('.leaflet-tile-loaded').first().waitFor();
     await box.locator('.sp-map').focus(); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(150);
-    await box.locator('.sp-use').click();
-    check(await box.count() === 0 && /Position you set/.test(await one.textContent()), 'moved: no longer called the pin from the shop');
+    await box.locator('.sp-use').click(); await box.waitFor({ state: 'detached' });
+    check(/Position you set/.test(await one.textContent()), 'moved: no longer called the pin from the shop');
     await approve.click(); await one.locator('.celebrate').waitFor();
     const sent = api.writes.find((x) => x.path === 'applications/a1/approve').body;
     check(Math.abs(sent.lat - 3.1276) < 1e-5 && sent.lon > 101.7374 && sent.lon < 101.74, `the position the owner left is approved (${sent.lat}, ${sent.lon})`);
@@ -285,26 +307,23 @@ const parts = {
     const text = () => one.textContent();
     check(/No physical shop\./.test(await one.locator('.rk-meta').textContent()) && /Goes to the student's place, meets on campus/.test(await text()) && !/null|undefined/.test(await text()), `and so does the application, with how it works (${await text()})`);
     check(await one.locator('.rk-map, .rk-spot').count() === 0 && !/already in our list|Open map/.test(await text()), 'nothing about a map or our list of shops');
-    check(/delete the photo/.test(await text()) && decodeURIComponent(await one.getByRole('link', { name: 'Open WhatsApp' }).getAttribute('href')).startsWith('https://wa.me/60123456789?text=Hai') && /Tutup nombor kad pengenalan/.test(decodeURIComponent(await one.getByRole('link', { name: 'Open WhatsApp' }).getAttribute('href'))), 'the message that asks for the SSM certificate is ready');
-    await p.evaluate(() => { navigator.clipboard.writeText = (t) => { window.__copied = t; return Promise.resolve(); }; });
-    await press(one, 'Copy message');
-    check(await says(p, 'Message copied.') && /sijil SSM/.test(await p.evaluate(() => window.__copied)), 'or can be copied');
+    check(/checked later, on the certificate it uploads/.test(await text()) && await one.getByRole('link', { name: 'Open WhatsApp' }).count() === 0 && await by(one, 'The SSM address is confirmed').count() === 0, 'its address is checked later, with the certificate: nothing is asked for on WhatsApp');
     const approve = one.getByRole('button', { name: 'Approve', exact: true });
     check(await approve.isDisabled() && /UPTM already has 5 partners\. Remove it, or use the waiting list\./.test(await text()) && /UPTM: 5 of 5 partner places used\.UKM: 1 of 5 partner places used\./.test(await text()), 'shops of both kinds share the five places of a campus');
     await one.getByRole('button', { name: 'Remove UPTM, Cheras' }).click();
-    check(await approve.isDisabled() && /To approve: check the SSM number, confirm the SSM address\./.test(await text()) && !/UPTM: /.test(await text()), 'without the full campus, both checks are left');
-    await by(one, 'The SSM number is real').check(); await by(one, 'The SSM address is confirmed').check();
+    check(await approve.isDisabled() && /To approve: check the SSM number\./.test(await text()) && !/UPTM: /.test(await text()), 'without the full campus, one check is left');
+    await by(one, 'The SSM number is real').check();
     check(await approve.isEnabled(), 'then it can be approved');
     api.fail = [409, { detail: 'full' }];
     await approve.click();
     check(await says(p, 'One of these campuses already has 5 partners. Remove it, or use the waiting list.'), 'a campus that filled up meanwhile is explained');
     await approve.click();
     await one.locator('.celebrate').waitFor();
-    check(same(api.writes.filter((w) => w.path.startsWith('applications')).at(-1).body, { ssmChecked: true, addressChecked: true, shopId: null, campuses: ['ukm'] }), `approved with the campuses that are left, and no position (${JSON.stringify(api.writes.at(-2).body)})`);
+    check(same(api.writes.filter((w) => w.path.startsWith('applications')).at(-1).body, { ssmChecked: true, shopId: null, campuses: ['ukm'] }), `approved with the campuses that are left, and no position (${JSON.stringify(api.writes.at(-2).body)})`);
     await press(p, 'Next thing');
     const two = p.locator('#detail .rk-app');
     check((await two.textContent()).includes(XSS) && /not on our list/.test(await two.textContent()), 'a typed campus is shown as text');
-    await by(two, 'The SSM number is real').check(); await by(two, 'The SSM address is confirmed').check();
+    await by(two, 'The SSM number is real').check();
     check(await two.getByRole('button', { name: 'Approve', exact: true }).isDisabled() && /To approve: choose a campus\./.test(await two.textContent()), 'with no campus of ours it can only wait');
     await press(two, 'Waiting list'); await two.locator('.rk-done').waitFor();
     check(same(api.writes.at(-1).body, { status: 'waitlist' }) && /Kampus anda belum ada dalam senarai kami/.test(await two.locator('.rk-bubble').textContent()), 'on the waiting list, with the reason in the message');
@@ -315,7 +334,7 @@ const parts = {
   // It moves to other campuses, closes its premises or opens a shop.
   async moves(browser) {
     const asked = { ways: ['campus'], campuses: ['uptm', 'um'], other: 'Kampus Contoh' };
-    const api = fakeApi({ partners: [live('rk-1', GOES), live('rk-2'), live('rk-3', GOES)], requests: [
+    const api = fakeApi({ partners: [live('rk-1', GOES), live('rk-2', { certificate: cert('valid') }), live('rk-3', GOES)], requests: [
       request('q1', 'address', 'Cheras, Kuala Lumpur', { ...GOES, reach: asked, nowReach: GOES.reach, nowLat: null, nowLon: null }),
       request('q2', 'address', 'Bangi, Selangor', { partnerId: 'rk-2', reach: { ways: ['visit'], campuses: ['ukm'], other: null } }),
       request('q3', 'address', '88, Jalan Baharu', { ...GOES, partnerId: 'rk-3', reach: null, nowReach: GOES.reach, nowLat: null, nowLon: null, lat: 3.15, lon: 101.75 })] });
@@ -330,7 +349,13 @@ const parts = {
     await one.locator('.rk-done').waitFor();
     check(same(api.writes.at(-1).body, { status: 'done', position: { campuses: ['uptm'], place: 'Cheras, Kuala Lumpur' } }) && /Students see it now/.test(await one.textContent()), `changed at once (${JSON.stringify(api.writes.at(-1).body)})`);
     await press(p, 'Next thing');
-    check(/12, Jalan Contoh/.test(await one.textContent()) && await one.locator('.sp-still').count() === 1 && await one.getByRole('link', { name: 'Open WhatsApp' }).count() === 1 && await by(one, 'Area students see').inputValue() === 'Bangi', 'closing the premises: the old address, the SSM message and the area it wrote');
+    check(/12, Jalan Contoh/.test(await one.textContent()) && await one.locator('.sp-still').count() === 1 && await by(one, 'Area students see').inputValue() === 'Bangi', 'closing the premises: the old address and the area it wrote');
+    await press(one, 'Ask for a new certificate');
+    await one.locator('.rk-bubble').waitFor();
+    check(api.writes.at(-1).path === 'partners/rk-2/certificate/ask' && /perlu semak semula sijil SSM Laptop Contoh/.test(await one.locator('.rk-bubble').textContent()), 'its new certificate is asked for on its own page');
+    await press(one, 'Change to no physical shop');
+    check(/Tick this after you checked the address/.test(await one.textContent()) && !api.writes.some((w) => w.path === 'requests/q2'), 'the SSM address is confirmed first');
+    await by(one, 'The SSM address is confirmed').check();
     await one.getByRole('button', { name: 'Remove UKM, Bangi' }).click();
     await press(one, 'Change to no physical shop');
     check(/Choose at least one campus\./.test(await one.textContent()) && !api.writes.some((w) => w.path === 'requests/q2'), 'a campus is needed');
@@ -357,7 +382,7 @@ const parts = {
     await press(p, 'Add a shop');
     const left = () => p.locator('.rk-left button').allTextContents();
     await p.getByRole('radio', { name: /^No physical shop/ }).check();
-    check(await by(p, 'Address').isHidden() && await by(p, 'Position on the map').isHidden() && !await p.getByText('Is this shop already in our list?').isVisible() && same((await left()).slice(-3), ['How it gives its service', 'Campuses it can reach', 'Tick: SSM address confirmed']), `without premises other things are needed (${await left()})`);
+    check(await by(p, 'Address').isHidden() && await by(p, 'Position on the map').isHidden() && !await p.getByText('Is this shop already in our list?').isVisible() && same((await left()).slice(-2), ['How it gives its service', 'Campuses it can reach']), `without premises other things are needed (${await left()})`);
     await press(p, 'Add this shop');
     check((await p.locator('.rk-error:visible').allTextContents()).slice(-2).join() === 'Choose at least one way.,Choose at least one campus.' && !api.writes.length, 'and each is named');
     for (const [k, v] of [['Shop name', 'Servis Contoh'], ['Contact name', 'A'], ['Contact WhatsApp number', '012-345 6789'], ['SSM number', '202601012345']]) await by(p, k).fill(v);
@@ -366,15 +391,11 @@ const parts = {
     check(/Post alone is not enough/.test(await p.textContent('#rakan')), 'post alone is not enough');
     await by(p, 'Meet on campus').check();
     await by(p, 'Campuses it can reach').selectOption('uptm');
-    check(/UPTM: 0 of 5 partner places used\./.test(await p.textContent('#rakan')) && same(await left(), ['Tick: SSM address confirmed']), 'the places left at that campus show');
-    await p.evaluate(() => { navigator.clipboard.writeText = (t) => { window.__copied = t; return Promise.resolve(); }; });
-    await press(p, 'Copy message');
-    check(await says(p, 'Message copied.') && /Servis Contoh.*sijil SSM/.test(await p.evaluate(() => window.__copied)), 'the message for the SSM certificate can be copied');
-    await by(p, 'I confirmed the SSM address').check();
+    check(/UPTM: 0 of 5 partner places used\./.test(await p.textContent('#rakan')) && !(await left()).length, 'the places left at that campus show, and nothing else is needed');
     await press(p, 'Add this shop');
     await p.locator('.rk-steps').waitFor();
     const { path: where, body } = api.writes.find((w) => w.path === 'partners');
-    check(where === 'partners' && same(body.reach, { ways: ['campus', 'post'], campuses: ['uptm'] }) && !body.address && body.lat == null && body.shopId === null && body.ssmChecked && body.addressChecked, `it is added without an address (${JSON.stringify(body)})`);
+    check(where === 'partners' && same(body.reach, { ways: ['campus', 'post'], campuses: ['uptm'] }) && !body.address && body.lat == null && body.shopId === null && body.ssmChecked && !body.addressChecked && !('certificate' in body), `it is added without an address, which nobody has checked yet (${JSON.stringify(body)})`);
     const words = await p.textContent('#rakan');
     check(/Service hours/.test(words) && !/Opening hours/.test(words), 'its card has service hours');
     check(same(await by(p, 'What the new photo shows').locator('option').evaluateAll((o) => o.map((x) => x.value)), ['service', 'laptops', 'parts', 'other']), 'and no shop front or counter to photograph');
@@ -383,7 +404,7 @@ const parts = {
     check(/No physical shop/.test(see) && /Around Cheras, Kuala Lumpur/.test(see) && !/Directions/.test(see), `the preview has the label, the area and no directions (${see})`);
     await press(p, 'Discard');
     await toTab(p, 'Private');
-    check(await by(p, 'Address').isHidden() && await by(p, 'Same shop in our list').isHidden() && /SSM address checked/.test(await p.textContent('#rakan')), 'private details hold no address');
+    check(await by(p, 'Address').isHidden() && await by(p, 'Same shop in our list').isHidden() && /SSM address not checked yet/.test(await p.textContent('#rakan')), 'private details hold no address');
     await p.getByRole('button', { name: 'Remove UPTM, Cheras' }).click();
     await press(p, 'Save');
     check(/Choose at least one campus\./.test(await p.textContent('#rakan')) && api.writes.at(-1).path !== 'partners/rk-own/details', 'a campus stays needed');
@@ -402,18 +423,269 @@ const parts = {
     await on.ctx.close();
 
     // A shop that closed its premises, changed by the owner.
-    const closed = fakeApi({ partners: [live('rk-1', { shopId: 'o-n1' })] });
+    const closed = fakeApi({ partners: [live('rk-1', { shopId: 'o-n1', certificate: cert('valid') })] });
     const c = await open(browser, closed);
     await c.p.locator('.rk-open').click();
     await toTab(c.p, 'Private');
-    check(await c.p.getByRole('link', { name: 'Open WhatsApp' }).isHidden(), 'a shop with premises is not asked for its certificate');
+    check(!await by(c.p, 'The SSM address is confirmed').isVisible(), 'a shop with premises has its address checked as before');
     await c.p.getByRole('radio', { name: /^No physical shop/ }).check();
-    check(/ditukar kepada tanpa kedai fizikal/.test(decodeURIComponent(await c.p.getByRole('link', { name: 'Open WhatsApp' }).getAttribute('href'))), 'until the owner says it has none any more');
     await by(c.p, 'Meet on campus').check(); await by(c.p, 'Campuses it can reach').selectOption('ukm');
+    await press(c.p, 'Save');
+    check(/Tick this after you checked the address/.test(await c.p.textContent('#rakan')) && !closed.writes.some((w) => /details/.test(w.path)), 'without premises, the SSM address is confirmed first');
+    await by(c.p, 'The SSM address is confirmed').check();
     await press(c.p, 'Save');
     check(await says(c.p, 'Details saved.') && same(closed.writes.at(-1).body.reach, { ways: ['campus'], campuses: ['ukm'] }) && closed.writes.at(-1).body.shopId === null && !('address' in closed.writes.at(-1).body), 'its address, pin and listing are let go');
     await clean(c.p, c.errors, 'closing in admin');
     await c.ctx.close();
+  },
+
+  // A certificate that a shop sent, on Today.
+  async 'ssm, checking'(browser) {
+    const api = fakeApi({ partners: [
+      partner('rk-1', { draft: { ...structuredClone(FULL), name: XSS }, certificate: sentCert() }),
+      live('rk-2', { ...GOES, contactPhone: '60199999999', draft: { ...structuredClone(FULL), name: 'Servis Contoh' }, certificate: sentCert({ due: 'soon', checkedOn: '2026-01-01', expiresOn: '2027-01-10', sentAt: '2026-12-24T03:20:00Z' }) }),
+      live('rk-3', { certificate: cert('valid') })] });
+    const { ctx, p, errors } = await open(browser, api, TODAY);
+    const one = p.locator('#detail .rk-cert');
+    const text = () => one.textContent();
+    check(await tab(p) === 2 && /Sent its SSM certificate.*Sent its SSM certificate, no physical shop/.test(await p.textContent('#queue')), `both wait on Today (${await p.textContent('#queue')})`);
+    await one.locator('.sm-page img').waitFor();
+    check(await one.locator('h3').textContent() === XSS && /Card not live yet\./.test(await text()) && /202601012345/.test(await text()) && /12, Jalan Contoh/.test(await text()) && await one.locator('.sm-page img').getAttribute('src') === `${BUCKET}/certificates/${F1}.webp?look=1`, `the picture beside what it must match, as text (${await text()})`);
+    const verify = one.getByRole('button', { name: 'Verify', exact: true });
+    check(await verify.isDisabled() && /To verify: tick that the name and number match, fill in the expiry date\./.test(await text()) && await by(one, 'The SSM address is confirmed').count() === 0, 'Verify waits, and says for what');
+    await by(one, 'The name and number match').check();
+    for (const day of ['2026-12-23', '2026-12-24']) { await by(one, 'Expiry date').fill(day); check(await verify.isDisabled() && /Reject it as “Already expired”\./.test(await text()), `${day}: expired, so it is rejected instead`); }
+    await by(one, 'Expiry date').fill('2099-01-01');
+    check(await verify.isDisabled() && /Check the year\./.test(await text()), 'a year far away is a typing mistake');
+    await by(one, 'Expiry date').fill('2026-12-25');
+    check(await verify.isEnabled() && /The file is deleted as soon as you verify\. Only the SSM number and dates are kept\./.test(await text()), 'tomorrow is fine; it says what is kept');
+    await by(one, 'No expiry date (Sdn. Bhd. or PLT)').check();
+    check(await verify.isEnabled() && await by(one, 'Expiry date').isDisabled() && /We ask for a new certificate 12 months from today\./.test(await text()), 'or no date at all');
+    await one.getByRole('button', { name: 'Open the certificate large' }).click();
+    const big = p.locator('dialog.sm-big');
+    check(await big.isVisible() && await big.locator('img').getAttribute('src') === `${BUCKET}/certificates/${F1}.webp?look=1`, 'it opens large, without another link');
+    await press(big, 'Zoom in');
+    check(await big.getByRole('button', { name: 'Zoom out' }).isVisible(), 'and larger, to read small print');
+    await press(big, 'Close'); await big.waitFor({ state: 'detached' });
+    check(await p.evaluate(() => document.activeElement.className) === 'sm-page', 'closing goes back to it');
+    await p.evaluate(() => { navigator.clipboard.writeText = (t) => { window.__copied = t; return Promise.resolve(); }; });
+    await press(one, 'Copy number');
+    check(await says(p, 'Number copied.') && await p.evaluate(() => window.__copied) === '202601012345', 'the SSM number can be copied');
+    await by(one, 'No expiry date (Sdn. Bhd. or PLT)').uncheck(); await by(one, 'Expiry date').fill('2027-12-31');
+    // The shop sends another file while the owner looks at this one.
+    api.partners[0].certificate.file = F2;
+    await verify.click();
+    check(await says(p, 'The shop sent another file meanwhile. This is the new one.') && await one.locator('.sm-page img').getAttribute('src').then((x) => x.includes(F2)) && await verify.isDisabled(), 'a file sent meanwhile is never verified unseen');
+    await by(one, 'The name and number match').check(); await by(one, 'Expiry date').fill('2027-12-31');
+    await verify.click();
+    await one.locator('.rk-done').waitFor();
+    check(same(api.writes.at(-1).body, { file: F2, matches: true, expiresOn: '2027-12-31' }) && /Verified until 31 Dec 2027\./.test(await text()) && /The shop is reminded 30 days before\. The file is deleted\./.test(await text()) && await tab(p) === 1 && await one.locator('.sm-page').count() === 0, `verified (${JSON.stringify(api.writes.at(-1).body)})`);
+    await press(one, 'Open its page');
+    await p.locator('.rk-steps').waitFor();
+    check(/1 step to go live/.test(await p.textContent('.rk-steps')) && await p.getByRole('button', { name: 'Publish', exact: true }).isEnabled(), 'and its page can be published');
+    await at(p, 'Today');
+
+    await by(one, 'The name and number match').check(); await by(one, 'No expiry date (Sdn. Bhd. or PLT)').check();
+    check(/No physical shop\. Card is live\./.test(await text()) && /UPTM, Cheras.*UKM, Bangi/.test(await text()) && await verify.isDisabled() && /To verify: confirm the SSM address\./.test(await text()) && /it is not typed or kept here/.test(await text()), 'without premises the address is confirmed too');
+    await press(one, 'Reject');
+    check(same(await one.locator('.rk-ask label').allTextContents(), ['Blurry picture', 'Already expired', "Name or number doesn't match", 'Shows an IC number', 'Not an SSM certificate']) && !await verify.isVisible() && /can upload again at once/.test(await text()), 'Reject asks for one of five reasons');
+    await press(one, 'Keep it');
+    check(await verify.isVisible() && await p.evaluate(() => document.activeElement.textContent) === 'Reject', 'and can be left');
+    await press(one, 'Reject'); await by(one, 'Shows an IC number').check();
+    api.fail = [500, {}];
+    await press(one, 'Reject certificate');
+    check(await says(p, "Couldn't save. Try again.") && await one.getByRole('button', { name: 'Reject certificate' }).isEnabled(), 'a failure can be tried again');
+    await press(one, 'Reject certificate');
+    await one.locator('.rk-done').waitFor();
+    const letter = await one.locator('.rk-bubble').textContent();
+    check(same(api.writes.at(-1).body, { file: F1, reason: 'ic' }) && /Rejected: Shows an IC number\./.test(await text()) && letter === 'Hai, kami sudah semak sijil SSM Servis Contoh. Fail itu menunjukkan nombor IC. Hantar helaian sijil sahaja. Fail tadi sudah kami padam. Muat naik semula di siswaspecs.com/rakan.' && await tab(p) === 0, `rejected, with the message for the shop (${letter})`);
+    check(await one.getByRole('link', { name: 'Open WhatsApp' }).getAttribute('href') === 'https://wa.me/60199999999?text=' + encodeURIComponent(letter), 'which opens in WhatsApp');
+    await press(one, 'Copy message');
+    check(await says(p, 'Message copied.') && await p.evaluate(() => window.__copied) === letter, 'or is copied');
+    await clean(p, errors, 'checking a certificate');
+    await ctx.close();
+
+    // The picture: storage down, a broken link, and a file that is gone.
+    const down = fakeApi({ noLink: [503, { detail: 'photos not available' }], partners: [partner('rk-1', { ...GOES, draft: structuredClone(FULL), certificate: sentCert() })] });
+    const d = await open(browser, down, TODAY);
+    const card = d.p.locator('#detail .rk-cert');
+    await card.getByText("Couldn't load the picture.").waitFor();
+    await by(card, 'The name and number match').check(); await by(card, 'The SSM address is confirmed').check(); await by(card, 'Expiry date').fill('2027-12-31');
+    check(await card.getByRole('button', { name: 'Verify', exact: true }).isDisabled() && /To verify: look at the certificate\./.test(await card.textContent()), 'nothing is verified without having been seen');
+    await press(card, 'Try again');
+    await card.locator('.sm-page img').waitFor();
+    await press(card, 'Verify');
+    await card.locator('.rk-done').waitFor();
+    check(same(down.writes.at(-1).body, { file: F1, matches: true, expiresOn: '2027-12-31', addressChecked: true }), `loaded again, then verified with its address (${JSON.stringify(down.writes.at(-1).body)})`);
+    await d.ctx.close();
+    const late = fakeApi({ partners: [partner('rk-1', { draft: structuredClone(FULL), certificate: sentCert() })] });
+    const l = await open(browser, late, TODAY);
+    await l.p.locator('.sm-page img').waitFor();
+    await l.p.evaluate(() => document.querySelector('.sm-page img').dispatchEvent(new Event('error')));
+    check(await l.p.getByText("Couldn't load the picture.").isVisible(), 'a link that ended says so');
+    await press(l.p.locator('#detail'), 'Try again'); await l.p.locator('.sm-page img').waitFor();
+    check(late.looks === 2, 'and a new one is made');
+    late.partners[0].certificate = cert('none');
+    await l.p.evaluate(() => document.querySelector('.sm-page img').dispatchEvent(new Event('error')));
+    await press(l.p.locator('#detail'), 'Try again');
+    check(await says(l.p, 'That was already handled. The list has been loaded again.') && await tab(l.p) === 0, 'gone meanwhile: the list is loaded again');
+    await l.ctx.close();
+
+    // Its page was sent as well: that can't be approved before the certificate.
+    const both = fakeApi({ partners: [partner('rk-1', { draft: structuredClone(FULL), sentAt: '2026-12-24T03:02:00Z', certificate: sentCert() }), partner('rk-2', { draft: { ...structuredClone(FULL), name: 'Kedai Kedua' }, sentAt: '2026-12-24T03:03:00Z', certificate: cert('none') })] });
+    const b = await open(browser, both, TODAY);
+    const change = b.p.locator('#detail .rk-change');
+    check(await change.getByRole('button', { name: 'Approve', exact: true }).isDisabled() && /Check its SSM certificate first\. It waits in this list\./.test(await change.textContent()), 'a new page waits for its certificate');
+    await b.p.locator('#queue button', { hasText: 'Kedai Kedua' }).click();
+    check(await change.getByRole('button', { name: 'Approve', exact: true }).isDisabled() && /has not uploaded its SSM certificate yet/.test(await change.textContent()) && /Hai, halaman Kedai Kedua hampir siap\. Kami cuma perlukan sijil SSM anda/.test(await change.locator('.rk-bubble').textContent()), 'one that never sent it gets a message');
+    await b.p.locator('#queue button', { hasText: 'Sent its SSM certificate' }).click();
+    await b.p.locator('.sm-page img').waitFor();
+    await by(b.p, 'The name and number match').check(); await by(b.p, 'Expiry date').fill('2027-12-31');
+    await press(b.p.locator('#detail'), 'Verify'); await b.p.locator('#detail .rk-done').waitFor();
+    await b.p.locator('#queue button', { hasText: 'Laptop Contoh' }).click();
+    check(await change.getByRole('button', { name: 'Approve', exact: true }).isEnabled(), 'then the page can be approved');
+    await clean(b.p, b.errors, 'page and certificate');
+    await b.ctx.close();
+  },
+
+  // A live card whose certificate has expired: never off by itself.
+  async 'ssm, expired'(browser) {
+    const late = (extra) => cert('expired', { late: true, ...extra });
+    const api = fakeApi({ partners: [live('rk-1', { ssm: '202501009999', certificate: late() }), live('rk-2', { draft: { ...structuredClone(FULL), name: 'Kedai Kedua' }, certificate: late({ reason: 'blurry', state: 'rejected', expiresOn: '2026-12-10', waitUntil: '2026-12-24' }) }), live('rk-3', { certificate: cert('expired', { waitUntil: '2027-01-02' }) })] });
+    const { ctx, p, errors } = await open(browser, api, TODAY);
+    check(await tab(p) === 2 && /SSM expired 24 Dec 2026, card still live/.test(await p.textContent('#queue')), `two decisions wait; one that was given time does not (${await p.textContent('#queue')})`);
+    await p.locator('#queue button', { hasText: 'Laptop Contoh' }).click();
+    const one = p.locator('#detail .rk-cert');
+    const text = () => one.textContent();
+    check(/SSM expired/.test(await one.locator('.badge').textContent()) && /Expired 24 Dec 2026\. The card is still live\./.test(await text()) && /202501009999.*1 Dec 2026.*Not uploaded/.test(await text()) && /luput pada 24 Disember 2026\. Kad anda masih dipaparkan buat masa ini.*dalam 14 hari\./.test(await one.locator('.rk-bubble').textContent()), `what is known, and the message (${await text()})`);
+    await press(one, 'Take off the site');
+    check(!api.writes.length && /Take Laptop Contoh off the site\?/.test(await text()), 'taking it off asks first');
+    await press(one, 'Keep it');
+    await press(one, 'Give 14 days');
+    await one.locator('.rk-done').waitFor();
+    check(api.writes.at(-1).path === 'partners/rk-1/certificate/wait' && /The shop has until 7 Jan 2027\./.test(await text()) && await one.locator('.rk-bubble').count() === 1 && await tab(p) === 1, '14 days more, and it leaves the list');
+    await press(p, 'Next thing');
+    check(/Rejected: Blurry picture/.test(await text()) && /24 Dec 2026/.test(await text()), 'the second had its time, and a refused file');
+    await press(one, 'Take off the site');
+    await one.locator('.rk-ask').getByRole('button', { name: 'Take off the site' }).click();
+    await one.locator('.rk-done').waitFor();
+    check(api.writes.at(-1).path === 'partners/rk-2/hide' && /Kedai Kedua is off the site\./.test(await text()) && await tab(p) === 0, 'or it goes off, by the owner only');
+    await at(p, 'Shops');
+    check(/Still needed: SSM certificate/.test(await p.locator('.rk-open', { hasText: 'Kedai Kedua' }).textContent()) && /SSM certificate expired/.test(await p.locator('.rk-open').first().textContent()), 'the list of shops says it too');
+    await clean(p, errors, 'expired certificate');
+    await ctx.close();
+    const gone = fakeApi({ partners: [live('rk-1', { certificate: late() })] });
+    const g = await open(browser, gone, TODAY);
+    gone.partners[0].certificate = cert('valid'); gone.fail = [409, { detail: 'not expired' }];
+    await press(g.p.locator('#detail'), 'Give 14 days');
+    check(await says(g.p, 'That was already handled. The list has been loaded again.') && await tab(g.p) === 0, 'checked meanwhile: the list is loaded again');
+    await g.ctx.close();
+  },
+
+  // Before a shop is live, and its Private tab.
+  async 'ssm, shop page'(browser) {
+    const base = { draft: structuredClone(FULL) };
+    const states = [
+      [cert('none'), /The shop has not uploaded it yet\./, /Kami cuma perlukan sijil SSM anda sebelum kad dipaparkan/],
+      [cert('expired'), /It expired on 24 Dec 2026\./, /Kami cuma perlukan sijil SSM anda/],
+      [cert('none', { state: 'rejected', reason: 'mismatch' }), /Rejected: Name or number doesn't match\. Waiting for a new one\./, /Nama atau nombor tidak sama/],
+      [cert('none', { state: 'rejected', reason: 'unchecked' }), /The last file was deleted after 30 days, unchecked\./, /Kami cuma perlukan sijil SSM anda/],
+      [sentCert(), /The shop sent it\./, null]];
+    for (const [certificate, words, letter] of states) {
+      const { ctx, p } = await open(browser, fakeApi({ partners: [partner('rk-1', { ...base, certificate })] }));
+      await p.locator('.rk-open').click();
+      const li = p.locator('.rk-steps li').nth(2);
+      const text = await li.textContent();
+      check(words.test(text) && (letter ? letter.test(await li.locator('.rk-bubble').textContent()) : await li.getByRole('link', { name: 'Check it on Today' }).isVisible() && await li.locator('.rk-bubble').count() === 0) && /2 steps to go live/.test(await p.textContent('.rk-steps')) && await p.getByRole('button', { name: 'Publish', exact: true }).isDisabled() && /Check the SSM certificate first\./.test(await p.textContent('.rk-steps')), `${certificate.state} ${certificate.due} ${certificate.reason || ''}: a step before Publish (${text})`);
+      await ctx.close();
+    }
+    const old = await open(browser, fakeApi({ partners: [partner('rk-1', base), live('rk-2')] }));
+    await old.p.locator('.rk-open', { hasText: 'Not published' }).click();
+    check(await old.p.locator('.rk-steps li').count() === 3 && !/certificate/i.test(await old.p.textContent('.rk-steps')) && await old.p.getByRole('button', { name: 'Publish', exact: true }).isEnabled(), 'before the SQL has run nothing is asked');
+    await toTab(old.p, 'Private');
+    check(!/SSM certificate/.test(await old.p.textContent('.rk-side')) && /SSM checked 21 Dec 2026/.test(await old.p.textContent('#rakan')), 'and Private is as it was');
+    await old.ctx.close();
+
+    const api = fakeApi({ partners: [partner('rk-1', { ...base, ...GOES, addressCheckedOn: null, certificate: cert('none') })] });
+    const { ctx, p, errors } = await open(browser, api);
+    await p.locator('.rk-open').click();
+    const steps = p.locator('.rk-steps');
+    await press(steps, 'I saw the certificate');
+    check(await p.evaluate(() => document.activeElement.type) === 'checkbox', 'the focus goes to the first tick');
+    await press(steps, 'Save');
+    check(same(await steps.locator('.rk-error:visible').allTextContents(), ['Tick that you saw the certificate.', 'Tick this after you checked the address.', 'Fill in the expiry date.']) && !api.writes.length, `each thing missing is named (${await steps.locator('.rk-error:visible').allTextContents()})`);
+    check(await steps.evaluate((n) => { const of = (q) => getComputedStyle(n.querySelector(q)).color; return of('.rk-error:not([hidden])') !== of('.rk-inside p, li p'); }), 'in red, not in the grey of the step');
+    await press(steps, 'Cancel');
+    check(!await by(steps, 'Expiry date').isVisible() && await p.evaluate(() => document.activeElement.textContent) === 'I saw the certificate', 'Cancel puts it away');
+    await press(steps, 'I saw the certificate');
+    await by(steps, 'I saw the certificate, the name and number match').check(); await by(steps, 'The SSM address is confirmed').check(); await by(steps, 'No expiry date (Sdn. Bhd. or PLT)').check();
+    await toTab(p, 'Shop card'); await by(p, 'Shop name').fill('Belum simpan');
+    await press(steps, 'Save');
+    check(await says(p, 'Save or discard your changes first.') && !api.writes.length, 'a card being edited is not lost');
+    await press(p, 'Discard');
+    await press(steps, 'I saw the certificate');
+    await by(steps, 'I saw the certificate, the name and number match').check(); await by(steps, 'The SSM address is confirmed').check(); await by(steps, 'No expiry date (Sdn. Bhd. or PLT)').check();
+    await press(steps, 'Save');
+    check(await says(p, 'Certificate saved.') && api.writes.at(-1).path === 'partners/rk-1/certificate/seen' && same(api.writes.at(-1).body, { matches: true, expiresOn: null, addressChecked: true }) && /No expiry date\. We ask again on 24 Dec 2027\./.test(await steps.textContent()) && await p.getByRole('button', { name: 'Publish', exact: true }).isEnabled(), `seen in person: no file, and it can be published (${JSON.stringify(api.writes.at(-1))})`);
+    await clean(p, errors, 'certificate step');
+    await ctx.close();
+
+    const tabs = [
+      [live('rk-1', { certificate: cert('valid') }), 'Checked', /Valid until 31 Dec 2027.*Checked 1 Dec 2026\. The shop is reminded from 1 Dec 2027\./],
+      [live('rk-1', { certificate: cert('valid', { expiresOn: null }) }), 'Checked', /No expiry date.*The shop is asked for a new one from 1 Dec 2027\./],
+      [live('rk-1', { certificate: cert('soon') }), 'Ends soon', /Valid until 10 Jan 2027.*The shop sees a reminder\./],
+      [live('rk-1', { certificate: cert('expired', { waitUntil: '2027-01-07' }) }), 'Expired', /Expired on 24 Dec 2026.*You gave the shop until 7 Jan 2027\./],
+      [live('rk-1', { certificate: cert('asked', { askedOn: '2026-12-20', expiresOn: '2027-12-31' }) }), 'Asked', /Valid until 31 Dec 2027.*You asked for a new one on 20 Dec 2026\./],
+      [live('rk-1', { certificate: cert('none') }), 'Not checked', /The shop has not uploaded it yet\. It sees a reminder on its page\./],
+      [live('rk-1', { certificate: sentCert() }), 'Waiting', /The shop sent it\..*Check it on Today/],
+      [live('rk-1', { certificate: cert('valid', { state: 'rejected', reason: 'expired' }) }), 'Rejected', /Valid until 31 Dec 2027.*Rejected: Already expired\./],
+      [partner('rk-1', { state: 'ended', endedOn: '2026-12-01', certificate: cert('valid') }), 'Checked', /Valid until 31 Dec 2027/]];
+    for (const [x, tag, words] of tabs) {
+      const t = await open(browser, fakeApi({ partners: [x] }));
+      await t.p.locator('.rk-open').click(); await toTab(t.p, 'Private');
+      const box = t.p.locator('.rk-side > .card').first();
+      const says = await box.textContent();
+      const buttons = await box.getByRole('button').allTextContents();
+      const wants = x.state === 'ended' || x.certificate.file ? ['I saw the certificate'] : [/none|expired/.test(x.certificate.due) ? 'Send a reminder' : 'Ask for a new certificate', 'I saw the certificate'];
+      check(await box.locator('.badge').textContent() === tag && words.test(says) && same(buttons.filter((n) => /certificate|reminder/.test(n)), wants), `Private, ${x.state} ${x.certificate.state} ${x.certificate.due}: ${tag} (${says})`);
+      await t.ctx.close();
+    }
+    const mine = fakeApi({ partners: [live('rk-1', { certificate: cert('valid') })] });
+    const m = await open(browser, mine);
+    await m.p.locator('.rk-open').click(); await toTab(m.p, 'Private');
+    const side = m.p.locator('.rk-side > .card').first();
+    await press(side, 'Ask for a new certificate');
+    await side.locator('.rk-bubble').waitFor();
+    check(mine.writes.at(-1).path === 'partners/rk-1/certificate/ask' && /You asked for a new one on 24 Dec 2026\./.test(await side.textContent()) && await side.locator('.rk-bubble').textContent() === 'Hai, kami perlu semak semula sijil SSM Laptop Contoh. Sila muat naik sijil terkini di siswaspecs.com/rakan. Hantar helaian sijil sahaja. Kad anda kekal dipaparkan.', 'asked, with its message');
+    await press(side, 'I saw the certificate');
+    check(await side.locator('.rk-bubble').count() === 0, 'the message makes room for the form');
+    await by(side, 'I saw the certificate, the name and number match').check(); await by(side, 'Expiry date').fill('2028-05-01');
+    mine.fail = [500, {}]; await press(side, 'Save');
+    check(await says(m.p, "Couldn't save. Try again.") && await by(side, 'Expiry date').inputValue() === '2028-05-01', 'a failure keeps what was typed');
+    await press(side, 'Save');
+    check(await says(m.p, 'Certificate saved.') && same(mine.writes.at(-1).body, { matches: true, expiresOn: '2028-05-01' }) && /Valid until 1 May 2028/.test(await side.textContent()), 'and saved');
+    await clean(m.p, m.errors, 'certificate in Private');
+    await m.ctx.close();
+  },
+
+  // Seen when the shop agreed: optional in Add a shop.
+  async 'ssm, adding'(browser) {
+    const api = fakeApi({ partners: [] });
+    const { ctx, p, errors } = await open(browser, api);
+    await press(p, 'Add a shop');
+    const left = () => p.locator('.rk-left button').allTextContents();
+    await p.getByRole('radio', { name: /^No physical shop/ }).check();
+    for (const [k, v] of [['Shop name', 'Servis Contoh'], ['Contact name', 'A'], ['Contact WhatsApp number', '012-345 6789'], ['SSM number', '202601012345']]) await by(p, k).fill(v);
+    await by(p, 'I checked this SSM number').check(); await by(p, 'Meet on campus').check(); await by(p, 'Campuses it can reach').selectOption('ukm');
+    check(!(await left()).length && !await by(p, 'Expiry date').isVisible(), 'nobody has to have seen a certificate');
+    await by(p, 'I saw the certificate, the name and number match (optional)').check();
+    check(same(await left(), ['Expiry date of the certificate', 'Tick: SSM address confirmed']), `ticked, it needs its date, and here the address (${await left()})`);
+    await by(p, 'Expiry date').fill('2027-06-30'); await by(p, 'The SSM address is confirmed').check();
+    await press(p, 'Add this shop'); await p.locator('.rk-steps').waitFor();
+    const { body } = api.writes.find((w) => w.path === 'partners');
+    check(same(body.certificate, { matches: true, expiresOn: '2027-06-30' }) && body.addressChecked === true && /Valid until 30 Jun 2027\./.test(await p.textContent('.rk-steps')), `the shop starts with a checked certificate (${JSON.stringify(body)})`);
+    await clean(p, errors, 'adding with a certificate');
+    await ctx.close();
   },
 
   async full(browser) {
@@ -594,7 +866,7 @@ const parts = {
     // From added to live.
     const steps = p.locator('.rk-steps');
     const publish = steps.getByRole('button', { name: 'Publish', exact: true });
-    check(/2 steps to go live/.test(await steps.textContent()) && await publish.isDisabled(), 'the page says what is left before it is live');
+    check(/3 steps to go live/.test(await steps.textContent()) && await publish.isDisabled(), 'the page says what is left before it is live');
     check(same(await steps.locator('.rk-parts button').allTextContents(), ['Shop name, done', 'Area', 'Opening hours', 'WhatsApp number, done', 'Services', 'Photos (optional)', 'Student offer (optional)']), `part by part (${await steps.locator('.rk-parts button').allTextContents()})`);
     await toTab(p, 'Summary');
     await steps.getByRole('button', { name: 'Opening hours' }).click();
@@ -604,6 +876,10 @@ const parts = {
     await by(p, 'Area').fill('Cheras'); await by(p, 'State').selectOption('Kuala Lumpur'); await by(p, 'Monday').check(); await by(p, 'Install SSD').check();
     check(!await publish.isVisible() && /Save or discard your changes before you publish/.test(await steps.textContent()), 'nothing is published while changes are unsaved');
     await press(p, 'Save'); await says(p, 'Shop card saved.');
+    check(/2 steps to go live/.test(await steps.textContent()) && await publish.isDisabled() && /Check the SSM certificate first\./.test(await steps.textContent()), 'then its SSM certificate is left');
+    await press(steps, 'I saw the certificate');
+    await by(steps, 'I saw the certificate, the name and number match').check(); await by(steps, 'Expiry date').fill('2027-12-31');
+    await press(steps, 'Save'); await says(p, 'Certificate saved.');
     check(/1 step to go live/.test(await steps.textContent()) && await publish.isEnabled(), 'then only Publish is left');
     await press(steps, 'Send login link');
     await steps.locator('.rk-bubble').waitFor();
@@ -923,7 +1199,56 @@ const parts = {
     await still.ctx.close();
   },
 };
+// Each step of a page: does it fit, can it be tapped, and does axe agree?
+async function look(p, width, scheme, steps) {
+  for (const [name, go] of Object.entries(steps)) {
+    await go();
+    const s = await p.evaluate(() => {
+      const shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible';
+      const pen = document.createElement('canvas').getContext('2d');
+      const words = (e) => { pen.font = getComputedStyle(e).font; return pen.measureText(e.placeholder).width; };
+      const box = [...document.querySelectorAll(':is(#shops-page, #detail) :is(button, a, select, summary, input:not([type=checkbox], [type=radio]), .rk-tick)')].filter(shown);
+      return {
+        over: document.documentElement.scrollWidth - innerWidth,
+        small: box.filter((e) => e.getBoundingClientRect().height < 43.5).map((e) => e.textContent || e.type),
+        wrapped: box.filter((e) => e.matches('.rk-acts > *') && [...e.childNodes].some((n) => { const r = document.createRange(); r.selectNodeContents(n); return new Set([...r.getClientRects()].map((x) => Math.round(x.top / 8))).size > 1; }) && e.getBoundingClientRect().height > 60).map((e) => e.textContent),
+        cut: [...document.querySelectorAll(':is(#rakan, #detail) .badge')].filter((e) => shown(e) && (e.getBoundingClientRect().height > 34 || e.scrollWidth > e.clientWidth + 1)).map((e) => e.textContent).concat([...document.querySelectorAll('.rk-rm input')].filter((e) => shown(e) && e.clientWidth < words(e)).map(() => 'price box')),
+        hidden: [...document.querySelectorAll('.rk-filter, .rk-tabs')].filter((e) => shown(e) && e.scrollWidth > e.clientWidth + 1).length,
+        gold: [...document.querySelectorAll('main .primary')].filter(shown).length,
+      };
+    });
+    check(s.over <= 0 && !s.small.length && !s.wrapped.length && !s.cut.length && !s.hidden && s.gold <= 1, `${width} ${scheme} ${name}: fits, 44px targets, one-line buttons, one gold at most (${JSON.stringify(s)})`);
+    if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/admin-${name}-${width}-${scheme}.png`, fullPage: true });
+    await p.evaluate(axe);
+    const bad = await p.evaluate(() => axe.run(document.querySelector('[data-page]:not([hidden])'), { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] }).then((r) => r.violations.map((v) => v.id + ' ' + v.nodes[0].target + ' ' + v.nodes[0].failureSummary)));
+    check(!bad.length, `${width} ${scheme} ${name}: axe finds nothing (${bad.join(' | ')})`);
+  }
+}
+
 for (const [width, scheme] of [[320, 'light'], [390, 'dark'], [900, 'light'], [1280, 'light'], [1280, 'dark']]) {
+  parts[`ssm look ${width} ${scheme}`] = async (browser) => {
+    const page = await browser.newPage({ viewport: { width: 1000, height: 1414 } });
+    await page.setContent('<body style="margin:60px;font:28px serif">' + '<p>CERTIFICATE OF REGISTRATION, CONTOH</p>'.repeat(18));
+    const shot = await page.screenshot(); await page.close();
+    const long = 'Kedai Komputer Dengan Nama Yang Sangat Panjang Sekali';
+    const api = fakeApi({ partners: [partner('rk-1', { draft: { ...structuredClone(FULL), name: long }, certificate: sentCert() }), live('rk-2', { ...GOES, draft: { ...structuredClone(FULL), name: 'Servis Contoh' }, certificate: sentCert({ sentAt: '2026-12-24T03:20:00Z' }) }), live('rk-3', { certificate: cert('expired', { late: true }) }), partner('rk-4', { draft: { ...structuredClone(FULL), name: 'Kedai Belum' }, certificate: cert('none') }), live('rk-5', { draft: { ...structuredClone(FULL), name: 'Kedai Sah' }, certificate: cert('valid') }), live('rk-6', { state: 'stopped', endsOn: '2026-12-10', draft: { ...structuredClone(FULL), name: 'Kedai Berhenti' }, certificate: cert('expired') })], waiting: [], rejected: [] });
+    const { ctx, p } = await open(browser, api, { width, scheme, hash: '#today' });
+    await ctx.route(BUCKET + '/certificates/**', (r) => r.fulfill({ contentType: 'image/png', body: shot }));
+    const card = p.locator('#detail .rk-cert');
+    const job = async (name) => { if (await p.locator('#detail-close').isVisible()) await p.locator('#detail-close').click(); await p.locator('#queue button', { hasText: name }).click(); };
+    await look(p, width, scheme, {
+      check: async () => { await job(long); await card.locator('.sm-page img').waitFor(); },
+      'check, reject': async () => { await by(card, 'The name and number match').check(); await by(card, 'Expiry date').fill('2026-12-01'); await press(card, 'Reject'); },
+      'check, no shop': async () => { await job('Servis Contoh'); await card.locator('.sm-page img').waitFor(); await by(card, 'No expiry date (Sdn. Bhd. or PLT)').check(); },
+      rejected: async () => { await press(card, 'Reject'); await press(card, 'Reject certificate'); await card.locator('.rk-done').waitFor(); },
+      expired: async () => { await job('Laptop Contoh'); await press(card, 'Take off the site'); },
+      steps: async () => { if (await p.locator('#detail-close').isVisible()) await p.locator('#detail-close').click(); await at(p, 'Shops'); await p.locator('.rk-open', { hasText: 'Kedai Belum' }).click(); await press(p.locator('.rk-steps'), 'I saw the certificate'); await press(p.locator('.rk-steps'), 'Save'); },
+      'private, checked': async () => { await press(p, 'Back to shops'); await p.locator('.rk-open', { hasText: 'Kedai Sah' }).click(); await toTab(p, 'Private'); await press(p, 'Ask for a new certificate'); await p.locator('.rk-side .rk-bubble').waitFor(); await press(p, 'I saw the certificate'); },
+      stopped: async () => { await press(p, 'Back to shops'); await p.locator('.rk-open', { hasText: 'Kedai Berhenti' }).click(); await toTab(p, 'Private'); },
+      'add, seen': async () => { await press(p, 'Back to shops'); await press(p, 'Add a shop'); await by(p, 'I saw the certificate, the name and number match (optional)').check(); await press(p, 'Add this shop'); }
+    });
+    await ctx.close();
+  };
   parts[`look ${width} ${scheme}`] = async (browser) => {
     const api = fakeApi({ waiting: [app('a1', { lat: 3.1276, lon: 101.7374 }), app('a9', { ...GOES, shopName: 'Servis Contoh', reach: { ...GOES.reach, other: 'Kampus Contoh' } }), app('a2', { shopName: 'Kedai Komputer Dengan Nama Yang Sangat Panjang Sekali Sdn Bhd', status: 'info', lat: 3.1276, lon: 101.7374 })], rejected: [app('a3', { status: 'rejected', reason: 'details' })], partners: [live('rk-1'), partner('rk-2'), live('rk-4', { draft: { ...structuredClone(FULL), name: 'Kedai Tukar', services: [{ key: 'windows', priceRm: 55 }], photos: [FULL.photos[1]] }, sentAt: '2026-12-24T03:02:00Z' }), partner('rk-5', { draft: { ...structuredClone(FULL), name: 'Kedai Baharu' }, sentAt: '2026-12-24T03:12:00Z' })], requests: [request('q1', 'password'), request('q2', 'number', '601123456789'), request('q3', 'address', '88, Jalan Baharu yang Panjang Sekali Namanya, Taman Contoh, 56100 Cheras', { lat: 3.14, lon: 101.75 }), request('q4', 'continue')] });
     const { ctx, p } = await open(browser, api, { width, scheme });
@@ -942,28 +1267,7 @@ for (const [width, scheme] of [[320, 'light'], [390, 'dark'], [900, 'light'], [1
       today: async () => { await at(p, 'Today'); await p.locator('#queue button').first().click(); },
       'today, no shop': async () => { if (await p.locator('#detail-close').isVisible()) await p.locator('#detail-close').click(); await p.locator('#queue button', { hasText: 'no physical shop' }).click(); await by(p, 'The SSM number is real').check(); },
     };
-    for (const [name, go] of Object.entries(steps)) {
-      await go();
-      const s = await p.evaluate(() => {
-        const shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible';
-        const pen = document.createElement('canvas').getContext('2d');
-        const words = (e) => { pen.font = getComputedStyle(e).font; return pen.measureText(e.placeholder).width; };
-        const box = [...document.querySelectorAll(':is(#shops-page, #detail) :is(button, a, select, summary, input:not([type=checkbox], [type=radio]), .rk-tick)')].filter(shown);
-        return {
-          over: document.documentElement.scrollWidth - innerWidth,
-          small: box.filter((e) => e.getBoundingClientRect().height < 43.5).map((e) => e.textContent || e.type),
-          wrapped: box.filter((e) => e.matches('.rk-acts > *') && [...e.childNodes].some((n) => { const r = document.createRange(); r.selectNodeContents(n); return new Set([...r.getClientRects()].map((x) => Math.round(x.top / 8))).size > 1; }) && e.getBoundingClientRect().height > 60).map((e) => e.textContent),
-          cut: [...document.querySelectorAll(':is(#rakan, #detail) .badge')].filter((e) => shown(e) && e.getBoundingClientRect().height > 34).map((e) => e.textContent).concat([...document.querySelectorAll('.rk-rm input')].filter((e) => shown(e) && e.clientWidth < words(e)).map(() => 'price box')),
-          hidden: [...document.querySelectorAll('.rk-filter, .rk-tabs')].filter((e) => shown(e) && e.scrollWidth > e.clientWidth + 1).length,
-          gold: [...document.querySelectorAll('main .primary')].filter(shown).length,
-        };
-      });
-      check(s.over <= 0 && !s.small.length && !s.wrapped.length && !s.cut.length && !s.hidden && s.gold <= 1, `${width} ${scheme} ${name}: fits, 44px targets, one-line buttons, one gold at most (${JSON.stringify(s)})`);
-      if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/admin-${name}-${width}-${scheme}.png`, fullPage: true });
-      await p.evaluate(axe);
-      const bad = await p.evaluate(() => axe.run(document.querySelector('[data-page]:not([hidden])'), { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] }).then((r) => r.violations.map((v) => v.id + ' ' + v.nodes[0].target + ' ' + v.nodes[0].failureSummary)));
-      check(!bad.length, `${width} ${scheme} ${name}: axe finds nothing (${bad.join(' | ')})`);
-    }
+    await look(p, width, scheme, steps);
     await ctx.close();
   };
 }

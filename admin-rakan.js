@@ -1,7 +1,8 @@
 /* Admin page, partner shops. On Today: new applications from the Jadi Rakan
    form and what shops changed or asked for. On Shops: the shops, one shop in
    four tabs, and the applications on hold or rejected (design: docs/superpowers/specs/2026-12-24-rakan-accounts-design.md).
-   admin.js signs in, sends requests and hands this file its helpers. What a
+   admin.js signs in, sends requests and hands this file its helpers. The SSM
+   certificate is in admin-ssm.js, which gets its helpers from here. What a
    shop typed is always put on the page as text. The API checks everything
    again; the checks here only save a trip. */
 (() => {
@@ -20,7 +21,7 @@
   const WAYS = { visit: "Goes to the student's place", campus: 'Meets on campus', post: 'Takes laptops by post' };
   const REASONS = { area: 'Outside our area', ssm: 'SSM not confirmed', address: 'Address not confirmed', details: 'Details missing' };
   const PARTS = { name: 'Shop name', place: 'Area', hours: 'Opening hours', whatsapp: 'WhatsApp number', services: 'Services', pricesOn: 'Date the prices were confirmed', photos: 'Photos', offer: 'Student offer' };
-  const MISSING = { name: 'shop name', place: 'area', hours: 'opening hours', whatsapp: 'WhatsApp number', services: 'services', pricesOn: 'date the prices were confirmed' };
+  const MISSING = { name: 'shop name', place: 'area', hours: 'opening hours', whatsapp: 'WhatsApp number', services: 'services', pricesOn: 'date the prices were confirmed', certificate: 'SSM certificate' };
   const PRICES_HIDE_MONTHS = 4; // then students see "Ask the shop", as in the API
   const NEAR_KM = 10;
   const MOST = 5;
@@ -122,7 +123,6 @@
       changed: `Hai, perubahan ${name} di SiswaSpecs sudah diluluskan dan kini dipaparkan. Terima kasih.`,
       refused: `Hai, kami sudah semak halaman ${name} di SiswaSpecs. Ada perkara yang perlu dibetulkan: ${app.reason} Apa yang anda isi masih tersimpan. Betulkan dan hantar semula di siswaspecs.com/rakan.`,
       info: `Hai, terima kasih kerana memohon menjadi rakan SiswaSpecs untuk ${name}. Sebelum kami boleh luluskan, kami perlukan: `,
-      certificate: `Hai, ${app.partnerId ? `kami sudah terima permintaan ${name} untuk ditukar kepada tanpa kedai fizikal` : `terima kasih kerana mahu menjadi rakan SiswaSpecs untuk ${name}`}. Kami perlu mengesahkan alamat perniagaan anda. Sila hantar gambar sijil SSM di sini. Tutup nombor kad pengenalan dahulu. Kami padam gambar itu selepas semakan dan tidak menyimpan alamat anda.`,
       waitlist: `Hai, terima kasih kerana memohon menjadi rakan SiswaSpecs untuk ${name}. ${goes && !goes.campuses.length ? 'Kampus anda belum ada dalam senarai kami.' : `Tempat rakan di ${goes ? 'kampus' : 'kawasan'} anda sudah penuh buat masa ini.`} Permohonan anda ada dalam senarai menunggu dan kami simpan selama 12 bulan. Kami akan hubungi anda apabila ada tempat.`,
       area: `Hai, terima kasih kerana memohon menjadi rakan SiswaSpecs untuk ${name}. Buat masa ini kami belum sampai ke ${goes ? 'kampus' : 'kawasan kedai'} anda. Kami simpan permohonan anda selama 12 bulan dan akan hubungi anda jika kami buka di sana.`,
       ssm: `Hai, terima kasih kerana memohon menjadi rakan SiswaSpecs untuk ${name}. Kami tidak dapat mengesahkan nombor SSM yang diberi, jadi permohonan ini belum dapat diluluskan. ${again}`,
@@ -191,7 +191,8 @@
         clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
         chat: '<path d="M4 20l1.3-4A8 8 0 1 1 8.5 19z"/>',
         next: '<path d="M9 6l6 6-6 6"/>',
-        find: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'
+        find: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+        warn: '<path d="M12 3 2 20h20zM12 10v4M12 17h.01"/>'
       }[shape]}</svg>`;
       return holder;
     }
@@ -356,20 +357,6 @@
       return [text[0], ...text.slice(1).map(way => way[0].toLowerCase() + way.slice(1))].join(', ');
     };
     const campusName = id => data.campuses.find(campus => campus.id === id)?.label || id;
-    // Its address is on its SSM certificate, often a home. The owner looks at a
-    // photo of it, so no page here has a box for it. app(): whose certificate.
-    function certificate(app) {
-      const text = () => message('certificate', app());
-      const open = app().contactPhone && link('Open WhatsApp', whatsapp(app().contactPhone, text()), 'outline');
-      const take = button('Copy message', 'outline', async () => {
-        try {
-          await navigator.clipboard.writeText(text());
-          notify('Message copied.');
-        } catch { notify("Couldn't copy the message. Try again.", true); }
-      });
-      return [element('p', 'Ask for a photo of the SSM certificate on WhatsApp. Check the name and address, then delete the photo. It may show a home address, so nothing is typed or stored here.'),
-        add(element('div', null, 'rk-acts'), open, take)];
-    }
     // The campuses it goes to, which the owner can change, and the partner
     // places left at each. full: the first campus without room, or null.
     function chooser(value, self, changed) {
@@ -447,13 +434,34 @@
         full: 'A campus near this shop already has 5 partners. Use the waiting list.',
         'campus full': 'One of these campuses already has 5 partners. Remove it, or use the waiting list.',
         'listing taken': 'Another partner already has that shop from our list.',
+        'address not checked': 'Tick that the SSM address is confirmed.',
         'end date passed': 'The end date has passed. Set a new one under Period first.',
         'too many photos': 'The page already has 5 photos. Save any you removed, then try again.',
         'photos not available': "Photos aren't available right now. Try again later."
       };
-      notify(known[error.detail] || (error.status === 404 ? 'That was already handled. The list has been loaded again.' : "Couldn't save. Try again."), true);
-      if (error.status === 404) load();
+      const gone = error.status === 404 || error.detail === 'not expired';
+      notify(known[error.detail] || (gone ? 'That was already handled. The list has been loaded again.' : "Couldn't save. Try again."), true);
+      if (gone) load();
       else node?.focus({ preventScroll: true });
+    }
+
+    // The SSM certificate: Today, the step before Publish and Private.
+    const certs = window.RakanSsmAdmin.start({
+      element, add, icon, badge, button, link, field, choice, group, facts, step, copy, done, ask, folding, save, failed, call, at,
+      day, addMonths, timestamp, notify, today, whatsapp, shopName: p => shopName(p), campusName, inPage, logged, moved, follow,
+      id: () => 'rk-' + ++serial,
+      reload: load,
+      refresh: () => refreshPartners().catch(() => {}),
+      openPage: newest
+    });
+    // A shop's page from a card on Today, as it is now.
+    async function newest(p, b) {
+      if (unsaved || uploading) return openShop();
+      b.disabled = true;
+      try {
+        await refreshPartners();
+        openShop(data.partners.find(item => item.id === p.id));
+      } catch (error) { b.disabled = false; failed(error, b); }
     }
 
     // --- loading ---
@@ -589,18 +597,16 @@
         },
         body() {
           const chosen = listed.querySelector('input:checked');
-          return { shopId: chosen && chosen.value !== 'on' ? chosen.value : null, ...spot.at };
+          return { addressChecked: true, shopId: chosen && chosen.value !== 'on' ? chosen.value : null, ...spot.at };
         },
         refused: failed
       };
     }
     function campusesOf(app, wake) {
-      const address = choice('checkbox', 'The SSM address is confirmed', '');
       const chosen = chooser(app.reach.campuses, undefined, wake);
-      address.input.addEventListener('change', wake);
       return {
-        nodes: [step(address, ...certificate(() => app)), chosen.node],
-        left: () => [!address.input.checked && 'confirm the SSM address', !chosen.value.length && 'choose a campus'],
+        nodes: [element('p', 'Its SSM address is checked later, on the certificate it uploads after you approve.', 'rk-note'), chosen.node],
+        left: () => [!chosen.value.length && 'choose a campus'],
         full: () => (chosen.full ? noRoom(chosen.full) : ''),
         body: () => ({ shopId: null, campuses: chosen.value }),
         refused: noSeat
@@ -690,7 +696,7 @@
       async function approveIt() {
         let made;
         try {
-          made = await save(node, approve, 'Approving…', 'applications/' + at(app.id, 'approve'), { ssmChecked: true, addressChecked: true, ...place.body() });
+          made = await save(node, approve, 'Approving…', 'applications/' + at(app.id, 'approve'), { ssmChecked: true, ...place.body() });
         } catch (error) { return place.refused(error, approve); }
         logged();
         if (!data) return;
@@ -835,7 +841,9 @@
         no.node.firstChild.after(reason.node);
         const yes = button('Approve', 'primary', approve);
         const refuse = button('Reject', 'outline danger', b => { no.open(b); reason.input.focus(); });
-        body.replaceChildren(...compared(p), element('p', first ? 'Approving shows the card to students and starts the 3 free months.' : 'Approving shows all of this to students at once.', 'quiet'),
+        const wait = p.certificate && certs.holdUp(p);
+        yes.disabled = !!wait;
+        body.replaceChildren(...compared(p), ...(wait || [element('p', first ? 'Approving shows the card to students and starts the 3 free months.' : 'Approving shows all of this to students at once.', 'quiet')]),
           no.node, add(element('div', null, 'rk-acts rk-decide'), yes, refuse));
         if (focus) refuse.focus({ preventScroll: true });
       }
@@ -984,17 +992,21 @@
       function newReach() {
         const chosen = chooser(r.reach.campuses, r.partnerId, () => {});
         const area = areaBox('Area students see', r.value);
+        const home = !r.nowReach && certs.closing(data.partners.find(p => p.id === r.partnerId));
         const go = button(MOVES[moving(r)].go, 'primary', b => {
           const line = area.read();
           const wrong = chosen.wrong();
+          const unchecked = home && home.wrong();
           chosen.complain(wrong);
+          if (home) home.complain(unchecked);
           if (!line) area.first.focus();
           if (wrong) chosen.focus();
-          if (!line || wrong) return;
+          if (unchecked) home.input.focus();
+          if (!line || wrong || unchecked) return;
           return changeTo(b, { campuses: chosen.value, place: line }, noSeat, on => (on ? 'Changed. Students see it now.' : 'Changed.'));
         });
         return [add(element('div', null, 'rk-sides'), was(), side('Shop wants', places(r.reach, r.reach.other))),
-          ...(r.nowReach ? [] : certificate(() => r)), chosen.node, add(element('div', null, 'rk-pair'), area.area.node, area.state.node), [go]];
+          ...(home ? [home.node] : []), chosen.node, add(element('div', null, 'rk-pair'), area.area.node, area.state.node), [go]];
       }
       const visit = () => button('Open shop page', 'outline', () => { const p = data.partners.find(item => item.id === r.partnerId); if (p) openShop(p); });
 
@@ -1042,7 +1054,7 @@
     function note(p) {
       if (p.state === 'draft') return p.sentAt ? 'Sent its page, waiting for you' : p.missing.length ? 'Still needed: ' + list(p.missing, p) : 'Ready to publish';
       const live = p.state === 'live';
-      return period(p) + (live && p.live?.pricesOn && monthsAgo(p.live.pricesOn) >= 3 ? '. Ask if the prices are still right' : '')
+      return period(p) + (live && p.certificate?.due === 'expired' ? '. SSM certificate expired' : '') + (live && p.live?.pricesOn && monthsAgo(p.live.pricesOn) >= 3 ? '. Ask if the prices are still right' : '')
         + (live && p.closedUntil ? `. Closed until ${day(p.closedUntil)}` : '')
         + (p.sentAt && p.state !== 'ended' ? '. Changes waiting for you' : p.live && p.changed ? '. Has changes not published' : '');
     }
@@ -1196,7 +1208,11 @@
       const { f, wrong, read, goes, where: whereIt, onlyShop } = privateFields({}, changed);
       const ssm = choice('checkbox', 'I checked this SSM number', '');
       const address = choice('checkbox', 'I confirmed the address and the pin', '');
-      const papers = choice('checkbox', 'I confirmed the SSM address', '');
+      // Optional: without it the shop uploads its certificate on its own page.
+      const saw = choice('checkbox', 'I saw the certificate, the name and number match (optional)', '');
+      const expiry = certs.expiry();
+      const papers = certs.addressTick();
+      const seen = add(element('div', null, 'rk-kind'), expiry.node, papers.node);
       const agreed = field('Date the shop agreed to the partner conditions', today(), { type: 'date', max: today() });
       const where = element('p', null, 'rk-where');
       const listed = element('div', null, 'rk-listed');
@@ -1240,10 +1256,10 @@
           [f.contactPhone, bad.get(f.contactPhone), 'Contact WhatsApp number'],
           [f.ssm, bad.get(f.ssm), 'SSM number'],
           [ssm, !ssm.input.checked, 'Tick: SSM number checked'],
+          ...(saw.input.checked ? [[expiry, expiry.wrong(), 'Expiry date of the certificate'], ...(goes() ? [[papers, papers.wrong(), 'Tick: SSM address confirmed']] : [])] : []),
           ...(goes() ? [
             [f.ways, bad.get(f.ways), 'How it gives its service'],
-            [f.campuses, bad.get(f.campuses), 'Campuses it can reach'],
-            [papers, !papers.input.checked, 'Tick: SSM address confirmed']
+            [f.campuses, bad.get(f.campuses), 'Campuses it can reach']
           ] : [
             [f.address, bad.get(f.address), 'Address'],
             [f.spot, bad.get(f.spot), 'Position on the map'],
@@ -1254,6 +1270,8 @@
       function draw() {
         const spots = f.spot.at && room(f.spot.at, data.partners, data.campuses);
         where.textContent = spots && spots.nearest ? nearest(spots) : '';
+        seen.hidden = !saw.input.checked;
+        papers.node.hidden = !goes();
         compare();
         const rest = todo();
         count.textContent = rest.length ? `${rest.length} still needed` : 'Ready to add';
@@ -1270,7 +1288,7 @@
         }
         let made;
         try {
-          made = await save(panel, b, 'Adding…', 'partners', { ...read(picked), ssmChecked: true, addressChecked: true, agreedOn: agreed.value });
+          made = await save(panel, b, 'Adding…', 'partners', { ...read(picked), ssmChecked: true, addressChecked: !goes() || saw.input.checked, agreedOn: agreed.value, ...(saw.input.checked && { certificate: { matches: true, expiresOn: expiry.expiresOn } }) });
         } catch (error) { return failed(error, b); }
         // Added from here on, so nothing below may send it a second time.
         logged();
@@ -1296,9 +1314,9 @@
         element('p', 'For a shop that agreed in person or on WhatsApp. Students see nothing until you publish.', 'rk-when'),
         card('The shop', name.node),
         card('Contact person', element('p', NEVER_SHOWN, 'quiet'), add(element('div', null, 'rk-pair'), f.contactName.node, f.contactPhone.node)),
-        card('Check the business', f.ssm.node, ssm.node),
+        card('Check the business', f.ssm.node, ssm.node, saw.node, seen),
         card('Where it is', ...whereIt([f.address.node, f.spot.panel, f.spot.head, f.spot.frame, where, f.spot.links, address.node],
-          [...certificate(() => ({ shopName: name.value || 'kedai anda', reach: { ways: [], campuses: [] } })), papers.node])),
+          [element('p', 'No address is typed or kept here. The SSM address is checked on its certificate.', 'quiet')])),
         onlyShop(card(null, listed)),
         card('Agreement', agreed.node, f.notes.node),
         card(null, count, left, add(element('div', null, 'rk-acts'), go), element('p', 'Next: fill in the card, then publish.', 'quiet'))];
@@ -1352,7 +1370,12 @@
       holder.setAttribute('role', 'tabpanel');
       let form = null;
 
-      const publish = p.state === 'draft' ? publishSteps(p, trouble, part => {
+      // For a certificate: this page, never over a form that is being edited.
+      const here = {
+        busy() { if (unsaved || uploading) held(); return unsaved || uploading; },
+        saved: text => reopen(p.id, text, now).catch(load)
+      };
+      const publish = p.state === 'draft' ? publishSteps(p, trouble, here, part => {
         if (now !== 'card') {
           if (unsaved || uploading) return held();
           draw('card');
@@ -1379,6 +1402,7 @@
         dirty() { unsaved = true; bar.classList.add('open'); bar.inert = false; publish.draw(); },
         form(read) { form = read; },
         again: publish.draw,
+        here,
         go: name => go(name, true)
       };
       function go(name, focus) {
@@ -1455,11 +1479,14 @@
       why.id = 'rk-' + ++serial;
       go.setAttribute('aria-describedby', why.id);
       const node = add(element('div', null, 'rk-publish'), why, go);
+      const need = p.missing.filter(key => key !== 'certificate');
       function draw() {
         node.hidden = p.state === 'live' && !p.changed;
         go.hidden = unsaved;
         go.disabled = p.missing.length > 0;
-        why.textContent = unsaved ? 'Save or discard your changes before you publish.' : p.missing.length ? 'To publish, add: ' + list(p.missing, p) + '.'
+        why.textContent = unsaved ? 'Save or discard your changes before you publish.'
+          : need.length ? 'To publish, add: ' + list(need, p) + '.'
+          : p.missing.length ? 'To publish, check its SSM certificate first. It is under Private.'
           : p.live ? 'Students see the old version until you publish.' : 'Show the card to the shop before you publish.';
       }
       draw();
@@ -1468,7 +1495,7 @@
 
     // A shop students can't see yet: what is left before they can, part by part.
     // fill(part) goes to that part of the card.
-    function publishSteps(p, trouble, fill) {
+    function publishSteps(p, trouble, here, fill) {
       const go = publishButton(p, trouble);
       const why = element('p');
       why.id = 'rk-' + ++serial;
@@ -1483,15 +1510,18 @@
         b.disabled = false;
       });
       const mark = (node, number, done) => { node.classList.toggle('done', done); node.firstChild.replaceChildren(done ? icon('tick') : String(number)); };
-      const row = (name, ...more) => add(element('li'), element('span', null, 'rk-no'), add(element('div'), element('strong', name), ...more));
+      const row = (name, ...more) => add(element('li'), element('span', null, 'rk-num'), add(element('div'), element('strong', name), ...more));
       const added = row('Shop added', element('p', 'Details checked and agreement dated.'));
       const fillIn = row('Fill in the card', need, parts, add(element('div', null, 'rk-acts'), invite), letter);
+      const paper = p.certificate && row('SSM certificate', ...certs.step(p, here));
       const last = row('Publish', why, add(element('div', null, 'rk-acts'), go));
-      const node = add(element('section', null, 'card rk-steps'), title, add(element('ol'), added, fillIn, last));
+      const node = add(element('section', null, 'card rk-steps'), title, add(element('ol'), added, fillIn, paper, last));
       function draw() {
         const c = p.draft;
-        const n = p.missing.length;
-        title.textContent = n ? '2 steps to go live' : '1 step to go live';
+        const n = p.missing.filter(key => key !== 'certificate').length;
+        const unchecked = p.missing.includes('certificate');
+        const steps = 1 + !!n + unchecked;
+        title.textContent = `${steps} ${steps === 1 ? 'step' : 'steps'} to go live`;
         need.textContent = n ? `${n} still needed. Tap one to fill it in${invite ? ', or let the shop do it with its login link' : ''}.` : 'Everything needed is there.';
         const all = [...['name', 'place', 'hours', 'whatsapp', 'services'].map(key => [key, !p.missing.includes(key)]),
           ...(p.missing.includes('pricesOn') ? [['pricesOn', false]] : []), ['photos', c.photos.length > 0, true], ['offer', !!c.offer, true]];
@@ -1503,10 +1533,11 @@
         }));
         mark(added, 1, true);
         mark(fillIn, 2, !n);
-        mark(last, 3, false);
+        if (paper) mark(paper, 3, !unchecked);
+        mark(last, paper ? 4 : 3, false);
         go.hidden = unsaved;
-        go.disabled = n > 0;
-        why.textContent = unsaved ? 'Save or discard your changes before you publish.' : n ? 'Opens when the card is ready.'
+        go.disabled = n > 0 || unchecked;
+        why.textContent = unsaved ? 'Save or discard your changes before you publish.' : n ? 'Opens when the card is ready.' : unchecked ? 'Check the SSM certificate first.'
           : p.startsOn || p.plan === 'paid' ? 'Students see the card at once.' : 'Students see the card at once, and the free 3 months start.';
       }
       draw();
@@ -1775,19 +1806,22 @@
 
     function privateTab(p, ui) {
       const card = element('section', null, 'card');
-      const { f, wrong, read, where, onlyShop } = privateFields(p, ui.dirty);
+      const { f, wrong, read, goes, where, onlyShop } = privateFields(p, ui.dirty);
       const taken = data.partners.filter(other => other.id !== p.id).map(other => other.shopId);
       const shops = data.shops.filter(shop => !taken.includes(shop.id)).sort((a, b) => a.name.localeCompare(b.name));
       const listing = select('Same shop in our list', { '': 'Not in our list', ...Object.fromEntries(shops.map(s => [s.id, `${s.name}, ${s.city || s.state}`])) }, p.shopId || '');
       for (const kind of ['input', 'change']) card.addEventListener(kind, ui.dirty);
+      // A shop that closes its premises: only the owner can have seen its address.
+      const home = !p.reach && certs.addressTick();
       ui.form(() => {
         const bad = wrong();
+        if (home && goes() && home.wrong()) bad.push([home, home.wrong()]);
         if (bad.length) return complainAll(bad);
         return { path: 'details', body: read(listing.input.value || null), text: 'Details saved.' };
       });
-      add(card, element('h3', 'Private details'), element('p', `${NEVER_SHOWN} Agreed ${day(p.agreedOn)}, SSM checked ${day(p.ssmCheckedOn)}, ${p.reach ? 'SSM address' : 'address'} checked ${day(p.addressCheckedOn)}.`, 'quiet'), f.contactName.node, f.contactPhone.node, f.ssm.node, ...where([f.address.node, f.spot.head, f.spot.frame, f.spot.links, f.spot.panel],
-        p.reach ? [] : certificate(() => ({ shopName: shopName(p), contactPhone: p.contactPhone, partnerId: p.id, reach: { ways: [], campuses: [] } }))), onlyShop(listing.node), f.notes.node);
-      return add(element('div', null, 'rk-duo'), card, add(element('div', null, 'rk-side'), p.state !== 'ended' && loginCard(p), endCard(p)));
+      add(card, element('h3', 'Private details'), element('p', `${NEVER_SHOWN} Agreed ${day(p.agreedOn)}, ${p.certificate ? '' : `SSM checked ${day(p.ssmCheckedOn)}, `}${p.reach ? 'SSM address' : 'address'} ${p.addressCheckedOn ? 'checked ' + day(p.addressCheckedOn) : 'not checked yet'}.`, 'quiet'), f.contactName.node, f.contactPhone.node, f.ssm.node, ...where([f.address.node, f.spot.head, f.spot.frame, f.spot.links, f.spot.panel],
+        home ? [home.node, element('p', 'Ask for a new certificate, look at the address on it, then tick this. Do not type a home address anywhere.', 'quiet')] : []), onlyShop(listing.node), f.notes.node);
+      return add(element('div', null, 'rk-duo'), card, add(element('div', null, 'rk-side'), p.certificate && certs.card(p, ui.here), p.state !== 'ended' && loginCard(p), endCard(p)));
     }
 
     function endCard(p) {
@@ -1820,10 +1854,12 @@
     function jobs() {
       if (!data) return [];
       const mine = version;
-      const job = (key, shape, title, sub, at, card) => ({ key, group: 'shops', icon: shape, title, sub, at, wait: true, ref: mine, card, stays: () => mine === version });
+      // of: what else the card was built from, so it is built again when that changes.
+      const job = (key, shape, title, sub, at, card, of = '') => ({ key, group: 'shops', icon: shape, title, sub, at, wait: true, ref: mine + String(of), card, stays: () => mine === version });
       return [
         ...data.waiting.filter(app => app.status === 'new').map(app => job('application:' + app.id, 'shop', app.shopName, `Wants to be a partner, ${app.reach ? 'no physical shop, ' : ''}${app.area}`, app.createdAt, () => applicationCard(app, true, true).node)),
-        ...sent().map(p => job('change:' + p.id, 'edit', shopName(p), p.live ? 'Changed its page' : 'Sent its new page', p.sentAt, () => changeCard(p).node)),
+        ...sent().map(p => job('change:' + p.id, 'edit', shopName(p), p.live ? 'Changed its page' : 'Sent its new page', p.sentAt, () => changeCard(p).node, p.missing.includes('certificate') ? p.certificate?.file || p.certificate?.state : '')),
+        ...certs.jobs(data.partners).map(one => job(...one)),
         ...data.requests.map(r => job('request:' + r.id, ASKS[r.kind][1], r.shopName || 'No name yet', r.kind === 'address' ? MOVES[moving(r)].ask : ASKS[r.kind][0], r.createdAt, () => requestCard(r)))
       ];
     }

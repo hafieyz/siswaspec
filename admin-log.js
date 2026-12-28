@@ -43,6 +43,12 @@
     dismissed: what => `You dismissed a request from ${what}`,
     open: what => `You opened a request from ${what} again`
   };
+  const CERTIFICATE = { blurry: 'blurry picture', expired: 'already expired', mismatch: 'name or number does not match', ic: 'shows an IC number', other: 'not an SSM certificate' };
+  // "until 2027-12-31", or "no expiry date".
+  function runsUntil(detail) {
+    const [, end] = detail.match(/^until (\d{4}-\d{2}-\d{2})$/) || [];
+    return end ? `, until ${fullDay.format(new Date(end))}` : detail === 'no expiry date' ? ', no expiry date' : '';
+  }
   const SHOPS = {
     'application-approve': what => `You approved ${what}`,
     'application-status': (what, detail, name) => {
@@ -63,6 +69,11 @@
     },
     'partner-end': what => `You ended the partnership with ${what}`,
     'partner-delete': what => `You deleted ${what}`,
+    'certificate-verify': (what, detail) => `You verified the SSM certificate of ${what}${runsUntil(detail)}`,
+    'certificate-seen': (what, detail) => `You saw the SSM certificate of ${what}${runsUntil(detail)}`,
+    'certificate-reject': (what, detail) => `You rejected the SSM certificate of ${what}` + (CERTIFICATE[detail] ? ': ' + CERTIFICATE[detail] : ''),
+    'certificate-ask': what => `You asked ${what} for a new SSM certificate`,
+    'certificate-wait': (what, detail) => `You gave ${what} more time for its SSM certificate${runsUntil(detail)}`,
     'partner-link': what => `You made a login link for ${what}`,
     'partner-logout': what => `You logged ${what} out everywhere`,
     'partner-reject': (what, detail) => detail === 'undone' ? `You took back the rejection of ${what}` : `You rejected the changes from ${what}`,

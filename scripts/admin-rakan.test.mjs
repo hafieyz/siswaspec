@@ -9,8 +9,10 @@ const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const sandbox = { window: {}, URL, Intl, Date };
 vm.runInNewContext(read('shop-info.js'), sandbox);
 vm.runInNewContext(read('rakan-common.js'), sandbox);
+vm.runInNewContext(read('admin-ssm.js'), sandbox);
 vm.runInNewContext(read('admin-rakan.js'), sandbox);
 const R = sandbox.window.RakanAdmin;
+const S = sandbox.window.RakanSsmAdmin;
 const C = sandbox.window.RakanCommon;
 const plain = (v) => JSON.parse(JSON.stringify(v));
 const { campuses } = JSON.parse(read('data/campuses.json'));
@@ -109,17 +111,43 @@ test('a shop without premises holds a place at the campuses it goes to, not near
   assert.deepEqual(plain(R.seats(['gone'], partners, campuses)), [], 'a campus we do not have is left out');
 });
 
-test('messages for a shop without premises ask for the certificate and name no shop address', () => {
+test('messages for a shop without premises name no shop address', () => {
   const app = { shopName: 'Servis A & B', contactPhone: '60123456789', reach: { ways: ['visit'], campuses: ['uptm'], other: null } };
-  const ask = R.message('certificate', app);
-  assert.match(R.message('certificate', { ...app, partnerId: 'rk-1' }), /^Hai, kami sudah terima permintaan .+ untuk ditukar kepada tanpa kedai fizikal\. Kami perlu mengesahkan/);
-  assert.ok(ask.includes('Servis A & B') && /sijil SSM/.test(ask) && /Tutup nombor kad pengenalan/.test(ask) && /padam gambar/.test(ask) && /tidak menyimpan alamat/.test(ask));
   assert.match(R.message('address', app), /alamat SSM/);
   assert.doesNotMatch(R.message('address', app), /alamat kedai/);
   assert.match(R.message('waitlist', app), /kampus anda sudah penuh/);
   assert.match(R.message('waitlist', { ...app, reach: { ways: ['visit'], campuses: [], other: 'Kampus X' } }), /belum ada dalam senarai kami/);
-  for (const kind of ['approved', 'link', 'published', 'changed', 'refused', 'info', 'waitlist', 'area', 'ssm', 'address', 'details', 'certificate'])
+  for (const kind of ['approved', 'link', 'published', 'changed', 'refused', 'info', 'waitlist', 'area', 'ssm', 'address', 'details'])
     assert.ok(!/undefined|\u2014|\u00b7/.test(R.message(kind, { ...app, link: 'x', reason: 'y' })), kind);
+});
+
+test('messages about the SSM certificate', () => {
+  const shop = { name: 'Kedai A & B', expiresOn: '2026-12-24' };
+  for (const kind of ['first', 'back', 'live', 'ask', 'late', 'no']) {
+    const text = S.message(kind, { ...shop, reason: 'ic' });
+    assert.ok(/^Hai/.test(text) && text.includes('Kedai A & B') && text.includes('siswaspecs.com/rakan') && !/undefined|—|·/.test(text), kind);
+    if (kind !== 'late' && kind !== 'no') assert.match(text, /Hantar helaian sijil sahaja\./, kind);
+  }
+  assert.match(S.message('late', shop), /luput pada 24 Disember 2026\. Kad anda masih dipaparkan/);
+  // The shop reads the same reason in the message and on its page.
+  const page = read('rakan-ssm.js');
+  for (const [key, [, words]] of Object.entries(S.WHY)) {
+    assert.ok(page.includes(words), key);
+    assert.ok(S.message('no', { ...shop, reason: key }).includes(words), key);
+  }
+});
+
+test('which message fits', () => {
+  const shop = (state, certificate, more) => ({ state, certificate: { state: certificate.due, reason: null, ...certificate }, ...more });
+  const fits = (...args) => S.letter(shop(...args));
+  assert.equal(fits('draft', { due: 'none' }), 'first');
+  assert.equal(fits('draft', { due: 'expired' }, { startsOn: '2026-10-01' }), 'back', 'taken off the site before');
+  assert.equal(fits('live', { due: 'none' }), 'live', 'a shop that was here before we asked');
+  assert.equal(fits('live', { due: 'expired' }), 'late');
+  assert.equal(fits('live', { due: 'asked' }), 'ask');
+  assert.equal(fits('live', { due: 'soon' }), 'ask');
+  assert.equal(fits('live', { due: 'valid', state: 'rejected', reason: 'blurry' }), 'no');
+  assert.equal(fits('live', { due: 'none', state: 'rejected', reason: 'unchecked' }), 'live', 'we were late, so there is no reason to give');
 });
 
 test('every message is in Malay, names the shop and keeps passwords out', () => {
