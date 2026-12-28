@@ -49,9 +49,9 @@ The first line that fits wins.
 |---|---|---|
 | Being checked | a file waits for the owner | "Sedang disemak", may change the file |
 | Rejected | the last file was refused, or deleted after 30 days unchecked | the reason and "Muat naik semula" |
-| Asked | the owner asked, or 12 months passed since checking a certificate with no expiry date | a reminder card |
 | Not checked | never checked | new shop: a step. Live shop: a reminder card |
 | Expired | today is the expiry date or later | a red reminder card |
+| Asked | the owner asked, or 12 months passed since checking a certificate with no expiry date | a reminder card |
 | Ends soon | 30 days or less before the expiry date | a reminder card |
 | Valid | otherwise | only the "Sijil SSM" row, with the date |
 
@@ -59,7 +59,9 @@ The first line that fits wins.
 - **A card that is not live can be published only** with a checked certificate
   that has not expired, or has no expiry date. This includes a card that was
   taken off the site and one that comes back after its partnership ended.
-- Only a shop that may edit its page can upload: not live yet, or live.
+  Giving a card more days (a new end date) never needs one.
+- Only a shop that may edit its page can upload: not live yet, or live. A shop
+  whose partnership ended comes back through "I saw the certificate".
 - A new file does not undo the last check. The old date counts until the new
   one is verified. If the new file is refused while the old check is still
   good, the reason shows in the row and on the upload page, not as a reminder.
@@ -71,8 +73,9 @@ shop can send its page without waiting for us. A refused certificate opens the
 step again.
 
 **Live shop.** The reminder card is at the very top with the mascot. While it
-shows, the usual "next" box is hidden, so there is one gold button. It has no
-"Nanti". The "Sijil SSM" row under "Maklumat lain" is always there, and a shop
+shows, the usual "next" box is hidden, so there is one gold button. If that box
+holds something the shop must act on, it stays, with a plain button. The card
+has no "Nanti". The "Sijil SSM" row under "Maklumat lain" is always there, and a shop
 may upload a new certificate at any time.
 
 **Upload page.** First the example with four marks: name, number, expiry date,
@@ -80,7 +83,7 @@ address. Then a line for Sdn. Bhd. and PLT, the warning about Business
 Information, and "Pilih gambar atau PDF". "Hantar sijil" appears only after a
 file is chosen. Below it: the file is deleted after checking.
 
-**The example** is drawn by us, with a made-up shop and "CONTOH" across it. Grey
+**The example** is drawn by the page itself (no picture file), with a made-up shop and "CONTOH" across it. Grey
 shapes stand where the SSM logo, stamp, QR code and signature are. We don't use
 the reseller's sample: it has the SSM logo, a real official's name and signature,
 and another company's watermark.
@@ -104,7 +107,10 @@ All other words are in the mockup.
 name, number and address or campuses. To verify: tick "The name and number
 match", fill in the expiry date or tick "No expiry date (Sdn. Bhd. or PLT)".
 For a shop without premises also tick "The SSM address is confirmed". A date of
-today or earlier is not accepted: reject it as "Already expired".
+today or earlier is not accepted: reject it as "Already expired". A date more
+than 10 years away is taken for a typing mistake: "Check the year." The large
+picture can be zoomed. If the picture can't be loaded, the certificate can't be
+verified; "Try again" gets a new link.
 
 **Reject** asks for one reason, then shows a ready WhatsApp message:
 
@@ -129,6 +135,14 @@ Publish is locked until it is done.
 **Private tab.** The state and dates, "Ask for a new certificate" (at any time),
 and "I saw the certificate" for one shown in person or on WhatsApp: a tick and
 the expiry date, no file. "Add a shop" has the same tick; it is optional there.
+Before anything was checked, or after it expired, the first button is "Send a
+reminder" instead: the shop's page already asks, so there is nothing to ask for
+again.
+
+**Messages for WhatsApp.** The owner copies or opens them; nothing is sent by
+itself. There is one for a new shop, a card that was taken off the site, a live
+card that was never checked, "Ask for a new certificate", an expired one and a
+rejected one.
 
 **Shops without premises.** The owner approves the application first, without the
 address. The certificate and the address are checked once, after the upload. The
@@ -247,7 +261,8 @@ every upload, so nothing hidden in the file survives.
 - The PDF library is Mozilla's pdf.js, build for older browsers, exact version,
   Apache-2.0, served from our own site and listed in `THIRD_PARTY.md`. The
   security header does not change.
-- `admin-rakan.js`: the two Today cards, the step, the Private tab, the messages.
+- `admin-ssm.js`, `admin-ssm.css`: the two Today cards, the step, the box in the
+  Private tab, the messages. `admin-rakan.js` only places them.
 - `docs/specs/shops-without-premises.md` changes where it speaks of WhatsApp.
 - **Also fixed here:** red badges in the admin ("Rejected", "Off, date passed")
   are squeezed into a 32-pixel circle, because the step numbers use the same
@@ -287,7 +302,3 @@ Not asked in the 16 questions; approved with this document.
 5. A Sdn. Bhd. or PLT without premises: the owner checks the address with SSM.
 6. The tick "I saw the certificate" is optional in "Add a shop"; without it the
    shop uploads like the others.
-
-**Left to the builder:** how the example is stored (SVG file or drawn by the
-page), exact column checks, and how the admin loads the picture again after its
-link has ended.

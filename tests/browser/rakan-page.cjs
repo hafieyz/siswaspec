@@ -550,7 +550,7 @@ const parts = {
     await h1(p, 'Minta ubah alamat');
     check(await p.locator('.rs [value="shop"]').isChecked() && await by(p, 'Alamat baharu').isVisible() && !await p.locator('.rr-where').isVisible(), 'a shop with an address is asked for the new one');
     await p.locator('.rs [value="none"]').check();
-    check(!await by(p, 'Alamat baharu').isVisible() && await p.locator('.rr-mind').isVisible() && await by(p, 'Kawasan servis').inputValue() === 'Cheras' && await by(p, 'Negeri').inputValue() === 'Kuala Lumpur', 'no shop any more: how, where, and its area is filled in already');
+    check(!await by(p, 'Alamat baharu').isVisible() && /Kami semak alamat SSM pada sijil anda/.test(await p.locator('.rr-mind').innerText()) && await by(p, 'Kawasan servis').inputValue() === 'Cheras' && await by(p, 'Negeri').inputValue() === 'Kuala Lumpur', 'no shop any more: how, where, and its area is filled in already');
     await press(p, 'Hantar permintaan');
     check(await says(p, 'Pilih sekurang-kurangnya satu cara.') && await says(p, 'Pilih sekurang-kurangnya satu kampus.') && await p.evaluate(() => document.activeElement.value) === 'visit', 'both are needed, and the first gets the focus');
     await by(p, 'Jumpa di kampus').check();

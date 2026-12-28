@@ -1165,7 +1165,7 @@
             state.addEventListener('change', () => { badState(''); touch(); });
             const where = reach.campuses({ lang, kit: 'rs', id: 'rs-campuses', value: now.campuses, asks: true, partner: true, changed: touch });
             const shop = h('div', null, next.node, pin.node);
-            const none = h('div', null, ways.node, h('div', { cls: 'rs-pair' }, area.node, h('div', { cls: 'rs-field' }, h('label', { for: state.id }, w.state), state, stateError)), where.node, !me.reach && reach.mind(lang));
+            const none = h('div', null, ways.node, h('div', { cls: 'rs-pair' }, area.node, h('div', { cls: 'rs-field' }, h('label', { for: state.id }, w.state), state, stateError)), where.node, !me.reach && reach.mind(lang, 'partnerMind'));
             function settle() {
                 const gone = kind.value === 'none';
                 shop.hidden = gone;
