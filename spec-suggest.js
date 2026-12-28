@@ -138,5 +138,20 @@
     return out;
   }
 
-  root.SpecSuggest = { fold, cleanName, buildShopIndex, buildMacIndex, search, softWarnings, MAX_RESULTS };
+  // Cari Model cards (docs/specs/cari-model.md): one listing's specs as
+  // short parts, or null when they are unsure or incomplete (never guessed).
+  // `multi`: the listing sells several versions, and these are the lowest.
+  function listingSpec(s) {
+    if (!s || s.confidence === 'low' || !num(s.ramGb) || !num(s.storageGb) || !str(s.cpu)) return null;
+    const gb = (n) => (n >= 1024 && n % 1024 === 0 ? n / 1024 + 'TB' : n + 'GB');
+    const parts = [gb(s.ramGb), gb(s.storageGb), str(s.cpu)];
+    const gpu = card(s.gpu);
+    if (gpu) parts.push(gpu);
+    return { parts, multi: s.multiVariant === true };
+  }
+
+  // "Spesifikasi jelas dahulu": not marked used, specs known, 8GB or more.
+  const clearFirst = (listing, s) => !!listing && listing.used !== true && !!listingSpec(s) && s.ramGb >= 8;
+
+  root.SpecSuggest = { fold, cleanName, buildShopIndex, buildMacIndex, search, softWarnings, listingSpec, clearFirst, MAX_RESULTS };
 })(typeof window !== 'undefined' ? window : globalThis);

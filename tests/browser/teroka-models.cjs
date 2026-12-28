@@ -39,6 +39,9 @@ async function load(browser, width) {
   await p.click('#subtab-reviews'); await p.click('#subtab-models'); await p.waitForTimeout(300);
   check(requested.filter((u) => u.includes('model-specs.json')).length === 1, 'reopening the tab does not download them again');
 
+  // Cheapest first, so each row can be matched to its listing below (the
+  // starting order is checked by teroka-specs.cjs).
+  await p.selectOption('#model-sort', 'price-asc'); await p.waitForTimeout(300);
   const rows = await p.$$eval('#model-grid .model-card', (els) => els.slice(0, 12).map((e) => ({
     name: e.querySelector('h2').textContent, title: e.querySelector('h2').title, h: e.getBoundingClientRect().height,
     spec: !!e.querySelector('.model-spec'), thumb: !!e.querySelector('.model-thumb'), placeholder: !!e.querySelector('.model-thumb.is-placeholder'),
@@ -52,7 +55,7 @@ async function load(browser, width) {
   const named = sorted.map((m, i) => ({ m, row: rows[i], dn: specs[m.id] && specs[m.id].displayName }));
   check(named.filter((x) => x.dn).every((x) => x.row.name === x.dn), `rows use the clean name where there is one (${named.filter((x) => x.dn).length} of 12)`);
   check(named.filter((x) => x.dn).every((x) => x.row.title === x.m.name), 'the full Shopee title is kept as the tooltip');
-  check(named.filter((x) => x.dn).every((x) => !x.row.spec), 'no spec note on rows with a clean name');
+  check(rows.every((r) => r.spec), 'every row has a spec line');
   check(rows.every((r) => r.thumb && r.thumbW >= 64 && r.thumbW <= 80), 'every row has a ~72px photo slot');
   check(rows[0].placeholder && named[0].m.id === cheapest.id, 'a broken photo leaves a placeholder in its slot');
   check(rows.every((r) => r.nameLines <= 2), 'names are at most 2 lines');
