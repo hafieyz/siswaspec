@@ -1,6 +1,6 @@
 // "Jadi Rakan SiswaSpecs" (rakan shops plan, 2026-12-24; bento page
-// 2026-12-25): one page for shop owners, one language at a time. It carries the
-// offer, the joining rules, the trust rules, small examples to try, and the
+// 2026-12-25): one page for shop owners, one language at a time. It carries
+// what a shop gets, the joining rules, the trust rules, small examples to try, and the
 // application form (rakan-form.cjs). Nothing here reaches the real API.
 const fs = require('fs');
 const path = require('path');
@@ -13,10 +13,6 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const failures = [];
 const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'ok   ' : 'FAIL ') + what); };
 const SAYS = [
-  ['three months free, first three shops', /3 bulan percuma[^.]*3 kedai pertama/i, /3 months free[^.]*first 3 shops/i],
-  ['the suggested price', /RM30 sebulan atau RM300 setahun/, /RM30 a month or RM300 a year/],
-  ['how to pay', /pindahan bank atau DuitNow/, /bank transfer or DuitNow/],
-  ['no automatic charge, no commission', /tiada caj automatik dan tiada komisen/i, /no automatic charges and no sales commission/i],
   ['the label and the place above the list', /di atas senarai[\s\S]*label Rakan SiswaSpecs/i, /above the list[\s\S]*SiswaSpecs partner label/i],
   ['the buttons', /WhatsApp, arah dan telefon/i, /WhatsApp, directions and call/i],
   ['the profile', /foto, waktu buka, servis dan harga bermula/i, /photos, opening hours, services and starting prices/i],
@@ -72,6 +68,9 @@ const parts = {
           weights: [...new Set([...document.querySelectorAll('main *')].filter((e) => e.offsetParent).map((e) => getComputedStyle(e).fontWeight))],
         }));
         check(s.lang === lang && s.h1.join() === h1 && s.canonical === 'https://siswaspecs.com/jadi-rakan.html' && s.theme === scheme, `${at} ${lang} page (${s.h1})`);
+        // No price and no free months on this page (owner, 2026-12-28), the mascot's lines included.
+        const said = s.text + (await p.locator(`section[lang="${lang}"] .rj-pal`).getAttribute('data-lines'));
+        check(!/RM30\b|RM300|3 bulan|3 months|DuitNow|tempoh percuma|free months/i.test(said), `${at} ${lang} says no price or free months`);
         const lost = SAYS.filter((w) => !w[i].test(s.text)).map((w) => w[0]);
         check(!lost.length, `${at} ${lang} says everything (missing: ${lost.join(', ') || 'nothing'})`);
         check(!/[—·]|afiliat|affiliate/i.test(s.text), `${at} ${lang} plain wording`);
@@ -168,8 +167,8 @@ const parts = {
     const a = await frame(); await p.waitForTimeout(400);
     check(await frame() !== a, 'the mascot moves');
     const say = s('ms', '.rj-say'); const lines = new Set([await say.innerText()]);
-    for (let i = 0; i < 3; i++) { await s('ms', '.rj-pal').click(); lines.add(await say.innerText()); }
-    check(lines.size === 4, `each tap says something new (${[...lines].join(' / ')})`);
+    for (let i = 0; i < 2; i++) { await s('ms', '.rj-pal').click(); lines.add(await say.innerText()); }
+    check(lines.size === 3, `each tap says something new (${[...lines].join(' / ')})`);
     await pick(p, 'en');
     await s('en', '.rj-pal canvas').waitFor({ state: 'visible' });
     check(true, 'and it moves in English too');

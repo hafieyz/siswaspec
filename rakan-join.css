@@ -53,12 +53,6 @@
 .rj-part { margin-top: 3.25rem; }
 .rj-cell .rj-eg { font-size: var(--text-sm); color: var(--muted); }
 
-/* Price: free, then your choice */
-.rj-price.rj-cell { display: grid; gap: 0; grid-template-columns: 4fr 7fr; align-items: stretch; padding: 0; overflow: hidden; border-color: transparent; background: var(--accent-wash); }
-.rj-price > div { padding: 1.4rem 1.5rem; }
-.rj-price > div + div { border-left: 1px dashed color-mix(in srgb, var(--accent-deep) 40%, transparent); }
-.rj-price strong { display: block; margin-bottom: 0.25rem; color: var(--ink); font: 700 var(--text-xl) / 1.2 var(--font-display); }
-
 /* 1. The place above the list */
 .rj-list { display: grid; gap: 0.5rem; }
 .rj-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.7rem 0.9rem; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); font-size: var(--text-sm); }
@@ -165,7 +159,6 @@
 }
 @media (max-width: 600px) {
     .rj-2, .rj-3, .rj-4 { grid-column: 1 / -1; } .rj-tall { grid-row: auto; }
-    .rj-price.rj-cell { grid-template-columns: 1fr; padding: 0; } .rj-price > div { padding: 1.1rem; } .rj-price > div + div { border-left: 0; border-top: 1px dashed color-mix(in srgb, var(--accent-deep) 40%, transparent); }
     .rj-acts .btn-primary { width: 100%; justify-content: center; }
     .rj-cell { padding: 1.1rem; }
     .rj-row.is-top { flex-direction: column; align-items: flex-start; }
