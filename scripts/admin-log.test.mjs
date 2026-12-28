@@ -58,6 +58,15 @@ test('something deleted still makes a sentence', () => {
   assert.equal(say('hide', null, 'odd'), 'You hid a post');
 });
 
+test('SSM certificates', () => {
+  assert.equal(say('certificate-verify', 'partner', 'p1', { detail: 'until 2027-12-31' }), 'You verified the SSM certificate of Laptop Contoh, until 31 Dec 2027');
+  assert.equal(say('certificate-verify', 'partner', 'p1', { detail: 'no expiry date' }), 'You verified the SSM certificate of Laptop Contoh, no expiry date');
+  assert.equal(say('certificate-seen', 'partner', 'p1', { detail: 'until 2027-12-31' }), 'You saw the SSM certificate of Laptop Contoh, until 31 Dec 2027');
+  assert.equal(say('certificate-reject', 'partner', 'p1', { detail: 'ic' }), 'You rejected the SSM certificate of Laptop Contoh: shows an IC number');
+  assert.equal(say('certificate-ask', 'partner', 'p1'), 'You asked Laptop Contoh for a new SSM certificate');
+  assert.equal(say('certificate-wait', 'partner', 'p1', { detail: 'until 2027-01-07' }), 'You gave Laptop Contoh more time for its SSM certificate, until 7 Jan 2027');
+});
+
 test('deleting a hidden post', () => {
   assert.equal(say('delete', 'submission', 'gone'), 'You deleted a review');
   assert.equal(say('delete', 'question', 'gone'), 'You deleted a question');
@@ -84,7 +93,7 @@ test('signing in, and an action this page does not know', () => {
 test('every action the API writes has words', () => {
   for (const action of ['login', 'logout', 'hide', 'unhide', 'delete', 'photo-approve', 'photo-reject', 'photo-remove', 'application-approve', 'application-status', 'application-delete',
     'partner-create', 'partner-details', 'partner-draft', 'partner-photo', 'partner-publish', 'partner-hide', 'partner-term', 'partner-end', 'partner-delete',
-    'partner-link', 'partner-logout', 'partner-reject', 'partner-request']) assert.match(say(action, 'partner', 'p1'), /^You /, action);
+    'partner-link', 'partner-logout', 'partner-reject', 'partner-request', 'certificate-verify', 'certificate-seen', 'certificate-reject', 'certificate-ask', 'certificate-wait']) assert.match(say(action, 'partner', 'p1'), /^You /, action);
 });
 
 test('days are Kuala Lumpur days', () => {

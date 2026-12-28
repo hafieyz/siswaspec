@@ -16,7 +16,8 @@
             campuses: 'Kampus yang anda boleh sampai', add: 'Tambah kampus', full: 'Sudah 5 kampus', hint: 'Pilih sehingga 5. Kad anda dipaparkan kepada pelajar di kampus ini.',
             loading: 'Memuatkan senarai kampus…', broken: 'Senarai tidak dapat dimuatkan', drop: (c) => `Buang ${c}`, added: (c) => `${c} ditambah.`, dropped: (c) => `${c} dibuang.`, needCampus: 'Pilih sekurang-kurangnya satu kampus.',
             missing: 'Kampus saya tiada dalam senarai', name: 'Nama kampus', nameHint: 'Kami simpan permohonan anda dalam senarai menunggu sehingga kampus itu ada di SiswaSpecs.', partnerHint: 'Kami beritahu anda apabila kampus itu ada di SiswaSpecs.', needName: 'Isi nama kampus.',
-            mind: 'Jangan tulis alamat rumah di sini. Kami akan semak alamat SSM anda melalui WhatsApp dan tidak menyimpannya.'
+            mind: 'Jangan tulis alamat rumah di sini. Selepas permohonan diluluskan, kami semak alamat SSM pada sijil anda dan tidak menyimpannya.',
+            partnerMind: 'Jangan tulis alamat rumah di sini. Kami semak alamat SSM pada sijil anda dan tidak menyimpannya.'
         },
         en: {
             ask: 'Do you have a physical shop?', shop: ['Yes, a shop', 'Students can come to the shop.'], none: ['No physical shop', "Service at the student's place, on campus or by post."],
@@ -25,7 +26,8 @@
             campuses: 'Campuses you can reach', add: 'Add a campus', full: '5 campuses chosen', hint: 'Choose up to 5. Your card is shown to students at these campuses.',
             loading: 'Loading the campuses…', broken: "The list couldn't load", drop: (c) => `Remove ${c}`, added: (c) => `${c} added.`, dropped: (c) => `${c} removed.`, needCampus: 'Choose at least one campus.',
             missing: 'My campus is not on the list', name: 'Name of the campus', nameHint: 'We keep your application on the waiting list until that campus is on SiswaSpecs.', partnerHint: 'We tell you when that campus is on SiswaSpecs.', needName: 'Enter the name of the campus.',
-            mind: 'Do not write a home address here. We will check your SSM address on WhatsApp and will not store it.'
+            mind: 'Do not write a home address here. After your application is approved, we check the SSM address on your certificate and do not store it.',
+            partnerMind: 'Do not write a home address here. We check the SSM address on your certificate and do not store it.'
         }
     };
     const OWNER = {
@@ -194,7 +196,7 @@
     }
 
     // "No home address here", with a lock.
-    const mind = (lang) => make('p', { className: 'rr-mind' }, icon('lock'), make('span', { textContent: WORDS[lang].mind }));
+    const mind = (lang, key = 'mind') => make('p', { className: 'rr-mind' }, icon('lock'), make('span', { textContent: WORDS[lang][key] }));
 
     window.RakanReach = { kind, ways, campuses, mind, load };
 })();

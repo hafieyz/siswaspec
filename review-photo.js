@@ -49,15 +49,22 @@
     return canvas;
   }
 
-  async function shrink(file) {
+  // As a JPEG the API takes, or null when it stays too large.
+  async function jpeg(canvas) {
+    for (const quality of [0.85, 0.7, 0.5]) {
+      const out = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+      if (!out || out.type !== 'image/jpeg') throw new Error('unreadable');
+      if (out.size <= MAX_SENT) return out;
+    }
+    return null;
+  }
+
+  async function shrink(file, sides = [MAX_SIDE, 1100]) {
     const img = await loadImage(await readUrl(file));
-    for (const side of [MAX_SIDE, 1100]) {
+    for (const side of sides) {
       const canvas = draw(img, side);
-      for (const quality of [0.85, 0.7, 0.5]) {
-        const out = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
-        if (!out || out.type !== 'image/jpeg') throw new Error('unreadable');
-        if (out.size <= MAX_SENT) return { canvas, out };
-      }
+      const out = await jpeg(canvas);
+      if (out) return { canvas, out };
     }
     throw new Error('too detailed');
   }
@@ -221,7 +228,8 @@
     if (dialog && dialog.open) dialog.close();
   }
 
-  // shrink is also used by the admin page (admin-rakan.js).
-  root.ReviewPhoto = { init, shrink, clear, current: () => blob, ready: () => job, take, uploading, lock, cardButton, open, closeView, photoUrl, laptopName };
+  // shrink is also used by a partner shop's page (rakan-shop.js); its SSM
+  // certificate (rakan-ssm.js) uses jpeg as well.
+  root.ReviewPhoto = { init, shrink, jpeg, clear, current: () => blob, ready: () => job, take, uploading, lock, cardButton, open, closeView, photoUrl, laptopName };
   init();
 })(window);

@@ -56,8 +56,9 @@ const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'o
       }
       // Nearby shops (2026-12-24): taps counted per shop, Arah opens Google Maps.
       check(label === 'Malay' ? /arah dan telefon[^.]*dikira bagi setiap kedai setiap hari/.test(t) && /google maps/.test(t) : /directions and call[^.]*counted per shop per day/.test(t) && /google maps/.test(t), `${tag}: ${label} says nearby shop taps are counted and Directions opens Google Maps`);
-      // Partner shops without premises (2026-12-28): the SSM certificate is looked at, then deleted.
-      check(label === 'Malay' ? /gambar sijil ssm[^.]*nombor kad pengenalan ditutup\. kami padam gambar itu/.test(t) && /bukan alamat itu/.test(t) : /photo of the ssm certificate[^.]*ic number covered\. we delete the photo/.test(t) && /not that address/.test(t), `${tag}: ${label} says the SSM certificate is deleted and its address not kept`);
+      // Partner shops (2026-12-28): each uploads its SSM certificate; the owner looks at it, then it is deleted.
+      check(label === 'Malay' ? /setiap kedai rakan memuat naik sijil pendaftaran ssm/.test(t) && /padam gambar itu selepas semakan, atau selepas 30 hari/.test(t) && /bukan alamat pada sijil itu/.test(t) : /every partner shop uploads its ssm registration certificate/.test(t) && /delete the picture after checking, or after 30 days/.test(t) && /not the address on the certificate/.test(t), `${tag}: ${label} says the SSM certificate is deleted and its address not kept`);
+      check(label === 'Malay' ? !/pengenalan ditutup/.test(t) && /ditunjukkan melalui whatsapp juga kami padam/.test(t) : !/ic number covered/.test(t) && /shown on whatsapp is also deleted/.test(t), `${tag}: ${label} no longer asks for the certificate on WhatsApp`);
       check(/hello@siswaspecs\.com/.test(t), `${tag}: ${label} gives the removal email`);
     }
     check(s.mail >= 2, `${tag}: the email is a mailto link in both languages (${s.mail})`);

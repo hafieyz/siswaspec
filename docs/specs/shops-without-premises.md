@@ -15,10 +15,11 @@ would have given a home address.
 - **What it gives instead of an address:** how it gives its service, its area,
   and 1 to 5 campuses it can reach. A campus we don't have can be typed; that
   application can only wait until the campus is added.
-- **No home address, anywhere.** The form says not to write one. The owner asks
-  for a photo of the SSM certificate on WhatsApp with the IC number covered,
-  checks the name and address, then deletes the photo. We keep the SSM number
-  and the date. The admin has no box for the address. `privasi.html` says this.
+- **No home address, anywhere.** The form says not to write one. Since
+  2026-12-28 the shop uploads its SSM certificate on its own page after the
+  application is approved, and the owner checks the name and address there
+  (docs/specs/ssm-certificate.md). The file is deleted; we keep the SSM number
+  and the dates. The admin has no box for the address. `privasi.html` says this.
 - **Five partner places per campus**, shared by both kinds of shop.
 - Same terms and the same "Kedai rakan SiswaSpecs" badge as other partners.
 

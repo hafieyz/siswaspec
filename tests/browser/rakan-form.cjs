@@ -127,6 +127,7 @@ const messages = (f) => f.locator('.rf-error:not([hidden])').allTextContents();
     await fill(p, lang);
     await kind('none');
     check(same(await seen(), [true, true, true, false, false]) && await label('shopName') === w.name[1] && await label('area') === w.area[1] && w.never[1].test(await never()), `${lang}: no shop: how and where instead of an address (${await seen()}, ${await never()})`);
+    check((lang === 'ms' ? /Selepas permohonan diluluskan, kami semak alamat SSM pada sijil anda dan tidak menyimpannya\./ : /After your application is approved, we check the SSM address on your certificate and do not store it\./).test(await f.locator('.rr-mind').textContent()), `${lang}: no shop: the address is checked on the certificate, later`);
     await send.click();
     check((await messages(f)).length === 2 && await f.locator('.rf-summary a').count() === 2 && api.sent.length === 0, `${lang}: no shop: a way and a campus are needed (${await messages(f)})`);
     await f.locator('.rf-summary a').first().click();

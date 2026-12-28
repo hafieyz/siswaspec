@@ -10,7 +10,7 @@
     const SERVICES = ['windows', 'ssd', 'ram', 'battery', 'screen', 'keyboard', 'cleaning', 'data', 'used-check', 'software'];
     const LABELS = ['front', 'counter', 'service', 'laptops', 'parts', 'other'];
     const PARTS = ['name', 'services', 'photos', 'offer']; // these wait for the owner
-    const STEPS = ['name', 'hours', 'services', 'photos']; // needed before a page can be sent
+    const STEPS = ['name', 'hours', 'services', 'photos']; // needed before a page can be sent, with the certificate (rakan-ssm.js)
     const EXTRA = 'offer'; // the shop's choice, last on the checklist
     const CLOSING_DAYS = 120;
 
@@ -52,12 +52,12 @@
             web: 'Lencana untuk laman web anda', webText: 'Tunjuk kepada pelawat bahawa anda rakan SiswaSpecs. Bila ditekan, kedai anda dibuka di SiswaSpecs.', webSize: 'Saiz', webLang: 'Bahasa', webColour: 'Warna', webPick: { kad: 'Kad', kecil: 'Kecil', ms: 'Melayu', en: 'Inggeris', cerah: 'Cerah', gelap: 'Gelap' },
             webPeek: 'Pratonton', webCopy: 'Salin kod', webCopied: 'Kod disalin. Sekarang tampal di laman web anda.', webByHand: 'Kod sudah dipilih. Salin dengan tangan.', webHow: 'Cara letak', webSteps: ['Salin kod.', 'Dalam penyunting laman web anda, tambah blok “HTML” atau “Embed” di tempat yang anda mahu.', 'Tampal kod, kemudian simpan.'], webAfter: 'Tawaran dikemas kini sendiri. Lencana hilang sendiri bila kedai anda tidak lagi dipaparkan.',
             change: 'Minta ubah', requested: 'Diminta',
-            part: { name: 'Nama kedai', hours: 'Waktu buka', phone: 'Nombor telefon', services: 'Servis dan harga', photos: 'Foto', offer: 'Tawaran pelajar', address: 'Alamat', number: 'Nombor WhatsApp' },
+            part: { name: 'Nama kedai', hours: 'Waktu buka', phone: 'Nombor telefon', services: 'Servis dan harga', photos: 'Foto', offer: 'Tawaran pelajar', address: 'Alamat', number: 'Nombor WhatsApp', certificate: 'Sijil SSM' },
             none: 'Belum diisi', noOffer: 'Tiada tawaran', nServices: (n, c) => `${n} servis` + (c ? `, ${c} harga berubah` : ''), nPhotos: (n) => `${n} foto`, offerIs: (o) => `${o.ms}, kod ${o.code}`,
             undo: 'Batalkan perubahan', undoAsk: 'Batalkan semua perubahan yang belum diluluskan?', undoYes: 'Ya, batalkan', undoNo: 'Jangan', undone: 'Perubahan dibatalkan.',
             changes: 'Perubahan anda', rejectedNote: 'Kad anda masih dipaparkan seperti sebelum ini. Perubahan anda masih tersimpan.', rejectedNew: 'Apa yang anda isi masih tersimpan. Betulkan, kemudian hantar semula.', fix: (p) => `Betulkan ${p.toLowerCase()}`,
             unsent: 'Perubahan belum dihantar', unsentText: (l) => `${l}. Pelajar masih nampak kad lama.`, send: 'Hantar untuk semakan', sendNote: 'Kad lama kekal dipaparkan sehingga kami luluskan.', setupNote: 'Anda hantar semuanya sekali apabila halaman anda siap.', sent: 'Dihantar. Kami akan semak dan hubungi anda melalui WhatsApp.', saved: 'Disimpan.', savedLive: 'Disimpan. Pelajar nampak sekarang.', same: 'Tiada apa yang berubah.',
-            setup: 'Lengkapkan halaman anda', setupCount: (n) => `${n} daripada 4 siap. Kad anda belum dilihat pelajar.`, step: { name: 'Nama yang pelajar nampak pada kad', hours: 'Hari dan waktu kedai dibuka', services: 'Pilih servis dan tulis harga bermula', photos: 'Sekurang-kurangnya foto depan kedai', offer: 'Tidak wajib. Satu tawaran dengan satu kod' }, fill: 'Isi', edit: 'Ubah', done: 'Siap', next: (p) => `Sambung: ${p}`, needOwner: 'Kami perlu melengkapkan kawasan kedai dahulu. Beritahu kami melalui WhatsApp.',
+            setup: 'Lengkapkan halaman anda', setupCount: (n, all) => `${n} daripada ${all} siap. Kad anda belum dilihat pelajar.`, step: { name: 'Nama yang pelajar nampak pada kad', hours: 'Hari dan waktu kedai dibuka', services: 'Pilih servis dan tulis harga bermula', photos: 'Sekurang-kurangnya foto depan kedai', offer: 'Tidak wajib. Satu tawaran dengan satu kod' }, fill: 'Isi', edit: 'Ubah', done: 'Siap', next: (p) => `Sambung: ${p}`, needOwner: 'Kami perlu melengkapkan kawasan kedai dahulu. Beritahu kami melalui WhatsApp.',
             review: 'Halaman anda sedang disemak', reviewText: 'Kami hubungi anda melalui WhatsApp selepas semakan. Tempoh percuma bermula apabila kad anda dipaparkan.', reviewSteps: ['Dihantar', 'Kami semak', 'Dipaparkan'], reviewEdit: 'Lihat atau ubah apa yang dihantar',
             home: 'Kembali ke halaman kedai', leave: 'Keluar tanpa menyimpan?', leaveYes: 'Keluar', leaveNo: 'Terus mengisi',
             nameHint: 'Tulis seperti pada papan tanda.', needName: 'Isi nama kedai.',
@@ -122,12 +122,12 @@
             web: 'Badge for your website', webText: 'Show visitors that you are a SiswaSpecs partner. A tap opens your shop on SiswaSpecs.', webSize: 'Size', webLang: 'Language', webColour: 'Colour', webPick: { kad: 'Card', kecil: 'Small', ms: 'Malay', en: 'English', cerah: 'Light', gelap: 'Dark' },
             webPeek: 'Preview', webCopy: 'Copy code', webCopied: 'Code copied. Now paste it into your website.', webByHand: 'The code is selected. Copy it by hand.', webHow: 'How to add it', webSteps: ['Copy the code.', 'In your website editor, add an “HTML” or “Embed” block where you want the badge.', 'Paste the code, then save.'], webAfter: 'The offer updates by itself. The badge disappears by itself when your shop is no longer shown.',
             change: 'Ask to change', requested: 'Asked',
-            part: { name: 'Shop name', hours: 'Opening hours', phone: 'Phone number', services: 'Services and prices', photos: 'Photos', offer: 'Student offer', address: 'Address', number: 'WhatsApp number' },
+            part: { name: 'Shop name', hours: 'Opening hours', phone: 'Phone number', services: 'Services and prices', photos: 'Photos', offer: 'Student offer', address: 'Address', number: 'WhatsApp number', certificate: 'SSM certificate' },
             none: 'Not filled in yet', noOffer: 'No offer', nServices: (n, c) => (n === 1 ? '1 service' : `${n} services`) + (c ? `, ${c} ${c === 1 ? 'price' : 'prices'} changed` : ''), nPhotos: (n) => (n === 1 ? '1 photo' : `${n} photos`), offerIs: (o) => `${o.en || o.ms}, code ${o.code}`,
             undo: 'Cancel the changes', undoAsk: 'Cancel every change that is not approved yet?', undoYes: 'Yes, cancel them', undoNo: 'Keep them', undone: 'Changes cancelled.',
             changes: 'Your changes', rejectedNote: 'Your card is still shown as before. Your changes are kept here.', rejectedNew: 'What you filled in is kept. Fix it, then send it again.', fix: (p) => `Fix ${p.toLowerCase()}`,
             unsent: 'Changes not sent yet', unsentText: (l) => `${l}. Students still see the old card.`, send: 'Send for checking', sendNote: 'The old card stays up until we approve.', setupNote: 'You send everything once, when your page is ready.', sent: 'Sent. We will check it and contact you on WhatsApp.', saved: 'Saved.', savedLive: 'Saved. Students see it now.', same: 'Nothing changed.',
-            setup: 'Complete your page', setupCount: (n) => `${n} of 4 ready. Students can't see your card yet.`, step: { name: 'The name students see on the card', hours: 'The days and times you open', services: 'Choose services and write starting prices', photos: 'At least a photo of the shop front', offer: 'Optional. One offer with one code' }, fill: 'Fill in', edit: 'Change', done: 'Ready', next: (p) => `Continue: ${p}`, needOwner: "We need to add your shop's area first. Tell us on WhatsApp.",
+            setup: 'Complete your page', setupCount: (n, all) => `${n} of ${all} ready. Students can't see your card yet.`, step: { name: 'The name students see on the card', hours: 'The days and times you open', services: 'Choose services and write starting prices', photos: 'At least a photo of the shop front', offer: 'Optional. One offer with one code' }, fill: 'Fill in', edit: 'Change', done: 'Ready', next: (p) => `Continue: ${p}`, needOwner: "We need to add your shop's area first. Tell us on WhatsApp.",
             review: 'Your page is being checked', reviewText: 'We contact you on WhatsApp after checking. The free period starts when your card is shown.', reviewSteps: ['Sent', 'We check', 'Shown'], reviewEdit: 'See or change what you sent',
             home: 'Back to the shop page', leave: 'Leave without saving?', leaveYes: 'Leave', leaveNo: 'Keep filling in',
             nameHint: 'Write it as on the shop sign.', needName: 'Enter the shop name.',
@@ -194,7 +194,11 @@
         shop: '<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-6h4v6"/>',
         toolbox: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13.500h18M10.500 12v3h3v-3"/>',
         web: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>',
-        now: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>'
+        now: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+        doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h4"/>',
+        up: '<path d="M12 16V5M7 9l5-5 5 5M4 20h16"/>',
+        lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+        warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.01"/>'
     };
     function icon(shape) {
         const node = document.createElement('span');
@@ -486,22 +490,28 @@
         if (text) say(text);
     }
 
+    // The SSM certificate: its page, its step, its reminder (rakan-ssm.js).
+    const ssm = window.RakanSsm({ h, icon, button, badge, call, lang: () => lang, me: () => me, day: (iso) => day(iso),
+        daysTo: (iso) => Math.round((utc(iso) - utc(today())) / 86400000), open: (swap) => edit('certificate', swap === true) });
+    const steps = () => (ssm.on() ? [...STEPS, 'certificate'] : STEPS);
+
     // ----------------------------------------------------- the shop's home ---
     const shopName = () => (me.live || me.draft).name || w.noName;
     const changed = () => (me.live ? PARTS.filter((k) => !same(me.draft[k], me.live[k])) : []);
-    const partList = (keys) => { const s = keys.map((k) => w.part[k]).join(', '); return s[0] + s.slice(1).toLowerCase(); };
+    const partList = (keys) => keys.map((k, i) => (i ? w.part[k][0].toLowerCase() + w.part[k].slice(1) : w.part[k])).join(', ');
     // "50", "RM50", "1,200" and "50.00" are prices; 50.50 is not, and is never
     // read as 5050. Nothing else gives a number.
     const ringgit = (text) => { const m = /^(?:RM)?\s*(\d{1,4}|\d,\d{3})(?:\.00?)?$/i.exec(text.trim()); return m ? Number(m[1].replace(',', '')) : 0; };
     // Services from the application form have no price yet: not ready until
     // the shop has been through them.
-    const ready = (k) => (k === 'services' ? me.draft.services.length > 0 && (store.get(SEEN) || me.draft.services.some((s) => s.priceRm != null))
+    const ready = (k) => (k === 'certificate' ? ssm.done() : k === 'services' ? me.draft.services.length > 0 && (store.get(SEEN) || me.draft.services.some((s) => s.priceRm != null))
         : k === 'photos' ? me.draft.photos.length > 0 : !!me.draft[k]);
 
     function said(k) {
         const c = me.draft;
         if (k === 'hours') return window.ShopInfo.hoursText(c.hours, lang) || w.none;
         if (k === 'phone') return c.phone ? phone(c.phone) : w.none;
+        if (k === 'certificate') return ssm.step();
         if (k === 'services') {
             const old = new Map((me.live ? me.live.services : []).map((s) => [s.key, s.priceRm]));
             return c.services.length ? w.nServices(c.services.length, me.live ? c.services.filter((s) => old.has(s.key) && old.get(s.key) !== s.priceRm).length : 0) : w.none;
@@ -523,11 +533,12 @@
         const top = [head, says(), text && h('section', { cls: 'rs-card' }, doneLine(text))];
         if (me.state === 'draft') {
             const sent = me.sentAt && !peek;
-            show('is-home', [...top.slice(0, sent && celebrate ? 2 : 3), sent ? checking(celebrate) : [rejectedCard(), checklist(fresh)]], { again });
+            show('is-home', [...top.slice(0, sent && celebrate ? 2 : 3), ssm.held(sent), sent ? checking(celebrate) : [rejectedCard(), checklist(fresh)]], { again });
         } else if (live) {
-            const next = nextBox(left);
-            show('is-home is-shop' + (calm ? ' is-calm' : ''), [top, h('div', { cls: 'rs-grid' }, faceBox(), todayBox(), next, totals(calm), changes(), others(left))], { again, focus: !calm });
-            if (!calm && window.Mascot) Mascot.watch(next.querySelector('.rs-mascot')); // mascot.js: it moves for a while, then rests
+            const remind = ssm.reminder();
+            const next = nextBox(left, !!remind);
+            show('is-home is-shop' + (calm ? ' is-calm' : ''), [top, h('div', { cls: 'rs-grid' + (next ? '' : ' is-short') }, remind, faceBox(), todayBox(), next, totals(calm), changes(), others(left))], { again, focus: !calm });
+            if (!calm && window.Mascot) Mascot.watch((remind || next).querySelector('.rs-mascot')); // mascot.js: it moves for a while, then rests
         } else {
             show('is-home', [top, overCard(), totals()], { again });
         }
@@ -602,31 +613,36 @@
             !until && me.closedFrom && note(w.planned(day(me.closedFrom, true), day(me.closedTo, true))), h('p', { cls: 'sr-only', role: 'status' }));
     }
 
-    // --- one next step, from the mascot. The only gold button here. ---
+    // --- one next step, from the mascot. The only gold button here, unless
+    // the certificate has to be sent: then what must be done stays, with a
+    // plain button (second), and tips wait. ---
     const LATER = 'siswaSpecs_rakanNanti'; // tips put off, and until when
     const putOff = () => { try { return JSON.parse(store.get(LATER)) || {}; } catch (e) { return {}; } };
     const later = (k, until) => store.set(LATER, JSON.stringify({ ...putOff(), [k]: until }));
-    function nextBox(left) {
-        const make = (title, text, acts, cls = '') => panel('rs-next ' + cls, h('div', { cls: 'rs-says-it' }, h('div', null, h('h2', null, title), text), h('span', { cls: 'rs-mascot', 'aria-hidden': 'true', 'data-pal': 'talk' }, h('img', { src: '/assets/brand/mascot-talk.webp', alt: '' }), h('canvas'))), acts);
+    function nextBox(left, second) {
+        const gold = second ? 'btn-secondary' : 'btn-primary';
+        const pal = () => h('span', { cls: 'rs-mascot', 'aria-hidden': 'true', 'data-pal': 'talk' }, h('img', { src: '/assets/brand/mascot-talk.webp', alt: '' }), h('canvas'));
+        const make = (title, text, acts, cls = '') => panel('rs-next ' + cls, h('div', { cls: second ? '' : 'rs-says-it' }, h('div', null, h('h2', null, title), text), !second && pal()), acts);
         const say1 = (text) => h('p', null, text);
         const parts = changed();
         if (me.rejectReason) {
             return make(parts.length === 1 ? w.part[parts[0]] : w.changes, [badge(w.rejected, 'no', 'no'), say1(`“${me.rejectReason}”`), note(w.rejectedNote)],
-                parts[0] && cancel(null, button(w.fix(w.part[parts[0]]), 'btn-primary', () => edit(parts[0]))), 'is-no');
+                parts[0] && cancel(null, button(w.fix(w.part[parts[0]]), gold, () => edit(parts[0]))), 'is-no');
         }
         if (!me.sentAt && parts.length) {
-            return make(w.unsent, say1(w.unsentText(partList(parts))), cancel(null, button(w.send, 'btn-primary', (e) => run(e.currentTarget, w.sending, () => save({}, true)))));
+            return make(w.unsent, say1(w.unsentText(partList(parts))), cancel(null, button(w.send, gold, (e) => run(e.currentTarget, w.sending, () => save({}, true)))));
         }
         if (left !== null && left <= 30 && !me.requests.includes('continue')) {
-            return make(w.soon(left), say1(w.soonText(day(me.endsOn))), h('div', { cls: 'rs-acts' }, goOn('btn-primary')));
+            return make(w.soon(left), say1(w.soonText(day(me.endsOn))), h('div', { cls: 'rs-acts' }, goOn(gold)));
         }
         if (me.askPrices) {
-            return make(w.still, say1(w.stillText(day(me.live.pricesOn))), h('div', { cls: 'rs-acts' }, button(w.yes, 'btn-primary', (e) => run(e.currentTarget, w.saving, async () => {
+            return make(w.still, say1(w.stillText(day(me.live.pricesOn))), h('div', { cls: 'rs-acts' }, button(w.yes, gold, (e) => run(e.currentTarget, w.saving, async () => {
                 await call('prices-right', {});
                 await refresh();
                 home(w.thanks);
             })), button(w.changePrice, 'rs-link', () => edit('services'))));
         }
+        if (second) return null;
         const off = putOff();
         const tip = [['offer', !me.draft.offer, w.tipOffer, w.tipOfferText, w.tipOfferGo], ['photos', me.draft.photos.length < 3, w.tipPhotos, w.tipPhotosText, w.tipPhotosGo],
             ['web', !!me.card, w.tipWeb, w.tipWebText, w.tipWebGo]].find(([k, wanted]) => wanted && !(off[k] >= today()));
@@ -712,12 +728,16 @@
     function row(k, shape, title, value, tail) {
         return h('button', { type: 'button', cls: 'rs-row', onclick: () => edit(k) }, h('span', { cls: 'rs-ic' }, icon(shape)), h('span', null, h('b', null, title), h('small', null, value)), tail, icon('next'));
     }
+    function certificateRow() {
+        const [text, problem, act] = ssm.row();
+        return row('certificate', 'doc', w.part.certificate, problem ? h('span', { cls: 'sm-no' }, text) : text, h('span', { cls: 'rs-go' }, act));
+    }
     const waits = (shape, title, value) => h('div', { cls: 'rs-row' }, h('span', { cls: 'rs-ic' }, icon(shape)), h('span', null, h('b', null, title), h('small', null, value)), badge(w.requested, 'wait', 'clock'));
     function others(left) {
         const ask = (k, shape, value) => (me.requests.includes(k) ? waits(shape, w.part[k], value) : row(k, shape, w.part[k], value, h('span', { cls: 'rs-go' }, w.change)));
         const asked = me.requests.includes('continue');
         return panel('rs-wide', h('h2', null, w.others), h('div', { cls: 'rs-rows' }, row('name', 'shop', w.part.name, said('name'), stateOf('name')), row('phone', 'phone', w.part.phone, said('phone')),
-            ask('address', 'pin', me.reach ? w.places(me.draft.place, me.reach.campuses.length) : me.address), ask('number', 'chat', phone(me.loginPhone)), me.card && row('web', 'web', w.webRow, w.webRowText),
+            ask('address', 'pin', me.reach ? w.places(me.draft.place, me.reach.campuses.length) : me.address), ask('number', 'chat', phone(me.loginPhone)), me.card && row('web', 'web', w.webRow, w.webRowText), ssm.on() && certificateRow(),
             asked ? waits('clock', w.term, w.goOnAsked) : left !== null && left > 30 && goOn('rs-row', h('span', { cls: 'rs-ic' }, icon('clock')), h('span', null, h('b', null, w.term), h('small', null, w.termText)), h('span', { cls: 'rs-go' }, w.termNow))));
     }
 
@@ -783,21 +803,23 @@
 
     // --- a new shop ---
     function checklist(fresh) {
-        const left = STEPS.filter((k) => !ready(k));
-        const go = left.length ? button(w.next(w.part[left[0]]), 'btn-primary rs-big', () => edit(left[0]))
+        const all = steps();
+        const left = all.filter((k) => !ready(k));
+        const back = (k) => k === 'certificate' && !ready(k) && ssm.refused();
+        const go = left.length ? button(back(left[0]) ? ssm.again() : w.next(w.part[left[0]]), 'btn-primary rs-big', () => edit(left[0]))
             : button(w.send, 'btn-primary rs-big', (e) => run(e.currentTarget, w.sending, () => save({}, true)));
-        return h('section', { cls: 'rs-card' }, h('h2', null, w.setup), h('p', null, w.setupCount(STEPS.length - left.length)),
-            h('ol', { cls: 'rs-steps' }, [...STEPS, EXTRA].map((k, i) => {
+        return h('section', { cls: 'rs-card' }, h('h2', null, w.setup), h('p', null, w.setupCount(all.length - left.length, all.length)),
+            h('ol', { cls: 'rs-steps' }, [...all, EXTRA].map((k, i) => {
                 const ok = ready(k);
-                return h('li', { cls: (ok ? 'is-done' : '') + (k === fresh && ok ? ' is-new' : '') }, h('button', { type: 'button', onclick: () => edit(k) },
+                return h('li', { cls: (ok ? 'is-done' : back(k) ? 'is-back' : '') + (k === fresh && ok ? ' is-new' : '') }, h('button', { type: 'button', onclick: () => edit(k) },
                     h('span', { cls: 'rs-nb', 'aria-hidden': 'true' }, h('i', null, k === EXTRA ? '+' : String(i + 1)), icon('tick')),
-                    h('span', { cls: 'rs-tx' }, h('b', null, w.part[k]), h('small', null, ok ? said(k) : w.step[k]), ok && h('span', { cls: 'sr-only' }, w.done)),
-                    h('span', { cls: 'rs-go' }, ok ? w.edit : w.fill)));
+                    h('span', { cls: 'rs-tx' }, h('b', null, w.part[k]), h('small', null, ok || k === 'certificate' ? said(k) : w.step[k]), ok && h('span', { cls: 'sr-only' }, w.done)),
+                    h('span', { cls: 'rs-go' }, back(k) ? ssm.again() : k === 'certificate' && ssm.see() ? ssm.see() : ok ? w.edit : w.fill)));
             })), go);
     }
     function checking(play) {
         const more = h('div', { cls: 'celebrate-acts' }, button(w.reviewEdit, 'btn-link', () => { peek = true; home(); }));
-        const node = window.Celebrate({ tag: 'h2', title: w.review, text: w.reviewText, steps: w.reviewSteps, icon: 'eye', actions: more });
+        const node = window.Celebrate({ tag: 'h2', title: ssm.reviewTitle() || w.review, text: w.reviewText, steps: w.reviewSteps, icon: 'eye', actions: more });
         if (!play) node.classList.add('is-still');
         return node;
     }
@@ -815,7 +837,7 @@
             }
             const missing = e.detail && e.detail.missing;
             if (!missing) throw e;
-            const mine = missing.filter((m) => STEPS.includes(m));
+            const mine = missing.filter((m) => steps().includes(m));
             if (Object.keys(changes).length) { // keep what was typed; only the sending has to wait
                 await call('draft', { rev: me.rev, changes, send: false });
             }
@@ -848,7 +870,7 @@
     window.addEventListener('beforeunload', (e) => { if (editing && editing.dirty) e.preventDefault(); });
     window.addEventListener('hashchange', () => { const code = codeFrom(location.hash); if (code) first(code); });
 
-    function edit(k) {
+    function edit(k, more) {
         if (!editing) history.pushState({ rakan: 1 }, '');
         const mine = editing = { dirty: false, ask: null };
         const sure = confirm(w.leave, w.leaveYes, w.leaveNo, () => { mine.dirty = false; leave(); });
@@ -862,11 +884,12 @@
             return [says(), go, note(under)];
         };
         const parts = { back: [back, sure.node], setup, send,
+            done: async (text) => { mine.dirty = false; await refresh(); leave(text, { fresh: k }); },
             sendDraft: (check) => send(setup ? w.save : w.send, setup ? w.saving : w.sending, check, (v) => { mine.dirty = false; return save(v, !setup, k).catch((e) => { mine.dirty = true; throw e; }); }, setup ? w.setupNote : w.sendNote),
             sendNow: (path, check, text) => send(w.save, w.saving, check, async (v) => { await call(path, v); mine.dirty = false; await refresh(); leave(text || (me.live ? w.savedLive : w.saved), { fresh: k }); }, me.live && k !== 'closing' ? w.liveNote : ''),
             ask: (check) => send(w.askSend, w.sending, check, async (v) => { await call('requests', v); mine.dirty = false; await refresh(); leave(w.askSent); }) };
         const touch = () => { mine.dirty = true; };
-        show('is-edit', EDITORS[k](parts, touch), { again: () => edit(k) });
+        show('is-edit', EDITORS[k](parts, touch, more), { again: () => edit(k, more) });
     }
 
     const EDITORS = {
@@ -931,6 +954,7 @@
         },
 
         web: (p) => webPart(p.back),
+        certificate: (p, touch, swap) => ssm.page(p, touch, swap),
 
         phone(p) {
             const number = field(w.part.phone, { value: me.draft.phone ? phone(me.draft.phone) : '', type: 'tel', maxlength: '30', placeholder: '03-9100 0000', autocomplete: 'tel', hint: w.phoneNote });
@@ -1141,7 +1165,7 @@
             state.addEventListener('change', () => { badState(''); touch(); });
             const where = reach.campuses({ lang, kit: 'rs', id: 'rs-campuses', value: now.campuses, asks: true, partner: true, changed: touch });
             const shop = h('div', null, next.node, pin.node);
-            const none = h('div', null, ways.node, h('div', { cls: 'rs-pair' }, area.node, h('div', { cls: 'rs-field' }, h('label', { for: state.id }, w.state), state, stateError)), where.node, !me.reach && reach.mind(lang));
+            const none = h('div', null, ways.node, h('div', { cls: 'rs-pair' }, area.node, h('div', { cls: 'rs-field' }, h('label', { for: state.id }, w.state), state, stateError)), where.node, !me.reach && reach.mind(lang, 'partnerMind'));
             function settle() {
                 const gone = kind.value === 'none';
                 shop.hidden = gone;

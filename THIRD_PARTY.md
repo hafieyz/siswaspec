@@ -15,6 +15,7 @@ similar); paid components only with the owner's approval.
 | Motion | 15.0.1 | https://github.com/motiondivision/motion | MIT | The podium island's animation (`src/islands/podium/`): only `motion/mini`'s animate and Motion's spring, about 4 KB gzip (the React components with LazyMotion were about 31 KB, too much for ADR 0010) |
 | Tailwind CSS (generated CSS only) | 4.3.5 | https://github.com/tailwindlabs/tailwindcss | MIT | `src/styles/islands.css` |
 | SiswaSpecs mascot in 3D (pictures) | 2026-12-28 | Made for the site owner (`scripts/mascot/`, docs/specs/mascot-3d.md), after their SiswaVariant2 artwork of 2026-12-12 | Owned by the site owner | Every mascot on the site: `assets/brand/siswa-mascot*.webp` and `mascot-*.webp`. The way the frames are played and the eyes move (`src/lib/siswa-motion.ts`) comes from the SiswaVariant2 package |
+| pdf.js (`pdfjs-dist`, build for older browsers) | 6.5.438 | https://github.com/mozilla/pdf.js | Apache-2.0; its two picture decoders JBIG2 (BSD-3-Clause, from PDFium) and OpenJPEG (BSD-2-Clause) keep their own licence files | Turns a partner shop's SSM certificate from PDF into a picture, in the shop's browser (`rakan-ssm.js`, docs/specs/ssm-certificate.md). `dist/vendor/pdfjs/`, about 550 KB gzip, downloaded only when a shop chooses a PDF; the decoders only for a scanned PDF that needs them |
 | Bricolage Grotesque, Geist (Latin variable fonts, Fontsource) | 5.3.1 | https://fontsource.org | SIL OFL 1.1 | Every page, from `vendor/fonts/` (ADR 0016) |
 
 ## Build and test only (not shipped)

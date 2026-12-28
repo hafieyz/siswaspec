@@ -1,0 +1,36 @@
+/* The SSM certificate in the admin (admin-ssm.js): the picture beside what it
+   must match, on Today, and the ready messages. The rest is admin.css. */
+.sm-duo { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.sm-look { display: grid; gap: 10px; justify-items: start; min-width: 0; }
+.sm-look > p { margin: 0; }
+.sm-look > .outline { min-height: 44px; border-radius: 9px; font-size: .9rem; font-weight: 600; }
+.sm-page { display: grid; gap: 8px; width: 100%; margin: 0; padding: 14px 14px 10px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper-2); color: var(--accent-deep); font: inherit; cursor: zoom-in; }
+.sm-page:hover { border-color: var(--control-border); }
+.sm-page > span { font-size: .9rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+/* The same height for every scan, so what to check stays near it. */
+.sm-page img { display: block; width: 100%; max-height: 420px; object-fit: contain; object-position: top; }
+#detail .sm-duo dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+#detail .sm-duo dl > div:first-child { padding-top: 0; border-top: 0; }
+.sm-duo dd { overflow-wrap: anywhere; }
+.sm-duo dd > span { display: block; }
+.sm-duo dd > .outline { min-height: 44px; margin: 8px 0 2px; border-radius: 9px; font-size: .9rem; font-weight: 600; }
+.sm-date .rk-field input { max-width: 15rem; }
+.sm-date .rk-field { margin: 0; }
+.sm-say > * { margin: 0; }
+.sm-say > * + * { margin-top: 10px; }
+.sm-until { font-weight: 600; }
+:is(#rakan, #detail) .rk-ask > p.quiet { font-weight: 400; }
+.rk-cert fieldset .rk-tick, .rk-ask .rk-tick { margin: 0; }
+/* In a step, admin.css makes every line small and grey. */
+#rakan .rk-steps :is(.rk-bubble, .rk-sub) { color: var(--ink); }
+#rakan .rk-steps .rk-error { color: var(--no); font-size: .875rem; }
+#rakan .rk-steps .sm-say > * + * { margin-top: 10px; }
+.rk-steps li > div > .link { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; }
+#rakan .rk-side .rk-inside > .link { min-height: 44px; }
+.sm-big { box-sizing: border-box; width: min(760px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); padding: 14px; border: 1px solid var(--rule); border-radius: 16px; background: var(--card); color: var(--ink); }
+.sm-big[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 14px; }
+.sm-big::backdrop { background: oklch(10% .01 60 / .65); }
+.sm-frame { min-height: 0; overflow: auto; border-radius: 9px; background: var(--paper-2); }
+.sm-frame img { display: block; width: 100%; height: auto; }
+.sm-frame.zoomed img { width: 220%; }
+@media (max-width: 560px) { .sm-duo { grid-template-columns: minmax(0, 1fr); } }
