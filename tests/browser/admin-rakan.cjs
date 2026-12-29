@@ -744,7 +744,7 @@ const parts = {
     await press(p, 'Save');
     check(await says(p, 'Shop card saved.'), 'the shop card is saved');
     const d = api.writes.at(-1).body;
-    check(d.rev === 2 && same(d.content, { name: 'Laptop Contoh', place: 'Cheras, Kuala Lumpur', hours: 'Mo 10:00-19:00; Tu 10:00-18:00; We-Su off', phone: '03-9123 4567', whatsapp: '012-345 6789', services: [{ key: 'windows', priceRm: 50 }, { key: 'ssd', priceRm: null }], pricesOn: null, offer: { ms: '10% diskaun', en: null, code: 'UPTM10' }, photos: [{ id: 'c'.repeat(32), label: 'counter' }] }), `exactly what was typed is sent (${JSON.stringify(d)})`);
+    check(d.rev === 2 && same(d.content, { name: 'Laptop Contoh', place: 'Cheras, Kuala Lumpur', hours: 'Mo 10:00-19:00; Tu 10:00-18:00; We-Su off', phone: '03-9123 4567', whatsapp: '012-345 6789', services: [{ key: 'windows', priceRm: 50 }, { key: 'ssd', priceRm: null }], pricesOn: null, offer: { ms: '10% diskaun', en: null, code: 'UPTM10' }, photos: [{ id: 'c'.repeat(32), label: 'counter' }], links: {} }), `exactly what was typed is sent (${JSON.stringify(d)})`);
     check(await p.locator('.rk-parts').getByRole('button', { name: 'Date the prices were confirmed', exact: true }).isVisible() && await publish.isDisabled(), 'prices need the date they were confirmed');
     await by(p, 'Date the shop confirmed these prices').fill('2026-12-23');
     check(!await publish.isVisible() && /Save or discard your changes before you publish/.test(await p.textContent('#rakan')), 'unsaved changes cannot be published');
@@ -805,7 +805,7 @@ const parts = {
     check(/laporan November 2026 untuk Laptop Contoh/.test(report) && /Kad dibuka: 61\. WhatsApp: 9\. Arah: 17\. Telefon: 4\. Kod dilihat: 5\./.test(report), `last month's report is ready to send (${report.slice(30, 110)})`);
     await p.locator('.rk-photos li').nth(1).getByRole('button', { name: 'Make main' }).click();
     await press(p, 'Save'); await says(p, 'Shop card saved.');
-    check(same(api.writes.at(-1).body.content.photos.map((x) => x.id[0]), ['b', 'a']) && same({ ...api.writes.at(-1).body.content, photos: 0, phone: 0, whatsapp: 0 }, { ...FULL, photos: 0, phone: 0, whatsapp: 0 }), 'another photo can be the main one, the rest stays as it was');
+    check(same(api.writes.at(-1).body.content.photos.map((x) => x.id[0]), ['b', 'a']) && same({ ...api.writes.at(-1).body.content, photos: 0, phone: 0, whatsapp: 0 }, { ...FULL, photos: 0, phone: 0, whatsapp: 0, links: {} }), 'another photo can be the main one, the rest stays as it was');
     await p.getByRole('button', { name: 'Publish changes' }).waitFor();
     check(/Students see the old version until you publish/.test(await p.textContent('#rakan')), 'a live card keeps its old version until published');
     await toTab(p, 'Period');
