@@ -10,13 +10,27 @@
     Object.assign(app.LINE_ICONS, {
         copy: [['rect', { x: 9, y: 9, width: 11, height: 11, rx: 2 }], ['path', { d: 'M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1' }]],
         close: [['path', { d: 'M6 6l12 12M18 6L6 18' }]],
-        toolbox: [['rect', { x: 3, y: 8, width: 18, height: 12, rx: 2 }], ['path', { d: 'M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13.500h18M10.500 12v3h3v-3' }]]
+        toolbox: [['rect', { x: 3, y: 8, width: 18, height: 12, rx: 2 }], ['path', { d: 'M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13.500h18M10.500 12v3h3v-3' }]],
+        clock: [['circle', { cx: 12, cy: 12, r: 9 }], ['path', { d: 'M12 7v5l3 2' }]],
+        photo: [['rect', { x: 3, y: 4, width: 18, height: 16, rx: 2 }], ['circle', { cx: 9, cy: 10, r: 1.6 }], ['path', { d: 'M21 16l-5-5-9 9' }]],
+        // One for each service, drawn for this card.
+        's-windows': [['path', { d: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' }]],
+        's-ssd': [['rect', { x: 5, y: 3, width: 14, height: 18, rx: 2 }], ['path', { d: 'M9 17h6M9 7h6v5H9z' }]],
+        's-ram': [['path', { d: 'M3 7h18v9H3zM7.5 10v3M12 10v3M16.5 10v3M6 16v3M10 16v3M14 16v3M18 16v3' }]],
+        's-battery': [['rect', { x: 2, y: 7, width: 16, height: 10, rx: 2 }], ['path', { d: 'M22 11v2M6 10.5v3M10 10.5v3' }]],
+        's-screen': [['rect', { x: 4, y: 4, width: 16, height: 12, rx: 1 }], ['path', { d: 'M2 20h20M12 4l-2 4 3.5 2L12 13' }]],
+        's-keyboard': [['rect', { x: 2, y: 6, width: 20, height: 12, rx: 2 }], ['path', { d: 'M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8' }]],
+        's-cleaning': [['path', { d: 'M12 3s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.2 12 3 12 3zM9.5 14a2.5 2.5 0 0 0 2.5 2.5' }]],
+        's-data': [['path', { d: 'M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM12 16v-5M9.5 13l2.5-2.5 2.5 2.5' }]],
+        's-used-check': [['circle', { cx: 11, cy: 11, r: 7 }], ['path', { d: 'M20.5 20.5L16 16M8 11l2 2 4-4' }]],
+        's-software': [['rect', { x: 3, y: 4, width: 18, height: 16, rx: 2 }], ['path', { d: 'M3 8.5h18M12 11.5v5M9.5 14l2.5 2.5 2.5-2.5' }]]
     });
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
     const hover = window.matchMedia('(hover: hover)');
 
     const shown = new Set(); // shops whose code this visitor has opened
     const chosen = new Map(); // cards this visitor opened or closed: kept through a search
+    let statuses = [];       // the open or closed line of each card on the page
     let drawn = '';          // what is on the page now, so a redraw of the list leaves the cards alone
 
     const photoUrl = (p, ph, size) => `${API_BASE}/api/partners/${encodeURIComponent(p.id)}/photo/${encodeURIComponent(ph.id)}?size=${size}`;
@@ -30,6 +44,8 @@
     // A partner without premises (docs/specs/shops-without-premises.md): p.reach.
     const noShop = () => el('p', { class: 'rakan-noshop' }, [icon('toolbox'), tr('rakan.no-shop')]);
     const chatUrl = (p) => (/^60\d{8,10}$/.test(p.whatsapp || '') ? `https://wa.me/${p.whatsapp}?text=${encodeURIComponent(tr('rakan.whatsapp-text') + ' ')}` : null);
+
+    const serviceUrl = (p, name) => (chatUrl(p) ? chatUrl(p).split('?')[0] + '?text=' + encodeURIComponent(tr('rakan.whatsapp-service', { service: name.charAt(0).toLowerCase() + name.slice(1) }) + ' ') : null);
 
     // --- The large photo view ------------------------------------------------
     let view = null;
@@ -139,19 +155,58 @@
         ]);
     }
 
-    function services(p) {
-        const price = (s) => (p.askPrice ? tr('rakan.ask') : s.priceRm ? 'RM' + s.priceRm : tr('rakan.quote'));
-        const priced = !p.askPrice && p.services.some((s) => s.priceRm);
+    // Old prices (askPrice) are not shown. Those with a price come first.
+    const pricesOf = (p) => (p.askPrice ? [] : p.services.filter((s) => s.priceRm));
+
+    function services(p, hours) {
+        const list = pricesOf(p), priced = list.length > 0, chat = chatUrl(p);
+        const rest = p.services.filter((s) => !list.includes(s));
+        const row = (s) => {
+            const name = word('rakan.s-' + s.key, 'rakan.p-other'), price = list.includes(s) ? 'RM' + s.priceRm : '';
+            const inside = [icon(app.LINE_ICONS['s-' + s.key] ? 's-' + s.key : 'wrench'), el('span', null, [el('span', { text: name }), price ? el('b', { text: price }) : null]), chat && !price ? icon('whatsapp', 'rakan-go') : null];
+            if (!chat) return el('li', null, [el('div', null, inside)]);
+            const a = el('a', { href: serviceUrl(p, name), target: '_blank', rel: 'noopener noreferrer',
+                'aria-label': tr('rakan.tap-name', { service: price ? `${name}, ${price}` : name, name: p.name }) }, inside);
+            a.addEventListener('click', () => count(p, 'whatsapp'));
+            return el('li', null, [a]);
+        };
+        const how = [rest.length ? tr(priced ? 'rakan.some-quote' : 'rakan.all-quote') : '', chat ? tr('rakan.tap') : ''].filter(Boolean).join(' ');
         const day = priced && p.pricesOn ? new Date(p.pricesOn + 'T12:00:00') : null;
         const date = day && !isNaN(day) ? day.toLocaleDateString(app.locale(), { day: 'numeric', month: 'short', year: 'numeric' }) : '';
         return el('div', { class: 'rakan-services' }, [
-            el('h4', { text: tr('rakan.prices') }),
-            el('dl', null, p.services.map((s) => el('div', null, [
-                el('dt', { text: word('rakan.s-' + s.key, 'rakan.p-other') }), el('dd', { text: price(s) })]))),
+            el('div', { class: 'rakan-head' }, [
+                el('h4', { text: tr(priced ? 'rakan.prices' : 'rakan.services') }),
+                hours ? el('p', { class: 'rakan-hours' }, [icon('clock'), hours]) : null]),
+            how ? el('p', { class: 'rakan-how', text: how }) : null,
+            el('ul', null, list.concat(rest).map(row)),
             priced ? el('p', { class: 'shop-extra', text: tr('rakan.labour') + (date ? ' ' + tr('rakan.from-shop', { date }) : '') }) : null,
             p.reach ? el('p', { class: 'rakan-safe' }, [el('b', { text: tr('rakan.safe-title') }), tr('rakan.safe')]) : null
         ]);
     }
+
+    // "10 servis, dari RM30": what the button opens.
+    function inside(p) {
+        const n = p.services.length, list = pricesOf(p);
+        const services = n === 1 ? tr('rakan.open-one') : tr('rakan.open', { n });
+        return list.length ? tr('rakan.open-from', { services, price: Math.min(...list.map((s) => s.priceRm)) }) : services;
+    }
+
+    // Open or closed now. Kept right while the page stays open.
+    function status(p) {
+        const line = el('p', { class: 'rakan-now' });
+        const put = () => {
+            const now = ShopInfo.nowText(p.hours, I18n.lang, Date.now(), !!p.reach);
+            line.hidden = !now;
+            if (!now) return;
+            line.classList.toggle('is-shut', !now.open);
+            line.replaceChildren(el('i', { 'aria-hidden': 'true' }), el('span', null, [el('b', { text: now.lead }), ', ' + now.rest]));
+        };
+        put();
+        if (line.hidden) return null;
+        statuses.push(put);
+        return line;
+    }
+    setInterval(() => statuses.forEach((put) => put()), 60000);
 
     function badge(note) {
         const b = el('button', { type: 'button', class: 'rakan-badge', 'aria-label': tr('rakan.badge-label') }, [
@@ -193,23 +248,29 @@
             return a;
         };
 
-        const node = el('article', { class: 'rakan-card glass-panel' + (p.photos.length ? ' has-photo' : '') });
+        const node = el('article', { class: 'rakan-card glass-panel' + (p.photos.length ? ' has-photo' : '') + (pricesOf(p).length ? ' is-priced' : '') });
         const cover = p.photos.length ? el('button', { type: 'button', class: 'rakan-photo', 'aria-label': tr('rakan.photos-name', { n: p.photos.length, name: p.name }) }, [
             el('img', { src: photoUrl(p, p.photos[0], 'card'), alt: '', decoding: 'async' }),
             p.photos.length > 1 ? el('span', { 'aria-hidden': 'true', text: tr('rakan.photos', { n: p.photos.length }) }) : null]) : null;
-        const small = p.photos.length > 1 ? el('div', { class: 'rakan-thumbs' }, p.photos.map((ph, i) =>
-            thumb(p, ph, tr('rakan.photo-name', { name: p.name, label: photoLabel(ph) }), () => openPhoto(p, i)))) : null;
+        // Open, the cover is a background: the photos are opened from here.
+        const many = p.photos.length > 1;
+        const see = cover ? el('button', { type: 'button', class: 'rakan-see', 'aria-label': `${many ? tr('rakan.photos', { n: p.photos.length }) : tr('rakan.see')}, ${p.name}` },
+            [icon('photo'), el('span', { text: many ? tr('rakan.photos', { n: p.photos.length }) : tr('rakan.see') })]) : null;
+        if (see) see.onclick = () => openPhoto(p, 0);
+        const small = cover ? el('div', { class: 'rakan-pics' + (many ? ' is-many' : '') }, [
+            many ? el('div', { class: 'rakan-thumbs' }, p.photos.map((ph, i) =>
+                thumb(p, ph, tr('rakan.photo-name', { name: p.name, label: photoLabel(ph) }), () => openPhoto(p, i)))) : null, see]) : null;
         if (cover) {
             cover.onclick = () => openPhoto(p, 0);
             // No photo to show: the plain card, not an empty box.
-            cover.firstChild.addEventListener('error', () => { cover.remove(); if (small) small.remove(); node.classList.remove('has-photo'); });
+            cover.firstChild.addEventListener('error', () => { cover.remove(); small.remove(); node.classList.remove('has-photo'); });
         }
 
-        const summary = el('summary', { 'aria-label': tr('rakan.open-name', { name: p.name }) }, [
-            el('span', { class: 'pill-more' }, [el('span', { text: tr('rakan.open') }), el('b', null, [icon('chevron')])])]);
-        const details = el('details', null, [summary, el('div', { class: 'rakan-body' }, [
-            services(p),
-            offer || hours ? el('div', { class: 'rakan-side' }, [offer ? offerBox(p, offer) : null, hours ? el('p', { class: 'shop-extra', text: hours }) : null]) : null])]);
+        const summary = el('summary', { 'aria-label': `${inside(p)}, ${p.name}` }, [
+            el('span', { class: 'pill-more' }, [el('span', { text: inside(p) }), el('b', null, [icon('chevron')])])]);
+        const details = el('details', null, [summary, small, el('div', { class: 'rakan-body' }, [
+            services(p, hours),
+            offer ? el('div', { class: 'rakan-side' }, [offerBox(p, offer)]) : null])]);
         const set = (open) => {
             details.open = open;
             node.classList.toggle('is-open', open);
@@ -231,13 +292,12 @@
                 el('div', { class: 'rakan-info' }, [
                     p.reach ? noShop() : null,
                     el('p', { class: 'shop-meta', text: place }),
-                    closed ? el('p', { class: 'rakan-closed', text: closed }) : null,
+                    closed ? el('p', { class: 'rakan-closed', text: closed }) : status(p),
                     offer ? el('p', { class: 'rakan-line' }, [el('span', { text: tr('rakan.offer-line') }), ' ' + offer]) : null]),
                 el('div', { class: 'rakan-acts' }, [
                     chat ? link('whatsapp', 'whatsapp', chat, 'WhatsApp', tr('rakan.whatsapp-name', { name: p.name }), true) : null,
                     p.reach ? null : link('directions', 'pin', ShopInfo.directionsUrl(p), tr('shops.directions'), tr('shops.directions-to', { name: p.name })),
-                    tel ? link('phone', 'phone', tel, tr('shops.call'), tr('shops.call-name', { name: p.name })) : null]),
-                small]),
+                    tel ? link('phone', 'phone', tel, tr('shops.call'), tr('shops.call-name', { name: p.name })) : null])]),
             details]);
         set(startOpen);
         return node;
@@ -251,6 +311,7 @@
         const key = JSON.stringify([from && from.name, searched, partners.map((p) => [p.id, p.km, closedText(p)]), feePaid]);
         if (key === drawn) return;
         drawn = key;
+        statuses = [];
         const note = el('p', { class: 'rakan-note', tabindex: '-1', text: tr(feePaid ? 'rakan.paid' : 'rakan.trial') });
         box.replaceChildren(
             el('h2', { id: 'rakan-heading', text: searched ? tr('rakan.found') : tr('rakan.near', { name: from.name }) }), note,

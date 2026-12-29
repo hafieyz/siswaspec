@@ -42,6 +42,40 @@ test('no raw day code from the shop list reaches the page', () => {
   for (const t of shown) assert.doesNotMatch(t, /\b(Mo|Tu|We|Th|Fr|Sa|Su|PH)\b|;/);
 });
 
+test('open or closed now, in Malaysian time, and what comes next', () => {
+  // 2026-12-28 is a Monday. Times are Malaysian.
+  const at = (day, time) => Date.parse(`2026-12-${day}T${time}:00+08:00`);
+  const DAILY = 'Mo-Su 10:00-21:30', WEEK = 'Mo-Fr 09:00-18:00; Sa 09:00-13:00; Su off; PH off', BREAK = 'Fr 09:00-12:30; Fr 14:30-18:00';
+  const cases = [
+    [DAILY, at(28, '09:59'), 'Tutup sekarang, buka 10:00 pagi', 'Closed now, opens 10:00 am'],
+    [DAILY, at(28, '10:00'), 'Buka sekarang, tutup 9:30 malam', 'Open now, closes 9:30 pm'],
+    [DAILY, at(28, '21:29'), 'Buka sekarang, tutup 9:30 malam', 'Open now, closes 9:30 pm'],
+    [DAILY, at(28, '21:30'), 'Tutup sekarang, buka esok 10:00 pagi', 'Closed now, opens tomorrow 10:00 am'],
+    [DAILY, at(29, '00:10'), 'Tutup sekarang, buka 10:00 pagi', 'Closed now, opens 10:00 am'],
+    [WEEK, at(26, '13:00'), 'Tutup sekarang, buka Isnin 9:00 pagi', 'Closed now, opens Monday 9:00 am'],
+    [WEEK, at(27, '12:00'), 'Tutup sekarang, buka esok 9:00 pagi', 'Closed now, opens tomorrow 9:00 am'],
+    ['We-Mo 11:00-20:00', at(28, '12:00'), 'Buka sekarang, tutup 8:00 malam', 'Open now, closes 8:00 pm'],
+    ['We-Mo 11:00-20:00', at(29, '12:00'), 'Tutup sekarang, buka esok 11:00 pagi', 'Closed now, opens tomorrow 11:00 am'],
+    ['Sa,Su 08:00-15:00', at(28, '12:00'), 'Tutup sekarang, buka Sabtu 8:00 pagi', 'Closed now, opens Saturday 8:00 am'],
+    ['Mo 08:00-15:00', at(28, '16:00'), 'Tutup sekarang, buka Isnin 8:00 pagi', 'Closed now, opens Monday 8:00 am'],
+    [BREAK, at(25, '13:00'), 'Tutup sekarang, buka 2:30 petang', 'Closed now, opens 2:30 pm'],
+  ];
+  for (const [raw, when, ms, en] of cases) {
+    for (const [lang, want] of [['ms', ms], ['en', en]]) {
+      const got = S.nowText(raw, lang, when);
+      assert.equal(`${got.lead}, ${got.rest}`, want, raw);
+      assert.equal(got.open, /^(Buka|Open)/.test(want));
+    }
+  }
+  const no = (when, lang) => { const t = S.nowText(DAILY, lang, when, true); return `${t.lead}, ${t.rest}`; };
+  assert.equal(no(at(28, '12:00'), 'ms'), 'Ada servis sekarang, hingga 9:30 malam');
+  assert.equal(no(at(28, '22:00'), 'ms'), 'Tiada servis sekarang, mula esok 10:00 pagi');
+  assert.equal(no(at(28, '12:00'), 'en'), 'Available now, until 9:30 pm');
+  assert.equal(no(at(28, '22:00'), 'en'), 'Not available now, back tomorrow 10:00 am');
+  for (const raw of [null, '', '24/7', 'Mo-Fr 09:00-18:00; ask', 'Sa-Th 10:00-06:30', 'Su off', 'PH 09:00-12:00'])
+    assert.equal(S.nowText(raw, 'ms', at(28, '12:00')), null, String(raw));
+});
+
 test('phone links hold digits and one leading plus only', () => {
   assert.equal(S.telHref('+60 19 313 1562'), 'tel:+60193131562');
   assert.equal(S.telHref('07-2277340'), 'tel:072277340');
