@@ -22,8 +22,17 @@ const snap = (t) => t.p.$eval('.hero-mascot canvas', (c) => {
   const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
   let h = 0, ink = 0;
   for (let i = 0; i < d.length; i += 4) { h = (h * 31 + d[i] + d[i + 1] * 3 + d[i + 3] * 7) >>> 0; if (d[i + 3] > 0) ink++; }
-  return { h, ink };
+  return { h, ink, full: c.width === Math.round(c.clientWidth * devicePixelRatio) };
 });
+// Looks again until the picture is as asked, or gives back the last one after
+// 10 seconds. "Ready" only means that the mascot's pictures have loaded: the
+// canvas is empty until the first drawing, later still on a busy machine.
+const until = async (t, ok) => {
+  let s = await snap(t);
+  for (const end = Date.now() + 10000; !ok(s) && Date.now() < end; s = await snap(t)) await t.p.waitForTimeout(50);
+  return s;
+};
+const drawn = (t) => until(t, (s) => s.ink > 500 && s.full);
 const sheetRequests = (t, name = 'siswa-mascot') => t.p.evaluate((n) => performance.getEntriesByType('resource').filter((e) => e.name.endsWith('/' + n + '.webp')).length, name);
 // The nine twinkling sparks (owner's Choice 2 mockup, 2026-12-12).
 const sparks = (t) => t.p.$$eval('.hero-spark', (els) => els.map((e) => { const cs = getComputedStyle(e); const r = e.getBoundingClientRect(); return { anim: cs.animationName, w: r.width, star: getComputedStyle(e, '::before').content }; }));
@@ -60,8 +69,9 @@ const sparks = (t) => t.p.$$eval('.hero-spark', (els) => els.map((e) => { const 
     check(await sheetRequests(t, 'siswa-mascot-hd') === 1, 'desktop: the hero loads the full-size sheet (384px frames)');
     const sp = await sparks(t);
     check(sp.length === 9 && sp.every((x) => x.anim === 'hero-twinkle' && x.w > 0 && /\u2726|✦/.test(x.star)), `desktop: nine sparks twinkle around the mascot (${sp.length}, ${sp[0] && sp[0].anim})`);
-    const a = await snap(t); await t.p.waitForTimeout(700); const b = await snap(t);
-    check(a.ink > 500 && a.h !== b.h, 'the mascot moves');
+    const poses = new Set([(await drawn(t)).h]);
+    for (let i = 0; i < 3; i++) poses.add((await until(t, (s) => s.ink > 500 && !poses.has(s.h))).h);
+    check(poses.size === 4, `the mascot moves (${poses.size} different pictures of 4)`);
     check(await bubble(t) === 'Hai, saya SiswaSpecs!', 'it greets');
 
     await t.p.focus('#hero-input');
@@ -159,7 +169,7 @@ const sparks = (t) => t.p.$$eval('.hero-spark', (els) => els.map((e) => { const 
     const t = await page(browser, { reduced: true });
     check(await ready(t), 'reduced motion: the mascot shows');
     await t.p.mouse.move(10, 10);
-    const a = await snap(t); await t.p.mouse.move(1000, 600); await t.p.waitForTimeout(700); const b = await snap(t);
+    const a = await drawn(t); await t.p.mouse.move(1000, 600); await t.p.waitForTimeout(700); const b = await snap(t);
     check(a.ink > 500 && a.h === b.h, 'reduced motion: the mascot holds still');
     check((await sparks(t)).every((x) => x.anim === 'none'), 'reduced motion: the sparks hold still');
     await t.ctx.close();
