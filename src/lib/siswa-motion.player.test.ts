@@ -96,6 +96,32 @@ describe('mountAvatar', () => {
     expect(frames.length).toBe(1);
   });
 
+  // The page shows the canvas when it is ready, so it must not be empty then
+  // (2026-12-29: the mascot was gone for two frames when it took over from the
+  // still picture). Hidden, a canvas has no size: its box says how big it will be.
+  it.each([false, true])('is drawn, at the size of its box, before it says it is ready (reduced motion: %s)', async (matches) => {
+    vi.stubGlobal('window', { matchMedia: () => ({ matches, addEventListener() {} }), addEventListener() {}, devicePixelRatio: 2 });
+    const canvas = Object.assign(fakeCanvas(), { clientWidth: 0, parentElement: { clientWidth: 305 } });
+    const seen: number[][] = [];
+    mountAvatar(canvas, '/s.webp', { onReady: () => seen.push([draws, canvas.width]) });
+    lastImage.onload?.(); decodeDone();
+    await flush();
+    expect(seen).toEqual([[1, 610]]);
+  });
+
+  it('looks past an island\'s host for its box, but never past a hidden one', async () => {
+    const inside = async (display: string) => {
+      vi.stubGlobal('getComputedStyle', (e: { display: string }) => ({ display: e.display }));
+      const canvas = Object.assign(fakeCanvas(), { clientWidth: 0, parentElement: { clientWidth: 0, display, parentElement: { clientWidth: 66 } } });
+      mountAvatar(canvas, '/s.webp');
+      lastImage.onload?.(); decodeDone();
+      await flush();
+      return canvas.width;
+    };
+    expect(await inside('contents')).toBe(66);
+    expect(await inside('none')).toBe(44);
+  });
+
   it('still starts if decode fails', async () => {
     const ready = vi.fn();
     mountAvatar(fakeCanvas(), '/s.webp', { onReady: ready });
@@ -134,6 +160,7 @@ describe('mountAvatar with an accessory', () => {
     const player = mountAvatar(canvas, '/s.webp', { decorate: (...a) => { order.push('cloth'); seen.push(a); } });
     lastImage.onload!(); decodeDone();
     await flush(); await flush();
+    order.length = seen.length = 0; // the first drawing, before it is shown
     frames.shift()!(1000);
     expect(order.filter((x, i) => x !== order[i - 1])).toEqual(['fur', 'cloth', 'eye']);
     const [, layers, pose, px] = seen[0] as [unknown, { index: number }[], number[], number];

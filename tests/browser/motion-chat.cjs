@@ -65,7 +65,28 @@ async function askAndWait(t, text) {
 }
 const chipLabels = (t) => t.p.$$eval('.ai-followups .ai-chip', (els) => els.map((e) => e.textContent.trim()));
 
-module.exports = { sse, L, tool, say, run, page, askAndWait, chipLabels, check, failures };
+// Notes what is on a mascot's canvas at the very moment it is shown, before the
+// screen gets it: painted pixels, and whether it is drawn at its shown size.
+// Call it before the page loads, then read window.__shown.
+const noteShown = (p) => p.addInitScript(() => {
+  window.__shown = [];
+  new MutationObserver((all) => {
+    for (const { target: c } of all) {
+      if (c.tagName !== 'CANVAS' || c.hidden) continue;
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let ink = 0;
+      for (let i = 3; i < d.length; i += 4) if (d[i] > 0) ink++;
+      window.__shown.push({ ink, px: c.width, css: c.clientWidth });
+    }
+  }).observe(document, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+});
+// It was shown this many times, each time already drawn and sharp.
+const neverBlank = async (p, times) => {
+  const shown = await p.evaluate(() => ({ dpr: devicePixelRatio, all: window.__shown }));
+  return [shown.all.length === times && shown.all.every((x) => x.ink > x.px * x.px * 0.2 && x.px === Math.round(x.css * shown.dpr)), JSON.stringify(shown.all)];
+};
+
+module.exports = { sse, L, tool, say, run, page, askAndWait, chipLabels, noteShown, neverBlank, check, failures };
 
 // The toast showing now, whichever shows it: Sonner (the toaster island) or
 // the fallback #toast, used until the island has mounted (toaster.cjs).

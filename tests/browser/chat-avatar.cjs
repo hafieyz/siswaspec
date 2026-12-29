@@ -8,7 +8,7 @@
 // - Until the sprite sheet loads (or if it never does) the sparkle shows.
 // - Decoration only: aria-hidden, the title names the AI.
 const { chromium } = require('playwright');
-const { say, run, page, askAndWait, check, failures } = require('./motion-chat.cjs');
+const { say, run, page, askAndWait, noteShown, check, failures } = require('./motion-chat.cjs');
 
 const recordMoods = (p) => p.addInitScript(() => {
   window.__moods = [];
@@ -28,13 +28,15 @@ const ready = (t) => t.p.waitForSelector('.ai-avatar canvas[data-avatar-ready]:n
 
   // ---- Desktop: moods, size, animation
   {
-    const t = await page(browser, { before: recordMoods, bodies: [run(say('Ini cadangan saya.')), run(say('Ringkas.'))] });
+    const t = await page(browser, { before: async (p) => { await recordMoods(p); await noteShown(p); }, bodies: [run(say('Ini cadangan saya.')), run(say('Ringkas.'))] });
     await askAndWait(t, 'Kejuruteraan RM3000');
     const moods = await t.p.evaluate(() => window.__moods.join(' > '));
     check(moods === 'thinking > replying > thinking > idle', `the mood follows the answer: thinking, replying, then idle (${moods})`);
     check(await t.p.evaluate(() => document.body.dataset.avatarMood) === 'idle', 'the mood is kept on <body data-avatar-mood> for a late island');
 
     check(await ready(t), 'the mascot loads and replaces the sparkle');
+    const shown = await t.p.evaluate(() => window.__shown.filter((x) => x.css === 66));
+    check(shown.length === 1 && shown[0].px === 66 && shown[0].ink > 800, `it is drawn before it is shown, so the square is never empty (${JSON.stringify(shown)})`);
     check(!(await t.p.$('.ai-avatar .ai-avatar-sparkle')), 'the sparkle is gone once the mascot shows');
     const box = await t.p.$eval('.ai-avatar canvas', (c) => { const r = c.getBoundingClientRect(); return { w: r.width, h: r.height, px: c.width, aria: c.getAttribute('aria-hidden'), host: c.closest('.ai-avatar').getAttribute('aria-hidden') }; });
     check(box.w === 66 && box.h === 66, `beside the answer the mascot is a 66px square (${box.w}x${box.h})`);
@@ -42,7 +44,8 @@ const ready = (t) => t.p.waitForSelector('.ai-avatar canvas[data-avatar-ready]:n
     check(box.aria === 'true' && box.host === 'true', 'the mascot is decoration for screen readers');
     // Narrower: in the header, 44px. Chat baharu (44px) sets the band's
     // height, and the mascot fits inside it.
-    await t.p.setViewportSize({ width: 800, height: 800 }); await t.p.waitForTimeout(250);
+    await t.p.setViewportSize({ width: 800, height: 800 });
+    await t.p.waitForFunction(() => { const c = document.querySelector('.ai-answer-head .ai-avatar canvas'); return c && c.width === c.clientWidth; }, null, { timeout: 10000 }).catch(() => {}); // its next drawing
     const small = await t.p.$eval('.ai-answer-head .ai-avatar canvas', (c) => ({ w: c.getBoundingClientRect().width, px: c.width })).catch(() => null);
     check(small && small.w === 44 && small.px === 44, `in the header it is a 44px square, drawn at that size (${JSON.stringify(small)})`);
     const band = await t.p.evaluate(() => {
@@ -53,9 +56,11 @@ const ready = (t) => t.p.waitForSelector('.ai-avatar canvas[data-avatar-ready]:n
     check(await t.p.$eval('.ai-answer-title', (e) => e.textContent.trim()) === 'SiswaSpecs AI', 'the title still reads "SiswaSpecs AI"');
     await t.p.setViewportSize({ width: 1366, height: 800 }); await t.p.waitForTimeout(250);
 
-    const a = await snap(t); await t.p.waitForTimeout(700); const b = await snap(t);
+    const a = await snap(t);
     check(a.ink > 200, `the canvas shows the mascot (${a.ink} painted pixels)`);
-    check(a.h !== b.h, 'the mascot moves');
+    const poses = new Set([a.h]);
+    for (const end = Date.now() + 10000; poses.size < 4 && Date.now() < end;) { await t.p.waitForTimeout(50); poses.add((await snap(t)).h); }
+    check(poses.size === 4, `the mascot moves (${poses.size} different pictures of 4)`);
 
     // The canvas follows the bridge mood.
     await t.p.evaluate(() => advisor.tellAvatar('thinking'));

@@ -129,9 +129,17 @@ export function mountAvatar(canvas: HTMLCanvasElement, src: string, { reducedQue
   listen('pointercancel', () => { pointer = null; });
   listen('pointerout', (e) => { if (!e.relatedTarget) pointer = null; });
 
+  // The canvas has no size while it is hidden, but it will fill its box: the
+  // element round it, past an island's host, which has no box (mount.tsx).
+  function boxWidth(): number {
+    let box = canvas.parentElement;
+    while (box && !box.clientWidth && getComputedStyle(box).display === 'contents') box = box.parentElement;
+    return box?.clientWidth || 44;
+  }
+
   // Backing store: the shown size times the pixel ratio (at least 1px).
   function fit(): number {
-    const px = Math.max(1, Math.round((canvas.clientWidth || 44) * (window.devicePixelRatio || 1)));
+    const px = Math.max(1, Math.round((canvas.clientWidth || boxWidth()) * (window.devicePixelRatio || 1)));
     if (canvas.width !== px) { canvas.width = px; canvas.height = px; }
     return px / SPACE;
   }
@@ -231,6 +239,9 @@ export function mountAvatar(canvas: HTMLCanvasElement, src: string, { reducedQue
     cell = Math.floor(width / COLS);
     if (!cell) return;
     ready = true;
+    // Drawn first, then shown: an empty canvas in place of the still picture
+    // is a blink (2026-12-29).
+    if (reduced.matches) still(); else draw(sample(mode, 0));
     canvas.dataset.avatarReady = 'true';
     onReady?.();
     update();
