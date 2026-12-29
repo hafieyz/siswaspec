@@ -105,9 +105,13 @@ const parts = {
   // ---- "Berhenti"
   stop: async (b) => {
     const t = await open(b, { width: 1280 });
-    await t.p.fill('#hero-input', 'Bajet RM3000'); await t.p.click('.hero-ask-send');
+    await t.p.fill('#hero-input', 'Bajet RM3000');
+    // 300 ms between the two taps by the page's clock, which stands still
+    // meanwhile: a busy machine once took 800 ms, and that is a real stop.
+    await t.p.evaluate(() => { const real = Date.now, at = Date.now(); Date.now = () => at; window.__after = (ms) => { Date.now = () => at + ms; document.querySelector('.hero-ask-send').click(); Date.now = real; }; });
+    await t.p.click('.hero-ask-send');
     await t.p.waitForFunction(() => document.querySelector('.hero-ask-send').type === 'button');
-    await t.p.evaluate(() => document.querySelector('.hero-ask-send').click());
+    await t.p.evaluate(() => window.__after(300));
     check(await t.p.evaluate(() => advisor.state.status) === 'streaming', 'a double tap on "Tanya" does not stop the answer');
     await push(t, START, TEXT('Maaf, tiada laptop dalam')); await t.p.waitForTimeout(700); await calm(t);
     await t.p.fill('#hero-input', 'soalan lain'); await t.p.press('#hero-input', 'Enter'); await t.p.waitForTimeout(80);
