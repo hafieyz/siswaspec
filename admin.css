@@ -647,6 +647,14 @@ fieldset .rk-field + .rk-field, fieldset .rk-field { margin-top: 10px; }
 :is(#rakan, #detail) .rk-diff tbody th { font-weight: 400; }
 .rk-diff small { display: block; font-weight: 600; }
 .rk-diff b { display: inline-block; padding: 1px 5px; margin-left: -5px; border-radius: 5px; background: var(--accent-wash); font-weight: 600; }
+/* A shop's new links, to open one by one. */
+:is(#rakan, #detail) h4:has(+ .rk-tocheck) { margin: 0 0 4px; font-size: 1rem; }
+.rk-tocheck { margin: 0; padding: 0; list-style: none; }
+.rk-tocheck li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
+.rk-tocheck svg { width: 20px; height: 20px; color: var(--ink-2); }
+:is(#rakan, #detail) .rk-tocheck .link { display: block; min-height: 44px; box-sizing: border-box; margin: 0; padding: 14px 0 4px; font-size: 1rem; overflow-wrap: anywhere; }
+.rk-tocheck small { display: block; color: var(--ink-2); font-size: .8125rem; }
+.rk-tocheck + p { margin: 10px 0 0; }
 .rk-inside > .link { display: inline-flex; align-items: center; min-height: 44px; }
 .rk-cover { font-size: .875rem; font-weight: 600; }
 
@@ -974,6 +982,9 @@ fieldset .rk-field + .rk-field, fieldset .rk-field { margin-top: 10px; }
 #rakan .rk-preview dd { flex: none; font-weight: 600; }
 .rk-calls { display: flex; flex-wrap: wrap; gap: 6px; }
 .rk-calls span { padding: 6px 11px; border-radius: 8px; background: oklch(98% .01 85); color: oklch(27% .03 60); font-size: .85rem; font-weight: 600; }
+.rk-preview .sl { margin-top: -4px; }
+.rk-preview .sl :is(a, .sl-web svg) { color: inherit; }
+@media (hover: hover) { .rk-preview .sl .sl-app:hover { background: oklch(97% .01 85 / .14); } }
 
 .rk-save { position: fixed; z-index: 14; left: calc(50% + 112px); bottom: 22px; display: flex; align-items: center; gap: 8px; width: max-content; padding: 10px 10px 10px 18px; border: 1px solid var(--rule-strong); border-radius: 14px; background: var(--card); box-shadow: 0 10px 34px oklch(24.5% .02 68 / .24); visibility: hidden; transform: translate(-50%, 160%); }
 .rk-save.open { visibility: visible; transform: translate(-50%, 0); }

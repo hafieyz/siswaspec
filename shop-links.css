@@ -1,0 +1,20 @@
+/* A partner shop's website and social accounts, on one line and in one colour
+   (shop-links.js; docs/specs/shop-links.md). Shared by the card, the shop's
+   page and admin; each has the rest in its own stylesheet. */
+.sl { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.25rem; min-width: 0; margin: 0; }
+.sl a { display: inline-flex; align-items: center; min-height: 44px; }
+.sl svg { flex: none; width: 20px; height: 20px; }
+.sl .sl-web { gap: 0.4rem; min-width: 0; max-width: 100%; margin-right: calc(0.35rem + 12px); color: var(--ink); font-size: 0.875rem; font-weight: 600; text-decoration: none; }
+.sl .sl-web svg { color: var(--ink-2); }
+/* A long address ends in dots: the line never breaks a word. */
+.sl-web span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in oklab, currentColor 40%, transparent); }
+/* 12px: the first icon lines up with the words above it, also on its own line. */
+.sl-apps { display: inline-flex; flex: none; margin-left: -12px; }
+.sl .sl-app { justify-content: center; width: 44px; border-radius: 50%; color: var(--ink-2); }
+@media (hover: hover) {
+    .sl a:hover { color: var(--accent-deep); }
+    .sl .sl-app:hover { background: var(--accent-wash); }
+    .sl-web:hover span { text-decoration-color: currentColor; }
+}
+.sl a:active { color: var(--accent-deep); }
+.sl a:focus-visible { outline: 2px solid var(--accent-deep); outline-offset: -2px; border-radius: 8px; }

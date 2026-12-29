@@ -6,14 +6,14 @@
 (function () {
     'use strict';
     const PARTS = {
-        ms: { photos: 'Foto', services: 'Harga servis', offer: 'Tawaran', name: 'Nama kedai', business: 'Nama perniagaan' },
-        en: { photos: 'Photos', services: 'Service prices', offer: 'Student offer', name: 'Shop name', business: 'Business name' }
+        ms: { photos: 'Foto', services: 'Harga servis', offer: 'Tawaran', name: 'Nama kedai', links: 'Laman web dan media sosial', business: 'Nama perniagaan' },
+        en: { photos: 'Photos', services: 'Service prices', offer: 'Student offer', name: 'Shop name', links: 'Website and social media', business: 'Business name' }
     };
     // What a button opens. The first six are the ones our own messages can have.
     const GO = {
         closing: ['Pilih tarikh tutup', 'Choose closing dates'], hours: ['Ubah waktu buka', 'Change the opening hours'], photos: ['Tukar foto', 'Change photos'],
         services: ['Kemas kini harga', 'Update prices'], offer: ['Ubah tawaran', 'Change the offer'], certificate: ['Muat naik sijil', 'Upload the certificate'],
-        name: ['Tukar nama', 'Change the name'], card: ['Lihat kad', 'See the card'], next: ['Sambung tempoh', 'Continue'], fix: ['Betulkan', 'Fix it']
+        name: ['Tukar nama', 'Change the name'], links: ['Ubah pautan', 'Change the links'], card: ['Lihat kad', 'See the card'], next: ['Sambung tempoh', 'Continue'], fix: ['Betulkan', 'Fix it']
     };
     const date = (iso, lang) => new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ms-MY', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z'));
     const part = (key, c) => PARTS[c.lang][key === 'name' && c.goes ? 'business' : key];

@@ -157,6 +157,57 @@ const parts = {
     }
   },
   // Partners without premises: at the campuses they go to, after the shops.
+  async links(browser) {
+    const ALL = { website: 'https://www.kedaicontoh.com.my/servis', facebook: 'kedaicontoh', instagram: 'kedai.contoh', threads: 'kedai.contoh', tiktok: 'kedaicontoh' };
+    const LONG = 'https://perkhidmatan-baiki-komputer-riba-pelajar-contoh.com.my/servis/laptop/pelajar/uptm';
+    const OUT = /kedaicontoh\.com|facebook\.com|instagram\.com|threads\.com|tiktok\.com|contoh\.com\.my/;
+    for (const [lang, width, theme] of [['ms', 1280, 'light'], ['en', 880, 'dark'], ['ms', 768, 'light'], ['en', 390, 'dark'], ['ms', 320, 'light']]) {
+      const ms = lang === 'ms', at = `${lang} ${width}`;
+      const { ctx, p, taps, errors, files } = await open(browser, { lang, width, theme, partners: [partner({ links: ALL }), partner({ id: 'rk-b', lat: 3.14, name: 'Alamat Panjang', hours: null, links: { website: LONG } }), partner({ id: 'rk-c', lat: 3.15, name: 'Tiada Pautan', links: null }), partner({ id: 'rk-d', lat: 3.16, name: 'Tiada Apa', hours: null })], ...noMotion });
+      await ctx.route(OUT, (r) => r.fulfill({ contentType: 'text/html', body: '' }));
+      const card = (n) => p.locator('.rakan-card').nth(n);
+      check(await card(0).locator('.sl a').count() === 5 && await card(0).locator('.sl a:visible').count() === 0, `${at}: a closed card shows no links`);
+      for (const n of [0, 1, 2, 3]) await card(n).locator('summary').click();
+      const line = await card(0).locator('.sl a').evaluateAll((e) => e.map((a) => [a.href, a.textContent, a.getAttribute('aria-label'), a.target, a.rel]));
+      const app = (n) => (ms ? `${n} Kedai Komputer Contoh, dibuka dalam tab baharu` : `Kedai Komputer Contoh on ${n}, opens in a new tab`);
+      const how = ['_blank', 'noopener noreferrer nofollow'];
+      check(JSON.stringify(line) === JSON.stringify([
+        [ALL.website, 'kedaicontoh.com.my/servis', ms ? 'kedaicontoh.com.my/servis. Laman web Kedai Komputer Contoh, dibuka dalam tab baharu' : 'kedaicontoh.com.my/servis. Website of Kedai Komputer Contoh, opens in a new tab', ...how],
+        ['https://www.facebook.com/kedaicontoh', '', app('Facebook'), ...how], ['https://www.instagram.com/kedai.contoh', '', app('Instagram'), ...how],
+        ['https://www.threads.com/@kedai.contoh', '', app('Threads'), ...how], ['https://www.tiktok.com/@kedaicontoh', '', app('TikTok'), ...how]]), `${at}: the address in words, the accounts as icons with names, each in a new tab (${JSON.stringify(line)})`);
+      check(await card(1).locator('.sl a').count() === 1 && await card(1).locator('.rakan-hours').count() === 0, `${at}: links without hours are shown`);
+      check(await card(2).locator('.sl').count() === 0 && await card(2).locator('.rakan-hours').count() === 1 && await card(3).locator('.sl, .rakan-when').count() === 0, `${at}: no links, no line, and no empty place for it`);
+      const fit = await p.evaluate(() => {
+        const box = (e) => e.getBoundingClientRect();
+        return { over: document.documentElement.scrollWidth - innerWidth, out: [...document.querySelectorAll('.rakan-card .sl a')].filter((a) => { const b = box(a), c = box(a.closest('.rakan-services')); return b.right > c.right + 13 || b.left < c.left - 13; }).length,
+          low: [...document.querySelectorAll('.rakan-card .sl a')].map((a) => Math.min(box(a).height, a.className === 'sl-app' ? box(a).width : 99)).sort((a, b) => a - b)[0],
+          cut: (() => { const s = document.querySelectorAll('.rakan-card')[1].querySelector('.sl-web span'); return [s.scrollWidth > s.clientWidth, getComputedStyle(s).textOverflow]; })(),
+          whole: (() => { const s = document.querySelector('.rakan-card .sl-web span'); return s.scrollWidth <= s.clientWidth; })(),
+          lines: [...document.querySelectorAll('.rakan-card')].slice(0, 2).map((c) => box(c.querySelector('.sl-web')).height) };
+      });
+      check(fit.over <= 0 && fit.out === 0 && fit.low >= (width > 860 ? 36 : 44), `${at}: everything fits, and can be tapped (${JSON.stringify(fit)})`);
+      check(fit.whole, `${at}: a normal address is not cut`);
+      if (width < 500) check(fit.cut[0] && fit.cut[1] === 'ellipsis' && fit.lines[1] <= 46, `${at}: a long address ends in dots, on one line (${JSON.stringify(fit)})`);
+      check(!files.some((u) => OUT.test(u)), `${at}: none of those sites is contacted before a tap`);
+      await p.evaluate(axeCore);
+      const bad = await p.evaluate(() => axe.run('#rakan-shops', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] }).then((r) => r.violations.map((v) => v.id + ' ' + v.nodes[0].target)));
+      check(!bad.length && !errors.length && !(await p.evaluate(() => window.__csp.length)), `${at}: axe finds nothing, no errors, no CSP violations (${bad} ${errors})`);
+      if (process.env.SHOTS) for (const n of [0, 1]) await card(n).screenshot({ path: `${process.env.SHOTS}/links-${lang}-${width}-${n}.png` });
+      taps.length = 0;
+      for (const [n, to] of [[0, ALL.website], [2, 'https://www.instagram.com/kedai.contoh']]) {
+        const [pop] = await Promise.all([p.waitForEvent('popup'), card(0).locator('.sl a').nth(n).click()]);
+        await pop.waitForLoadState(); check(pop.url() === to, `${at}: opens ${to}`); await pop.close();
+      }
+      await p.waitForTimeout(100);
+      check(JSON.stringify(taps) === '["rk-1/tap/website","rk-1/tap/social"]' && await isOpen(card(0)), `${at}: taps are counted as website and as social media, no more than that (${taps})`);
+      await ctx.close();
+    }
+    const { ctx, p } = await open(browser, { partners: [goes({ links: { tiktok: 'kedaicontoh' } })], ...noMotion });
+    await p.locator('.rakan-card summary').click();
+    check(await p.locator('.rakan-card .sl a').count() === 1, 'a partner without premises can have links too');
+    await ctx.close();
+  },
+
   async noshop(browser) {
     const now = await browser.newPage(); const today = await now.evaluate(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }).format(new Date())); await now.close();
     for (const [lang, width, theme] of [['ms', 1280, 'light'], ['en', 320, 'dark']]) {
@@ -277,7 +328,7 @@ const parts = {
       const { ctx, p, errors, files } = await open(browser, what === 'odd answer' ? { ...opts, delay: 1 } : opts);
       await p.waitForTimeout(300);
       check(!(await p.isVisible('#rakan-shops')) && (await p.$$('#shop-list .shop-card')).length === 60 && !(await p.$('.rakan-mark')) && errors.length === 0, `${what}: the plain list, nothing else (${errors})`);
-      check(!files.some((u) => /rakan-cards/.test(u)), `${what}: the card files are not downloaded`);
+      check(!files.some((u) => /rakan-cards|shop-links/.test(u)), `${what}: the card files are not downloaded`);
       await ctx.close();
     }
     const slow = await open(browser, { delay: 3000 });

@@ -17,11 +17,11 @@ const XSS = '<img src=x onerror=window.__pwned=1>';
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 const SHOPS = [{ id: 'o-n1', name: 'Bintang Komputer', lat: 3.1277, lon: 101.7375, city: 'Kuala Lumpur', state: 'Kuala Lumpur' }, { id: 'o-n2', name: 'Laptop Jaya', lat: 3.2, lon: 101.7, city: 'Gombak', state: 'Selangor' }];
 const app = (id, extra) => ({ id, shopName: 'Kedai Komputer Bintang', address: '12, Jalan Contoh, Cheras', area: 'Cheras', contactName: 'Contoh', contactPhone: '60123456789', ssm: '202601012345', services: ['windows', 'ssd'], status: 'new', reason: null, repeat: false, createdAt: '2026-12-24T03:14:00Z', ...extra });
-const TAPS = { open: 0, code: 0, whatsapp: 0, directions: 0, phone: 0 };
+const TAPS = { open: 0, code: 0, whatsapp: 0, directions: 0, phone: 0, website: 0, social: 0 };
 const EMPTY = { name: null, place: null, hours: null, phone: null, whatsapp: '60123456789', services: [], pricesOn: null, offer: null, photos: [] };
 const FULL = { name: 'Laptop Contoh', place: 'Cheras, Kuala Lumpur', hours: 'Mo-Sa 10:00-19:00; Su off', phone: '60391234567', whatsapp: '60123456789', services: [{ key: 'windows', priceRm: 50 }, { key: 'screen', priceRm: null }], pricesOn: '2026-09-01', offer: { ms: '10% diskaun', en: null, code: 'UPTM10' }, photos: [{ id: 'a'.repeat(32), label: 'front' }, { id: 'b'.repeat(32), label: 'counter' }] };
 const partner = (id, extra) => ({ id, shopId: null, state: 'draft', rev: 1, contactName: 'Contoh', contactPhone: '60123456789', ssm: '202601012345', address: '12, Jalan Contoh', lat: 3.13, lon: 101.74, notes: '', agreedOn: '2026-12-20', ssmCheckedOn: '2026-12-21', addressCheckedOn: '2026-12-21', plan: 'trial', amountRm: null, paidOn: null, startsOn: null, endsOn: null, endedOn: null, draft: structuredClone(EMPTY), live: null, hasPassword: false, rejectReason: null, sentAt: null, closedUntil: null, taps: { thisMonth: { ...TAPS }, lastMonth: { ...TAPS } }, ...extra });
-const live = (id, extra) => partner(id, { state: 'live', rev: 4, startsOn: '2026-12-01', endsOn: '2027-03-01', draft: structuredClone(FULL), live: structuredClone(FULL), taps: { thisMonth: { ...TAPS, open: 86 }, lastMonth: { open: 61, code: 5, whatsapp: 9, directions: 17, phone: 4 } }, ...extra });
+const live = (id, extra) => partner(id, { state: 'live', rev: 4, startsOn: '2026-12-01', endsOn: '2027-03-01', draft: structuredClone(FULL), live: structuredClone(FULL), taps: { thisMonth: { ...TAPS, open: 86 }, lastMonth: { open: 61, code: 5, whatsapp: 9, directions: 17, phone: 4, website: 0, social: 0 } }, ...extra });
 
 // Without premises (docs/specs/shops-without-premises.md): no address, no pin.
 const GOES = { address: null, lat: null, lon: null, reach: { ways: ['visit', 'campus'], campuses: ['uptm', 'ukm'] } };
@@ -744,7 +744,7 @@ const parts = {
     await press(p, 'Save');
     check(await says(p, 'Shop card saved.'), 'the shop card is saved');
     const d = api.writes.at(-1).body;
-    check(d.rev === 2 && same(d.content, { name: 'Laptop Contoh', place: 'Cheras, Kuala Lumpur', hours: 'Mo 10:00-19:00; Tu 10:00-18:00; We-Su off', phone: '03-9123 4567', whatsapp: '012-345 6789', services: [{ key: 'windows', priceRm: 50 }, { key: 'ssd', priceRm: null }], pricesOn: null, offer: { ms: '10% diskaun', en: null, code: 'UPTM10' }, photos: [{ id: 'c'.repeat(32), label: 'counter' }] }), `exactly what was typed is sent (${JSON.stringify(d)})`);
+    check(d.rev === 2 && same(d.content, { name: 'Laptop Contoh', place: 'Cheras, Kuala Lumpur', hours: 'Mo 10:00-19:00; Tu 10:00-18:00; We-Su off', phone: '03-9123 4567', whatsapp: '012-345 6789', services: [{ key: 'windows', priceRm: 50 }, { key: 'ssd', priceRm: null }], pricesOn: null, offer: { ms: '10% diskaun', en: null, code: 'UPTM10' }, photos: [{ id: 'c'.repeat(32), label: 'counter' }], links: {} }), `exactly what was typed is sent (${JSON.stringify(d)})`);
     check(await p.locator('.rk-parts').getByRole('button', { name: 'Date the prices were confirmed', exact: true }).isVisible() && await publish.isDisabled(), 'prices need the date they were confirmed');
     await by(p, 'Date the shop confirmed these prices').fill('2026-12-23');
     check(!await publish.isVisible() && /Save or discard your changes before you publish/.test(await p.textContent('#rakan')), 'unsaved changes cannot be published');
@@ -805,7 +805,7 @@ const parts = {
     check(/laporan November 2026 untuk Laptop Contoh/.test(report) && /Kad dibuka: 61\. WhatsApp: 9\. Arah: 17\. Telefon: 4\. Kod dilihat: 5\./.test(report), `last month's report is ready to send (${report.slice(30, 110)})`);
     await p.locator('.rk-photos li').nth(1).getByRole('button', { name: 'Make main' }).click();
     await press(p, 'Save'); await says(p, 'Shop card saved.');
-    check(same(api.writes.at(-1).body.content.photos.map((x) => x.id[0]), ['b', 'a']) && same({ ...api.writes.at(-1).body.content, photos: 0, phone: 0, whatsapp: 0 }, { ...FULL, photos: 0, phone: 0, whatsapp: 0 }), 'another photo can be the main one, the rest stays as it was');
+    check(same(api.writes.at(-1).body.content.photos.map((x) => x.id[0]), ['b', 'a']) && same({ ...api.writes.at(-1).body.content, photos: 0, phone: 0, whatsapp: 0 }, { ...FULL, photos: 0, phone: 0, whatsapp: 0, links: {} }), 'another photo can be the main one, the rest stays as it was');
     await p.getByRole('button', { name: 'Publish changes' }).waitFor();
     check(/Students see the old version until you publish/.test(await p.textContent('#rakan')), 'a live card keeps its old version until published');
     await toTab(p, 'Period');
@@ -1203,6 +1203,67 @@ const parts = {
     await press(p, 'Save');
     check(await says(p, 'Shop card saved.') && api.writes.at(-1).body.content.services.length === 10, 'all ten services can be chosen');
     await clean(p, errors, 'limits');
+    await ctx.close();
+  },
+
+  // docs/specs/shop-links.md: the shop's own website and accounts.
+  async links(browser) {
+    const OLD = { website: 'https://lama.example.com', tiktok: 'kedaicontoh' };
+    const taps = { thisMonth: { ...TAPS, open: 86, website: 7, social: 12 }, lastMonth: { ...TAPS, open: 61, website: 3, social: 8 } };
+    const api = fakeApi({ partners: [
+      live('rk-1', { taps, sentAt: '2026-12-24T03:02:00Z', live: { ...structuredClone(FULL), links: OLD }, draft: { ...structuredClone(FULL), links: { website: 'https://www.kedai-komputer-contoh-yang-panjang.com.my/servis/laptop', facebook: 'profile.php?id=100012345', instagram: 'kedai.contoh' } } }),
+      partner('rk-2', { sentAt: '2026-12-24T03:30:00Z', contactPhone: '60199999999', draft: { ...structuredClone(FULL), name: 'Kedai Baharu', links: { threads: 'kedai.baharu' } } }),
+      live('rk-3', { contactPhone: '60188888888', draft: { ...structuredClone(FULL), name: 'Tanpa Pautan' }, live: { ...structuredClone(FULL), name: 'Tanpa Pautan' } })], requests: [request('q1', 'continue', null, { createdAt: '2026-12-24T04:00:00Z' })] });
+    const { ctx, p, errors } = await open(browser, api, TODAY);
+    const one = p.locator('#detail .rk-change');
+    const list = () => one.locator('.rk-tocheck li').evaluateAll((e) => e.map((li) => { const a = li.querySelector('a'); return [a.href, a.textContent, li.querySelector('small').textContent, a.target, /noopener/.test(a.rel)]; }));
+    check(same(await list(), [
+      ['https://www.kedai-komputer-contoh-yang-panjang.com.my/servis/laptop', 'kedai-komputer-contoh-yang-panjang.com.my/servis/laptop', 'Website, now lama.example.com', '_blank', true],
+      ['https://www.facebook.com/profile.php?id=100012345', 'facebook.com/profile.php?id=100012345', 'Facebook, new', '_blank', true],
+      ['https://www.instagram.com/kedai.contoh', '@kedai.contoh', 'Instagram, new', '_blank', true]]), `every new link is there to open (${JSON.stringify(await list())})`);
+    const text = await one.textContent();
+    check(/3 links to check/.test(text) && /Open each one and check that it is this shop\./.test(text), 'with how many, and what to look for');
+    check(same(await one.locator('.rk-diff tbody tr').evaluateAll((trs) => trs.map((r) => [...r.cells].map((c) => c.textContent))), [['TikTokChanged', '@kedaicontoh', 'Nothing']]), 'a link that would go is in the table, like other changes');
+    for (const width of [320, 1280]) {
+      await p.setViewportSize({ width, height: 900 });
+      if (width < 500) await p.locator('#queue button').first().click();
+      const fit = await one.locator('.rk-tocheck').evaluate((u) => ({ out: [...u.querySelectorAll('a')].some((a) => a.getBoundingClientRect().right > u.getBoundingClientRect().right + 1), low: Math.min(...[...u.querySelectorAll('a')].map((a) => a.getBoundingClientRect().height)) }));
+      check(!fit.out && fit.low >= 44, `the links fit at ${width} (${JSON.stringify(fit)})`);
+      if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/links-check-${width}.png`, fullPage: true });
+    }
+    await p.evaluate(axe);
+    const bad = await p.evaluate(() => window.axe.run('#detail', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] }).then((r) => r.violations.map((v) => v.id + ' ' + v.nodes[0].target)));
+    check(!bad.length, `axe finds nothing (${bad})`);
+    await press(one, 'Approve'); await one.locator('.rk-done').waitFor();
+    check(api.partners[0].live.links.instagram === 'kedai.contoh', 'Approve puts them on the card');
+    await press(p, 'Next thing');
+    check(same(await list(), [['https://www.threads.com/@kedai.baharu', '@kedai.baharu', 'Threads', '_blank', true]]) && /1 link to check/.test(await one.textContent()) && /Open it and check that it is this shop\./.test(await one.textContent()), `a new page has its links to check too (${JSON.stringify(await list())})`);
+    await p.locator('#queue').getByRole('button', { name: /Wants to continue/ }).click();
+    const again = p.locator('#detail .rk-request');
+    check(/Check that its links still work and are still this shop:/.test(await again.textContent()) && await again.locator('.sl a').count() === 3, 'a shop that wants to continue: its links to look at again');
+    await at(p, 'Shops');
+    await p.locator('.rk-open', { hasText: 'Laptop Contoh' }).first().click();
+    const sum = (await p.locator('.rk-versus').innerText()).replace(/\s+/g, ' ');
+    check(/Website 7 \/ 3 Social media 12 \/ 8/.test(sum), `the two totals are in Summary (${sum})`);
+    const report = decodeURIComponent(await p.getByRole('link', { name: "Send last month's report" }).getAttribute('href'));
+    check(/Kod dilihat: 0\. Laman web: 3\. Media sosial: 8\. Ini jumlah/.test(report), `and in the monthly report (${report.slice(60, 260)})`);
+
+    await toTab(p, 'Shop card');
+    const boxes = p.getByRole('group', { name: 'Website and social media', exact: true });
+    const see = p.locator('.rk-preview .sl');
+    check(same(await boxes.locator('input').evaluateAll((e) => e.map((i) => i.value)), ['www.kedai-komputer-contoh-yang-panjang.com.my/servis/laptop', 'facebook.com/profile.php?id=100012345', '@kedai.contoh', '', '']) && await see.locator('a').count() === 3, 'the card form has the five boxes');
+    await by(boxes, 'Threads').fill('https://www.instagram.com/kedai.contoh');
+    await press(p, 'Save');
+    check(/This is an Instagram link\. Put it in the Instagram box\./.test(await boxes.textContent()) && await by(boxes, 'Threads').evaluate((e) => e === document.activeElement), 'a link in the wrong box is explained, and not saved');
+    await by(boxes, 'Threads').fill('https://www.threads.com/@kedai.contoh'); await by(boxes, 'Facebook').fill('');
+    check(same(await see.locator('a').evaluateAll((e) => e.map((a) => a.href)), ['https://www.kedai-komputer-contoh-yang-panjang.com.my/servis/laptop', 'https://www.instagram.com/kedai.contoh', 'https://www.threads.com/@kedai.contoh']), 'the preview follows');
+    if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/links-form.png`, fullPage: true });
+    await press(p, 'Save');
+    check(await says(p, 'Shop card saved.') && same(api.writes.at(-1).body.content.links, { website: 'https://www.kedai-komputer-contoh-yang-panjang.com.my/servis/laptop', instagram: 'kedai.contoh', threads: 'kedai.contoh' }), `only the filled ones are sent (${JSON.stringify(api.writes.at(-1).body.content?.links)})`);
+    await press(p, 'Back to shops');
+    await p.locator('.rk-open', { hasText: 'Tanpa Pautan' }).click();
+    check(!/Website/.test(await p.locator('.rk-versus').innerText()) && await p.locator('#rakan .sl').count() === 0, 'a shop without links has no totals for them');
+    await clean(p, errors, 'links');
     await ctx.close();
   },
 

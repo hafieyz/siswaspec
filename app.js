@@ -1002,6 +1002,8 @@ const app = {
                     Array.isArray(p.services) && Array.isArray(p.photos));
                 if (!rows.length) return undefined;
                 return Promise.all([
+                    this.loadFile('link', { rel: 'stylesheet', href: '/shop-links.css' }),
+                    this.loadFile('script', { src: '/shop-links.js' }),
                     this.loadFile('link', { rel: 'stylesheet', href: '/rakan-cards.css' }),
                     this.loadFile('script', { src: '/rakan-cards.js' })
                 ]).then(() => { this.state.partners = rows; this.state.partnersPay = data.feePaid === true; });
