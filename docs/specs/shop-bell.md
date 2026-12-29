@@ -50,7 +50,7 @@ All words are in the mockup under "Every kind".
 |---|---|---|
 | publishes a card that was not live | card is live | card |
 | publishes changes the shop sent | changes approved, with which parts | card |
-| publishes other changes to a live card | we updated your card | card |
+| publishes other changes to a live card, or put the shop's change back first | we updated your card | card |
 | changes the address, pin or campuses of a live shop | we updated your card | card |
 | rejects changes | not approved yet, with the reason | that part |
 | takes the card off the site | card is not showing | |
@@ -74,8 +74,9 @@ that is not live, or a part this shop can't change now.
 **Undo.** Taking back a rejection, or opening a dismissed request again, removes
 its notice.
 
-**No pile-up.** "We updated your card", "period extended" and "send your latest
-certificate" replace an older one of the same kind that was not opened yet.
+**No pile-up.** A new notice replaces an older one that it makes out of date, if the
+shop has not opened that one yet. For example, "changes approved" replaces "not
+approved yet", and ten small edits by the owner give one "we updated your card".
 
 Words the mockup did not have:
 
@@ -84,7 +85,6 @@ Words the mockup did not have:
 | Rejected, more than one part | Perubahan belum diluluskan | Changes not approved yet |
 | Rejected, shop not live yet | Halaman anda belum diluluskan | Your page is not approved yet |
 | Button for these two (opens the main page) | Betulkan | Fix it |
-| Approved, no part to name | Pelajar kini nampak versi yang baharu. | Students now see the new version. |
 | Shop without premises, accepted | Kawasan servis baharu diluluskan | New service area approved |
 | Shop without premises, dismissed | Kawasan servis tidak ditukar | Service area not changed |
 | Certificate without an end date | Sijil anda tiada tarikh tamat. | Your certificate has no end date. |
@@ -196,7 +196,7 @@ Not asked in the 16 questions; approved with this document.
 2. The owner's list of sent messages also goes back 90 days.
 3. Marking "wants to continue" as done sends nothing; the new end date does.
 4. Changing the login number, address or campuses yourself also tells the shop.
-5. Three kinds replace an older unopened one, so ten small edits give one notice.
+5. A new notice replaces an older unopened one that it makes out of date.
 6. An end date moved earlier says "changed", not "extended".
 7. A shop whose partnership has ended still has the bell, but can't be written to.
 8. The shop's page and the admin come in one site PR instead of two.
