@@ -966,8 +966,10 @@ const parts = {
       return { eyes: eyes / e.width / e.height, look: e.toDataURL() };
     });
     check(await live1, 'the mascot moves');
-    const one = await pal(); await c.p.clock.runFor(500); // not at a blink, every 2.9 s
-    const two = await pal();
+    // It blinks every 2.9 s, at a moment that depends on when its picture came: wait for open eyes.
+    const awake = async () => { let now = await pal(); for (let i = 0; i < 10 && now.eyes <= 0.002; i++) { await c.p.clock.runFor(100); now = await pal(); } return now; };
+    const one = await awake(); await c.p.clock.runFor(500);
+    const two = await awake();
     check(one.look !== two.look && one.eyes > 0.002 && two.eyes > 0.002, `with its eyes (${one.eyes.toFixed(4)}, ${two.eyes.toFixed(4)})`);
     await c.p.clock.runFor(13000);
     const rest = await pal(); await c.p.clock.runFor(600);
