@@ -305,4 +305,5 @@ ${mark(1, 62, 142, 230, 23)}${mark(2, 49, 169, 256, 22)}${mark(3, 24, 219, 148, 
             }
         };
     };
+    window.RakanSsm.reasons = (lang) => WORDS[lang].reasons; // the bell gives the same ones
 })();

@@ -58,6 +58,8 @@ const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'o
       check(label === 'Malay' ? /arah dan telefon[^.]*dikira bagi setiap kedai setiap hari/.test(t) && /google maps/.test(t) : /directions and call[^.]*counted per shop per day/.test(t) && /google maps/.test(t), `${tag}: ${label} says nearby shop taps are counted and Directions opens Google Maps`);
       // Partner shops (2026-12-28): each uploads its SSM certificate; the owner looks at it, then it is deleted.
       check(label === 'Malay' ? /setiap kedai rakan memuat naik sijil pendaftaran ssm/.test(t) && /padam gambar itu selepas semakan, atau selepas 30 hari/.test(t) && /bukan alamat pada sijil itu/.test(t) : /every partner shop uploads its ssm registration certificate/.test(t) && /delete the picture after checking, or after 30 days/.test(t) && /not the address on the certificate/.test(t), `${tag}: ${label} says the SSM certificate is deleted and its address not kept`);
+      // The bell on a partner shop's page (2026-12-29).
+      check(label === 'Malay' ? /mempunyai loceng notis/.test(t) && /serta masa kedai membukanya, selama 90 hari/.test(t) : /has a notice bell/.test(t) && /when the shop opened them, for 90 days/.test(t), `${tag}: ${label} says the bell's notices and messages are kept for 90 days`);
       check(label === 'Malay' ? !/pengenalan ditutup/.test(t) && /ditunjukkan melalui whatsapp juga kami padam/.test(t) : !/ic number covered/.test(t) && /shown on whatsapp is also deleted/.test(t), `${tag}: ${label} no longer asks for the certificate on WhatsApp`);
       check(/hello@siswaspecs\.com/.test(t), `${tag}: ${label} gives the removal email`);
     }

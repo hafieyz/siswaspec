@@ -48,6 +48,7 @@ function fakeApi(over = {}) {
     const post = req.method() === 'POST';
     const photo = p === 'photos' || p === 'certificate';
     const body = post && !photo ? req.postDataJSON() : null;
+    if (p === 'notices') return api.signedIn ? json(route, 200, { notices: [] }) : json(route, 401, {}); // the bell: rakan-bell.cjs
     if (post) api.writes.push({ path: p + url.search, body, header: req.headers()['x-rakan'], type: req.headers()['content-type'], bytes: photo ? req.postDataBuffer() : null });
     if (api.fail) { const f = api.fail; api.fail = null; return f === 'drop' ? route.abort() : json(route, ...f); }
     if (p === 'login') { if (body.password !== PASSWORD) return json(route, 401, { detail: 'wrong number or password' }); api.signedIn = true; return json(route, 200, { status: 'ok' }); }
