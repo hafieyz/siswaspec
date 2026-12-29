@@ -26,11 +26,28 @@ const liveAgent = (p) => p.addInitScript(() => {
     return Promise.resolve(new Response(stream, { status: 200, headers: { 'content-type': 'text/event-stream' } }));
   };
 });
+// Every question or answer that slides in: it is over before a test can look.
+const slides = (p) => p.addInitScript(() => {
+  const real = Element.prototype.animate; window.__slid = [];
+  Element.prototype.animate = function (...a) { if (this.closest('#ai-log')) window.__slid.push(this.className); return real.apply(this, a); };
+});
 const push = (t, ...evts) => t.p.evaluate((e) => window.__agent[window.__agent.length - 1].push(e), evts.flat());
 const finish = async (t, ...evts) => { await push(t, ...evts, { type: 'RUN_FINISHED' }); await t.p.waitForFunction(() => advisor.state.status !== 'streaming'); await t.p.waitForTimeout(150); };
-const calm = (t) => t.p.waitForFunction(() => { const h = document.getElementById('hero'); return !/is-leaving|is-moving|is-entering/.test(h.className) && h.getAnimations({ subtree: true }).every((x) => x.playState !== 'running' || x.effect.getTiming().iterations === Infinity); }, null, { timeout: 3000 }).catch(() => {});
-const ask = async (t, q) => { await t.p.fill('#hero-input', q); await t.p.press('#hero-input', 'Enter'); await t.p.waitForTimeout(300); await calm(t); };
-const open = (b, opt = {}) => page(b, { width: 1280, ...opt, before: async (p) => { await p.setViewportSize({ width: opt.width || 1280, height: opt.height || 860 }); await liveAgent(p); } });
+// Still for 100 ms: on a busy machine a movement may not have started yet.
+const calm = (t) => t.p.waitForFunction(() => {
+  const h = document.getElementById('hero'), now = performance.now();
+  const still = !/is-leaving|is-moving|is-entering/.test(h.className) && h.getAnimations({ subtree: true }).every((x) => x.playState !== 'running' || x.effect.getTiming().iterations === Infinity);
+  window.__still = still ? window.__still || now : 0;
+  return still && now - window.__still >= 100;
+}, null, { timeout: 8000 }).catch(() => {});
+const ask = async (t, q) => {
+  await t.p.fill('#hero-input', q); await t.p.press('#hero-input', 'Enter');
+  await t.p.waitForFunction((s) => [...document.querySelectorAll('.ai-question')].pop()?.innerText.includes(s), q);
+  await t.p.waitForTimeout(300); await t.p.evaluate(() => { window.__still = 0; }); await calm(t);
+};
+// The bottom bar hides while the box has the cursor, and comes back a moment later.
+const stopTyping = async (t) => { await t.p.evaluate(() => document.activeElement.blur()); await t.p.waitForFunction(() => !document.body.classList.contains('is-typing')); await t.p.waitForTimeout(150); await calm(t); };
+const open = (b, opt = {}) => page(b, { width: 1280, ...opt, before: async (p) => { await p.setViewportSize({ width: opt.width || 1280, height: opt.height || 860 }); await liveAgent(p); await slides(p); } });
 const START = [{ type: 'RUN_STARTED' }], TEXT = (s) => [{ type: 'TEXT_MESSAGE_START', messageId: 'a', role: 'assistant' }, { type: 'TEXT_MESSAGE_CONTENT', messageId: 'a', delta: s }];
 
 const look = (t) => t.p.evaluate(() => {
@@ -105,9 +122,13 @@ const parts = {
   // ---- "Berhenti"
   stop: async (b) => {
     const t = await open(b, { width: 1280 });
-    await t.p.fill('#hero-input', 'Bajet RM3000'); await t.p.click('.hero-ask-send');
+    await t.p.fill('#hero-input', 'Bajet RM3000');
+    // 300 ms between the two taps by the page's clock, which stands still
+    // meanwhile: a busy machine once took 800 ms, and that is a real stop.
+    await t.p.evaluate(() => { const real = Date.now, at = Date.now(); Date.now = () => at; window.__after = (ms) => { Date.now = () => at + ms; document.querySelector('.hero-ask-send').click(); Date.now = real; }; });
+    await t.p.click('.hero-ask-send');
     await t.p.waitForFunction(() => document.querySelector('.hero-ask-send').type === 'button');
-    await t.p.evaluate(() => document.querySelector('.hero-ask-send').click());
+    await t.p.evaluate(() => window.__after(300));
     check(await t.p.evaluate(() => advisor.state.status) === 'streaming', 'a double tap on "Tanya" does not stop the answer');
     await push(t, START, TEXT('Maaf, tiada laptop dalam')); await t.p.waitForTimeout(700); await calm(t);
     await t.p.fill('#hero-input', 'soalan lain'); await t.p.press('#hero-input', 'Enter'); await t.p.waitForTimeout(80);
@@ -148,7 +169,7 @@ const parts = {
   phone: async (b) => {
     for (const width of [390, 360, 320]) {
       const t = await open(b, { width, height: 780 });
-      await ask(t, 'Saya pelajar Kejuruteraan, bajet RM3000.'); await t.p.evaluate(() => document.activeElement.blur()); await t.p.waitForTimeout(450);
+      await ask(t, 'Saya pelajar Kejuruteraan, bajet RM3000.'); await stopTyping(t);
       let m = await look(t); const tag = `${width}px: `, nav = await t.p.$eval('#bottom-nav', (e) => e.getBoundingClientRect().top);
       check(m.inHead && !m.inTurn && !m.you && !m.over, tag + 'the mascot is in the header, no icon, no sideways scroll');
       check(m.wait.t - m.q.b >= 0 && m.wait.t - m.q.b <= 32, tag + `"Sedang berfikir…" is right under the question (${Math.round(m.wait.t - m.q.b)}px)`);
@@ -158,8 +179,10 @@ const parts = {
       check(send.h >= 44 && send.r <= m.ask.r && send.w, tag + `"Berhenti" fits, 44px (${JSON.stringify(send)})`);
       await finish(t, START, say('Baik.'), tool('n', 'ask_for', { need: 'budget' })); m = await look(t);
       check(m.chips.t - m.reply.b <= 32 && m.note.t - m.chips.b <= 32 && m.note.t >= m.chips.b, tag + 'chips, then the disclaimer, right under the answer');
-      await ask(t, 'Boleh guna AutoCAD 2D dan SolidWorks juga?'); await t.p.evaluate(() => document.activeElement.blur()); await t.p.waitForTimeout(450); m = await look(t);
+      await ask(t, 'Boleh guna AutoCAD 2D dan SolidWorks juga?'); await stopTyping(t); m = await look(t);
       check(m.q.t - m.head.b >= 0 && m.q.t - m.head.b < 24, tag + `a long follow-up lands right under the header (${Math.round(m.q.t - m.head.b)}px)`);
+      const slid = await t.p.evaluate(() => window.__slid.join());
+      check(slid === 'ai-question', tag + `the follow-up slides in, once (${slid})`);
       await t.ctx.close();
     }
   },
@@ -169,9 +192,12 @@ const parts = {
     const t = await open(b, { path: '/en/', reduced: true });
     await ask(t, 'Engineering, RM3000'); let m = await look(t);
     check(m.freshText === 'New chat' && m.send === 'Stop', `English: "New chat" and "Stop" (${m.freshText}, ${m.send})`);
-    check(m.inTurn && await t.p.evaluate(() => !document.querySelector('.ai-turn').getAnimations({ subtree: true }).length), 'reduced motion: nothing slides in');
+    check(m.inTurn, 'English: the mascot is beside the answer');
     await push(t, START, TEXT('Sorry')); await t.p.waitForTimeout(700); await t.p.click('.hero-ask-send'); await t.p.waitForTimeout(100);
     check(/You stopped this answer\./.test(await t.p.$eval('.ai-turn', (e) => e.innerText)) && (await chipLabels(t)).join() === 'Try again', 'English: stopped, "Try again"');
+    await ask(t, 'Which one is light?');
+    const s = await t.p.evaluate(() => ({ turns: document.querySelectorAll('.ai-turn').length, slid: window.__slid.join() }));
+    check(s.turns === 2 && !s.slid, `reduced motion: a follow-up does not slide in (${JSON.stringify(s)})`);
     await t.ctx.close();
   },
 };
