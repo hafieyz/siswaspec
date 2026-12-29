@@ -127,6 +127,7 @@ const parts = {
       check(await p.evaluate(() => !!(document.getElementById('rakan-shops').compareDocumentPosition(document.getElementById('shop-heading')) & 4)), `${lang}: the section is above the full list`);
 
       const c = p.locator('.rakan-card').first();
+      await c.locator('summary').click();
       const text = await c.innerText();
       check(text.includes(ms ? 'Format dan pasang Windows' : 'Format and install Windows') && /RM50/.test(text) && text.includes(ms ? 'Ikut sebut harga' : 'By quote'), `${lang}: services with starting prices`);
       check(text.includes(ms ? 'Upah sahaja, tidak termasuk alat ganti. Harga daripada kedai, 24 Dis 2026.' : 'Labour only, parts not included. Prices from the shop, 24 Dec 2026.'), `${lang}: what the price covers and when it was given`);
@@ -292,9 +293,11 @@ const parts = {
   async card(browser) {
     const { ctx, p, taps } = await open(browser, { ctxOpts: { permissions: ['clipboard-read', 'clipboard-write'] } });
     const c = p.locator('.rakan-card').first();
-    check(await isOpen(c) && !(await isOpen(p.locator('.rakan-card').nth(1))) && taps.length === 0, `computers: the nearest starts open and is not counted (${taps})`);
+    check(await p.locator('.rakan-card').count() === 3 && await p.locator('.rakan-card details[open]').count() === 0 && taps.length === 0, `every card starts closed, on computers too (${taps})`);
     await c.locator('summary').focus(); await p.keyboard.press('Enter');
-    check(!(await isOpen(c)), 'Enter closes it');
+    check(await isOpen(c), 'Enter opens it');
+    await p.keyboard.press('Enter');
+    check(!(await isOpen(c)), 'and closes it');
     const row = () => c.locator('.rakan-acts').boundingBox();
     const closed = await row(); const wide = (await c.boundingBox()).width;
     await c.locator('summary').click(); await p.waitForTimeout(500);
@@ -358,7 +361,7 @@ const parts = {
   async motion(browser) {
     const { ctx, p } = await open(browser, noMotion);
     const c = p.locator('.rakan-card').first();
-    await c.locator('.rakan-code').click(); await c.locator('summary').click(); await c.locator('summary').click();
+    await c.locator('summary').click(); await c.locator('.rakan-code').click(); await c.locator('summary').click(); await c.locator('summary').click();
     const moves = await p.evaluate(() => document.getAnimations().filter((a) => a.effect.target.closest('#rakan-shops') && a.effect.getComputedTiming().duration > 0).map((a) => (a.animationName || a.transitionProperty) + ' ' + a.effect.target.className + ' ' + a.effect.getComputedTiming().duration));
     check(!moves.length, `reduced motion: nothing moves (${moves})`);
     await ctx.close();
