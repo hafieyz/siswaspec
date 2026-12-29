@@ -1295,7 +1295,15 @@ for (const [width, scheme] of [[320, 'light'], [390, 'dark'], [900, 'light'], [1
 (async () => {
   const browser = await chromium.launch();
   const only = process.env.ONLY;
-  await Promise.all(Object.entries(parts).filter(([n]) => !only || n.includes(only)).map(([name, run]) => run(browser).catch((e) => check(false, `${name} stopped: ${e.message.split('\n').slice(0, 4).join(' ')}`))));
+  // Six at a time: all of them at once made a busy machine miss the 5 second waits.
+  const queue = Object.entries(parts).filter(([n]) => !only || n.includes(only));
+  const worker = async () => {
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const [name, run] = next;
+      await run(browser).catch((e) => check(false, `${name} stopped: ${e.message.split('\n').slice(0, 4).join(' ')}`));
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, worker));
   await browser.close();
   console.log(failures.length ? `\n${failures.length} failure(s)` : '\nall ok');
   process.exit(failures.length ? 1 : 0);
