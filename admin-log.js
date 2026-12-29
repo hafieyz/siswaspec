@@ -77,7 +77,10 @@
     'partner-link': what => `You made a login link for ${what}`,
     'partner-logout': what => `You logged ${what} out everywhere`,
     'partner-reject': (what, detail) => detail === 'undone' ? `You took back the rejection of ${what}` : `You rejected the changes from ${what}`,
-    'partner-request': (what, detail) => REQUEST[detail]?.(what) || `You answered a request from ${what}`
+    'partner-request': (what, detail) => REQUEST[detail]?.(what) || `You answered a request from ${what}`,
+    // To one shop, or to all that were live ("to 12 shops").
+    'message-send': (what, detail) => `You sent a message ${detail || 'to ' + what}`,
+    'message-delete': (what, detail, name, kind) => `You deleted a message to ${kind === 'message' ? 'all shops' : what}`
   };
 
   // nameOf(kind, id): the name to say, or nothing when it is not known.
@@ -97,7 +100,7 @@
       const [done, doing] = POSTS[action];
       return ok ? `${done} ${what}` : `${doing} ${what} failed` + (WHY[detail] ? ': ' + WHY[detail] : '');
     }
-    if (ok && Object.hasOwn(SHOPS, action)) return SHOPS[action](name || (kind === 'application' ? 'an application' : 'a shop'), detail, name);
+    if (ok && Object.hasOwn(SHOPS, action)) return SHOPS[action](name || (kind === 'application' ? 'an application' : 'a shop'), detail, name, kind);
     return ok ? action : action + ' failed';
   }
 

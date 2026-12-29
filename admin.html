@@ -12,6 +12,8 @@
   <link rel="stylesheet" href="/shop-pin.css">
   <link rel="stylesheet" href="/rakan-reach.css">
   <link rel="stylesheet" href="/admin-ssm.css">
+  <link rel="stylesheet" href="/rakan-bell.css">
+  <link rel="stylesheet" href="/admin-messages.css">
   <script src="/review-photo.js" defer></script>
   <script src="/shop-info.js" defer></script>
   <script src="/rakan-common.js" defer></script>
@@ -19,6 +21,8 @@
   <script src="/celebrate.js" defer></script>
   <script src="/rakan-reach.js" defer></script>
   <script src="/admin-ssm.js" defer></script>
+  <script src="/rakan-notices.js" defer></script>
+  <script src="/admin-messages.js" defer></script>
   <script src="/admin-rakan.js" defer></script>
   <script src="/admin-today.js" defer></script>
   <script src="/admin-log.js" defer></script>
@@ -171,7 +175,10 @@
       <section id="shops-page" data-page="shops" aria-labelledby="shops-title" hidden>
         <div id="shops-top">
           <h1 id="shops-title" tabindex="-1">Shops</h1>
-          <button type="button" id="shop-add" class="outline" hidden>Add a shop</button>
+          <div class="am-top">
+            <button type="button" id="shop-message" class="outline" hidden>Message all shops</button>
+            <button type="button" id="shop-add" class="outline" hidden>Add a shop</button>
+          </div>
         </div>
         <div id="rakan" tabindex="-1"></div>
       </section>

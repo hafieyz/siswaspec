@@ -1,0 +1,71 @@
+/* The bell beside Menu on a partner shop's own page (rakan-bell.js), its list,
+   and one notice, which the preview in admin shows as well. Things move once;
+   under reduced motion nothing moves. */
+.rs-bar { position: relative; }
+.rb { margin-left: auto; }
+.rb:not([hidden]) + .rs-menu { margin-left: -0.5rem; }
+.rb-bell { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--control-border); border-radius: 50%; background: none; color: var(--ink); cursor: pointer; transition: background 0.15s; }
+.rb-bell:hover, .rb-bell[aria-expanded="true"] { background: var(--accent-wash); }
+.rb-bell:focus-visible, .rb-panel:focus-visible, .rb-panel :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.rb-panel:focus:not(:focus-visible) { outline: 0; }
+.rb-bell[aria-expanded="true"] .rb-swing path:first-child { fill: var(--accent); }
+.rb-swing { transform-box: view-box; transform-origin: 12px 3.5px; }
+.rb-count { position: absolute; top: -5px; right: -5px; display: grid; place-items: center; min-width: 21px; height: 21px; box-sizing: border-box; padding: 0 5px; border: 2px solid var(--paper); border-radius: 21px; background: oklch(52% 0.18 25); color: #fff; font: 700 0.8125rem/1 var(--font-body); font-variant-numeric: tabular-nums; }
+
+.rb-panel { position: absolute; z-index: 6; top: calc(100% - 4px); right: var(--space-md); width: 392px; max-height: min(76vh, 600px); box-sizing: border-box; padding: 0 8px 8px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--rule-strong); border-radius: 18px; background: var(--card); color: var(--ink); box-shadow: 0 16px 40px oklch(10% 0.01 60 / 0.28); transform-origin: calc(100% - 130px) 0; }
+.rb-panel h2 { position: sticky; z-index: 1; top: 0; margin: 0 -8px; padding: 14px 20px 8px; border-radius: 18px 18px 0 0; background: var(--card); font: 700 var(--text-md)/1.3 var(--font-display); }
+.rb-panel > h3 { margin: 6px 12px 4px; font: 600 0.8125rem/1.4 var(--font-body); color: var(--ink-2); }
+.rb-panel ul + h3 { margin-top: 14px; }
+.rb-panel ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.rb-kept { margin: 10px 12px 8px; font-size: 0.8125rem; color: var(--ink-2); }
+.rb-none { display: grid; justify-items: center; padding: 4px 24px 24px; text-align: center; }
+.rb-none .rs-mascot { position: relative; float: none; margin: 0 0 6px; }
+.rb-none h3 { margin: 0 0 4px; font: 700 var(--text-md)/1.3 var(--font-display); }
+.rb-none p { max-width: 30ch; margin: 0; line-height: 1.5; color: var(--ink-2); }
+
+.nt { position: relative; display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 12px; width: 100%; box-sizing: border-box; padding: 12px; border: 0; border-radius: 12px; background: none; color: var(--ink); font: 400 0.9375rem/1.45 var(--font-body); text-align: left; }
+.nt.is-new { background: color-mix(in oklch, var(--accent-wash) 55%, var(--card)); }
+button.nt { cursor: pointer; }
+button.nt:hover { background: var(--paper-2, var(--accent-wash)); }
+button.nt.is-new:hover { background: var(--accent-wash); }
+.nt-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; }
+.nt-icon svg { width: 19px; height: 19px; }
+.is-ok > .nt-icon { background: color-mix(in srgb, var(--success) 18%, var(--card)); color: color-mix(in srgb, var(--success) 85%, var(--ink)); }
+.is-no > .nt-icon { background: color-mix(in srgb, var(--danger) 14%, var(--card)); color: color-mix(in srgb, var(--danger) 85%, var(--ink)); }
+.is-warn > .nt-icon { background: color-mix(in srgb, var(--accent) 26%, var(--card)); color: color-mix(in oklch, var(--accent-deep) 85%, var(--ink)); }
+.is-plain > .nt-icon { background: color-mix(in srgb, var(--ink) 9%, var(--card)); color: var(--ink-2); }
+.is-us > .nt-icon { overflow: visible; }
+.is-us > .nt-icon img { width: 42px; height: 42px; object-fit: contain; }
+.nt-text { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.nt-text strong { font-weight: 600; line-height: 1.35; }
+.is-new .nt-text > :is(strong, .nt-from) { padding-right: 18px; }
+.nt-from { font-size: 0.8125rem; line-height: 1.35; color: var(--ink-2); }
+.nt-body { color: var(--ink-2); font-size: 0.875rem; white-space: pre-line; }
+.nt-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; margin-top: 4px; font-size: 0.8125rem; color: var(--ink-2); }
+.nt-go { flex: none; display: inline-flex; align-items: center; gap: 2px; font-size: 0.875rem; font-weight: 600; color: var(--accent-deep); }
+.nt-go .nt-icon { width: 16px; height: 16px; transition: transform 0.15s; }
+.nt-go svg { width: 15px; height: 15px; }
+.nt-when { margin-left: auto; }
+.nt-dot { position: absolute; top: 18px; right: 12px; width: 9px; height: 9px; border-radius: 50%; background: oklch(58% 0.19 25); }
+.rb-point { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+@media (max-width: 640px) {
+  .rb-panel { right: 12px; left: 12px; width: auto; max-height: calc(100dvh - 92px); transform-origin: calc(100% - 118px) 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rb-bell.is-ringing .rb-swing { animation: rb-swing 1.1s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+  .rb-bell.is-ringing .rb-clap { animation: rb-clap 1.1s ease-out; }
+  .rb-bell.is-ringing::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; border: 2px solid var(--accent); animation: rb-wave 0.9s ease-out both; pointer-events: none; }
+  .rb-count.is-in { animation: rb-pop 0.45s 0.15s cubic-bezier(0.3, 1.7, 0.5, 1) backwards; }
+  .rb-panel { animation: rb-open 0.2s cubic-bezier(0.2, 0.9, 0.3, 1); }
+  .rb-panel.is-first li { animation: rb-row 0.32s calc(var(--i) * 45ms + 60ms) cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
+  .rb-panel.is-first .nt-dot { animation: rb-pop 0.4s calc(var(--i) * 45ms + 260ms) cubic-bezier(0.3, 1.7, 0.5, 1) backwards; }
+  button.nt:hover .nt-go .nt-icon { transform: translateX(3px); }
+  .rb-point { transition: outline-color 0.4s; }
+}
+@keyframes rb-swing { 0%, 100% { rotate: 0deg; } 12% { rotate: 17deg; } 28% { rotate: -15deg; } 44% { rotate: 11deg; } 60% { rotate: -8deg; } 76% { rotate: 4deg; } 90% { rotate: -2deg; } }
+@keyframes rb-clap { 0%, 100% { translate: 0; } 18% { translate: -2.2px; } 36% { translate: 2.2px; } 54% { translate: -1.5px; } 72% { translate: 1px; } }
+@keyframes rb-wave { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(1.75); } }
+@keyframes rb-pop { from { opacity: 0; transform: scale(0); } }
+@keyframes rb-open { from { opacity: 0; transform: scale(0.94) translateY(-8px); } }
+@keyframes rb-row { from { opacity: 0; transform: translateY(10px); } }

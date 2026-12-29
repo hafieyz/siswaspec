@@ -173,6 +173,8 @@
     const top = document.querySelector('#shops-top');
     const adding = document.querySelector('#shop-add');
     adding.addEventListener('click', () => newPartner());
+    const writing = document.querySelector('#shop-message');
+    writing.addEventListener('click', () => messages.compose(null));
 
     const call = (path, body) => new Promise((resolve, reject) => authenticated(path, body, resolve, reject));
     const at = (id, action) => [id, action].map(encodeURIComponent).join('/');
@@ -213,12 +215,13 @@
       node.rel = 'noopener noreferrer';
       return node;
     }
-    function field(label, value, { hint, type = 'text', ...rest } = {}) {
+    // rows: a box for more than one line.
+    function field(label, value, { hint, type = 'text', rows, ...rest } = {}) {
       const id = 'rk-' + ++serial;
       const node = element('div', null, 'rk-field');
       const name = element('label', label);
       name.htmlFor = id;
-      const input = Object.assign(element('input'), { id, type, ...rest });
+      const input = Object.assign(element(rows ? 'textarea' : 'input'), { id, ...(rows ? { rows } : { type }), ...rest });
       input.value = value ?? '';
       const error = element('p', null, 'rk-error');
       error.id = id + '-error';
@@ -453,6 +456,14 @@
       reload: load,
       refresh: () => refreshPartners().catch(() => {}),
       openPage: newest
+    });
+    // Our messages to shops: one, or all that are live.
+    const messages = window.AdminMessages.start({
+      element, add, icon, button, link, field, select, ask, done, save, call, page, notify, logged, whatsapp,
+      shopName: p => shopName(p),
+      partners: () => data.partners,
+      back: p => partnerPage(data.partners.find(item => item.id === p.id) || p),
+      unsaved: yes => { unsaved = yes; }
     });
     // A shop's page from a card on Today, as it is now.
     async function newest(p, b) {
@@ -1063,6 +1074,7 @@
     function header(ready, inside) {
       top.classList.toggle('inside', !!inside);
       adding.hidden = !ready || !!inside;
+      writing.hidden = adding.hidden || !data.partners.length;
     }
 
     const ONLY = {
@@ -1134,18 +1146,19 @@
         add(element('span', null, 'rk-until'), element('small', note(p)), life(p)), seen, icon('next'));
     }
 
-    // One shop (state: its badge), or the form for a new one.
-    function page(title, state, ...children) {
+    // One shop (state: its badge), or a form: what its way back says, asks and
+    // does.
+    function page(title, state, { label = 'Back to shops', question = 'Leave without saving your changes?', leave: away = () => show(true) }, ...children) {
       visit();
       if (!state) renew = null;
       paged = true;
       header(true, true);
       const head = element('h2', title, 'rk-title');
       head.tabIndex = -1;
-      const leave = ask('Leave without saving your changes?', 'Leave', () => show(true));
+      const leave = ask(question, 'Leave', away);
       leave.node.querySelector('.outline:last-child').textContent = 'Stay';
-      const back = button('Back to shops', 'link rk-back', b => {
-        if (!unsaved && !uploading) return show(true);
+      const back = button(label, 'link rk-back', b => {
+        if (!unsaved && !uploading) return away();
         if (state) return held();
         leave.open(b);
       });
@@ -1320,7 +1333,7 @@
         onlyShop(card(null, listed)),
         card('Agreement', agreed.node, f.notes.node),
         card(null, count, left, add(element('div', null, 'rk-acts'), go), element('p', 'Next: fill in the card, then publish.', 'quiet'))];
-      const head = page('Add a shop', null, ...cards);
+      const head = page('Add a shop', null, {}, ...cards);
       listed.addEventListener('change', event => { picked = event.target.value || null; });
       for (const kind of ['input', 'change']) panel.firstElementChild.addEventListener(kind, changed);
       draw();
@@ -1338,7 +1351,7 @@
     }
     // Leaving a form with changes: say what to do, and show where.
     function held() {
-      notify(uploading ? 'Wait until the photo is added.' : 'Save or discard your changes first.', true);
+      notify(uploading ? 'Wait until the photo is added.' : panel.querySelector('.am-form') ? 'Send or clear your message first.' : 'Save or discard your changes first.', true);
       const bar = panel.querySelector('.rk-save');
       if (!bar) return;
       bar.classList.remove('nudge');
@@ -1452,7 +1465,8 @@
       }
 
       draw(now);
-      const head = page(shopName(p), badge(...STATES[p.state]), element('p', period(p), 'rk-when'), publish.node, tabs, holder);
+      const head = page(shopName(p), badge(...STATES[p.state]), {}, element('p', period(p), 'rk-when'), publish.node, tabs, holder);
+      if (p.state !== 'ended') head.parentElement.append(add(button('', 'outline am-one', () => (unsaved || uploading ? held() : messages.compose(p))), icon('chat'), 'Message'));
       panel.append(bar);
       if (stay) {
         panel.firstElementChild.classList.add('still');

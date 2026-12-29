@@ -114,3 +114,12 @@ test("OpenBot's key", () => {
   assert.equal(say('bot-key-create'), 'You made a key for OpenBot');
   assert.equal(say('bot-key-revoke'), 'You revoked the key of OpenBot');
 });
+
+test('messages to shops: who got them, never the words', () => {
+  assert.equal(say('message-send', 'partner', 'p1'), 'You sent a message to Laptop Contoh');
+  assert.equal(say('message-send', 'partner', 'gone'), 'You sent a message to a shop');
+  assert.equal(say('message-send', 'message', 'f'.repeat(32), { detail: 'to 12 shops' }), 'You sent a message to 12 shops');
+  assert.equal(say('message-send', 'message', 'f'.repeat(32), { detail: 'to 1 shop' }), 'You sent a message to 1 shop');
+  assert.equal(say('message-delete', 'partner', 'p1'), 'You deleted a message to Laptop Contoh');
+  assert.equal(say('message-delete', 'message', 'f'.repeat(32)), 'You deleted a message to all shops');
+});

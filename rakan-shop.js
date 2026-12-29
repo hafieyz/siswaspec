@@ -338,6 +338,7 @@
         switcher.hidden = !again || !!inside;
         menu.hidden = !again || !inside;
         menu.open = false;
+        bell.page(!!inside, !menu.hidden);
         box.className = 'rs ' + cls;
         box.replaceChildren(...children.flat().filter(Boolean));
         document.title = `${w.title} | SiswaSpecs`;
@@ -379,6 +380,7 @@
             b.lang = lang === 'en' ? 'ms' : 'en';
         }
         menuOut.textContent = w.logout;
+        bell.words();
     }
 
     // --- logging in ---
@@ -495,9 +497,32 @@
         daysTo: (iso) => Math.round((utc(iso) - utc(today())) / 86400000), open: (swap) => edit('certificate', swap === true) });
     const steps = () => (ssm.on() ? [...STEPS, 'certificate'] : STEPS);
 
+    // The bell (rakan-bell.js). What a notice leads to: a part to change, or a
+    // place on the shop's home. m: the shop, which may be newer than the page.
+    const SPOTS = { card: '.is-face', next: '.rs-next.is-soon', fix: '.rs-next.is-no, .rs-card.is-no' };
+    const onSite = (m) => m.state !== 'draft' && m.canEdit;
+    function canOpen(to, m) {
+        if (to === 'card' || to === 'closing') return onSite(m);
+        if (to === 'next') return onSite(m) && endsSoon(m);
+        if (to === 'fix') return m.canEdit && !!m.rejectReason;
+        return m.canEdit && (to !== 'certificate' || !!m.certificate);
+    }
+    const bell = window.RakanBell({ h, call, menu, lang: () => lang, me: () => me, reasons: () => window.RakanSsm.reasons(lang), can: canOpen,
+        open(to, m) {
+            if (menuOut.disabled) return; // something is being saved
+            if (editing && editing.dirty) return editing.ask();
+            if (m !== me) { me = m; words(); }
+            if (EDITORS[to]) return edit(to);
+            const see = { see: SPOTS[to] };
+            if (editing) leave('', see); else home('', { calm: true, ...see });
+        } });
+
     // ----------------------------------------------------- the shop's home ---
     const shopName = () => (me.live || me.draft).name || w.noName;
-    const changed = () => (me.live ? PARTS.filter((k) => !same(me.draft[k], me.live[k])) : []);
+    const changed = (m = me) => (m.live ? PARTS.filter((k) => !same(m.draft[k], m.live[k])) : []);
+    const daysLeft = (m) => (m.endsOn ? Math.round((utc(m.endsOn) - utc(today())) / 86400000) : null);
+    // The next step is to say whether to go on: nothing refused or unsent comes first.
+    const endsSoon = (m) => m.endsOn && daysLeft(m) <= 30 && !m.requests.includes('continue') && !m.rejectReason && !(!m.sentAt && changed(m).length);
     const partList = (keys) => keys.map((k, i) => (i ? w.part[k][0].toLowerCase() + w.part[k].slice(1) : w.part[k])).join(', ');
     // "50", "RM50", "1,200" and "50.00" are prices; 50.50 is not, and is never
     // read as 5050. Nothing else gives a number.
@@ -523,11 +548,12 @@
 
     // text: a line that says what was just done. fresh: the step just finished.
     // calm: drawn again after a small change, so nothing comes in or scrolls.
-    function home(text = '', { fresh = null, celebrate = false, warn = '', calm = false } = {}) {
+    // see: a part of it to point at.
+    function home(text = '', { fresh = null, celebrate = false, warn = '', calm = false, see = null } = {}) {
         editing = null;
         const again = () => home();
-        const live = me.state !== 'draft' && me.canEdit;
-        const left = me.endsOn ? Math.round((utc(me.endsOn) - utc(today())) / 86400000) : null;
+        const live = onSite(me);
+        const left = daysLeft(me);
         const until = live && me.endsOn && (me.plan === 'paid' ? w.paidTo : w.freeTo)(day(me.endsOn)) + w.daysLeft(left);
         const head = h('div', { cls: 'rs-head' }, h('h1', null, shopName()), live && badge(w.live, 'live', 'ok'), h('p', { cls: 'rs-n' }, until || me.draft.place));
         const top = [head, says(), text && h('section', { cls: 'rs-card' }, doneLine(text))];
@@ -543,6 +569,7 @@
             show('is-home', [top, overCard(), totals()], { again });
         }
         if (warn) say(warn);
+        if (see) window.RakanBell.point(box.querySelector(see));
     }
     const panel = (cls, ...children) => h('section', { cls: 'rs-box ' + cls }, ...children);
 
@@ -632,8 +659,8 @@
         if (!me.sentAt && parts.length) {
             return make(w.unsent, say1(w.unsentText(partList(parts))), cancel(null, button(w.send, gold, (e) => run(e.currentTarget, w.sending, () => save({}, true)))));
         }
-        if (left !== null && left <= 30 && !me.requests.includes('continue')) {
-            return make(w.soon(left), say1(w.soonText(day(me.endsOn))), h('div', { cls: 'rs-acts' }, goOn(gold)));
+        if (endsSoon(me)) {
+            return make(w.soon(left), say1(w.soonText(day(me.endsOn))), h('div', { cls: 'rs-acts' }, goOn(gold)), 'is-soon');
         }
         if (me.askPrices) {
             return make(w.still, say1(w.stillText(day(me.live.pricesOn))), h('div', { cls: 'rs-acts' }, button(w.yes, gold, (e) => run(e.currentTarget, w.saving, async () => {
