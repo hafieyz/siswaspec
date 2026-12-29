@@ -54,5 +54,9 @@
     // Today in Malaysia, as 2026-12-24.
     const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }).format(new Date());
 
-    window.RakanCommon = { DAYS, week, hoursFrom, phone, phoneOk, loginLink, codeFrom, today };
+    const digits = (value) => value.replace(/\D/g, '').replace(/^0/, '60'); // as the API keeps them
+    // A sentence in parts, every second one a phone number: those never break at the hyphen.
+    const apart = (text) => text.split(/(0\d+-\d+ \d{4})/);
+
+    window.RakanCommon = { DAYS, week, hoursFrom, phone, phoneOk, digits, apart, loginLink, codeFrom, today };
 })();

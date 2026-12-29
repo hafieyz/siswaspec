@@ -9,7 +9,7 @@
   'use strict';
 
   // ------------------------------------------------------------ rules ---
-  const { week, hoursFrom, phone, phoneOk, loginLink, today } = window.RakanCommon;
+  const { week, hoursFrom, phone, phoneOk, digits, apart, loginLink, today } = window.RakanCommon;
   const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const SERVICES = {
     'windows': 'Format and install Windows', 'ssd': 'Install SSD', 'ram': 'Add RAM', 'battery': 'Replace battery',
@@ -112,6 +112,17 @@
   const seats = (ids, partners, campuses, self) => ids.map(id => campuses.find(campus => campus.id === id)).filter(Boolean)
     .map(campus => { const used = holders(campus, partners, self); return { campus, used, full: used >= MOST }; });
 
+  // What a new login number does to the numbers on the card (the API's rule):
+  // those that were the same go along. chat: the card's WhatsApp does.
+  // Design: docs/specs/shop-number.md.
+  function goesWith(p, next) {
+    const { whatsapp: chat, phone: ring } = p.live || p.draft;
+    const was = p.contactPhone;
+    if (chat === was) return { chat: true, first: 'Login and card change.', rest: !ring ? '' : ring === was ? 'WhatsApp and Call use the new number.' : `The Call button keeps ${phone(ring)}.` };
+    return { chat: false, first: ring === was ? 'Login and Call button change.' : 'Only the login changes.', rest: !chat ? 'The card has no WhatsApp number yet.' : chat === next ? 'The card already shows this number.' : `The card keeps ${phone(chat)}.` };
+  }
+
+  // app.card: the new number is on the card too.
   function message(kind, app) {
     const name = app.shopName;
     const goes = app.reach; // a shop without premises
@@ -119,6 +130,7 @@
     return {
       approved: `Hai, permohonan ${name} untuk menjadi rakan SiswaSpecs sudah diluluskan. Tekan pautan ini untuk tetapkan kata laluan dan lengkapkan halaman kedai anda. Pautan sah selama 3 hari dan hanya boleh digunakan sekali: ${app.link}`,
       link: `Hai, ini pautan untuk menetapkan kata laluan halaman rakan ${name} di SiswaSpecs. Jika anda tidak memintanya, abaikan mesej ini. Pautan sah selama 3 hari dan hanya boleh digunakan sekali: ${app.link}`,
+      number: `Hai, nombor WhatsApp untuk ${name} di SiswaSpecs sudah ditukar. Mulai sekarang, log masuk di siswaspecs.com/rakan dengan nombor ini. Kata laluan anda tetap sama.${app.card ? ' Kad anda juga guna nombor ini.' : ''}`,
       published: `Hai, halaman ${name} sudah kami semak dan kad anda kini dipaparkan di SiswaSpecs. Terima kasih. Anda boleh ubah ${goes ? 'waktu servis' : 'waktu buka'}, harga dan foto bila-bila masa di siswaspecs.com/rakan.`,
       changed: `Hai, perubahan ${name} di SiswaSpecs sudah diluluskan dan kini dipaparkan. Terima kasih.`,
       refused: `Hai, kami sudah semak halaman ${name} di SiswaSpecs. Ada perkara yang perlu dibetulkan: ${app.reason} Apa yang anda isi masih tersimpan. Betulkan dan hantar semula di siswaspecs.com/rakan.`,
@@ -170,6 +182,7 @@
     let only = 'all';
     let renew = null; // draws the open shop again if it changed meanwhile
     let last = null; // the shop opened last, to come back to its row
+    let renumbered = null; // { id, card }: its number was changed on the open Private tab
     const top = document.querySelector('#shops-top');
     const adding = document.querySelector('#shop-add');
     adding.addEventListener('click', () => newPartner());
@@ -192,6 +205,7 @@
         tick: '<path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/>',
         clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
         chat: '<path d="M4 20l1.3-4A8 8 0 1 1 8.5 19z"/>',
+        swap: '<path d="M4 8.5h15M15 4.5l4 4-4 4M20 15.5H5M9 11.5l-4 4 4 4"/>',
         next: '<path d="M9 6l6 6-6 6"/>',
         find: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
         warn: '<path d="M12 3 2 20h20zM12 10v4M12 17h.01"/>'
@@ -376,10 +390,12 @@
       return box;
     }
     const noRoom = campus => `${campus.name} already has ${MOST} partners. Remove it, or use the waiting list.`;
+    // A phone number in a sentence stays on one line.
+    const whole = text => apart(text).map((part, i) => (i % 2 ? element('span', part, 'rk-whole') : part));
     function done(text) {
       const node = element('p', null, 'rk-done');
       node.tabIndex = -1;
-      return add(node, icon('tick'), element('strong', text));
+      return add(node, icon('tick'), add(element('strong'), ...whole(text)));
     }
     function send(app, kind, className) {
       const text = message(kind, app);
@@ -413,6 +429,14 @@
       let from = null;
       add(node, text, add(element('div', null, 'rk-acts'), go, button('Keep it', 'outline', () => { node.hidden = true; from?.focus(); })));
       return { node, open(opener) { from = opener; node.hidden = false; go.focus(); } };
+    }
+
+    // Fills box with what a new number changes. closes: it is the one asked for.
+    function sayWhatGoes(box, p, next, closes) {
+      const { first, rest } = goesWith(p, next);
+      box.className = 'rk-goes';
+      box.replaceChildren(icon('swap'), add(element('span'), element('b', first), rest && ' ', ...whole(rest), closes && " The shop's request closes too."));
+      return box;
     }
 
     // One change at a time per card: its buttons wait, and come back as they
@@ -1019,18 +1043,35 @@
         return [add(element('div', null, 'rk-sides'), was(), side('Shop wants', places(r.reach, r.reach.other))),
           ...(home ? [home.node] : []), chosen.node, add(element('div', null, 'rk-pair'), area.area.node, area.state.node), [go]];
       }
+      // The login, and the numbers on the card that were the same.
+      function newNumber() {
+        const p = data.partners.find(item => item.id === r.partnerId);
+        const old = element('a', phone(r.contactPhone), 'link');
+        old.href = 'tel:+' + r.contactPhone;
+        const lost = choice('checkbox', 'Phone lost or stolen: also log out everywhere', '');
+        const go = button('Change number', 'primary', async b => {
+          const card = goesWith(p, r.value).chat;
+          const logout = lost.input.checked;
+          try { await save(node, b, 'Saving…', path, { status: 'done', logout }); } catch (error) { return failed(error, b); }
+          logged();
+          drop();
+          follow();
+          end(`Number changed. The shop now logs in with ${phone(r.value)}.${logout ? ' It is logged out everywhere.' : ''}`, ...send({ ...shop, contactPhone: r.value, card }, 'number', 'primary'));
+        });
+        return [facts([['Now', old], ['Shop wants', element('b', phone(r.value))]]), sayWhatGoes(element('p'), p, r.value),
+          add(element('div', null, 'rk-calls'), element('p', 'Call the old number to confirm before you change it.'),
+            element('p', `Old number not working? Ask for a photo of the SSM certificate. The name and the number must match: SSM ${p.ssm}.`, 'quiet')),
+          lost.node, [go]];
+      }
       const visit = () => button('Open shop page', 'outline', () => { const p = data.partners.find(item => item.id === r.partnerId); if (p) openShop(p); });
 
       function decide(focus) {
         state.replaceChildren(badge('Waiting', 'wait', 'clock'));
-        const wants = r.kind === 'number' && phone(r.value);
         const what = {
           password: () => [element('p', `The new link goes to ${phone(r.contactPhone)}, the number you confirmed. Not sure it was the shop? Ask them first.`),
             [add(button('', 'primary', newLink), icon('chat'), 'Send new link')]],
           address: r.reach ? newReach : newAddress,
-          number: () => [facts([['Now', element('span', phone(r.contactPhone))], ['Shop wants', element('b', wants)]]),
-            element('p', 'Call the old number to confirm before you change it.'),
-            [button('Change number', 'primary', finish(`Number changed. The shop now logs in with ${wants}.`, follow))]],
+          number: newNumber,
           continue: () => [element('p', r.endsOn ? `Its last day is ${day(r.endsOn)}. Agree on the payment in WhatsApp, then set the new period on the shop page.` : 'It has no last day yet.'),
             [visit(), button('Mark as done', 'outline', finish('Marked as done.'))]]
         }[r.kind]();
@@ -1404,7 +1445,17 @@
         const what = form();
         if (!what) return;
         try { await save(panel, b, 'Saving…', 'partners/' + at(p.id, what.path), what.body); } catch (error) { return trouble(error, b); }
+        if (what.renumbered) {
+          const { card, to } = what.renumbered;
+          renumbered = { id: p.id, card };
+          // The API has answered a request for this very number.
+          if (data) data.requests = data.requests.filter(r => !(r.partnerId === p.id && r.kind === 'number' && r.value === to));
+        }
         await reopen(p.id, what.text, now).catch(load);
+        if (!what.renumbered) return;
+        const said = panel.querySelector('.rk-moved .rk-done');
+        said?.scrollIntoView({ block: 'center' });
+        said?.focus({ preventScroll: true });
       });
       const bar = add(element('div', null, 'rk-save'), element('span', 'Not saved yet'), discard, keep);
       bar.setAttribute('role', 'group');
@@ -1426,6 +1477,7 @@
       function draw(name) {
         now = name;
         form = null;
+        if (name !== 'private' || renumbered?.id !== p.id) renumbered = null;
         keys.forEach((key, index) => {
           const node = tabs.children[index];
           node.setAttribute('aria-selected', key === name);
@@ -1827,15 +1879,49 @@
       for (const kind of ['input', 'change']) card.addEventListener(kind, ui.dirty);
       // A shop that closes its premises: only the owner can have seen its address.
       const home = !p.reach && certs.addressTick();
+      // Under the number: what a new one changes, or that the card has another.
+      const goesToo = element('p', null, 'rk-differs');
+      goesToo.setAttribute('role', 'status');
+      const next = () => (phoneOk(f.contactPhone.value) ? digits(f.contactPhone.value) : p.contactPhone);
+      function sayNumber() {
+        const wanted = data.requests.find(r => r.partnerId === p.id && r.kind === 'number');
+        const now = element('p', null, 'rk-differs');
+        const shown = (p.live || p.draft).whatsapp;
+        if (p.state !== 'ended' && next() !== p.contactPhone) sayWhatGoes(now, p, next(), wanted?.value === next());
+        else if (shown && shown !== p.contactPhone) add(now, `The card shows ${phone(shown)}.`, button('Edit the card', 'link', () => ui.go('card')));
+        if (now.textContent === goesToo.textContent) return; // said already
+        goesToo.className = now.className;
+        goesToo.replaceChildren(...now.childNodes);
+      }
+      f.contactPhone.node.append(goesToo);
+      f.contactPhone.input.addEventListener('input', sayNumber);
+      sayNumber();
       ui.form(() => {
         const bad = wrong();
         if (home && goes() && home.wrong()) bad.push([home, home.wrong()]);
         if (bad.length) return complainAll(bad);
-        return { path: 'details', body: read(listing.input.value || null), text: 'Details saved.' };
+        return { path: 'details', body: read(listing.input.value || null), text: 'Details saved.',
+          renumbered: next() !== p.contactPhone && { card: goesWith(p, next()).chat, to: next() } };
       });
       add(card, element('h3', 'Private details'), element('p', `${NEVER_SHOWN} Agreed ${day(p.agreedOn)}, ${p.certificate ? '' : `SSM checked ${day(p.ssmCheckedOn)}, `}${p.reach ? 'SSM address' : 'address'} ${p.addressCheckedOn ? 'checked ' + day(p.addressCheckedOn) : 'not checked yet'}.`, 'quiet'), f.contactName.node, f.contactPhone.node, f.ssm.node, ...where([f.address.node, f.spot.head, f.spot.frame, f.spot.links, f.spot.panel],
         home ? [home.node, element('p', 'Ask for a new certificate, look at the address on it, then tick this. Do not type a home address anywhere.', 'quiet')] : []), onlyShop(listing.node), f.notes.node);
-      return add(element('div', null, 'rk-duo'), card, add(element('div', null, 'rk-side'), p.certificate && certs.card(p, ui.here), p.state !== 'ended' && loginCard(p), endCard(p)));
+      const duo = add(element('div', null, 'rk-duo'), card, add(element('div', null, 'rk-side'), p.certificate && certs.card(p, ui.here), p.state !== 'ended' && loginCard(p), endCard(p)));
+      return renumbered && p.state !== 'ended' ? add(element('div', null, 'rk-body'), numberCard(p), duo) : duo;
+    }
+    // After a new login number: tell the shop, on that number. Without a
+    // password it needs a new login link, because the one it has stopped working.
+    function numberCard(p) {
+      const shop = { id: p.id, shopName: shopName(p), contactPhone: p.contactPhone, card: renumbered.card };
+      const gold = p.state === 'live' && !p.changed ? 'primary' : 'outline'; // otherwise Publish is
+      const node = element('section', null, 'card rk-moved');
+      if (p.hasPassword) return add(node, done(`Number changed. The shop now logs in with ${phone(p.contactPhone)}.`), ...send(shop, 'number', gold));
+      const letter = element('div', null, 'rk-inside');
+      const make = button('Make a new login link', gold, b => {
+        b.disabled = true;
+        return sendLink(letter, shop, 'approved', gold, () => letter.querySelector('a').focus({ preventScroll: true }));
+      });
+      add(letter, element('p', 'This shop has no password yet. A login link you sent before no longer works.'), add(element('div', null, 'rk-acts'), make));
+      return add(node, done(`Number changed to ${phone(p.contactPhone)}.`), letter);
     }
 
     function endCard(p) {
@@ -1914,9 +2000,9 @@
       // Drawn again only if something changed on Today, so a message that is
       // not sent yet stays. One open shop stays open.
       shown() { if (!data) return; if (paged) renew?.(); else if (stale) show(); },
-      clear() { run++; data = null; state = 'loading'; version++; unsaved = false; paged = false; find = ''; only = 'all'; last = renew = null; header(false); panel.replaceChildren(); }
+      clear() { run++; data = null; state = 'loading'; version++; unsaved = false; paged = false; find = ''; only = 'all'; last = renew = renumbered = null; header(false); panel.replaceChildren(); }
     };
   }
 
-  window.RakanAdmin = { start, week, hoursFrom, position, wrongSpot, mapUrl, similar, nearby, room, seats, message, whatsapp, phone, addMonths, left };
+  window.RakanAdmin = { start, week, hoursFrom, position, wrongSpot, mapUrl, similar, nearby, room, seats, goesWith, message, whatsapp, phone, addMonths, left };
 })();

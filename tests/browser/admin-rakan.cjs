@@ -38,6 +38,13 @@ const digits = (v) => v && v.replace(/\D/g, '').replace(/^0/, '60');
 const missing = (c) => [...['name', 'place', 'hours', 'whatsapp'].filter((k) => !c[k]), ...(c.services.length ? [] : ['services']), ...(!c.pricesOn && c.services.some((s) => s.priceRm) ? ['pricesOn'] : [])];
 const needsCert = (x) => x.state !== 'live' && !!x.certificate && ['none', 'expired'].includes(x.certificate.due);
 
+// The login number, and the numbers on the card that were the same one.
+function renumber(api, x, next) {
+  for (const c of [x.draft, x.live]) for (const k of ['whatsapp', 'phone']) if (c && next !== x.contactPhone && c[k] === x.contactPhone) { c[k] = next; x.rev++; }
+  for (const r of api.requests) if (r.partnerId === x.id && r.kind === 'number' && r.value === next) r.status = 'done';
+  x.contactPhone = next;
+}
+
 function fakeApi(over = {}) {
   const api = { signedIn: false, writes: [], fail: null, off: false, down: false, waiting: [], rejected: [], partners: [], requests: [], ...over };
   const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
@@ -91,7 +98,7 @@ function fakeApi(over = {}) {
       if (decision === 'wait') { Object.assign(c, { waitUntil: '2027-01-07', late: false }); return json(route, 200, { until: '2027-01-07' }); }
       return json(route, 200, {});
     }
-    if (kind === 'requests') { const r = api.requests.find((y) => y.id === id); if (!r) return json(route, 404, {}); r.status = body.status; if (body.status === 'done' && r.kind === 'number') api.partners.find((y) => y.id === r.partnerId).contactPhone = r.value; return json(route, 200, {}); }
+    if (kind === 'requests') { const r = api.requests.find((y) => y.id === id); if (!r) return json(route, 404, {}); r.status = body.status; if (body.status === 'done' && r.kind === 'number') renumber(api, api.partners.find((y) => y.id === r.partnerId), r.value); return json(route, 200, {}); }
     const oneKind = (b) => (b.reach ? b.address == null && b.lat == null && !b.shopId && !('other' in b.reach) : !!b.address && b.lat != null);
     if ((!id || action === 'details') && !photo && !oneKind(body)) return json(route, 422, { detail: 'an address and a position, or a reach' });
     if (!id && (body.certificate || body.address) && !body.addressChecked) return json(route, 422, { detail: 'the address is checked first' });
@@ -106,7 +113,8 @@ function fakeApi(over = {}) {
     if (action === 'publish') Object.assign(x, { sentAt: null, rejectReason: null, state: 'live', live: structuredClone(x.draft), startsOn: '2026-12-24', endsOn: '2027-03-24' });
     if (action === 'hide') { Object.assign(x, { state: 'draft', live: null }); if (x.certificate) x.certificate.late = false; }
     if (action === 'end') Object.assign(x, { state: 'ended', live: null, endedOn: '2026-12-24' });
-    if (action === 'term' || action === 'details') Object.assign(x, body, body.contactPhone && { contactPhone: digits(body.contactPhone) });
+    if (action === 'details') renumber(api, x, digits(body.contactPhone));
+    if (action === 'term' || action === 'details') Object.assign(x, body, body.contactPhone && { contactPhone: x.contactPhone });
     if (action === 'delete') api.partners = api.partners.filter((y) => y !== x);
     return json(route, 200, {});
   };
@@ -976,13 +984,17 @@ const parts = {
     check(href.startsWith('https://wa.me/60123456789?text=') && href.endsWith(`#${CODE}.k`) && /abaikan mesej ini/.test(href) && await tab(p) === 3, 'the new link goes to the confirmed number; a failure can be tried again');
     await press(p, 'Next thing');
     const two = one;
-    check(/012-345 6789/.test(await two.textContent()) && /011-2345 6789/.test(await two.textContent()) && /Call the old number/.test(await two.textContent()), 'a new number: old and new, and a reminder to call');
+    check(/012-345 6789/.test(await two.textContent()) && /011-2345 6789/.test(await two.textContent()) && /Call the old number to confirm before you change it\.Old number not working\? Ask for a photo of the SSM certificate\. The name and the number must match: SSM 202601012345\./.test(await two.textContent()), 'a new number: old and new, a reminder to call, and what to do when nobody answers');
+    check(await two.getByRole('link', { name: '012-345 6789' }).getAttribute('href') === 'tel:+60123456789', 'the old number can be tapped to call');
+    check(await two.locator('.rk-goes').textContent() === 'Login and card change. The Call button keeps 03-9123 4567.', `what changes is said first (${await two.locator('.rk-goes').textContent()})`);
     api.fail = [409, { detail: 'number in use' }];
     await press(two, 'Change number');
     check(await says(p, 'Another partner already logs in with that number.'), 'a number in use is refused, and why');
     await press(two, 'Change number');
     await two.locator('.rk-done').waitFor();
-    check(same(api.writes.at(-1).body, { status: 'done' }) && /now logs in with 011-2345 6789/.test(await two.textContent()), 'then it is changed');
+    check(same(api.writes.at(-1).body, { status: 'done', logout: false }) && await two.locator('.rk-done').textContent() === 'Number changed. The shop now logs in with 011-2345 6789.', 'then it is changed');
+    const told = decodeURIComponent(await two.getByRole('link', { name: 'Open in WhatsApp' }).getAttribute('href'));
+    check(told.startsWith('https://wa.me/601123456789?text=Hai, nombor WhatsApp untuk Laptop Contoh') && told.endsWith('Kad anda juga guna nombor ini.') && await p.locator('#detail .primary').count() === 1, `a message to the new number is ready (${told})`);
     await press(p, 'Next thing');
     check((await one.getByRole('link', { name: 'Search the address' }).getAttribute('href')).startsWith('https://www.google.com/maps/search/'), 'an address is only searched for');
     await p.locator('#queue').getByRole('button', { name: /Wants to continue/ }).click();
@@ -1000,6 +1012,87 @@ const parts = {
     await login.locator('.rk-ask').getByRole('button', { name: 'Log out everywhere' }).click();
     check(await says(p, 'Logged out everywhere.') && api.writes.at(-1).path === 'partners/rk-1/logout', 'and the shop logged out everywhere, after asking');
     await clean(p, errors, 'requests');
+    await ctx.close();
+  },
+
+  // The Private tab: the login is this number, and the card may go along.
+  async number(browser) {
+    const own = structuredClone(FULL); own.whatsapp = '60160000000';
+    const both = structuredClone(FULL); both.phone = '60123456789';
+    const api = fakeApi({ partners: [live('rk-1', { hasPassword: true, draft: both, live: structuredClone(both) }), live('rk-2', { hasPassword: true, contactPhone: '60100000000', draft: own, live: structuredClone(own) }), partner('rk-3', { draft: { ...structuredClone(FULL), name: 'Belum Siap' } })],
+      requests: [request('q1', 'number', '601123456789'), request('q2', 'number', '60177777777', { partnerId: 'rk-2', contactPhone: '60100000000' })] });
+    const { ctx, p, errors } = await open(browser, api);
+    const openShop = async (n) => { await at(p, 'Shops'); if (await p.locator('.rk-title').isVisible()) await press(p, 'Back to shops'); await p.locator('.rk-open').nth(n).click(); await p.locator('.rk-title').waitFor(); await toTab(p, 'Private'); };
+    const box = p.getByLabel('Contact WhatsApp number');
+    const goes = p.locator('.rk-goes'), quiet = p.locator('.rk-differs'), moved = p.locator('.rk-moved');
+    const typed = async (v) => { await box.fill(v); return await goes.count() ? goes.textContent() : null; };
+
+    await openShop(0);
+    check(await goes.count() === 0 && await quiet.isHidden(), 'nothing is said while the card and the login are the same');
+    check(await typed('011-2345') === null && await typed('012 345 6789') === null, 'nor for half a number, or the same one in other words');
+    check(await typed('013-222 3333') === 'Login and card change. WhatsApp and Call use the new number.', 'a new number: what goes along');
+    await goes.locator('svg').evaluate((e) => { e.dataset.first = ''; });
+    check(/^Login and card/.test(await typed('013-222 33334')) && await goes.locator('svg[data-first]').count() === 1, 'the same words are not said, or moved, again');
+    check(await typed('011-2345 6789') === "Login and card change. WhatsApp and Call use the new number. The shop's request closes too.", 'the number the shop asked for answers its request');
+    api.fail = [409, { detail: 'number in use' }];
+    await press(p, 'Save');
+    check(await says(p, 'Another partner already logs in with that number.') && await moved.count() === 0 && await box.inputValue() === '011-2345 6789', 'a number in use changes nothing, and stays to be corrected');
+    await press(p, 'Save');
+    await moved.waitFor();
+    check(await says(p, 'Details saved.') && api.writes.at(-1).path === 'partners/rk-1/details' && api.writes.at(-1).body.contactPhone === '011-2345 6789', 'saved like any other detail');
+    check(await moved.locator('.rk-done').textContent() === 'Number changed. The shop now logs in with 011-2345 6789.' && await moved.locator('.rk-done').evaluate((e) => e === document.activeElement), 'what happened is read out first');
+    const href = decodeURIComponent(await moved.getByRole('link', { name: 'Open in WhatsApp' }).getAttribute('href'));
+    check(href.startsWith('https://wa.me/601123456789?text=') && href.endsWith('Kad anda juga guna nombor ini.') && await p.locator('#rakan .primary:visible').count() === 1, 'the message for the shop is the one gold button');
+    check(await left(p, 1) && await quiet.isHidden(), 'the request is gone from Today, and the card shows the same number');
+    await p.getByLabel('Your notes').fill('Sudah telefon');
+    await press(p, 'Save');
+    check(await says(p, 'Details saved.') && await moved.count() === 1 && !(await moved.locator('.rk-done').evaluate((e) => e === document.activeElement)), 'saving something else keeps the message, without jumping to it');
+    await toTab(p, 'Summary'); await toTab(p, 'Private');
+    check(await moved.count() === 0, 'another tab puts it away');
+
+    await openShop(1);
+    check(await quiet.textContent() === 'The card shows 016-000 0000.Edit the card', 'a card with its own number: a quiet line says so');
+    check(await typed('013-222 3333') === 'Only the login changes. The card keeps 016-000 0000.', 'and that number stays');
+    check(await typed('016-000 0000') === 'Only the login changes. The card already shows this number.', 'or is the same from now on');
+    await box.fill('013-222 3333');
+    await press(p, 'Discard');
+    check(await goes.count() === 0 && await quiet.isVisible(), 'Discard takes it back');
+    await box.fill('013-222 3333');
+    await press(p, 'Save');
+    await moved.waitFor();
+    check(decodeURIComponent(await moved.getByRole('link', { name: 'Open in WhatsApp' }).getAttribute('href')).endsWith('Kata laluan anda tetap sama.') && await tab(p) === 1, 'the message leaves the card out; a request for another number stays open');
+    await press(p, 'Edit the card');
+    check(await p.getByRole('tab', { name: 'Shop card' }).getAttribute('aria-selected') === 'true', 'the quiet line leads to the card');
+
+    await openShop(2);
+    await box.fill('013-222 3333');
+    await press(p, 'Save');
+    await moved.waitFor();
+    check(await moved.textContent() === 'Number changed to 013-222 3333.This shop has no password yet. A login link you sent before no longer works.Make a new login link', `a shop without a password needs a new link (${await moved.textContent()})`);
+    await press(moved, 'Make a new login link');
+    const letter = moved.getByRole('link', { name: 'Open in WhatsApp' });
+    await letter.waitFor();
+    check(api.writes.at(-1).path === 'partners/rk-3/link' && decodeURIComponent(await letter.getAttribute('href')).startsWith('https://wa.me/60132223333?text=Hai, permohonan Belum Siap') && await p.locator('#rakan .primary:visible').count() <= 1, 'made and ready to send to the new number');
+    await clean(p, errors, 'number');
+    await ctx.close();
+  },
+
+  // Asking for it on Today when the phone is lost, and a request a shop with
+  // its own number on the card made.
+  async lostPhone(browser) {
+    const own = { ...structuredClone(FULL), whatsapp: '60160000000', phone: null };
+    const api = fakeApi({ partners: [live('rk-1', { hasPassword: true, draft: own, live: structuredClone(own) })], requests: [request('q1', 'number', '601123456789')] });
+    const { ctx, p, errors } = await open(browser, api, { ...TODAY, width: 390, scheme: 'dark' });
+    await p.locator('#queue button').first().click().catch(() => {});
+    const one = p.locator('#detail .rk-request');
+    await one.locator('.rk-goes').waitFor();
+    check(await one.locator('.rk-goes').textContent() === 'Only the login changes. The card keeps 016-000 0000.', 'the card keeps its own number');
+    await one.getByLabel('Phone lost or stolen: also log out everywhere').check();
+    await press(one, 'Change number');
+    await one.locator('.rk-done').waitFor();
+    check(same(api.writes.at(-1).body, { status: 'done', logout: true }) && await one.locator('.rk-done').textContent() === 'Number changed. The shop now logs in with 011-2345 6789. It is logged out everywhere.', 'changed and logged out in one press');
+    check(decodeURIComponent(await one.getByRole('link', { name: 'Open in WhatsApp' }).getAttribute('href')).endsWith('Kata laluan anda tetap sama.'), 'and the message says nothing about the card');
+    await clean(p, errors, 'lost phone');
     await ctx.close();
   },
 
@@ -1233,11 +1326,12 @@ async function look(p, width, scheme, steps) {
         small: box.filter((e) => e.getBoundingClientRect().height < 43.5).map((e) => e.textContent || e.type),
         wrapped: box.filter((e) => e.matches('.rk-acts > *') && [...e.childNodes].some((n) => { const r = document.createRange(); r.selectNodeContents(n); return new Set([...r.getClientRects()].map((x) => Math.round(x.top / 8))).size > 1; }) && e.getBoundingClientRect().height > 60).map((e) => e.textContent),
         cut: [...document.querySelectorAll(':is(#rakan, #detail) .badge')].filter((e) => shown(e) && (e.getBoundingClientRect().height > 34 || e.scrollWidth > e.clientWidth + 1)).map((e) => e.textContent).concat([...document.querySelectorAll('.rk-rm input')].filter((e) => shown(e) && e.clientWidth < words(e)).map(() => 'price box')),
+        broken: [...document.querySelectorAll('.rk-whole, .rk-save button')].filter((e) => { const r = document.createRange(); r.selectNodeContents(e); return shown(e) && new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1; }).map((e) => e.textContent),
         hidden: [...document.querySelectorAll('.rk-filter, .rk-tabs')].filter((e) => shown(e) && e.scrollWidth > e.clientWidth + 1).length,
         gold: [...document.querySelectorAll('main .primary')].filter(shown).length,
       };
     });
-    check(s.over <= 0 && !s.small.length && !s.wrapped.length && !s.cut.length && !s.hidden && s.gold <= 1, `${width} ${scheme} ${name}: fits, 44px targets, one-line buttons, one gold at most (${JSON.stringify(s)})`);
+    check(s.over <= 0 && !s.small.length && !s.wrapped.length && !s.cut.length && !s.broken.length && !s.hidden && s.gold <= 1, `${width} ${scheme} ${name}: fits, 44px targets, one-line buttons, one gold at most (${JSON.stringify(s)})`);
     if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/admin-${name}-${width}-${scheme}.png`, fullPage: true });
     await p.evaluate(axe);
     const bad = await p.evaluate(() => axe.run(document.querySelector('[data-page]:not([hidden])'), { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] }).then((r) => r.violations.map((v) => v.id + ' ' + v.nodes[0].target + ' ' + v.nodes[0].failureSummary)));
@@ -1266,6 +1360,22 @@ for (const [width, scheme] of [[320, 'light'], [390, 'dark'], [900, 'light'], [1
       'private, checked': async () => { await press(p, 'Back to shops'); await p.locator('.rk-open', { hasText: 'Kedai Sah' }).click(); await toTab(p, 'Private'); await press(p, 'Ask for a new certificate'); await p.locator('.rk-side .rk-bubble').waitFor(); await press(p, 'I saw the certificate'); },
       stopped: async () => { await press(p, 'Back to shops'); await p.locator('.rk-open', { hasText: 'Kedai Berhenti' }).click(); await toTab(p, 'Private'); },
       'add, seen': async () => { await press(p, 'Back to shops'); await press(p, 'Add a shop'); await by(p, 'I saw the certificate, the name and number match (optional)').check(); await press(p, 'Add this shop'); }
+    });
+    await ctx.close();
+  };
+  parts[`number look ${width} ${scheme}`] = async (browser) => {
+    const own = { ...structuredClone(FULL), name: 'Kedai Nombor Lain', whatsapp: '60160000000' };
+    const api = fakeApi({ partners: [live('rk-1', { hasPassword: true }), live('rk-2', { hasPassword: true, draft: own, live: structuredClone(own) }), partner('rk-3', { draft: { ...structuredClone(FULL), name: 'Belum Siap' } })], requests: [request('q1', 'number', '601123456789')] });
+    const { ctx, p } = await open(browser, api, { width, scheme, ...TODAY });
+    const shop = async (name) => { await p.locator('.rk-open', { hasText: name }).click(); await p.locator('.rk-title').waitFor(); await toTab(p, 'Private'); };
+    const box = p.getByLabel('Contact WhatsApp number');
+    await look(p, width, scheme, {
+      'number asked': async () => { await p.locator('#queue button').first().click(); await p.locator('#detail .rk-goes').waitFor(); },
+      'number changed': async () => { await press(p.locator('#detail'), 'Change number'); await p.locator('#detail .rk-bubble').waitFor(); },
+      'number typed': async () => { if (await p.locator('#detail-close').isVisible()) await p.locator('#detail-close').click(); await at(p, 'Shops'); await shop('Laptop Contoh'); await box.fill('013-222 3333'); },
+      'number saved': async () => { await press(p, 'Save'); await p.locator('.rk-moved .rk-bubble').waitFor(); },
+      'number differs': async () => { await press(p, 'Back to shops'); await shop('Kedai Nombor Lain'); },
+      'number, no password': async () => { await press(p, 'Back to shops'); await shop('Belum Siap'); await box.fill('013-222 3333'); await press(p, 'Save'); await p.locator('.rk-moved').waitFor(); },
     });
     await ctx.close();
   };

@@ -6,7 +6,7 @@
    put on the page as text, never as HTML. */
 (function () {
     'use strict';
-    const { DAYS, week, hoursFrom, phone, phoneOk, codeFrom, today } = window.RakanCommon;
+    const { DAYS, week, hoursFrom, phone, phoneOk, apart, codeFrom, today } = window.RakanCommon;
     const SERVICES = ['windows', 'ssd', 'ram', 'battery', 'screen', 'keyboard', 'cleaning', 'data', 'used-check', 'software'];
     const LABELS = ['front', 'counter', 'service', 'laptops', 'parts', 'other'];
     const PARTS = ['name', 'services', 'photos', 'offer']; // these wait for the owner
@@ -83,7 +83,9 @@
                 closing: 'Tarikh tiada servis', closingNote: 'Untuk cuti atau hari anda tidak beri servis. Kad anda memberitahu pelajar, dan kembali biasa selepas hari terakhir.', clear: 'Buang tarikh ini', cleared: 'Tarikh dibuang.',
                 askAddress: 'Minta ubah kampus atau kawasan', askAddressNote: 'Kami semak dahulu. Kad anda kekal seperti sekarang sehingga kami luluskan.'
             },
-            askNumber: 'Minta ubah nombor WhatsApp', askNumberNote: 'Anda juga log masuk dengan nombor ini. Kami telefon nombor lama untuk pengesahan sebelum mengubahnya.', newNumber: 'Nombor baharu', askSend: 'Hantar permintaan', askSent: 'Permintaan dihantar. Kami akan hubungi anda melalui WhatsApp.'
+            askNumber: 'Minta ubah nombor WhatsApp', askNumberNote: 'Kami telefon nombor lama untuk pengesahan sebelum mengubahnya. Kata laluan anda tetap sama.',
+            numberBoth: 'Log masuk dan kad anda akan guna nombor baharu.', numberCall: 'Log masuk dan butang telefon pada kad akan guna nombor baharu.', numberLogin: 'Hanya log masuk akan guna nombor baharu.', callKeeps: (n) => `Nombor telefon pada kad kekal ${n}.`, chatKeeps: (n) => `WhatsApp pada kad kekal ${n}.`, cardKeeps: (n) => `Kad anda kekal ${n}.`,
+            newNumber: 'Nombor baharu', askSend: 'Hantar permintaan', askSent: 'Permintaan dihantar. Kami akan hubungi anda melalui WhatsApp.'
         },
         en: {
             daysLeft: (n) => (n > 1 ? `, ${n} days left` : n === 1 ? ', 1 day left' : n === 0 ? ', last day' : ''), freeTo: (d) => `Free until ${d}`, paidTo: (d) => `Paid until ${d}`,
@@ -152,7 +154,9 @@
                 closing: 'Dates without service', closingNote: 'For holidays or days you give no service. Your card tells students, and goes back to normal after the last day.', clear: 'Remove these dates', cleared: 'Dates removed.',
                 askAddress: 'Ask to change campuses or area', askAddressNote: 'We check it first. Your card stays as it is until we approve.'
             },
-            askNumber: 'Ask to change the WhatsApp number', askNumberNote: 'You also log in with this number. We call the old number to confirm before we change it.', newNumber: 'New number', askSend: 'Send the request', askSent: 'Request sent. We will contact you on WhatsApp.'
+            askNumber: 'Ask to change the WhatsApp number', askNumberNote: 'We call the old number to confirm before we change it. Your password stays the same.',
+            numberBoth: 'Your login and your card will use the new number.', numberCall: 'Your login and the call button on your card will use the new number.', numberLogin: 'Only your login will use the new number.', callKeeps: (n) => `The phone number on your card stays ${n}.`, chatKeeps: (n) => `WhatsApp on your card stays ${n}.`, cardKeeps: (n) => `Your card keeps ${n}.`,
+            newNumber: 'New number', askSend: 'Send the request', askSent: 'Request sent. We will contact you on WhatsApp.'
         }
     };
 
@@ -179,6 +183,7 @@
         eye: '<path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="2.800"/>',
         reveal: '<path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="2.800"/><path class="rs-slash" pathLength="1" d="M4 4l16 16"/>',
         chat: '<path d="M4 20l1.300-4A8 8 0 1 1 8.500 19z"/>',
+        swap: '<path d="M4 8.500h15M15 4.500l4 4-4 4M20 15.500H5M9 11.500l-4 4 4 4"/>',
         pin: '<path d="M12 21s-7-6.200-7-11a7 7 0 0 1 14 0c0 4.800-7 11-7 11z"/><circle cx="12" cy="10" r="2.500"/>',
         phone: '<path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>',
         tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.500" cy="8.500" r="1.200"/>',
@@ -1222,8 +1227,13 @@
         },
 
         number(p) {
+            // The numbers on the card that are the same as the login go along.
+            const { whatsapp: chat, phone: ring } = me.live || me.draft, was = me.loginPhone;
+            const [first, rest] = chat === was ? [w.numberBoth, ring && ring !== was ? w.callKeeps(phone(ring)) : '']
+                : ring === was ? [w.numberCall, chat ? w.chatKeeps(phone(chat)) : ''] : [w.numberLogin, chat ? w.cardKeeps(phone(chat)) : ''];
+            const goes = h('p', { cls: 'rs-goes' }, icon('swap'), h('span', null, h('b', null, first), rest && ' ', apart(rest).map((part, i) => (i % 2 ? h('span', { cls: 'rs-whole' }, part) : part))));
             const next = field(w.newNumber, { type: 'tel', maxlength: '30', placeholder: '012-345 6789', autocomplete: 'off' });
-            return [p.back, h('h1', null, w.askNumber), note(w.askNumberNote), h('section', { cls: 'rs-card' }, h('p', null, h('strong', null, w.current + ': '), phone(me.loginPhone)), next.node), p.ask(() => {
+            return [p.back, h('h1', null, w.askNumber), note(w.askNumberNote), h('section', { cls: 'rs-card' }, h('p', null, h('strong', null, w.current + ': '), phone(me.loginPhone)), next.node, goes), p.ask(() => {
                 if (phoneOk(next.value)) return { kind: 'number', phone: next.value };
                 next.complain(w.badPhone); next.input.focus(); return null;
             })];

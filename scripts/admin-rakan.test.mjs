@@ -117,8 +117,31 @@ test('messages for a shop without premises name no shop address', () => {
   assert.doesNotMatch(R.message('address', app), /alamat kedai/);
   assert.match(R.message('waitlist', app), /kampus anda sudah penuh/);
   assert.match(R.message('waitlist', { ...app, reach: { ways: ['visit'], campuses: [], other: 'Kampus X' } }), /belum ada dalam senarai kami/);
-  for (const kind of ['approved', 'link', 'published', 'changed', 'refused', 'info', 'waitlist', 'area', 'ssm', 'address', 'details'])
+  for (const kind of ['approved', 'link', 'number', 'published', 'changed', 'refused', 'info', 'waitlist', 'area', 'ssm', 'address', 'details'])
     assert.ok(!/undefined|\u2014|\u00b7/.test(R.message(kind, { ...app, link: 'x', reason: 'y' })), kind);
+});
+
+test('which numbers go along with a new login number', () => {
+  const [WAS, NEXT, OWN, DESK] = ['60100000000', '60123456789', '60160000000', '60300000000'];
+  const says = (card, over) => { const g = R.goesWith({ contactPhone: WAS, draft: card, live: null, ...over }, NEXT); return [g.first, g.rest, g.chat]; };
+  const card = (whatsapp, phone = null) => ({ whatsapp, phone });
+  assert.deepEqual(says(card(WAS)), ['Login and card change.', '', true]);
+  assert.deepEqual(says(card(WAS, WAS)), ['Login and card change.', 'WhatsApp and Call use the new number.', true]);
+  assert.deepEqual(says(card(WAS, DESK)), ['Login and card change.', 'The Call button keeps 03-0000 0000.', true]);
+  assert.deepEqual(says(card(OWN)), ['Only the login changes.', 'The card keeps 016-000 0000.', false]);
+  assert.deepEqual(says(card(OWN, WAS)), ['Login and Call button change.', 'The card keeps 016-000 0000.', false]);
+  assert.deepEqual(says(card(NEXT)), ['Only the login changes.', 'The card already shows this number.', false]);
+  // A card that is not finished may have no WhatsApp number.
+  assert.deepEqual(says(card(null)), ['Only the login changes.', 'The card has no WhatsApp number yet.', false]);
+  // The live card is the one students see. The draft may have the next number.
+  assert.deepEqual(says(card(OWN), { live: card(WAS) }), ['Login and card change.', '', true]);
+});
+
+test('the message about a new number says how to log in, and the card only when it changed', () => {
+  const app = { shopName: 'Kedai A & B', contactPhone: '60123456789' };
+  const text = 'Hai, nombor WhatsApp untuk Kedai A & B di SiswaSpecs sudah ditukar. Mulai sekarang, log masuk di siswaspecs.com/rakan dengan nombor ini. Kata laluan anda tetap sama.';
+  assert.equal(R.message('number', app), text);
+  assert.equal(R.message('number', { ...app, card: true }), text + ' Kad anda juga guna nombor ini.');
 });
 
 test('messages about the SSM certificate', () => {
@@ -152,7 +175,7 @@ test('which message fits', () => {
 
 test('every message is in Malay, names the shop and keeps passwords out', () => {
   const app = { shopName: 'Kedai A & B', contactPhone: '60123456789', link: C.loginLink('a'.repeat(30) + '-'), reason: 'Harga tersilap.' };
-  for (const kind of ['approved', 'link', 'published', 'changed', 'refused', 'info', 'waitlist', 'area', 'ssm', 'address', 'details']) {
+  for (const kind of ['approved', 'link', 'number', 'published', 'changed', 'refused', 'info', 'waitlist', 'area', 'ssm', 'address', 'details']) {
     const text = R.message(kind, app);
     assert.ok(text.includes('Kedai A & B') && /^Hai/.test(text), kind);
     assert.ok(!/undefined|—|·/.test(text), kind);

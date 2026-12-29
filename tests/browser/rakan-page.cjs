@@ -400,6 +400,7 @@ const parts = {
     await row(p, 'Sambung tempoh').click();
     check(await says(p, 'Permintaan dihantar. Kami akan hubungi anda melalui WhatsApp.') && same(api.writes.at(-1).body, { kind: 'continue' }) && /Anda sudah minta sambung/.test(await text()), 'the shop can ask to continue');
     await row(p, 'Nombor WhatsApp').click();
+    check(/Kami telefon nombor lama untuk pengesahan sebelum mengubahnya\. Kata laluan anda tetap sama\./.test(await text()) && await p.locator('.rs-goes').textContent() === 'Log masuk dan kad anda akan guna nombor baharu.', `what a new number changes is said before asking (${await p.locator('.rs-goes').textContent()})`);
     await by(p, 'Nombor baharu').fill('011-2345 6789');
     await press(p, 'Hantar permintaan');
     await h1(p, 'Kedai Komputer Contoh');
@@ -421,6 +422,32 @@ const parts = {
     check(same(api.writes.at(-1).body, { kind: 'address', address: '88, Jalan Baharu', lat: 3.15, lon: 101.75 }), `address and pin are sent together (${JSON.stringify(api.writes.at(-1).body)})`);
     await clean(p, errors, 'home');
     await ctx.close();
+  },
+
+  // Asking for another number: what happens to the numbers on the card.
+  async number(browser) {
+    const card = (over) => ({ draft: { ...copy(FULL), ...over }, live: { ...copy(FULL), ...over } });
+    for (const [what, over, ms, en] of [
+      ['a landline for calls', {}, 'Log masuk dan kad anda akan guna nombor baharu. Nombor telefon pada kad kekal 03-9100 0000.', 'Your login and your card will use the new number. The phone number on your card stays 03-9100 0000.'],
+      ['the same number for calls', { phone: '60123456789' }, 'Log masuk dan kad anda akan guna nombor baharu.', 'Your login and your card will use the new number.'],
+      ['the same number only for calls', { whatsapp: '60160000000', phone: '60123456789' }, 'Log masuk dan butang telefon pada kad akan guna nombor baharu. WhatsApp pada kad kekal 016-000 0000.', 'Your login and the call button on your card will use the new number. WhatsApp on your card stays 016-000 0000.'],
+      ['no number on the card yet', { whatsapp: null, phone: null }, 'Hanya log masuk akan guna nombor baharu.', 'Only your login will use the new number.'],
+      ['its own number on the card', { whatsapp: '60160000000' }, 'Hanya log masuk akan guna nombor baharu. Kad anda kekal 016-000 0000.', 'Only your login will use the new number. Your card keeps 016-000 0000.']]) {
+      for (const [lang, words, go] of [['ms', ms, 'Nombor WhatsApp'], ['en', en, 'WhatsApp number']]) {
+        const { ctx, p, errors } = await open(browser, fakeApi({ me: live(card(over)) }), { lang, width: 320, scheme: lang === 'ms' ? 'light' : 'dark' });
+        await p.locator('button.rs-row', { hasText: go }).first().click();
+        const box = p.locator('.rs-goes');
+        await box.waitFor();
+        check(await box.textContent() === words, `${lang}: ${what} (${await box.textContent()})`);
+        const low = await p.evaluate(() => ({ wide: document.documentElement.scrollWidth - innerWidth, small: Math.min(...[...document.querySelectorAll('.rs-goes, .rs-goes *')].map((e) => parseFloat(getComputedStyle(e).fontSize))), broken: [...document.querySelectorAll('.rs-goes .rs-whole')].filter((e) => e.getClientRects().length > 1).length }));
+        check(low.wide <= 0 && low.small >= 13 && !low.broken, `  fits at 320px (${JSON.stringify(low)})`);
+        await p.evaluate(axe);
+        const bad = await p.evaluate(async () => (await window.axe.run({ runOnly: ['wcag2a', 'wcag2aa'] })).violations.map((v) => v.id + ' ' + v.nodes[0].target));
+        check(!bad.length, `  readable for everyone (${bad})`);
+        await clean(p, errors, '  number');
+        await ctx.close();
+      }
+    }
   },
 
   // One thing to do at a time, the most pressing first.
@@ -1005,7 +1032,7 @@ const pages = {
   sijilsah: [{ me: live({ certificate: refused('unchecked', 'valid') }) }],
   tamat: [{ me: live({ state: 'ended', canEdit: false, live: null, endedOn: '2026-12-01' }) }],
 };
-const EDIT = { harga: 'Harga', foto: 'Foto', tawaran: 'Tawaran', waktu: 'Waktu', alamat: 'Alamat', lencana: 'Lencana laman web' };
+const EDIT = { harga: 'Harga', foto: 'Foto', tawaran: 'Tawaran', waktu: 'Waktu', alamat: 'Alamat', nombor: 'Nombor WhatsApp', lencana: 'Lencana laman web' };
 for (const [width, scheme, lang] of [[320, 'light', 'ms'], [390, 'dark', 'ms'], [320, 'dark', 'en'], [1280, 'light', 'ms']]) {
   parts[`look ${width} ${scheme} ${lang}`] = async (browser) => {
     const look = async (p, name) => {

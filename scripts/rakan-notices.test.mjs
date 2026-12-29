@@ -27,6 +27,8 @@ const SAY = [
   [{ kind: 'addressNo', reach: false }, ['Alamat tidak ditukar', 'Alamat lama kekal pada kad anda. Tanya kami di WhatsApp.', null], ['Address not changed', 'Your card keeps the old address. Ask us on WhatsApp.', null]],
   [{ kind: 'addressNo', reach: true }, ['Kawasan servis tidak ditukar', 'Kawasan lama kekal pada kad anda. Tanya kami di WhatsApp.', null], ['Service area not changed', 'Your card keeps the old area. Ask us on WhatsApp.', null]],
   [{ kind: 'number' }, ['Nombor WhatsApp ditukar', 'Log masuk dengan nombor baharu mulai sekarang.', null], ['WhatsApp number changed', 'Log in with the new number from now on.', null]],
+  [{ kind: 'number', card: false }, ['Nombor WhatsApp ditukar', 'Log masuk dengan nombor baharu mulai sekarang.', null], ['WhatsApp number changed', 'Log in with the new number from now on.', null]],
+  [{ kind: 'number', card: true }, ['Nombor WhatsApp ditukar', 'Log masuk dengan nombor baharu mulai sekarang. Kad anda juga guna nombor baharu.', null], ['WhatsApp number changed', 'Log in with the new number from now on. Your card uses the new number too.', null]],
   [{ kind: 'numberNo' }, ['Nombor WhatsApp tidak ditukar', 'Nombor lama kekal. Tanya kami di WhatsApp.', null], ['WhatsApp number not changed', 'The old number stays. Ask us on WhatsApp.', null]],
   [{ kind: 'continueNo' }, ['Permintaan sambung tempoh ditutup', 'Tanya kami di WhatsApp jika anda masih mahu teruskan.', null], ['Request to continue closed', 'Ask us on WhatsApp if you still want to continue.', null]],
   [{ kind: 'term', on: '2027-06-24', earlier: false }, ['Tempoh rakan disambung', 'Kad anda dipaparkan sehingga 24 Jun 2027.', null], ['Partnership extended', 'Your card stays up until 24 Jun 2027.', null]],
