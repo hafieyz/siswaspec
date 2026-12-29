@@ -9,7 +9,7 @@
     const { DAYS, week, hoursFrom, phone, phoneOk, apart, codeFrom, today } = window.RakanCommon;
     const SERVICES = ['windows', 'ssd', 'ram', 'battery', 'screen', 'keyboard', 'cleaning', 'data', 'used-check', 'software'];
     const LABELS = ['front', 'counter', 'service', 'laptops', 'parts', 'other'];
-    const PARTS = ['name', 'services', 'photos', 'offer']; // these wait for the owner
+    const PARTS = ['name', 'services', 'photos', 'offer', 'links']; // these wait for the owner
     const STEPS = ['name', 'hours', 'services', 'photos']; // needed before a page can be sent, with the certificate (rakan-ssm.js)
     const EXTRA = 'offer'; // the shop's choice, last on the checklist
     const CLOSING_DAYS = 120;
@@ -23,9 +23,12 @@
             soon: (n) => (n > 0 ? `Tinggal ${n} hari lagi` : n === 0 ? 'Hari terakhir kad anda' : 'Tempoh kad anda telah tamat'), soonText: (d) => `Tarikh akhir ialah ${d}. Mahu terus dipaparkan?`,
             tipOffer: 'Tambah tawaran pelajar', tipOfferText: 'Tawaran nampak terus pada kad, sebelum pelajar membukanya.', tipOfferGo: 'Tambah tawaran',
             tipPhotos: 'Tambah foto kedai', tipPhotosText: 'Tunjukkan kaunter dan ruang servis, supaya pelajar kenal kedai anda.', tipPhotosGo: 'Tambah foto',
+            tipLinks: 'Ada laman web atau media sosial?', tipLinksText: 'Letak di kad anda, supaya pelajar boleh tengok kerja anda sebelum datang.', tipLinksGo: 'Tambah pautan',
+            linksNote: 'Semua kotak tidak wajib. Kami semak pautan baharu dahulu, kemudian ia keluar pada kad anda.', linksFb: 'Nama halaman, atau pautan ke halaman itu.', linksLook: 'Beginilah pada kad anda. Tekan untuk cuba.', linksNone: 'Belum ada pautan.',
+            linksOff: 'Pautan yang dibuang hilang dari kad serta-merta.', linksBoth: 'Pautan yang dibuang hilang serta-merta. Yang baharu kami semak dahulu.', linksGone: 'Pautan sudah dibuang dari kad anda.',
             tipWeb: 'Ada laman web?', tipWebText: 'Letak lencana SiswaSpecs di situ. Bila ditekan, kad anda dibuka.', tipWebGo: 'Ambil lencana',
             private: 'Jumlah sahaja, kami tidak tahu siapa yang menekan', quiet: 'Belum ada yang menekan kad anda. Nombor WhatsApp, arah dan panggilan akan muncul di sini.', big: { whatsapp: 'WhatsApp', directions: 'Arah ke kedai', phone: 'Panggilan' }, more: (n) => `${n} lebih daripada bulan lalu`, before: (n) => `Bulan lalu ${n}`, lastMonth: 'Bulan lalu',
-            changeCard: 'Ubah kad anda', changeNote: 'Foto, harga, tawaran dan nama kami semak dahulu. Kad lama kekal sehingga lulus.', tile: { photos: 'Foto', services: 'Harga', offer: 'Tawaran', hours: 'Waktu' }, ask: 'Tanya', showCode: 'Pelajar tunjuk kod di kedai', todayHours: (h) => `Hari ini ${h}`, others: 'Maklumat lain', webRow: 'Lencana laman web', webRowText: 'Untuk laman web anda', term: 'Sambung tempoh', termText: 'Kami ingatkan 30 hari sebelum tamat', termNow: 'Minta sekarang',
+            changeCard: 'Ubah kad anda', changeNote: 'Foto, harga, tawaran, nama dan pautan kami semak dahulu. Kad lama kekal sehingga lulus.', tile: { photos: 'Foto', services: 'Harga', offer: 'Tawaran', hours: 'Waktu' }, ask: 'Tanya', showCode: 'Pelajar tunjuk kod di kedai', todayHours: (h) => `Hari ini ${h}`, others: 'Maklumat lain', webRow: 'Lencana laman web', webRowText: 'Untuk laman web anda', term: 'Sambung tempoh', termText: 'Kami ingatkan 30 hari sebelum tamat', termNow: 'Minta sekarang',
             openDays: 'Hari buka', opens: 'Buka', closes: 'Tutup', differ: 'Hari yang berbeza', addDay: 'Tambah hari…', sameAgain: (d) => `Buang waktu ${d}`, webSee: 'Lihat kod',
             title: 'Halaman rakan', other: 'English', loading: 'Memuatkan…', retry: 'Cuba lagi', save: 'Simpan', saving: 'Menyimpan…', sending: 'Menghantar…',
             noload: 'Halaman tidak dapat dimuatkan', noloadText: 'Semak sambungan internet anda, kemudian cuba lagi.',
@@ -45,14 +48,14 @@
             farShop: 'Tiada kampus dalam senarai kami berada dalam 10 km dari kedai anda. Pelajar melihat kad ini apabila mereka cari kawasan anda atau guna lokasi sendiri berdekatan kedai anda. Kedai anda tetap ada dalam senarai penuh.',
             goOn: 'Minta sambung', goOnAsked: 'Anda sudah minta sambung. Kami akan hubungi anda melalui WhatsApp.',
             over: 'Kerjasama telah tamat', overText: (d) => `Kad anda tidak lagi dipaparkan sejak ${d}. Kedai anda kekal dalam senarai biasa, percuma.`, stopped: 'Tempoh kad anda telah tamat', stoppedText: (d) => `Tarikh akhir ialah ${d}. Kad anda tidak dipaparkan sekarang.`, overKeep: 'Anda masih boleh melihat jumlah lama di sini.',
-            month: 'Bulan ini', kinds: { open: 'kad dibuka', whatsapp: 'WhatsApp', directions: 'Arah', phone: 'Telefon', code: 'kod dilihat' },
+            month: 'Bulan ini', kinds: { open: 'kad dibuka', whatsapp: 'WhatsApp', directions: 'Arah', phone: 'Telefon', code: 'kod dilihat', website: 'laman web dibuka', social: 'media sosial dibuka' },
             still: 'Harga masih betul?', stillText: (d) => `Kali terakhir disahkan ${d}.`, yes: 'Ya, masih betul', changePrice: 'Ubah harga', thanks: 'Terima kasih. Harga disahkan hari ini.',
             now: 'Terus dipaparkan', dayOff: 'Kedai anda tidak buka pada hari ini.', open: 'Buka', closed: 'Tutup',
             closedTodayText: 'Pelajar nampak “Tutup hari ini” pada kad anda. Kad kembali biasa selepas tengah malam.', closedUntil: (d) => `Ditutup hingga ${d}`, closedUntilText: (d) => `Pelajar nampak “Tutup hingga ${d}” pada kad anda. Kad kembali biasa selepas hari itu.`, planned: (a, b) => `Tarikh tutup: ${a} hingga ${b}.`,
             web: 'Lencana untuk laman web anda', webText: 'Tunjuk kepada pelawat bahawa anda rakan SiswaSpecs. Bila ditekan, kedai anda dibuka di SiswaSpecs.', webSize: 'Saiz', webLang: 'Bahasa', webColour: 'Warna', webPick: { kad: 'Kad', kecil: 'Kecil', ms: 'Melayu', en: 'Inggeris', cerah: 'Cerah', gelap: 'Gelap' },
             webPeek: 'Pratonton', webCopy: 'Salin kod', webCopied: 'Kod disalin. Sekarang tampal di laman web anda.', webByHand: 'Kod sudah dipilih. Salin dengan tangan.', webHow: 'Cara letak', webSteps: ['Salin kod.', 'Dalam penyunting laman web anda, tambah blok “HTML” atau “Embed” di tempat yang anda mahu.', 'Tampal kod, kemudian simpan.'], webAfter: 'Tawaran dikemas kini sendiri. Lencana hilang sendiri bila kedai anda tidak lagi dipaparkan.',
             change: 'Minta ubah', requested: 'Diminta',
-            part: { name: 'Nama kedai', hours: 'Waktu buka', phone: 'Nombor telefon', services: 'Servis dan harga', photos: 'Foto', offer: 'Tawaran pelajar', address: 'Alamat', number: 'Nombor WhatsApp', certificate: 'Sijil SSM' },
+            part: { name: 'Nama kedai', hours: 'Waktu buka', phone: 'Nombor telefon', services: 'Servis dan harga', photos: 'Foto', offer: 'Tawaran pelajar', address: 'Alamat', number: 'Nombor WhatsApp', certificate: 'Sijil SSM', links: 'Laman web dan media sosial' },
             none: 'Belum diisi', noOffer: 'Tiada tawaran', nServices: (n, c) => `${n} servis` + (c ? `, ${c} harga berubah` : ''), nPhotos: (n) => `${n} foto`, offerIs: (o) => `${o.ms}, kod ${o.code}`,
             undo: 'Batalkan perubahan', undoAsk: 'Batalkan semua perubahan yang belum diluluskan?', undoYes: 'Ya, batalkan', undoNo: 'Jangan', undone: 'Perubahan dibatalkan.',
             changes: 'Perubahan anda', rejectedNote: 'Kad anda masih dipaparkan seperti sebelum ini. Perubahan anda masih tersimpan.', rejectedNew: 'Apa yang anda isi masih tersimpan. Betulkan, kemudian hantar semula.', fix: (p) => `Betulkan ${p.toLowerCase()}`,
@@ -95,9 +98,12 @@
             soon: (n) => (n > 1 ? `${n} days left` : n === 1 ? '1 day left' : n === 0 ? "Your card's last day" : "Your card's time has ended"), soonText: (d) => `The last day is ${d}. Want to stay on the site?`,
             tipOffer: 'Add a student offer', tipOfferText: 'It shows on the card, before a student opens it.', tipOfferGo: 'Add an offer',
             tipPhotos: 'Add shop photos', tipPhotosText: 'Show the counter and the service area, so students know your shop.', tipPhotosGo: 'Add photos',
+            tipLinks: 'Have a website or social media?', tipLinksText: 'Put it on your card, so students can see your work before they come.', tipLinksGo: 'Add links',
+            linksNote: 'Every box is optional. We check new links first, then they show on your card.', linksFb: 'The page name, or a link to that page.', linksLook: 'This is how it looks on your card. Tap to try.', linksNone: 'No links yet.',
+            linksOff: 'A link you remove leaves the card at once.', linksBoth: 'A link you remove leaves the card at once. We check the new ones first.', linksGone: 'The link is off your card.',
             tipWeb: 'Have a website?', tipWebText: 'Put the SiswaSpecs badge on it. A tap opens your card.', tipWebGo: 'Get the badge',
             private: "Totals only, we don't know who tapped", quiet: 'Nobody has tapped your card yet. WhatsApp, directions and calls will show here.', big: { whatsapp: 'WhatsApp', directions: 'Directions', phone: 'Calls' }, more: (n) => `${n} more than last month`, before: (n) => `Last month ${n}`, lastMonth: 'Last month',
-            changeCard: 'Change your card', changeNote: 'We check photos, prices, offers and the name first. The old card stays until then.', tile: { photos: 'Photos', services: 'Prices', offer: 'Offer', hours: 'Hours' }, ask: 'Ask', showCode: 'Students show the code', todayHours: (h) => `Today ${h}`, others: 'Other details', webRow: 'Website badge', webRowText: 'For your own website', term: 'Continue', termText: 'We remind you 30 days before it ends', termNow: 'Ask now',
+            changeCard: 'Change your card', changeNote: 'We check photos, prices, offers, the name and links first. The old card stays until then.', tile: { photos: 'Photos', services: 'Prices', offer: 'Offer', hours: 'Hours' }, ask: 'Ask', showCode: 'Students show the code', todayHours: (h) => `Today ${h}`, others: 'Other details', webRow: 'Website badge', webRowText: 'For your own website', term: 'Continue', termText: 'We remind you 30 days before it ends', termNow: 'Ask now',
             openDays: 'Opening days', opens: 'Opens', closes: 'Closes', differ: 'Days that differ', addDay: 'Add a day…', sameAgain: (d) => `Remove the hours of ${d}`, webSee: 'See the code',
             title: 'Partner page', other: 'Bahasa Melayu', loading: 'Loading…', retry: 'Try again', save: 'Save', saving: 'Saving…', sending: 'Sending…',
             noload: "The page couldn't be loaded", noloadText: 'Check your internet connection, then try again.',
@@ -117,14 +123,14 @@
             farShop: 'No campus on our list is within 10 km of your shop. Students see this card when they search for your area or use their own location near your shop. Your shop is still in the full list.',
             goOn: 'Ask to continue', goOnAsked: 'You have asked to continue. We will contact you on WhatsApp.',
             over: 'The partnership has ended', overText: (d) => `Your card has not been shown since ${d}. Your shop stays in the ordinary list, for free.`, stopped: "Your card's time has ended", stoppedText: (d) => `The last day was ${d}. Your card is not shown now.`, overKeep: 'You can still see your old totals here.',
-            month: 'This month', kinds: { open: 'card opened', whatsapp: 'WhatsApp', directions: 'Directions', phone: 'Calls', code: 'code shown' },
+            month: 'This month', kinds: { open: 'card opened', whatsapp: 'WhatsApp', directions: 'Directions', phone: 'Calls', code: 'code shown', website: 'website opened', social: 'social media opened' },
             still: 'Are the prices still right?', stillText: (d) => `Last confirmed on ${d}.`, yes: 'Yes, still right', changePrice: 'Change prices', thanks: 'Thank you. Prices confirmed today.',
             now: 'Shown at once', dayOff: 'Your shop is not open on this day.', open: 'Open', closed: 'Closed',
             closedTodayText: 'Students see “Closed today” on your card. It goes back to normal after midnight.', closedUntil: (d) => `Closed until ${d}`, closedUntilText: (d) => `Students see “Closed until ${d}” on your card. It goes back to normal after that day.`, planned: (a, b) => `Closing dates: ${a} to ${b}.`,
             web: 'Badge for your website', webText: 'Show visitors that you are a SiswaSpecs partner. A tap opens your shop on SiswaSpecs.', webSize: 'Size', webLang: 'Language', webColour: 'Colour', webPick: { kad: 'Card', kecil: 'Small', ms: 'Malay', en: 'English', cerah: 'Light', gelap: 'Dark' },
             webPeek: 'Preview', webCopy: 'Copy code', webCopied: 'Code copied. Now paste it into your website.', webByHand: 'The code is selected. Copy it by hand.', webHow: 'How to add it', webSteps: ['Copy the code.', 'In your website editor, add an “HTML” or “Embed” block where you want the badge.', 'Paste the code, then save.'], webAfter: 'The offer updates by itself. The badge disappears by itself when your shop is no longer shown.',
             change: 'Ask to change', requested: 'Asked',
-            part: { name: 'Shop name', hours: 'Opening hours', phone: 'Phone number', services: 'Services and prices', photos: 'Photos', offer: 'Student offer', address: 'Address', number: 'WhatsApp number', certificate: 'SSM certificate' },
+            part: { name: 'Shop name', hours: 'Opening hours', phone: 'Phone number', services: 'Services and prices', photos: 'Photos', offer: 'Student offer', address: 'Address', number: 'WhatsApp number', certificate: 'SSM certificate', links: 'Website and social media' },
             none: 'Not filled in yet', noOffer: 'No offer', nServices: (n, c) => (n === 1 ? '1 service' : `${n} services`) + (c ? `, ${c} ${c === 1 ? 'price' : 'prices'} changed` : ''), nPhotos: (n) => (n === 1 ? '1 photo' : `${n} photos`), offerIs: (o) => `${o.en || o.ms}, code ${o.code}`,
             undo: 'Cancel the changes', undoAsk: 'Cancel every change that is not approved yet?', undoYes: 'Yes, cancel them', undoNo: 'Keep them', undone: 'Changes cancelled.',
             changes: 'Your changes', rejectedNote: 'Your card is still shown as before. Your changes are kept here.', rejectedNew: 'What you filled in is kept. Fix it, then send it again.', fix: (p) => `Fix ${p.toLowerCase()}`,
@@ -199,6 +205,7 @@
         shop: '<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-6h4v6"/>',
         toolbox: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13.500h18M10.500 12v3h3v-3"/>',
         web: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>',
+        globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.600 2.600 3.900 5.600 3.900 9s-1.300 6.400-3.900 9c-2.600-2.600-3.900-5.600-3.900-9S9.400 5.600 12 3z"/>',
         now: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
         doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h4"/>',
         up: '<path d="M12 16V5M7 9l5-5 5 5M4 20h16"/>',
@@ -497,6 +504,8 @@
         if (text) say(text);
     }
 
+    const Links = window.ShopLinks; // the shop's website and social accounts
+
     // The SSM certificate: its page, its step, its reminder (rakan-ssm.js).
     const ssm = window.RakanSsm({ h, icon, button, badge, call, lang: () => lang, me: () => me, day: (iso) => day(iso),
         daysTo: (iso) => Math.round((utc(iso) - utc(today())) / 86400000), open: (swap) => edit('certificate', swap === true) });
@@ -548,6 +557,7 @@
         }
         if (k === 'photos') return c.photos.length ? w.nPhotos(c.photos.length) : w.none;
         if (k === 'offer') return c.offer ? w.offerIs(c.offer) : w.noOffer;
+        if (k === 'links') return Links.kinds(c.links).map((x) => Links.names(lang)[x]).join(', ') || w.none;
         return c[k] || w.none;
     }
 
@@ -609,7 +619,7 @@
         const from = document.activeElement;
         const node = h('dialog', { cls: 'rs-full', 'aria-label': shopName() }, h('div', { cls: 'rs-face' }, face()),
             h('div', { cls: 'rs-in' }, me.reach && h('p', null, window.ShopInfo.waysText(me.reach.ways, lang) + '.'), h('dl', null, c.services.map((s) => h('div', null, h('dt', null, serviceName(s.key)), h('dd', null, s.priceRm ? 'RM' + s.priceRm : w.byQuote)))),
-                c.offer && note(`${offerText(c.offer)}. ${w.shopSays(c.offer.code)}`), note(window.ShopInfo.hoursText(c.hours, lang)),
+                c.offer && note(`${offerText(c.offer)}. ${w.shopSays(c.offer.code)}`), note(window.ShopInfo.hoursText(c.hours, lang)), Links.line(c.links, { lang, shop: shopName() }),
                 h('div', { cls: 'rs-links' }, button(w.close, 'btn-secondary', () => node.close()),
                     me.card && h('a', { href: w.shopsHref + encodeURIComponent(me.card.id), target: '_blank', rel: 'noopener' }, w.seeCard))));
         node.addEventListener('click', (e) => { if (e.target === node) node.close(); });
@@ -677,7 +687,7 @@
         if (second) return null;
         const off = putOff();
         const tip = [['offer', !me.draft.offer, w.tipOffer, w.tipOfferText, w.tipOfferGo], ['photos', me.draft.photos.length < 3, w.tipPhotos, w.tipPhotosText, w.tipPhotosGo],
-            ['web', !!me.card, w.tipWeb, w.tipWebText, w.tipWebGo]].find(([k, wanted]) => wanted && !(off[k] >= today()));
+            ['links', !Links.kinds(me.draft.links).length, w.tipLinks, w.tipLinksText, w.tipLinksGo], ['web', !!me.card, w.tipWeb, w.tipWebText, w.tipWebGo]].find(([k, wanted]) => wanted && !(off[k] >= today()));
         if (!tip) return make(w.allGood, say1(w.allGoodText));
         return make(tip[2], say1(tip[3]), h('div', { cls: 'rs-acts' }, button(tip[4], 'btn-primary', () => edit(tip[0])), button(w.later, 'rs-link', () => {
             later(tip[0], plus(today(), 30));
@@ -720,7 +730,7 @@
             const most = Math.max(now[k], last[k], 1);
             return h('div', null, h('dt', null, icon(icons[k]), w.big[k]), h('dd', null, value,
                 now[k] > last[k] ? h('span', { cls: 'is-up' }, w.more(now[k] - last[k])) : h('span', null, w.before(last[k])), bar(w.month, now[k], most), bar(w.lastMonth, last[k], most)));
-        })), h('p', { cls: 'rs-small' }, ['open', 'code'].map((k) => h('span', null, h('b', null, String(now[k])), ' ' + w.kinds[k]))));
+        })), h('p', { cls: 'rs-small' }, ['open', 'code', ...(me.live && Links.kinds(me.live.links).length ? ['website', 'social'] : [])].map((k) => h('span', null, h('b', null, String(now[k])), ' ' + w.kinds[k]))));
         return node;
     }
     function countUp(node, n) {
@@ -770,7 +780,8 @@
         const asked = me.requests.includes('continue');
         return panel('rs-wide', h('h2', null, w.others), h('div', { cls: 'rs-rows' }, row('name', 'shop', w.part.name, said('name'), stateOf('name')), row('phone', 'phone', w.part.phone, said('phone')),
             ask('address', 'pin', me.reach ? w.places(me.draft.place, me.reach.campuses.length) : me.address), ask('number', 'chat', phone(me.loginPhone)), me.card && row('web', 'web', w.webRow, w.webRowText), ssm.on() && certificateRow(),
-            asked ? waits('clock', w.term, w.goOnAsked) : left !== null && left > 30 && goOn('rs-row', h('span', { cls: 'rs-ic' }, icon('clock')), h('span', null, h('b', null, w.term), h('small', null, w.termText)), h('span', { cls: 'rs-go' }, w.termNow))));
+            asked ? waits('clock', w.term, w.goOnAsked) : left !== null && left > 30 && goOn('rs-row', h('span', { cls: 'rs-ic' }, icon('clock')), h('span', null, h('b', null, w.term), h('small', null, w.termText)), h('span', { cls: 'rs-go' }, w.termNow)),
+            row('links', 'globe', w.part.links, said('links'), stateOf('links'))));
     }
 
     // The badge for the shop's own website: a frame of /lencana, which the API
@@ -858,7 +869,8 @@
 
     // -------------------------------------------------------- one part ---
     // Saves some parts of the draft; send asks the owner to check all of it.
-    async function save(changes, send, k) {
+    // text: what to say when nothing was sent.
+    async function save(changes, send, k, text) {
         try {
             await call('draft', { rev: me.rev, changes, send });
         } catch (e) {
@@ -879,7 +891,7 @@
         const first = !me.live;
         await refresh();
         if (send) peek = false;
-        leave(send ? (first ? '' : w.sent) : w.saved, { fresh: k, celebrate: send && first });
+        leave(send ? (first ? '' : w.sent) : text || w.saved, { fresh: k, celebrate: send && first });
     }
 
     let after = null; // what home says once the browser has gone back to it
@@ -917,7 +929,8 @@
         };
         const parts = { back: [back, sure.node], setup, send,
             done: async (text) => { mine.dirty = false; await refresh(); leave(text, { fresh: k }); },
-            sendDraft: (check) => send(setup ? w.save : w.send, setup ? w.saving : w.sending, check, (v) => { mine.dirty = false; return save(v, !setup, k).catch((e) => { mine.dirty = true; throw e; }); }, setup ? w.setupNote : w.sendNote),
+            save: (v, now, text) => { mine.dirty = false; return save(v, now, k, text).catch((e) => { mine.dirty = true; throw e; }); },
+            sendDraft: (check) => send(setup ? w.save : w.send, setup ? w.saving : w.sending, check, (v) => parts.save(v, !setup), setup ? w.setupNote : w.sendNote),
             sendNow: (path, check, text) => send(w.save, w.saving, check, async (v) => { await call(path, v); mine.dirty = false; await refresh(); leave(text || (me.live ? w.savedLive : w.saved), { fresh: k }); }, me.live && k !== 'closing' ? w.liveNote : ''),
             ask: (check) => send(w.askSend, w.sending, check, async (v) => { await call('requests', v); mine.dirty = false; await refresh(); leave(w.askSent); }) };
         const touch = () => { mine.dirty = true; };
@@ -983,6 +996,45 @@
                 (wrong < 0 ? chips.firstElementChild : own.has(wrong) ? own.get(wrong).from : from.input).focus();
                 return null;
             })];
+        },
+
+        // New and changed links wait for the owner; one taken out goes at once.
+        links(p) {
+            const now = me.draft.links || {}, live = (me.live && me.live.links) || {};
+            const sample = (k) => (k === 'website' ? 'kedaicontoh.com.my' : Links.short(k, 'kedaicontoh'));
+            const boxes = Links.KINDS.map((k) => {
+                const site = k === 'website';
+                const f = field(Links.names(lang)[k], { value: now[k] ? Links.typed(k, now[k]) : '', placeholder: sample(k), hint: k === 'facebook' ? w.linksFb : '',
+                    inputmode: site ? 'url' : 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' });
+                f.node.querySelector('label').prepend(Links.shape(k));
+                const read = () => Links.read(k, f.value, lang);
+                f.input.addEventListener('input', draw);
+                // Not on the way to the button: a new line would move it from under the finger.
+                f.input.addEventListener('blur', (e) => { if (e.relatedTarget !== go) f.complain(read().wrong); });
+                return { k, f, read };
+            });
+            const values = () => Object.fromEntries(boxes.map((b) => [b.k, b.read().value]).filter(([, v]) => v));
+            // What saving v would do.
+            const plan = (v) => {
+                const isNew = Links.KINDS.some((k) => v[k] && v[k] !== live[k]), gone = Links.KINDS.some((k) => live[k] && !v[k]);
+                const alike = Links.KINDS.every((k) => v[k] === now[k]);
+                return { send: !p.setup && isNew, gone, text: p.setup ? w.saved : gone ? w.linksGone : alike ? w.same : w.undone, quiet: !p.setup && !isNew && (gone || !alike) };
+            };
+            const look = h('div', { cls: 'rs-look' });
+            const [told, go, under] = p.send(w.send, w.sending, () => {
+                const bad = boxes.filter((b) => { const { wrong } = b.read(); b.f.complain(wrong); return wrong; });
+                if (!bad.length) return values();
+                bad[0].f.input.focus();
+                return null;
+            }, (v) => { const { send, text } = plan(v); return p.save({ links: v }, send, text); }, w.sendNote);
+            function draw() {
+                const v = values(), { send, gone, quiet } = plan(v);
+                look.replaceChildren(h('p', null, w.linksLook), Links.line(v, { lang, shop: shopName() }) || h('p', { cls: 'rs-look-none' }, w.linksNone));
+                go.textContent = p.setup || quiet ? w.save : w.send;
+                under.textContent = p.setup ? w.setupNote : !gone ? (quiet ? '' : w.sendNote) : send ? w.linksBoth : w.linksOff;
+            }
+            draw();
+            return [p.back, h('h1', null, w.part.links), note(w.linksNote), h('section', { cls: 'rs-card rs-links-form' }, boxes.map((b) => b.f.node), look), told, go, under];
         },
 
         web: (p) => webPart(p.back),

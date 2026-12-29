@@ -170,14 +170,14 @@
             a.addEventListener('click', () => count(p, 'whatsapp'));
             return el('li', null, [a]);
         };
+        const links = ShopLinks.line(p.links, { lang: I18n.lang, shop: p.name, tap: (kind) => count(p, kind === 'website' ? 'website' : 'social') });
         const how = [rest.length ? tr(priced ? 'rakan.some-quote' : 'rakan.all-quote') : '', chat ? tr('rakan.tap') : ''].filter(Boolean).join(' ');
         const day = priced && p.pricesOn ? new Date(p.pricesOn + 'T12:00:00') : null;
         const date = day && !isNaN(day) ? day.toLocaleDateString(app.locale(), { day: 'numeric', month: 'short', year: 'numeric' }) : '';
         return el('div', { class: 'rakan-services' }, [
             el('div', { class: 'rakan-head' }, [
-                el('h4', { text: tr(priced ? 'rakan.prices' : 'rakan.services') }),
-                hours ? el('p', { class: 'rakan-hours' }, [icon('clock'), hours]) : null]),
-            how ? el('p', { class: 'rakan-how', text: how }) : null,
+                el('div', null, [el('h4', { text: tr(priced ? 'rakan.prices' : 'rakan.services') }), how ? el('p', { class: 'rakan-how', text: how }) : null]),
+                hours || links ? el('div', { class: 'rakan-when' }, [hours ? el('p', { class: 'rakan-hours' }, [icon('clock'), hours]) : null, links]) : null]),
             el('ul', null, list.concat(rest).map(row)),
             priced ? el('p', { class: 'shop-extra', text: tr('rakan.labour') + (date ? ' ' + tr('rakan.from-shop', { date }) : '') }) : null,
             p.reach ? el('p', { class: 'rakan-safe' }, [el('b', { text: tr('rakan.safe-title') }), tr('rakan.safe')]) : null

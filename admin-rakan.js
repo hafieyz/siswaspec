@@ -855,10 +855,25 @@
         });
         return group(title, list);
       };
+      // New links open from here: look at each before students can.
+      const Links = window.ShopLinks, names = Links.names('en');
+      const fresh = element('ul', null, 'rk-tocheck');
+      for (const kind of Links.KINDS) {
+        const was = old?.links?.[kind], wants = p.draft.links?.[kind];
+        if (was === wants) continue;
+        if (!wants) { row(names[kind], Links.short(kind, was), null, mark); continue; }
+        const open = link('', Links.href(kind, wants));
+        for (const bit of Links.short(kind, wants).split(/(?<=[./])/)) open.append(bit, element('wbr')); // a long address breaks at a dot or a slash
+        const note = !old ? '' : was ? `, now ${Links.short(kind, was)}` : ', new';
+        add(fresh, add(element('li'), Links.shape(kind), add(element('div'), open, element('small', names[kind] + note))));
+      }
+      const n = fresh.children.length;
+      const look = n > 0 && add(element('section'), element('h4', n === 1 ? '1 link to check' : `${n} links to check`), fresh,
+        element('p', n === 1 ? 'Open it and check that it is this shop.' : 'Open each one and check that it is this shop.', 'quiet'));
       const photos = !differs('photos') ? [] : old
         ? [strip(`Photos live now (${old.photos.length})`, old.photos), strip(`Photos the shop wants (${p.draft.photos.length})`, p.draft.photos, old.photos)]
         : [strip(`Photos (${p.draft.photos.length})`, p.draft.photos)];
-      return [body.rows.length > 0 && table, all, ...photos].filter(Boolean);
+      return [body.rows.length > 0 && table, all, look, ...photos].filter(Boolean);
     }
 
     function changeCard(p) {
@@ -1067,12 +1082,14 @@
 
       function decide(focus) {
         state.replaceChildren(badge('Waiting', 'wait', 'clock'));
+        const links = window.ShopLinks.line(data.partners.find(item => item.id === r.partnerId)?.live?.links, { lang: 'en', shop: r.shopName });
         const what = {
           password: () => [element('p', `The new link goes to ${phone(r.contactPhone)}, the number you confirmed. Not sure it was the shop? Ask them first.`),
             [add(button('', 'primary', newLink), icon('chat'), 'Send new link')]],
           address: r.reach ? newReach : newAddress,
           number: newNumber,
           continue: () => [element('p', r.endsOn ? `Its last day is ${day(r.endsOn)}. Agree on the payment in WhatsApp, then set the new period on the shop page.` : 'It has no last day yet.'),
+            ...(links ? [add(element('div'), element('p', 'Check that its links still work and are still this shop:'), links)] : []),
             [visit(), button('Mark as done', 'outline', finish('Marked as done.'))]]
         }[r.kind]();
         const acts = add(element('div', null, 'rk-acts rk-decide'), ...what.pop(), button('Dismiss', 'outline', dismiss));
@@ -1629,7 +1646,8 @@
           c.place && element('p', p.reach ? window.ShopInfo.around(c.place, 'en') : c.place, 'rk-place'), p.reach && element('p', how(p.reach.ways)),
           offer && add(element('p', null, 'rk-offer'), element('strong', offer), c.offer.code && element('small', 'Code ' + c.offer.code)),
           c.services.length > 0 && prices, hours && element('p', hours),
-          add(element('p', null, 'rk-calls'), c.whatsapp && element('span', 'WhatsApp'), !p.reach && element('span', 'Directions'), c.phone && element('span', 'Call')));
+          add(element('p', null, 'rk-calls'), c.whatsapp && element('span', 'WhatsApp'), !p.reach && element('span', 'Directions'), c.phone && element('span', 'Call')),
+          window.ShopLinks.line(c.links, { lang: 'en', shop: c.name || 'this shop' }));
       }
       return { node, draw };
     }
@@ -1641,14 +1659,16 @@
       add(card, add(element('header', null, 'rk-head'), element('h3', 'This month'), p.startsOn && now.open > was.open && element('span', 'Up from last month', 'rk-up')));
       if (!p.startsOn) add(card, element('p', 'Numbers start when the shop goes live.'));
       else {
-        const rows = [['Opened', 'open'], ...(p.reach ? [] : [['Directions', 'directions']]), ['WhatsApp', 'whatsapp'], ['Calls', 'phone'], ['Code views', 'code']];
+        // Its own links: only for a shop that has or had them.
+        const linked = window.ShopLinks.kinds((p.live || p.draft).links).length || now.website + now.social + was.website + was.social > 0;
+        const rows = [['Opened', 'open'], ...(p.reach ? [] : [['Directions', 'directions']]), ['WhatsApp', 'whatsapp'], ['Calls', 'phone'], ['Code views', 'code'], ...(linked ? [['Website', 'website'], ['Social media', 'social']] : [])];
         const most = Math.max(1, ...rows.flatMap(([, key]) => [now[key], was[key]]));
         const bar = n => { const node = element('i'); node.style.width = 100 * n / most + '%'; return node; };
         const chart = element('dl', null, 'rk-versus');
         for (const [name, key] of rows) add(chart, add(element('div'), element('dt', name), add(element('dd'), add(element('span'), bar(now[key]), bar(was[key])), element('b', String(now[key])), element('small', '/ ' + was[key]))));
         const [y, m] = today().split('-').map(Number);
         const month = new Intl.DateTimeFormat('ms-MY', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 2, 1)));
-        const report = `Hai, ini laporan ${month} untuk ${shopName(p)} di SiswaSpecs. Kad dibuka: ${was.open}. WhatsApp: ${was.whatsapp}.${p.reach ? '' : ` Arah: ${was.directions}.`} Telefon: ${was.phone}. Kod dilihat: ${was.code}. Ini jumlah tekanan sahaja, kami tidak tahu siapa yang menekan.`;
+        const report = `Hai, ini laporan ${month} untuk ${shopName(p)} di SiswaSpecs. Kad dibuka: ${was.open}. WhatsApp: ${was.whatsapp}.${p.reach ? '' : ` Arah: ${was.directions}.`} Telefon: ${was.phone}. Kod dilihat: ${was.code}.${linked ? ` Laman web: ${was.website}. Media sosial: ${was.social}.` : ''} Ini jumlah tekanan sahaja, kami tidak tahu siapa yang menekan.`;
         add(card, chart, element('p', 'Gold is this month, grey is the whole of last month.', 'quiet'),
           p.state !== 'ended' && add(element('div', null, 'rk-acts'), link("Send last month's report", whatsapp(p.contactPhone, report), 'outline')));
       }
@@ -1724,6 +1744,10 @@
       const code = field('Code', c.offer?.code, { maxLength: 12, hint: '3 to 12 capital letters and numbers.', placeholder: 'UPTM10' });
       code.input.addEventListener('input', () => { code.input.value = code.input.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
 
+      const Links = window.ShopLinks;
+      const links = Links.KINDS.map(kind => ({ kind, box: field(Links.names('en')[kind], c.links?.[kind] && Links.typed(kind, c.links[kind]), { placeholder: kind === 'website' ? 'kedaicontoh.com.my' : Links.short(kind, 'kedaicontoh'), autocapitalize: 'none', spellcheck: false }) }));
+      const linked = () => Object.fromEntries(links.map(l => [l.kind, Links.read(l.kind, l.box.value, 'en').value]).filter(([, value]) => value));
+
       // Photos: adding one saves it at once; order, labels and removals wait for Save.
       let photos = c.photos.map(photo => ({ ...photo }));
       const strip = element('ul', null, 'rk-photos');
@@ -1733,7 +1757,7 @@
         name: name.value, place: window.ShopInfo.joinPlace(place.area.value, place.state.input.value), hours: hoursFrom(days.map(d => d.read())),
         phone: phoneOk(ring.value) && ring.value, whatsapp: phoneOk(chat.value) && chat.value,
         services: services.filter(s => s.tick.checked).map(s => ({ key: s.key, priceRm: s.price.value || null })), pricesOn: pricesOn.value,
-        offer: { ms: offer.value, en: offerEn.value, code: code.value }, photos
+        offer: { ms: offer.value, en: offerEn.value, code: code.value }, photos, links: linked()
       });
       function drawPhotos() {
         strip.replaceChildren(...photos.map((photo, index) => {
@@ -1807,6 +1831,7 @@
         const hasOffer = offer.value || offerEn.value || code.value;
         if (hasOffer && !offer.value) complain(offer, 'Enter the offer in Malay.');
         if (hasOffer && !/^[A-Z0-9]{3,12}$/.test(code.value)) complain(code, 'Enter a code of 3 to 12 letters and numbers.');
+        for (const l of links) { const { wrong: text } = Links.read(l.kind, l.box.value, 'en'); if (text) complain(l.box, text); }
         if (bad.length) { bad[0].focus(); return null; }
         const prices = chosen.some(s => s.price.value);
         return {
@@ -1815,7 +1840,7 @@
           services: chosen.map(s => ({ key: s.key, priceRm: s.price.value ? Number(s.price.value) : null })),
           pricesOn: prices && pricesOn.value || null,
           offer: hasOffer ? { ms: offer.value, en: offerEn.value || null, code: code.value } : null,
-          photos: photos.map(({ id, label }) => ({ id, label }))
+          photos: photos.map(({ id, label }) => ({ id, label })), links: linked()
         };
       }
       ui.form(() => {
@@ -1831,6 +1856,8 @@
         group('Services and prices', element('p', 'The starting price for labour only. Students are told parts are not included. Leave it empty for “By quote”.', 'quiet'), ...services.map(s => s.node), servicesError),
         pricesOn.node,
         group('Student offer', offer.node, offerEn.node, code.node),
+        group('Website and social media', element('p', "All optional. The shop's own website and accounts, not Shopee or Lazada. Empty a box to take the link off the card.", 'quiet'),
+          add(element('div', null, 'rk-pair'), ...links.map(l => l.box.node))),
         group('Photos, up to 5', element('p', `The main photo should show ${p.reach ? 'its work or tools' : 'the shop sign'}. Avoid faces, screens with personal data and price posters.`, 'quiet'), strip, more, photoNote));
       // Where "Fill in the card" goes for each part.
       for (const [part, box] of Object.entries({ name: name.input, place: place.area.input, hours: days[0].node.querySelector('input'), whatsapp: chat.input, services: services[0].tick, pricesOn: pricesOn.input, photos: c.photos.length >= 5 ? strip.querySelector('select') : file, offer: offer.input })) box.dataset.part = part;

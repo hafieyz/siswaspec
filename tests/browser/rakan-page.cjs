@@ -19,14 +19,22 @@ const XSS = '<img src=x onerror=window.__pwned=1>';
 const CODE = 'k3nYz-0123456789_abcdefghijk';
 const PASSWORD = 'laptop-merah-9';
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
-const TAPS = { open: 0, code: 0, whatsapp: 0, directions: 0, phone: 0 };
+const TAPS = { open: 0, code: 0, whatsapp: 0, directions: 0, phone: 0, website: 0, social: 0 };
 const EMPTY = { name: 'Kedai Komputer Contoh', place: 'Cheras, Kuala Lumpur', hours: null, phone: null, whatsapp: '60123456789', services: [{ key: 'windows', priceRm: null }, { key: 'ssd', priceRm: null }], pricesOn: null, offer: null, photos: [] };
 const FULL = { ...EMPTY, hours: 'Mo-Sa 10:00-19:00; Su off', phone: '60391000000', services: [{ key: 'windows', priceRm: 50 }, { key: 'ssd', priceRm: 40 }, { key: 'screen', priceRm: null }], pricesOn: '2026-09-20', offer: { ms: '10% diskaun upah servis', en: null, code: 'UPTM10' }, photos: ['front', 'counter', 'service'].map((label, i) => ({ id: 'abc'[i].repeat(32), label })) };
 const shop = (extra) => ({ state: 'draft', canEdit: true, rev: 1, draft: copy(EMPTY), live: null, sentAt: null, rejectReason: null, askPrices: false, closedToday: false, closedFrom: null, closedTo: null, certificate: null, address: '12, Jalan Contoh, Cheras', lat: 3.13, lon: 101.74, loginPhone: '60123456789', plan: 'trial', endsOn: null, endedOn: null, requests: [], taps: { thisMonth: { ...TAPS }, lastMonth: { ...TAPS } }, ...extra });
-const live = (extra) => shop({ state: 'live', rev: 7, draft: copy(FULL), live: copy(FULL), endsOn: '2027-03-24', taps: { thisMonth: { open: 86, whatsapp: 14, directions: 23, phone: 6, code: 9 }, lastMonth: { open: 61, whatsapp: 9, directions: 17, phone: 4, code: 5 } }, ...extra });
+const live = (extra) => shop({ state: 'live', rev: 7, draft: copy(FULL), live: copy(FULL), endsOn: '2027-03-24', taps: { thisMonth: { open: 86, whatsapp: 14, directions: 23, phone: 6, code: 9, website: 7, social: 12 }, lastMonth: { open: 61, whatsapp: 9, directions: 17, phone: 4, code: 5, website: 3, social: 8 } }, ...extra });
 // Without premises (docs/specs/shops-without-premises.md): no address, no pin.
 const GOES = { address: null, lat: null, lon: null, reach: { ways: ['visit', 'campus'], campuses: ['uptm', 'ukm'] } };
 const TODAY = '2026-12-24';
+// Website and social media (docs/specs/shop-links.md). The database gives the
+// keys back in its own order, and a card without links has no "links".
+const LINKS = { tiktok: 'kedaicontoh', website: 'https://www.kedaicontoh.com.my', facebook: 'kedaicontoh', instagram: 'kedai.contoh' };
+const linked = (extra) => live({ draft: { ...copy(FULL), links: copy(LINKS) }, live: { ...copy(FULL), links: copy(LINKS) }, ...extra });
+const withLinks = ({ links: old, ...card }, links) => {
+  const on = Object.entries(links || {}).filter(([, v]) => v).sort(([a], [b]) => a.length - b.length || (a < b ? -1 : 1));
+  return on.length ? { ...card, links: Object.fromEntries(on) } : card;
+};
 // The SSM certificate (docs/specs/ssm-certificate.md). The API says null until
 // its database has the new columns: then the page asks for nothing.
 const cert = (due, over = {}) => ({ state: due, due, reason: null, checkedOn: due === 'none' ? null : '2026-01-02', expiresOn: { soon: '2027-01-23', expired: '2026-12-24', valid: '2027-12-31' }[due] || null, ...over });
@@ -74,11 +82,17 @@ function fakeApi(over = {}) {
     if (body.rev !== me.rev) return json(route, 409, { detail: 'stale' });
     if (p === 'discard') { me.draft = copy(me.live); me.rev++; me.sentAt = me.rejectReason = null; return json(route, 200, { rev: me.rev }); }
     if (p === 'draft') {
-      const next = { ...me.draft, ...body.changes };
+      let next = { ...me.draft, ...body.changes }, now = me.live;
+      if (body.changes.links) { // one taken out leaves the live card at once
+        next = withLinks(next, body.changes.links);
+        if (now) now = withLinks(now, Object.fromEntries(Object.entries(now.links || {}).filter(([k]) => body.changes.links[k])));
+      }
       if (body.send && missing(next).length) return json(route, 422, { detail: { missing: missing(next) } });
       if (body.send && same(next, me.live)) return json(route, 409, { detail: 'nothing new' });
       me.draft = next; me.rev++;
       if (body.send) { me.sentAt = '2026-12-24T04:00:00Z'; me.rejectReason = null; }
+      me.live = now;
+      if (same(next, now)) me.sentAt = me.rejectReason = null;
       return json(route, 200, { rev: me.rev });
     }
     return json(route, 404, {});
@@ -477,7 +491,7 @@ const parts = {
 
     const bare = { ...copy(FULL), offer: null, photos: FULL.photos.slice(0, 1) };
     const { ctx, p, errors } = await at({ draft: copy(bare), live: copy(bare) });
-    for (const title of ['Tambah foto kedai', 'Ada laman web?', 'Semuanya kemas']) {
+    for (const title of ['Tambah foto kedai', 'Ada laman web atau media sosial?', 'Ada laman web?', 'Semuanya kemas']) {
       await press(p, 'Nanti');
       check(await step(p) === title && await focus(p) === title, `"Nanti" goes on to: ${title}`);
     }
@@ -490,7 +504,7 @@ const parts = {
     await clean(p, errors, 'next step');
     await ctx.close();
 
-    const web = await at({});
+    const web = await open(browser, fakeApi({ me: linked() }));
     check(await step(web.p) === 'Ada laman web?', 'a finished card: the badge is offered');
     await press(web.p, 'Ambil lencana');
     await web.p.evaluate(() => { navigator.clipboard.writeText = () => Promise.resolve(); });
@@ -498,6 +512,98 @@ const parts = {
     await press(web.p, 'Kembali ke halaman kedai');
     check(await web.p.waitForSelector('.rs-next') && await step(web.p) === 'Semuanya kemas', 'and not again once its code was copied');
     await web.ctx.close();
+  },
+
+  // docs/specs/shop-links.md: the shop's own website and accounts.
+  async 'laman web'(browser) {
+    const TXT = {
+      ms: { tip: 'Ada laman web atau media sosial?', add: 'Tambah pautan', row: 'Laman web dan media sosial', site: 'Laman web', none: 'Belum ada pautan.', empty: 'Belum diisi', http: 'Alamat mesti bermula dengan https://', box: 'Ini pautan Facebook. Letak di kotak Facebook.', shopee: 'Pautan Shopee dan Lazada tidak diterima di sini.', send: 'Hantar untuk semakan', save: 'Simpan', sent: 'Dihantar. Kami akan semak dan hubungi anda melalui WhatsApp.', wait: 'Menunggu', names: 'Laman web, Facebook, Instagram, Threads, TikTok', gone: 'Pautan sudah dibuang dari kad anda.', off: 'Pautan yang dibuang hilang dari kad serta-merta.', both: 'Pautan yang dibuang hilang serta-merta. Yang baharu kami semak dahulu.', same: 'Tiada apa yang berubah.', undone: 'Perubahan dibatalkan.', totals: /7 laman web dibuka.*12 media sosial dibuka/ },
+      en: { tip: 'Have a website or social media?', add: 'Add links', row: 'Website and social media', site: 'Website', none: 'No links yet.', empty: 'Not filled in yet', http: 'The address must start with https://', box: 'This is a Facebook link. Put it in the Facebook box.', shopee: 'Shopee and Lazada links are not accepted here.', send: 'Send for checking', save: 'Save', sent: 'Sent. We will check it and contact you on WhatsApp.', wait: 'Waiting', names: 'Website, Facebook, Instagram, Threads, TikTok', gone: 'The link is off your card.', off: 'A link you remove leaves the card at once.', both: 'A link you remove leaves the card at once. We check the new ones first.', same: 'Nothing changed.', undone: 'Changes cancelled.', totals: /7 website opened.*12 social media opened/ } };
+    const look = (p) => p.locator('.rs-look');
+    const main = (p) => p.locator('.rs.is-edit > .btn-primary, .is-edit .rs-big').first();
+    const wrong = (p) => p.locator('.rs-error:visible').allTextContents();
+    for (const [lang, width] of [['ms', 390], ['en', 320]]) {
+      const w = TXT[lang];
+      const api = fakeApi({ me: live() });
+      const { ctx, p, errors } = await open(browser, api, { lang, width });
+      check(await step(p) === w.tip && same(await gold(p), [w.add]), `${lang}: a live card without links gets the tip (${await step(p)})`);
+      const line = row(p, w.row);
+      check(await p.locator('.rs-row').last().locator('b').textContent() === w.row && (await line.textContent()).includes(w.empty), `${lang}: the last row says nothing is filled in (${await line.textContent()})`);
+      check(!w.totals.test(await p.textContent('.rs-month')), `${lang}: and no totals for links that are not there`);
+      await press(p, w.add);
+      check(await h1(p, w.row) && await look(p).textContent().then((x) => x.endsWith(w.none)), `${lang}: its page, with nothing on the card yet`);
+      check(same(await p.locator('.is-edit label').allTextContents(), w.names.split(', ')), `${lang}: one box for each`);
+      const site = by(p, w.site), ig = by(p, 'Instagram');
+      await site.fill('http://kedaicontoh.com.my'); await ig.fill('https://www.facebook.com/kedaicontoh'); await by(p, 'TikTok').fill('shopee.com.my/kedaicontoh');
+      await press(p, w.send);
+      check(same(await wrong(p), [w.http, w.box, w.shopee]) && !api.writes.length && await site.evaluate((e) => e === document.activeElement), `${lang}: each wrong link is explained in its box, and nothing is sent (${JSON.stringify(await wrong(p))})`);
+      if (SHOTS) await p.screenshot({ path: `${SHOTS}/links-wrong-${lang}.png`, fullPage: true });
+      await site.fill('https://www.kedaicontoh.com.my/?utm_source=ig'); await by(p, 'Facebook').fill('https://m.facebook.com/kedaicontoh/'); await ig.fill('@kedai.contoh'); await by(p, 'Threads').fill('https://www.threads.net/@kedai.contoh'); await by(p, 'TikTok').fill('https://www.tiktok.com/@kedaicontoh?lang=en');
+      check(same(await wrong(p), []) && same(await look(p).locator('a').evaluateAll((e) => e.map((a) => a.href)), ['https://www.kedaicontoh.com.my/', 'https://www.facebook.com/kedaicontoh', 'https://www.instagram.com/kedai.contoh', 'https://www.threads.com/@kedai.contoh', 'https://www.tiktok.com/@kedaicontoh']) && await look(p).locator('.sl-web').textContent() === 'kedaicontoh.com.my', `${lang}: the line follows what is typed, tidied`);
+      check(await look(p).locator('.sl-web').evaluate((a) => getComputedStyle(a).color === getComputedStyle(document.querySelector('.rs h1')).color), `${lang}: in the colour it has on the card`);
+      check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth) && await p.locator('.rs-look a').evaluateAll((e) => e.every((a) => a.getBoundingClientRect().height >= 44)), `${lang}: it fits at ${width}, 44px links`);
+      await p.evaluate(axe);
+      const bad = await p.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] }).then((r) => r.violations.map((v) => v.id + ' ' + v.nodes[0].target)));
+      check(!bad.length, `${lang}: axe finds nothing (${bad})`);
+      if (SHOTS) await p.screenshot({ path: `${SHOTS}/links-filled-${lang}.png`, fullPage: true });
+      await press(p, w.send);
+      check(await says(p, w.sent) && same(api.writes.map((x) => [x.path, x.body]), [['draft', { rev: 7, changes: { links: { website: 'https://www.kedaicontoh.com.my', facebook: 'kedaicontoh', instagram: 'kedai.contoh', threads: 'kedai.contoh', tiktok: 'kedaicontoh' } }, send: true }]]), `${lang}: sent for checking, in the form we keep (${JSON.stringify(api.writes.map((x) => x.body))})`);
+      const told = await line.textContent();
+      check(!api.me.live.links && told.includes(w.names) && told.includes(w.wait) && await step(p) !== w.tip, `${lang}: the live card has none yet; the row waits (${told})`);
+      const box = await line.evaluate((e) => { const r = (x) => x.getBoundingClientRect(); return [r(e.querySelector('.rs-badge')).top >= r(e.querySelector('b')).bottom, r(e.querySelector('b')).width]; });
+      check(box[0] && box[1] > 90, `${lang}: "${w.wait}" is under the words on phones (${box})`);
+      if (SHOTS) await p.screenshot({ path: `${SHOTS}/links-home-${lang}.png`, fullPage: true });
+      await clean(p, errors, `laman web ${lang}`);
+      await ctx.close();
+    }
+
+    for (const lang of ['ms', 'en']) {
+      const w = TXT[lang];
+      const api = fakeApi({ me: linked() });
+      const { ctx, p, errors } = await open(browser, api, { lang });
+      check(w.totals.test((await p.textContent('.rs-month')).replace(/\s+/g, ' ')), `${lang}: this month has two totals more (${await p.textContent('.rs-small')})`);
+      await p.locator('button.rs-face').click();
+      check(await p.locator('.rs-full[open] .sl a').count() === 4, `${lang}: the full card has the links`);
+      await p.keyboard.press('Escape');
+      const go = () => row(p, w.row).click().then(() => h1(p, w.row));
+      await go();
+      check(await by(p, w.site).inputValue() === 'www.kedaicontoh.com.my' && await by(p, 'Instagram').inputValue() === '@kedai.contoh' && await by(p, 'Facebook').inputValue() === 'facebook.com/kedaicontoh', `${lang}: the boxes open with what is there`);
+      await press(p, w.send);
+      check(await says(p, w.same) && same(api.me.live.links, LINKS) && !api.me.sentAt, `${lang}: sent unchanged, nothing changes`);
+      await go();
+      await by(p, 'Instagram').fill('');
+      check(await main(p).textContent() === w.save && (await p.textContent('.rs')).includes(w.off), `${lang}: taking a link out is saved, not sent`);
+      await press(p, w.save);
+      check(await says(p, w.gone) && api.writes.at(-1).body.send === false && !api.me.live.links.instagram && !(await row(p, w.row).textContent()).includes(w.wait), `${lang}: it leaves the card at once, with nothing to wait for`);
+      await go();
+      await by(p, 'TikTok').fill(''); await by(p, w.site).fill('kedaibaharu.com.my');
+      check(await main(p).textContent() === w.send && (await p.textContent('.rs')).includes(w.both), `${lang}: one out and one new: both are explained`);
+      await press(p, w.send);
+      check(await says(p, w.sent) && same(api.me.live.links, { website: LINKS.website, facebook: 'kedaicontoh' }) && api.me.draft.links.website === 'https://kedaibaharu.com.my' && (await row(p, w.row).textContent()).includes(w.wait), `${lang}: one is off, the new address waits and the old one stays`);
+      await go();
+      await by(p, w.site).fill('https://www.kedaicontoh.com.my');
+      check(await main(p).textContent() === w.save, `${lang}: put back as it was: nothing to check`);
+      await press(p, w.save);
+      check(await says(p, w.undone) && !api.me.sentAt && !(await row(p, w.row).textContent()).includes(w.wait), `${lang}: and nothing waits any more`);
+      api.me.rejectReason = 'Pautan ini bukan kedai anda.'; api.me.draft.links = { ...api.me.draft.links, threads: 'orang.lain' };
+      await p.reload(); await p.waitForSelector('.rs-next.is-no');
+      check(await step(p) === w.row, `${lang}: a refused link says which part`);
+      await p.locator('.rs-next .btn-primary').click(); await h1(p, w.row);
+      await press(p, w.send);
+      check(await says(p, w.sent) && api.me.sentAt && api.writes.at(-1).body.send === true, `${lang}: the same link can be sent again`);
+      await clean(p, errors, `laman web, changes ${lang}`);
+      await ctx.close();
+    }
+
+    const { ctx, p } = await open(browser, fakeApi({ me: live() }));
+    await press(p, 'Nanti');
+    check(await step(p) === 'Ada laman web?', '"Nanti" puts the tip off, and the badge is next');
+    await p.reload(); await p.waitForSelector('.rs-next');
+    check(await step(p) === 'Ada laman web?', 'it stays away');
+    await ctx.close();
+    const fresh = await open(browser, fakeApi({ me: shop({ draft: copy(FULL) }) }));
+    check(!/media sosial/i.test(await fresh.p.textContent('.rs')), 'a new shop is not asked for it');
+    await fresh.ctx.close();
   },
 
   // Everything on these two sits in the middle, whatever the width.
@@ -1019,6 +1125,7 @@ const pages = {
   pautan: [{ me: shop(), signedIn: false }, { hash: '#' + CODE }],
   baru: [{ me: shop({ draft: { ...copy(EMPTY), hours: FULL.hours } }) }],
   disemak: [{ me: shop({ draft: copy(FULL), sentAt: '2026-12-24T04:00:00Z' }) }],
+  pautansosial: [{ me: linked({ sentAt: '2026-12-24T04:00:00Z', draft: { ...copy(FULL), links: { ...LINKS, threads: 'kedai.contoh' } } }) }],
   biasa: [{ me: live({ sentAt: '2026-12-24T04:00:00Z', draft: { ...copy(FULL), services: [{ key: 'windows', priceRm: 50 }, { key: 'ssd', priceRm: 45 }] } }) }],
   tanya: [{ me: live({ askPrices: true, closedToday: true }) }],
   ditolak: [{ me: live({ rejectReason: 'Harga pasang SSD RM450 nampak tersilap. Boleh semak semula?', draft: { ...copy(FULL), services: [{ key: 'ssd', priceRm: 450 }] } }) }],
@@ -1033,7 +1140,7 @@ const pages = {
   sijilsah: [{ me: live({ certificate: refused('unchecked', 'valid') }) }],
   tamat: [{ me: live({ state: 'ended', canEdit: false, live: null, endedOn: '2026-12-01' }) }],
 };
-const EDIT = { harga: 'Harga', foto: 'Foto', tawaran: 'Tawaran', waktu: 'Waktu', alamat: 'Alamat', nombor: 'Nombor WhatsApp', lencana: 'Lencana laman web' };
+const EDIT = { harga: 'Harga', foto: 'Foto', tawaran: 'Tawaran', waktu: 'Waktu', alamat: 'Alamat', nombor: 'Nombor WhatsApp', lencana: 'Lencana laman web', pautan: 'Laman web dan media sosial' };
 for (const [width, scheme, lang] of [[320, 'light', 'ms'], [390, 'dark', 'ms'], [320, 'dark', 'en'], [1280, 'light', 'ms']]) {
   parts[`look ${width} ${scheme} ${lang}`] = async (browser) => {
     const look = async (p, name) => {

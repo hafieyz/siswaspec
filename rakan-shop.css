@@ -218,6 +218,13 @@ button.rs-row:hover b, .rs-steps button:hover b { text-decoration: underline; te
 .rs-ic { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: var(--accent-wash); }
 .rs-row small, .rs-tx small { font-size: var(--text-sm); color: var(--ink-2); }
 .rs-row > .rs-i { color: var(--ink-2); }
+
+/* Website and social media (shop-links.js): five boxes, and the line on the card. */
+.rs-links-form label svg { flex: none; width: 18px; height: 18px; margin-right: 8px; vertical-align: -4px; color: var(--ink-2); }
+.rs-look { margin-top: 1.25rem; padding: 0.85rem 1rem 0.5rem; border-radius: 12px; background: var(--accent-wash); }
+.rs-look p { margin: 0; color: var(--ink-2); font-size: var(--text-sm); }
+.rs-look .rs-look-none { display: flex; align-items: center; min-height: 44px; }
+.rs-in .sl { margin-top: 0.5rem; }
 .rs-go { flex: none; font-size: var(--text-sm); font-weight: 600; color: var(--accent-deep); }
 
 /* The badge for the shop's own website */
@@ -329,8 +336,14 @@ button.rs-row:hover b, .rs-steps button:hover b { text-decoration: underline; te
     .rs-week { gap: 3px; padding: 0.75rem 0.5rem 0.5rem; }
     .rs-under .rs-badge { padding: 0.3rem 0.45rem; white-space: normal; }
 }
-@media (max-width: 480px) { .rs-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 360px) { .rs-row > .rs-ic { display: none; } }
+@media (max-width: 480px) {
+    .rs-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    /* "Menunggu" goes under the words, so a long title keeps its room. */
+    .rs-row:has(> .rs-badge) { flex-wrap: wrap; row-gap: 0.35rem; }
+    .rs-row:has(> .rs-badge) > span:nth-child(2) { flex-basis: 60%; }
+    .rs-row > .rs-badge { order: 1; margin-left: calc(38px + 0.75rem); }
+}
+@media (max-width: 360px) { .rs-row > .rs-ic { display: none; } .rs-row > .rs-badge { margin-left: 0; } }
 @media (max-width: 420px) { .rs-two, .rs-pair { grid-template-columns: 1fr; } }
 
 @media (prefers-reduced-motion: no-preference) {
