@@ -95,6 +95,7 @@ async function open(browser, api, { width = 390, scheme = 'light', reduce = true
   await ctx.route(/\/rakan\.html$/, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': CSP } }); });
   const p = await ctx.newPage();
   p.setDefaultTimeout(5000);
+  p.setDefaultNavigationTimeout(30000); // every part opens its page at once
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error' && !/status of (401|409|410|422|429|500|503)|ERR_FAILED/.test(m.text())) errors.push(m.text()); });
@@ -102,7 +103,7 @@ async function open(browser, api, { width = 390, scheme = 'light', reduce = true
   if (!reduce) await p.addInitScript(() => { window.__moved = []; document.addEventListener('animationstart', (e) => window.__moved.push(e.animationName), true); });
   if (lang) await p.addInitScript((l) => localStorage.setItem('siswaSpecs_rakanLang', l), lang);
   await p.clock.install({ time: new Date('2026-12-24T04:30:00Z') });
-  await p.goto(SITE + '/rakan.html' + hash, { timeout: 30000 }); // every part opens its page at once
+  await p.goto(SITE + '/rakan.html' + hash);
   if (wait) await p.waitForSelector('.rs:not(.is-waiting) h1');
   return { ctx, p, errors };
 }
