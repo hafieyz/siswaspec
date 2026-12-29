@@ -42,7 +42,11 @@
       const title = box('Title', TITLE, 'ms'), text = box('Message', TEXT, 'ms', 4);
       const titleEn = box('Title in English', TITLE, 'en'), textEn = box('Message in English', TEXT, 'en', 4);
       const boxes = [title, text, titleEn, textEn];
-      const go = select('Button (optional)', PLACES);
+      // Only what this shop can open: no closing dates before it is live, and
+      // nothing once its period is over.
+      const { closing, ...early } = PLACES;
+      const go = select('Button (optional)', p?.state === 'draft' ? early : PLACES);
+      const locked = p?.state === 'stopped';
       go.node.append(element('small', "Opens that part of the shop's page."));
       const english = add(element('div', null, 'am-more'), titleEn.node, textEn.node);
       english.hidden = true;
@@ -100,7 +104,7 @@
       });
       send.disabled = nobody;
       const fields = add(element('div', null, 'am-fields'), title.node, text.node, more, english,
-        element('p', 'Without English, shops that use English see the Malay words.', 'quiet'), go.node);
+        element('p', 'Without English, shops that use English see the Malay words.', 'quiet'), !locked && go.node);
       function edited() {
         unsaved(boxes.some(f => f.value));
         sure.node.hidden = true;

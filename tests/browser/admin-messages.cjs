@@ -211,7 +211,8 @@ const parts = {
     check(await says(p, 'Not sent. No shop is live now.') && await by(p, 'Title').inputValue() === 'Cuti sekolah', 'the last live shop went away meanwhile: it says so');
     await ctx.close();
 
-    const none = await open(browser, fakeApi({ partners: SHOPS().filter((x) => x.state !== 'live'), messages: [message('a')] }));
+    const noneApi = fakeApi({ partners: [...SHOPS().filter((x) => x.state !== 'live'), shop('rk-6', 'Kedai Tamat Contoh', 'stopped', { endsOn: '2026-12-20' })], messages: [message('a')] });
+    const none = await open(browser, noneApi);
     await press(none.p, 'Message all shops');
     check(await shown(none.p, 'No shop is live now, so there is nobody to send this to.') && await none.p.getByRole('button', { name: 'Send', exact: true }).isDisabled() && await shown(none.p, 'Read by 8 of 12 shops'), 'no live shop: it can\'t be sent, and the older ones are still there');
     await press(none.p, 'Back to shops');
@@ -221,6 +222,16 @@ const parts = {
     await toShop(none.p, 'Kedai Baharu Contoh');
     await press(none.p, 'Message');
     check(await title(none.p) === 'Message Kedai Baharu Contoh', 'a shop that is being set up can');
+    const offered = () => none.p.locator('#rakan select option').allTextContents();
+    check(same(await offered(), ['No button', 'Opening hours', 'Photos', 'Services and prices', 'Student offer', 'SSM certificate']), 'without closing dates, which it does not have yet');
+    await press(none.p, 'Back to the shop');
+    await press(none.p, 'Back to shops');
+    await toShop(none.p, 'Kedai Tamat Contoh');
+    await press(none.p, 'Message');
+    check(await title(none.p) === 'Message Kedai Tamat Contoh' && !(await offered()).length, 'a shop whose period is over can be written to, without a button: it can\'t change its page');
+    await write(none.p);
+    await press(none.p, 'Send');
+    check(await shown(none.p, 'Sent to Kedai Tamat Contoh.') && noneApi.writes[0].body.go === null, 'and that is sent without one');
     await clean(none.p, none.errors, 'none live');
     await none.ctx.close();
 
