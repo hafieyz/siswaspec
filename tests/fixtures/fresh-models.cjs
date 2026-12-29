@@ -1,6 +1,7 @@
-// Serves the real data/models.json with every shop's date set to now.
+// Serves the real data/models.json with every shop's and price's date set to now.
 // The site hides a shop whose prices are over 60 days old (stale-shop.cjs), so
 // tests that need the real Shopee rows must not depend on the committed date.
+// It also hides a Shopee price checked over 48 hours ago (teroka-picks.cjs).
 const fs = require('fs');
 const path = require('path');
 
@@ -16,6 +17,7 @@ async function serveFreshModels(ctx, { extraModels = [] } = {}) {
   doc.generated_at = now;
   doc.shopee_generated_at = now;
   if (doc.lazada_generated_at) doc.lazada_generated_at = now;
+  for (const m of doc.models) if (m.priceCheckedAt) m.priceCheckedAt = now;
   const body = JSON.stringify(doc);
   await ctx.route(/\/data\/models\.json/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body }));
 }

@@ -12,7 +12,6 @@
         close: [['path', { d: 'M6 6l12 12M18 6L6 18' }]],
         toolbox: [['rect', { x: 3, y: 8, width: 18, height: 12, rx: 2 }], ['path', { d: 'M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13.500h18M10.500 12v3h3v-3' }]]
     });
-    const wide = window.matchMedia('(min-width: 761px)');
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
     const hover = window.matchMedia('(hover: hover)');
 
@@ -255,7 +254,7 @@
         const note = el('p', { class: 'rakan-note', tabindex: '-1', text: tr(feePaid ? 'rakan.paid' : 'rakan.trial') });
         box.replaceChildren(
             el('h2', { id: 'rakan-heading', text: searched ? tr('rakan.found') : tr('rakan.near', { name: from.name }) }), note,
-            ...partners.map((p, i) => card(p, from, note, chosen.has(p.id) ? chosen.get(p.id) : !i && wide.matches)));
+            ...partners.map((p) => card(p, from, note, !!chosen.get(p.id))));
         box.setAttribute('data-ready', '');
     }
 
