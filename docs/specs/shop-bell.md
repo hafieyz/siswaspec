@@ -1,7 +1,7 @@
 # The bell on a partner shop's page
 
-Status: waiting for the owner's approval. Agreed over 16 questions on 2026-12-29,
-then a clickable mockup, approved the same day:
+Status: approved 2026-12-29 ("Approve and start"). Agreed over 16 questions that day,
+then a clickable mockup:
 https://claude.ai/artifact/HSAc9SyFhKcUixn5MW33wa
 
 ## Why
