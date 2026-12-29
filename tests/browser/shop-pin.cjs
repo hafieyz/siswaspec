@@ -61,7 +61,7 @@ const parts = {
     check(await o.use.isEnabled() && /Semak: pin perlu tepat di pintu kedai/.test(await says(o)), 'moved, at street level: it can be used, with a reminder to check');
     await o.p.getByRole('button', { name: 'Zum keluar' }).click(); await o.p.getByRole('button', { name: 'Zum keluar' }).click();
     check(await o.use.isDisabled() && /Zum masuk/.test(await says(o)), 'too far out: it asks to zoom in');
-    await o.p.keyboard.press('Escape');
+    await o.p.keyboard.press('Escape'); await o.box.waitFor({ state: 'detached' });
     check(await o.box.count() === 0 && await o.mark.isVisible() && await o.p.evaluate(() => document.activeElement.id) === 'rf-ms-pin', 'Esc closes it, marks nothing, and focus returns to the button');
 
     await fill(o.f); await send(o.f);

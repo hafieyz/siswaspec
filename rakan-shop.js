@@ -63,7 +63,7 @@
             nameHint: 'Tulis seperti pada papan tanda.', needName: 'Isi nama kedai.',
             hoursNote: 'Tetapkan sekali untuk semua hari, kemudian ubah hari yang berbeza sahaja.', days: ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu', 'Ahad'], from: (d) => `${d}, buka`, to: (d) => `${d}, tutup`, badHours: 'Waktu tutup mesti selepas waktu buka, pada hari yang sama.', needDay: 'Pilih sekurang-kurangnya satu hari.', liveNote: 'Terus dipaparkan selepas disimpan.',
             phoneNote: 'Untuk butang Telefon pada kad. Kosongkan jika anda tidak mahu butang ini.',
-            priceNote: 'Tulis harga upah paling rendah yang pelajar bayar, tanpa alat ganti. Pilih sehingga 6 servis.', priceOf: (s) => `Harga ${s}`, quote: 'Ikut sebut harga', needPrice: 'Isi harga atau tandakan “Ikut sebut harga”.', fullPrice: 'Tulis ringgit penuh sahaja, contohnya 50.', needService: 'Pilih sekurang-kurangnya satu servis.', addService: 'Tambah servis', remove: 'Buang', removeOf: (s) => `Buang ${s}`, max: 'Anda sudah pilih 6 servis.',
+            priceNote: 'Tulis harga upah paling rendah yang pelajar bayar, tanpa alat ganti.', priceOf: (s) => `Harga ${s}`, quote: 'Ikut sebut harga', needPrice: 'Isi harga atau tandakan “Ikut sebut harga”.', fullPrice: 'Tulis ringgit penuh sahaja, contohnya 50.', needService: 'Pilih sekurang-kurangnya satu servis.', addService: 'Tambah servis', remove: 'Buang', removeOf: (s) => `Buang ${s}`,
             services: ['Format dan pasang Windows', 'Pasang SSD', 'Tambah RAM', 'Tukar bateri', 'Tukar skrin', 'Tukar papan kekunci', 'Cuci dan tukar pes haba', 'Pulihkan data', 'Periksa laptop terpakai', 'Bantuan perisian'],
             photoTitle: 'Foto kedai', photoNote: 'Foto utama perlu menunjukkan papan tanda. Ia muncul pada kad sebelum dibuka.', labels: ['Depan kedai', 'Kaunter', 'Ruang servis', 'Laptop dijual', 'Alat ganti', 'Lain-lain'], ofFive: (n) => `${n} daripada 5 foto`, pickMain: 'Pilih foto utama', main: 'Foto utama', changeMain: 'Tukar foto utama', cancel: 'Batal', pick: 'Pilih', makeMain: (l) => `Jadikan ${l} foto utama`, dropPhoto: (l) => `Buang foto ${l}`, labelOf: (n) => `Label foto ${n}`, addPhoto: 'Tambah foto', adding: 'Menambah foto…', dropped: (l) => `Foto ${l} dibuang.`, putBack: 'Kembalikan', photoCare: 'Elakkan wajah pelanggan, skrin dengan data peribadi dan poster harga.', badPhoto: 'Foto ini tidak dapat dibaca. Pilih foto JPG, PNG atau WebP.', needPhoto: 'Tambah sekurang-kurangnya satu foto.', noPhotos: 'Foto tidak dapat ditambah sekarang. Cuba lagi nanti.', noPreview: 'Tiada pratonton',
             offerNote: 'Tidak wajib. Pelajar tunjuk kod ini di kedai. Jika tiada tawaran, kosongkan semua ruangan.', offerMs: 'Tawaran', offerEg: '10% diskaun upah servis', offerEn: 'Tawaran dalam bahasa Inggeris (tidak wajib)', offerEnEg: '10% off labour', code: 'Kod', codeHint: '3 hingga 12 huruf besar dan nombor sahaja.', needOffer: 'Isi tawaran.', needCode: 'Isi kod, 3 hingga 12 huruf dan nombor.',
@@ -133,7 +133,7 @@
             nameHint: 'Write it as on the shop sign.', needName: 'Enter the shop name.',
             hoursNote: 'Set it once for every day, then change only the days that differ.', days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], from: (d) => `${d}, opens`, to: (d) => `${d}, closes`, badHours: 'Closing time must be after opening time, on the same day.', needDay: 'Tick at least one day.', liveNote: 'Shown at once after saving.',
             phoneNote: "For the Call button on the card. Leave it empty if you don't want this button.",
-            priceNote: 'Write the lowest labour price a student pays, without parts. Choose up to 6 services.', priceOf: (s) => `Price, ${s}`, quote: 'By quote', needPrice: 'Enter a price or tick “By quote”.', fullPrice: 'Whole ringgit only, for example 50.', needService: 'Choose at least one service.', addService: 'Add a service', remove: 'Remove', removeOf: (s) => `Remove ${s}`, max: 'You have chosen 6 services.',
+            priceNote: 'Write the lowest labour price a student pays, without parts.', priceOf: (s) => `Price, ${s}`, quote: 'By quote', needPrice: 'Enter a price or tick “By quote”.', fullPrice: 'Whole ringgit only, for example 50.', needService: 'Choose at least one service.', addService: 'Add a service', remove: 'Remove', removeOf: (s) => `Remove ${s}`,
             services: ['Format and install Windows', 'Install an SSD', 'Add RAM', 'Replace the battery', 'Replace the screen', 'Replace the keyboard', 'Clean and change thermal paste', 'Recover data', 'Check a used laptop', 'Software help'],
             photoTitle: 'Shop photos', photoNote: 'The main photo should show the shop sign. It appears on the card before it is opened.', labels: ['Shop front', 'Counter', 'Service area', 'Laptops for sale', 'Parts', 'Other'], ofFive: (n) => `${n} of 5 photos`, pickMain: 'Choose the main photo', main: 'Main photo', changeMain: 'Change main photo', cancel: 'Cancel', pick: 'Choose', makeMain: (l) => `Make ${l} the main photo`, dropPhoto: (l) => `Remove photo ${l}`, labelOf: (n) => `Label of photo ${n}`, addPhoto: 'Add a photo', adding: 'Adding the photo…', dropped: (l) => `Photo ${l} removed.`, putBack: 'Put it back', photoCare: "Avoid customers' faces, screens with personal data and price posters.", badPhoto: "This photo can't be read. Choose a JPG, PNG or WebP photo.", needPhoto: 'Add at least one photo.', noPhotos: "Photos can't be added right now. Try again later.", noPreview: 'No preview',
             offerNote: 'Optional. Students show this code in the shop. If you have no offer, leave every box empty.', offerMs: 'Offer in Malay', offerEg: '10% diskaun upah servis', offerEn: 'Offer in English (optional)', offerEnEg: '10% off labour', code: 'Code', codeHint: '3 to 12 capital letters and numbers only.', needOffer: 'Enter the offer.', needCode: 'Enter a code of 3 to 12 letters and numbers.',
@@ -975,7 +975,6 @@
                 add.setAttribute('aria-expanded', !more.hidden);
                 if (!more.hidden) more.querySelector('button').focus();
             }, { 'aria-expanded': 'false' });
-            const full = note(w.max);
             const settle = () => {
                 const left = SERVICES.filter((s) => !rows.some((r) => r.key === s));
                 more.replaceChildren(...left.map((s) => button(serviceName(s), 'rs-chip', () => {
@@ -985,8 +984,7 @@
                     error.textContent = '';
                     put(s, null, false).price.focus();
                 })));
-                add.hidden = rows.length >= 6;
-                full.hidden = rows.length < 6;
+                add.hidden = !left.length;
             };
             function put(key, priceRm, byQuote) {
                 const name = serviceName(key);
@@ -1009,7 +1007,7 @@
             }
             settle();
             for (const s of me.draft.services) put(s.key, s.priceRm, s.priceRm == null && !undecided);
-            return [p.back, h('h1', null, w.part.services), note(w.priceNote), h('section', { cls: 'rs-card' }, list, error, add, more, full), p.sendDraft(() => {
+            return [p.back, h('h1', null, w.part.services), note(w.priceNote), h('section', { cls: 'rs-card' }, list, error, add, more), p.sendDraft(() => {
                 const bad = rows.filter((r) => { const no = !r.quote.checked && !ringgit(r.price.value); r.complain(no); return no; });
                 error.textContent = rows.length ? '' : w.needService;
                 if (!rows.length) { add.focus(); return null; }

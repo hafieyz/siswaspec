@@ -471,6 +471,40 @@ const parts = {
     await web.ctx.close();
   },
 
+  // Everything on these two sits in the middle, whatever the width.
+  async middle(browser) {
+    for (const width of [390, 1280]) {
+      const sent = await open(browser, fakeApi({ me: shop({ draft: copy(FULL), sentAt: '2026-12-24T04:00:00Z' }) }), { width });
+      const c = await sent.p.locator('.celebrate').evaluate((n) => { const box = n.getBoundingClientRect(), t = n.querySelector('p').getBoundingClientRect(); return { off: Math.abs((t.left + t.right - box.left - box.right) / 2), gap: n.querySelector('ol').getBoundingClientRect().top - t.bottom }; });
+      check(c.off <= 1 && c.gap >= 20, `${width}: the text of the page that waits is in the middle, with room above the steps (${JSON.stringify(c)})`);
+      await sent.ctx.close();
+      const { ctx, p } = await open(browser, fakeApi({ me: live() }), { width });
+      await p.locator('button.rs-face').click();
+      const d = await p.locator('.rs-full[open]').evaluate((n) => { const r = n.getBoundingClientRect(); return { x: Math.abs((r.left + r.right - innerWidth) / 2), y: Math.abs((r.top + r.bottom - innerHeight) / 2), edge: Math.min(r.left, r.top) }; });
+      check(d.x <= 8 && d.y <= 1 && d.edge >= 10, `${width}: the full card opens in the middle (${JSON.stringify(d)})`);
+      await ctx.close();
+    }
+  },
+
+  // A shop can offer every service on the list.
+  async ten(browser) {
+    const api = fakeApi({ me: live() });
+    const { ctx, p, errors } = await open(browser, api);
+    await p.locator('.rs-tile', { hasText: 'Harga' }).click();
+    await h1(p, 'Servis dan harga');
+    while (await p.getByRole('button', { name: 'Tambah servis', exact: true }).isVisible()) {
+      await press(p, 'Tambah servis');
+      await p.locator('.rs-chip:visible').first().click();
+      await p.locator('.rs-price').last().getByRole('checkbox').check();
+    }
+    check(await p.locator('.rs-price').count() === 10 && !/6 servis/.test(await p.textContent('.rs')), 'all ten can be added, and nothing speaks of six');
+    await p.locator('.rs .btn-primary').click();
+    await h1(p, 'Kedai Komputer Contoh');
+    check(api.writes.at(-1).body.changes.services.length === 10, 'and are saved');
+    await clean(p, errors, 'ten services');
+    await ctx.close();
+  },
+
   // The card's face, the full card, the month and the menu.
   async face(browser) {
     const odd = { ...copy(FULL), name: XSS, offer: { ms: 'Diskaun 10%', en: '10% off', code: 'UPTM10' } };
@@ -932,8 +966,10 @@ const parts = {
       return { eyes: eyes / e.width / e.height, look: e.toDataURL() };
     });
     check(await live1, 'the mascot moves');
-    const one = await pal(); await c.p.clock.runFor(500); // not at a blink, every 2.9 s
-    const two = await pal();
+    // It blinks every 2.9 s, at a moment that depends on when its picture came: wait for open eyes.
+    const awake = async () => { let now = await pal(); for (let i = 0; i < 10 && now.eyes <= 0.002; i++) { await c.p.clock.runFor(100); now = await pal(); } return now; };
+    const one = await awake(); await c.p.clock.runFor(500);
+    const two = await awake();
     check(one.look !== two.look && one.eyes > 0.002 && two.eyes > 0.002, `with its eyes (${one.eyes.toFixed(4)}, ${two.eyes.toFixed(4)})`);
     await c.p.clock.runFor(13000);
     const rest = await pal(); await c.p.clock.runFor(600);

@@ -9,6 +9,7 @@
 .rs h2 { margin: 0 0 0.5rem; font-size: var(--text-md); }
 .rs h3 { margin: 1rem 0 0.35rem; font-family: var(--font-body); font-size: var(--text-sm); font-weight: 600; color: var(--ink-2); }
 .rs p { margin: 0 0 0.5rem; line-height: 1.55; overflow-wrap: anywhere; }
+.rs .celebrate > p { margin: 0 auto 1.5rem; }
 .rs b, .rs strong { font-weight: 600; }
 .rs-n { font-size: var(--text-sm); color: var(--ink-2); }
 .rs a { color: var(--accent-deep); text-decoration: underline; text-underline-offset: 3px; }
@@ -133,7 +134,7 @@ button.rs-face { cursor: pointer; }
 .rs-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; padding: 0.6rem 1.25rem; }
 .rs-foot .rs-n { font-size: var(--text-sm); color: var(--ink-2); }
 .rs .rs-far { margin: 0; padding: 0 1.25rem 1rem; }
-.rs-full { box-sizing: border-box; width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--rule-strong); border-radius: 18px; background: var(--card); color: var(--ink); }
+.rs-full { box-sizing: border-box; width: min(520px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); margin: auto; padding: 0; border: 1px solid var(--rule-strong); border-radius: 18px; background: var(--card); color: var(--ink); }
 .rs-full::backdrop { background: oklch(10% 0.01 60 / 0.65); }
 .rs-full .rs-face { min-height: 230px; }
 .rs-in { padding: 0.75rem 1.25rem 1.25rem; }

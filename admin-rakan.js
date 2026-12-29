@@ -1735,10 +1735,9 @@
         if (wrong) bad.push(wrong.from);
         const chosen = services.filter(s => s.tick.checked);
         const zero = chosen.find(s => s.price.value && Number(s.price.value) < 1);
-        servicesError.textContent = chosen.length > 6 ? 'Choose at most 6 services.' : zero ? 'A price starts at RM1. Leave it empty for By quote.' : '';
+        servicesError.textContent = zero ? 'A price starts at RM1. Leave it empty for By quote.' : '';
         servicesError.hidden = !servicesError.textContent;
-        if (chosen.length > 6) bad.push(chosen[6].tick);
-        else if (zero) bad.push(zero.price);
+        if (zero) bad.push(zero.price);
         const hasOffer = offer.value || offerEn.value || code.value;
         if (hasOffer && !offer.value) complain(offer, 'Enter the offer in Malay.');
         if (hasOffer && !/^[A-Z0-9]{3,12}$/.test(code.value)) complain(code, 'Enter a code of 3 to 12 letters and numbers.');
@@ -1763,7 +1762,7 @@
       add(card, element('p', 'What students see. Saving does not publish.', 'quiet'),
         name.node, add(element('div', null, 'rk-pair'), place.area.node, place.state.node), add(element('div', null, 'rk-pair'), chat.node, ring.node),
         group(p.reach ? 'Service hours' : 'Opening hours', ...days.map(d => d.node), hoursError),
-        group('Services and prices, up to 6', element('p', 'The starting price for labour only. Students are told parts are not included. Leave it empty for “By quote”.', 'quiet'), ...services.map(s => s.node), servicesError),
+        group('Services and prices', element('p', 'The starting price for labour only. Students are told parts are not included. Leave it empty for “By quote”.', 'quiet'), ...services.map(s => s.node), servicesError),
         pricesOn.node,
         group('Student offer', offer.node, offerEn.node, code.node),
         group('Photos, up to 5', element('p', `The main photo should show ${p.reach ? 'its work or tools' : 'the shop sign'}. Avoid faces, screens with personal data and price posters.`, 'quiet'), strip, more, photoNote));
@@ -1777,7 +1776,8 @@
       const plan = select('Plan', { trial: 'Free', paid: 'Paid' }, p.plan);
       const amount = field('Amount paid, RM', p.amountRm, { inputMode: 'numeric', maxLength: 4 });
       const paidOn = field('Paid on', p.paidOn, { type: 'date', max: today() });
-      const ends = field('Last day', p.endsOn, { type: 'date' });
+      const latest = inDays(750); // the API takes no later day (LONGEST_TERM)
+      const ends = field('Last day', p.endsOn, { type: 'date', max: latest });
       const paid = add(element('div', null, 'rk-pair'), amount.node, paidOn.node);
       const draw = () => { paid.hidden = plan.input.value !== 'paid'; };
       plan.input.addEventListener('change', draw);
@@ -1795,7 +1795,7 @@
       for (const kind of ['input', 'change']) card.addEventListener(kind, ui.dirty);
       ui.form(() => {
         const isPaid = plan.input.value === 'paid';
-        const bad = [[amount, isPaid && !(Number(amount.value) >= 1) && 'Enter the amount.'], [paidOn, isPaid && !paidOn.value && 'Choose the date.'], [ends, !ends.value && 'Choose the last day.']].filter(([, text]) => text);
+        const bad = [[amount, isPaid && !(Number(amount.value) >= 1) && 'Enter the amount.'], [paidOn, isPaid && !paidOn.value && 'Choose the date.'], [ends, !ends.value ? 'Choose the last day.' : ends.value > latest && `Choose ${day(latest)} or earlier.`]].filter(([, text]) => text);
         for (const [box, text] of bad) box.complain(text);
         if (bad.length) { bad[0][0].input.focus(); return null; }
         return { path: 'term', body: { plan: plan.input.value, endsOn: ends.value, ...(isPaid && { amountRm: Number(amount.value), paidOn: paidOn.value }) }, text: 'Period saved.' };

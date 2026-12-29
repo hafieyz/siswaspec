@@ -1094,6 +1094,25 @@ const parts = {
     await ctx.close();
   },
 
+  // What the API refuses is said beside the box, before anything is sent.
+  async limits(browser) {
+    const api = fakeApi({ partners: [live('rk-1')] });
+    const { ctx, p, errors } = await open(browser, api);
+    await p.locator('.rk-open').first().click(); await toTab(p, 'Period');
+    const last = by(p, 'Last day');
+    await last.fill('2029-12-29'); await press(p, 'Save');
+    check(same(await p.locator('.rk-error:visible').allTextContents(), ['Choose 12 Jan 2029 or earlier.']) && !api.writes.length && await last.getAttribute('max') === '2029-01-12' && await last.evaluate((e) => e === document.activeElement), 'a last day too far away: the box names the latest one');
+    await last.fill('2029-01-12'); await press(p, 'Save');
+    check(await says(p, 'Period saved.') && api.writes.at(-1).body.endsOn === '2029-01-12', 'the latest day itself is saved');
+    await toTab(p, 'Shop card');
+    const ticks = p.getByRole('group', { name: 'Services and prices', exact: true }).getByRole('checkbox');
+    for (let i = 0; i < await ticks.count(); i++) await ticks.nth(i).check();
+    await press(p, 'Save');
+    check(await says(p, 'Shop card saved.') && api.writes.at(-1).body.content.services.length === 10, 'all ten services can be chosen');
+    await clean(p, errors, 'limits');
+    await ctx.close();
+  },
+
   async preview(browser) {
     const api = fakeApi({ partners: [live('rk-1'), partner('rk-2', { draft: { ...structuredClone(FULL), pricesOn: '2026-08-23' } })] });
     const { ctx, p, errors } = await open(browser, api);
@@ -1276,7 +1295,15 @@ for (const [width, scheme] of [[320, 'light'], [390, 'dark'], [900, 'light'], [1
 (async () => {
   const browser = await chromium.launch();
   const only = process.env.ONLY;
-  await Promise.all(Object.entries(parts).filter(([n]) => !only || n.includes(only)).map(([name, run]) => run(browser).catch((e) => check(false, `${name} stopped: ${e.message.split('\n').slice(0, 4).join(' ')}`))));
+  // Six at a time: all of them at once made a busy machine miss the 5 second waits.
+  const queue = Object.entries(parts).filter(([n]) => !only || n.includes(only));
+  const worker = async () => {
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const [name, run] = next;
+      await run(browser).catch((e) => check(false, `${name} stopped: ${e.message.split('\n').slice(0, 4).join(' ')}`));
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, worker));
   await browser.close();
   console.log(failures.length ? `\n${failures.length} failure(s)` : '\nall ok');
   process.exit(failures.length ? 1 : 0);

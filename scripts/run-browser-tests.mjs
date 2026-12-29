@@ -29,7 +29,8 @@ const run = (f) => new Promise((resolve) => {
 // is flagged FLAKY (a GitHub warning in CI) so it gets fixed; failing twice fails.
 const show = (out) => {
   const lines = out.trimEnd().split('\n');
-  const fails = lines.filter((l) => /^(FAIL |SLOW |CONSOLE |PENDING|DIAG )|Error/.test(l)).slice(0, 60);
+  const fails = lines.filter((l) => /^(FAIL |SLOW |CONSOLE |PENDING|DIAG )|Error/.test(l))
+    .sort((a, b) => b.startsWith('FAIL ') - a.startsWith('FAIL ')).slice(0, 60); // what failed comes first
   return [...fails, '    …', ...lines.slice(-8)].map((l) => '    ' + l).join('\n');
 };
 const failed = [];
