@@ -254,6 +254,12 @@ button.rs-row:hover b, .rs-steps button:hover b { text-decoration: underline; te
 .is-edit > .rs-card { border-radius: 18px; }
 .is-edit .rs-view { margin-bottom: 1rem; border-radius: 12px; }
 .rs-card > h3:first-child { margin-top: 0; }
+/* What a new login number does to the card. */
+.rs-goes { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.65rem; align-items: start; padding: 0.7rem 0.8rem; border-radius: 10px; background: var(--accent-wash); font-size: 0.9375rem; line-height: 1.45; overflow-wrap: anywhere; }
+.rs-card > .rs-goes { margin: 1rem 0 0; }
+.rs-goes b { font-weight: 600; }
+.rs-goes svg { width: 20px; height: 20px; margin-top: 1px; }
+.rs-whole { white-space: nowrap; }
 .is-edit > .rs-n { margin-bottom: 1rem; }
 .rs-days { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
 .rs-daychip { min-width: 48px; min-height: 46px; padding: 0 0.75rem; border: 1px solid var(--control-border); border-radius: 10px; background: none; color: var(--ink); font: 600 var(--text-sm) var(--font-body); cursor: pointer; }
@@ -333,6 +339,7 @@ button.rs-row:hover b, .rs-steps button:hover b { text-decoration: underline; te
     .is-shop:not(.is-calm) .rs-week i { transform-origin: 50% 100%; animation: rs-fill 0.6s 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
     .is-shop:not(.is-calm) .rs-gold { animation: rs-badge 0.5s 0.5s backwards; }
     .is-calm > * { animation: none; }
+    .rs-goes svg { animation: rs-swap 0.45s 0.3s cubic-bezier(0.3, 1.4, 0.5, 1) backwards; }
     .rs-grid > :nth-child(1) { --n: 0; }
     .rs-grid > :nth-child(2) { --n: 1; }
     .rs-grid > :nth-child(3) { --n: 2; }
@@ -343,6 +350,7 @@ button.rs-row:hover b, .rs-steps button:hover b { text-decoration: underline; te
 }
 
 @keyframes rs-wide { from { transform: scaleX(0); } }
+@keyframes rs-swap { from { opacity: 0; transform: rotate(-90deg); } }
 @keyframes rs-draw { from { stroke-dashoffset: 1; } }
 @keyframes rs-drop { from { opacity: 0; transform: translateY(-110px) rotate(-14deg); } }
 @keyframes rs-tassel { 0%, 100% { transform: none; } 20% { transform: rotate(24deg); } 42% { transform: rotate(-17deg); } 62% { transform: rotate(10deg); } 82% { transform: rotate(-5deg); } }

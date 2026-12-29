@@ -582,6 +582,21 @@ fieldset .rk-field + .rk-field, fieldset .rk-field { margin-top: 10px; }
 .rk-seats { display: grid; gap: 4px; }
 .rk-seats .rk-where { margin: 0; }
 .rk-kind { display: grid; gap: 14px; min-width: 0; }
+
+/* What a new login number does to the card: on a request and under the box. */
+.rk-goes { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; padding: 11px 13px; border-radius: 10px; background: var(--accent-wash); font-size: .9375rem; line-height: 1.45; overflow-wrap: anywhere; }
+.rk-goes b { font-weight: 600; }
+.rk-goes .icon { width: 20px; height: 20px; margin-top: 1px; }
+.rk-whole { white-space: nowrap; }
+.rk-field > .rk-goes { margin: 5px 0 0; }
+.rk-differs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin: 0; color: var(--ink-2); font-size: .875rem; }
+.rk-differs:empty { display: none; }
+.rk-differs .link { min-height: 44px; margin: 0; padding: 0; }
+:is(#rakan, #detail) .rk-request dl > div { align-items: baseline; }
+:is(#rakan, #detail) .rk-request dd a.link { display: inline-flex; margin-block: -11px; }
+.rk-calls > p { margin: 0; }
+.rk-calls > p + p { margin-top: 6px; }
+#rakan .rk-moved { margin: 0; }
 .rk-kind > * { margin-block: 0; }
 #rakan .rr-kind, #detail .rr-kind { margin-bottom: 4px; }
 
@@ -674,6 +689,7 @@ fieldset .rk-field + .rk-field, fieldset .rk-field { margin-top: 10px; }
 @keyframes rk-clock { from { transform: rotate(-360deg); } }
 @keyframes rk-open { from { opacity: 0; transform: translateY(-8px); } }
 @keyframes rk-wake { from { transform: scale(.94); } }
+@keyframes rk-swap { from { opacity: 0; transform: rotate(-90deg); } }
 @keyframes rk-draw { from { stroke-dashoffset: 1; } }
 @keyframes rk-bubble { from { opacity: 0; transform: scale(.7); } }
 @keyframes rk-hop { from { opacity: 0; transform: translateY(30px) scale(.6); } }
@@ -962,7 +978,7 @@ fieldset .rk-field + .rk-field, fieldset .rk-field { margin-top: 10px; }
 .rk-save { position: fixed; z-index: 14; left: calc(50% + 112px); bottom: 22px; display: flex; align-items: center; gap: 8px; width: max-content; padding: 10px 10px 10px 18px; border: 1px solid var(--rule-strong); border-radius: 14px; background: var(--card); box-shadow: 0 10px 34px oklch(24.5% .02 68 / .24); visibility: hidden; transform: translate(-50%, 160%); }
 .rk-save.open { visibility: visible; transform: translate(-50%, 0); }
 .rk-save span { margin-right: 10px; font-weight: 600; }
-.rk-save button { width: auto; min-height: 46px; margin: 0; padding: 7px 18px; border-radius: 9px; font-size: .9rem; font-weight: 600; }
+.rk-save button { flex: none; width: auto; white-space: nowrap; min-height: 46px; margin: 0; padding: 7px 18px; border-radius: 9px; font-size: .9rem; font-weight: 600; }
 #rakan:has(.rk-save.open) { padding-bottom: 70px; }
 body:has([data-page="shops"]:not([hidden]) .rk-save.open) #toast { bottom: 104px; }
 
@@ -998,6 +1014,7 @@ body:has([data-page="shops"]:not([hidden]) .rk-save.open) #toast { bottom: 104px
 }
 @media (prefers-reduced-motion: no-preference) {
   .rk-body.still > * { animation: none; }
+  .rk-goes .icon { animation: rk-swap .45s .1s cubic-bezier(.3, 1.4, .5, 1) backwards; }
   .rk-open { animation: rk-up .35s calc(var(--i, 0) * 40ms) ease-out backwards; }
   .rk-life i, .rk-versus i { transform-origin: 0 50%; animation: rk-wide .7s .15s cubic-bezier(.2, .8, .2, 1) backwards; }
   .still .rk-open, .still .rk-life i { animation: none; }

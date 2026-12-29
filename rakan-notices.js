@@ -36,7 +36,10 @@
             tone: 'no', shape: 'pin', ms: (n) => [`${n.reach ? 'Kawasan servis' : 'Alamat'} tidak ditukar`, `${n.reach ? 'Kawasan' : 'Alamat'} lama kekal pada kad anda. Tanya kami di WhatsApp.`],
             en: (n) => [`${n.reach ? 'Service area' : 'Address'} not changed`, `Your card keeps the old ${n.reach ? 'area' : 'address'}. Ask us on WhatsApp.`]
         },
-        number: { tone: 'ok', shape: 'chat', ms: () => ['Nombor WhatsApp ditukar', 'Log masuk dengan nombor baharu mulai sekarang.'], en: () => ['WhatsApp number changed', 'Log in with the new number from now on.'] },
+        number: {
+            tone: 'ok', shape: 'chat', ms: (n) => ['Nombor WhatsApp ditukar', `Log masuk dengan nombor baharu mulai sekarang.${n.card ? ' Kad anda juga guna nombor baharu.' : ''}`],
+            en: (n) => ['WhatsApp number changed', `Log in with the new number from now on.${n.card ? ' Your card uses the new number too.' : ''}`]
+        },
         numberNo: { tone: 'no', shape: 'chat', ms: () => ['Nombor WhatsApp tidak ditukar', 'Nombor lama kekal. Tanya kami di WhatsApp.'], en: () => ['WhatsApp number not changed', 'The old number stays. Ask us on WhatsApp.'] },
         continueNo: { tone: 'plain', shape: 'clock', ms: () => ['Permintaan sambung tempoh ditutup', 'Tanya kami di WhatsApp jika anda masih mahu teruskan.'], en: () => ['Request to continue closed', 'Ask us on WhatsApp if you still want to continue.'] },
         term: {
