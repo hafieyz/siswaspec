@@ -25,8 +25,7 @@ const snap = (t) => t.p.$eval('.hero-mascot canvas', (c) => {
   return { h, ink, full: c.width === Math.round(c.clientWidth * devicePixelRatio) };
 });
 // Looks again until the picture is as asked, or gives back the last one after
-// 10 seconds. "Ready" only means that the mascot's pictures have loaded: the
-// canvas is empty until the first drawing, later still on a busy machine.
+// 10 seconds: on a busy machine the next drawing can be late.
 const until = async (t, ok) => {
   let s = await snap(t);
   for (const end = Date.now() + 10000; !ok(s) && Date.now() < end; s = await snap(t)) await t.p.waitForTimeout(50);
