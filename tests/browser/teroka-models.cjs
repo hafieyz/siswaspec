@@ -51,7 +51,7 @@ async function load(browser, width) {
   const sorted = models.slice().sort((a, b) => (a.priceRm ?? Infinity) - (b.priceRm ?? Infinity)).slice(0, 12);
   const named = sorted.map((m, i) => ({ m, row: rows[i], dn: specs[m.id] && specs[m.id].displayName }));
   check(named.filter((x) => x.dn).every((x) => x.row.name === x.dn), `rows use the clean name where there is one (${named.filter((x) => x.dn).length} of 12)`);
-  check(named.filter((x) => x.dn).every((x) => x.row.title === x.m.name), 'the full Shopee title is kept as the tooltip');
+  check(named.filter((x) => x.dn).every((x) => x.row.title === (x.m.name === x.dn ? '' : x.m.name)), 'the full Shopee title is kept as the tooltip, unless the row already says it all');
   check(named.filter((x) => x.dn).every((x) => !x.row.spec), 'no spec note on rows with a clean name');
   check(rows.every((r) => r.thumb && r.thumbW >= 64 && r.thumbW <= 80), 'every row has a ~72px photo slot');
   check(rows[0].placeholder && named[0].m.id === cheapest.id, 'a broken photo leaves a placeholder in its slot');
