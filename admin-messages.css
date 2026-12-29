@@ -1,0 +1,46 @@
+/* Admin page: a message to partner shops, and the ones already sent
+   (admin-messages.js). The preview uses rakan-bell.css. */
+.am-top { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.am-top button { width: auto; margin: 0; }
+.am-one { display: inline-flex; align-items: center; gap: 8px; width: auto; min-height: 44px; margin: 0 0 0 auto; padding: 7px 16px; }
+
+.am-duo { grid-template-columns: minmax(0, 1fr) 400px; }
+.am-form, .am-fields, .am-more, .am-after { display: grid; gap: 14px; }
+#rakan .am-after > * { margin: 0; }
+.am-more { padding: 14px; border-radius: 12px; background: var(--paper-2); }
+.am-more[hidden], .am-after:empty { display: none; }
+#rakan .am-form.card > *, #rakan .am-fields > * { margin: 0; }
+#rakan .am-fields > .am-add { justify-self: start; margin: -6px 0 -10px; }
+.am-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.am-line small { font-variant-numeric: tabular-nums; }
+.am-form textarea { width: 100%; min-height: 108px; box-sizing: border-box; padding: 10px 12px; border: 1px solid color-mix(in oklch, var(--control-border) 65%, var(--rule)); border-radius: 10px; background: var(--card); color: var(--ink); font: inherit; line-height: 1.5; resize: vertical; }
+/* It asks once more: one Send at a time. */
+.am-form:has(> .rk-ask:not([hidden])) > .am-send { display: none; }
+
+.am-screen { margin: 4px 0 12px; padding: 8px; border: 1px solid var(--rule-strong); border-radius: 18px; background: var(--card); box-shadow: var(--shadow-card); }
+#rakan .am-look.card > .am-screen { margin-top: 12px; }
+.am-look .rk-filter { padding: 2px; }
+.am-look .rk-filter[hidden] { display: none; }
+.am-look .rk-filter button { min-height: 44px; padding: 0 12px; }
+
+.am-past { display: grid; gap: 12px; margin-top: 10px; }
+.am-past[hidden] { display: none; }
+.am-past > h3 { margin: 0; }
+.am-sent { display: grid; gap: 6px; }
+.am-sent :is(h4, p) { margin: 0; overflow-wrap: anywhere; }
+.am-sent h4 { font: inherit; font-weight: 600; line-height: 1.4; }
+.am-sent header + p { white-space: pre-line; }
+.am-sent time { color: var(--ink-2); font-size: .8125rem; white-space: nowrap; }
+.am-sent footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+#rakan .am-sent footer > * { margin: 0; }
+.am-read { display: flex; align-items: center; gap: 10px; color: var(--ink-2); font-size: .875rem; font-weight: 600; }
+.am-read .rk-life { width: 90px; margin: 0; }
+
+@media (max-width: 1100px) { .am-duo { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  #shops-top { flex-wrap: wrap; }
+  .am-top { width: 100%; }
+  .am-top button { flex: 1 1 auto; padding-inline: 10px; white-space: nowrap; }
+  .rk-name { flex-wrap: wrap; }
+  .am-one { margin-left: 0; }
+}
