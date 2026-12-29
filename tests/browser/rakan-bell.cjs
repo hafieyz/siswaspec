@@ -65,17 +65,36 @@ async function open(browser, api, { width = 390, scheme = 'light', reduce = true
   p.on('console', (m) => { if (m.type() === 'error' && !/status of (401|404|503)|ERR_FAILED/.test(m.text())) errors.push(m.text()); });
   await p.addInitScript(() => {
     window.__csp = []; window.__moved = [];
+    // What a notice led to. Its outline goes after 1.8 s, so it is noted here.
+    new MutationObserver((all) => { for (const m of all) if (m.target.matches('.rb-point')) window.__led = m.target; }).observe(document, { subtree: true, attributeFilter: ['class'] });
     document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI));
     document.addEventListener('animationstart', (e) => window.__moved.push(e.animationName), true);
     let hidden = false;
     Object.defineProperty(document, 'hidden', { get: () => hidden });
     window.away = (v) => { hidden = v; document.dispatchEvent(new Event('visibilitychange')); };
+    // Questions to the API that the page has not finished with. One is done
+    // after everything that waited for its answer has run (settled).
+    window.__asked = 0;
+    const ask = window.fetch;
+    window.fetch = async (url, how) => {
+      if (!String(url).startsWith('/rakan-api/')) return ask(url, how);
+      const done = () => { const c = new MessageChannel(); c.port1.onmessage = () => { window.__asked--; c.port1.close(); }; c.port2.postMessage(0); };
+      window.__asked++;
+      try {
+        const r = await ask(url, how);
+        if (r.status === 204) { done(); return r; }
+        const read = r.json.bind(r);
+        r.json = () => read().finally(done);
+        return r;
+      } catch (e) { done(); throw e; }
+    };
   });
   if (lang) await p.addInitScript((l) => localStorage.setItem('siswaSpecs_rakanLang', l), lang);
   await p.clock.install({ time: new Date(NOW) });
   await p.goto(SITE + '/rakan.html', { timeout: 30000 });
   await p.waitForSelector('.rs:not(.is-waiting) h1');
   if (ready) await p.waitForSelector(ready);
+  await settled(p);
   return { ctx, p, errors };
 }
 const bell = (p) => p.locator('.rb-bell');
@@ -84,15 +103,18 @@ const count = (p) => p.evaluate(() => { const c = document.querySelector('.rb-co
 const label = (p) => bell(p).getAttribute('aria-label');
 const names = (p) => p.$$eval('#rb-panel strong', (els) => els.map((e) => e.textContent));
 const heads = (p) => p.$$eval('#rb-panel h3', (els) => els.map((e) => e.textContent));
+const ledTo = (p, to) => until(p, (s) => window.__led && window.__led === document.querySelector(s), to);
 const until = (p, fn, arg) => p.waitForFunction(fn, arg).then(() => true, () => false);
 const h1 = (p, text) => until(p, (t) => document.querySelector('.rs h1')?.textContent === t, text);
 const shows = (p, text) => until(p, (t) => { const c = document.querySelector('.rb-count'); return (c.hidden ? null : c.textContent) === t; }, text);
+// Nothing is on its way. It does not depend on how busy the machine is.
+const settled = (p) => p.waitForFunction(() => window.__asked === 0, null, { timeout: 30000 });
 // Two minutes go by, and what they ask of the API is answered.
-async function later(p, api, looks = 1) {
+async function later(p, api) {
+  await settled(p);
   const were = api.looks;
   await p.clock.runFor(121000);
-  for (let i = 0; i < 100 && api.looks < were + looks; i++) await p.waitForTimeout(25);
-  for (let n = -1; n !== api.calls.length;) { n = api.calls.length; await p.waitForTimeout(150); }
+  await settled(p);
   return api.looks - were;
 }
 const clean = async (p, errors, what) => { const bad = await p.evaluate(() => [window.__csp, window.__pwned]); check(!errors.length && !bad[0].length && !bad[1], `${what}: no errors, no CSP violations (${JSON.stringify([errors, bad])})`); };
@@ -138,6 +160,7 @@ const parts = {
     check(await moved(p) === 1, 'two minutes later, nothing new: it stays still');
     api.notices.unshift(notice('hidden'));
     await later(p, api);
+    await until(p, () => window.__moved.filter((n) => n === 'rb-swing').length > 1); // it starts with the next frame
     check(await moved(p) === 2 && await count(p) === '2', `another notice: it rings again (${await moved(p)}, ${await count(p)})`);
     check(await p.textContent('.rb [role=status]') === 'Notis, 2 baharu', 'and a screen reader is told');
     await p.locator('.rs-tile').first().click();
@@ -178,7 +201,7 @@ const parts = {
     const { ctx, p } = await open(browser, api);
     check(api.looks === 1 && await later(p, api) === 1, 'it looks when the page opens, and every two minutes');
     await p.evaluate(() => window.away(true));
-    check(await later(p, api, 0) === 0 && await later(p, api, 0) === 0, 'not while the page is out of view');
+    check(await later(p, api) === 0 && await later(p, api) === 0, 'not while the page is out of view');
     api.notices.unshift(notice('hidden'));
     await p.evaluate(() => window.away(false));
     check(await shows(p, '2'), 'and at once when the shop comes back');
@@ -192,6 +215,7 @@ const parts = {
     api.lost = true;
     await bell(p).click();
     await p.keyboard.press('Escape');
+    await settled(p);
     api.lost = false;
     await later(p, api);
     check(await count(p) === null && api.notices[0].seen, 'if marking it as read failed, it is tried again and nothing rings');
@@ -218,7 +242,7 @@ const parts = {
     const { ctx, p } = await open(browser, api);
     api.signedIn = false;
     await later(p, api);
-    check(await later(p, api, 0) === 0 && await h1(p, CARD.name), 'the login has ended: it stops looking, and does not send the shop away');
+    check(await later(p, api) === 0 && await h1(p, CARD.name), 'the login has ended: it stops looking, and does not send the shop away');
     await ctx.close();
   },
 
@@ -269,14 +293,14 @@ const parts = {
     await p.locator('.rs-ask').getByRole('button', { name: 'Keluar' }).click();
     check(await h1(p, CARD.name), 'leaving goes back to the shop page in one step');
     await go(p, /Lihat kad/);
-    check(await until(p, () => document.querySelector('.is-face').matches('.rb-point:focus')), 'the card is brought into view, outlined and has the focus');
+    check(await ledTo(p, '.is-face') && await p.locator('.is-face').evaluate((e) => e.matches(':focus')), 'the card is brought into view, outlined and has the focus');
     check(await p.locator('.is-face').evaluate((e) => { const r = e.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), 'and it is on the screen');
     await p.clock.runFor(2500);
     check(await p.locator('.rb-point').count() === 0, 'the outline goes again');
     await p.locator('.rs-tile').first().click();
     await p.waitForSelector('.is-edit');
     await go(p, /Lihat kad/);
-    check(await until(p, () => document.querySelector('.is-face')?.matches('.rb-point')), 'also from another part of the page');
+    check(await ledTo(p, '.is-face'), 'also from another part of the page');
     await clean(p, errors, 'where it leads');
     await ctx.close();
     for (const [name, me, n, button, spot] of [
@@ -286,7 +310,7 @@ const parts = {
     ]) {
       const { ctx, p } = await open(browser, fakeApi({ me, notices: [n] }));
       await go(p, button);
-      check(await until(p, (s) => document.querySelector(s)?.matches('.rb-point'), spot), `${name}: leads to what to do`);
+      check(await ledTo(p, spot), `${name}: leads to what to do`);
       await ctx.close();
     }
   },
@@ -320,7 +344,7 @@ const parts = {
     check(await p.locator('.is-face').count() === 0 && await count(p) === '1', 'the page itself does not change under the shop');
     await bell(p).click();
     await list(p).getByRole('button', { name: /Lihat kad/ }).click();
-    check(await until(p, () => document.querySelector('.is-face')?.matches('.rb-point')), 'the card that just went live can be opened from its notice');
+    check(await ledTo(p, '.is-face'), 'the card that just went live can be opened from its notice');
     await ctx.close();
   },
 
