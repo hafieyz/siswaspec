@@ -369,6 +369,16 @@ const parts = {
         }));
         check(at.every((x) => x.clear && x.on) && at[0].line && (at[1].line || w < 380), `${lang}: photo controls have their place at ${w} (${JSON.stringify(at)})`);
       }
+      // With the longest wording, the button keeps clear of WhatsApp, closed and open.
+      await card(1).locator('summary .pill-more > span').evaluate((e) => { e.textContent = '10 services, from RM1200'; });
+      for (const w of width === 320 ? [320, 390] : [761, 800, 860, 861, 941]) {
+        await p.setViewportSize({ width: w, height: 900 });
+        for (const state of ['open', 'closed']) {
+          if (await isOpen(card(1)) !== (state === 'open')) await card(1).locator('summary').click();
+          const gap = await card(1).evaluate((e) => { const a = e.querySelector('summary').getBoundingClientRect(), b = e.querySelector('.rakan-acts a').getBoundingClientRect(); return Math.round(Math.max(b.left - a.right, a.top - b.bottom)); });
+          check(gap >= 8, `${lang} ${w} ${state}: room between the button and WhatsApp (${gap}px)`);
+        }
+      }
       await p.setViewportSize({ width, height: 900 });
       check(cols === 2 && !errors.length && !(await p.evaluate(() => window.__csp)).length, `${lang}: two columns at ${width}, no errors (${cols} ${errors})`);
       await ctx.close();

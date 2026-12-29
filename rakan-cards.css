@@ -148,7 +148,8 @@
 .rakan-thumbs button:focus-visible { outline: 2px solid #fff; outline-offset: -1px; border-radius: 50%; }
 @media (hover: hover) { .rakan-thumbs button:hover img { transform: scale(1.12); } }
 
-@media (min-width: 761px) {
+/* Below this, "10 services, from RM30" would meet the buttons on its line. */
+@media (min-width: 861px) {
     .rakan-info { padding-bottom: 0.5rem; }
     /* The buttons share a line with "Servis dan harga", open or closed. */
     .rakan-acts { position: relative; z-index: 1; align-self: end; margin-bottom: -44px; }
@@ -162,7 +163,7 @@
 @media (min-width: 941px) { .is-many .rakan-see { display: none; } }
 /* Too narrow for five small photos beside the buttons: one button. */
 @media (max-width: 940px) { .rakan-pics .rakan-thumbs { display: none; } }
-@media (max-width: 760px) {
+@media (max-width: 860px) {
     .rakan-top { row-gap: 0.5rem; padding-bottom: 0.6rem; }
     .rakan-info, .rakan-acts { grid-column: 1 / -1; }
     .rakan-acts { flex-wrap: wrap; }

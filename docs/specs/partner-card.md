@@ -32,6 +32,8 @@ to ask.
   photos are one button ("5 foto"); wider screens keep the small round ones.
 - The student offer, its code, the safety advice, the buttons and the photo
   view are unchanged, and opening still moves no button on computers.
+- **Up to 860px** (was 760px) the card uses the phone layout: beside a closed
+  photo, "10 services, from RM30" and the WhatsApp button do not fit one line.
 
 ## Limits
 
