@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 const axe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const { noteShown, neverBlank } = require('./motion-chat.cjs');
 const SITE = process.env.SITE || 'http://127.0.0.1:8765';
 const SHOTS = process.env.SHOTS;
 const CSP = fs.readFileSync(path.join(__dirname, '../../_headers'), 'utf8').match(/Content-Security-Policy:\s*(.+)/)[1].trim().replace('; upgrade-insecure-requests', '');
@@ -33,7 +34,7 @@ const SAYS = [
   ['the partner login', /log masuk rakan/i, /partner login/i],
 ];
 
-async function open(browser, { width = 1280, scheme = 'light', reduce = false, js = true, hash = '', stored } = {}) {
+async function open(browser, { width = 1280, scheme = 'light', reduce = false, js = true, hash = '', stored, before } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height: 800 }, colorScheme: scheme, reducedMotion: reduce ? 'reduce' : 'no-preference', javaScriptEnabled: js, geolocation: { latitude: 3.13, longitude: 101.74 }, permissions: ['geolocation'] });
   const sent = [];
   await ctx.route(/railway\.app/, (r) => { sent.push(r.request().postDataJSON()); r.fulfill({ status: 201, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' }); });
@@ -45,6 +46,7 @@ async function open(browser, { width = 1280, scheme = 'light', reduce = false, j
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  if (before) await before(p);
   await p.goto(SITE + '/jadi-rakan.html' + hash);
   return { ctx, p, errors, sent, s: (lang, sel) => p.locator(`section[lang="${lang}"] ${sel}`) };
 }
@@ -160,9 +162,11 @@ const parts = {
   },
 
   async mascot(browser) {
-    const { ctx, p, s, errors } = await open(browser);
+    const { ctx, p, s, errors } = await open(browser, { before: noteShown });
     const canvas = s('ms', '.rj-pal canvas');
     await canvas.waitFor({ state: 'visible' });
+    const [solid, shown] = await neverBlank(p, 1);
+    check(solid, `the mascot is drawn before it is shown, so it never blinks (${shown})`);
     const frame = () => canvas.evaluate((c) => c.toDataURL());
     const a = await frame(); await p.waitForTimeout(400);
     check(await frame() !== a, 'the mascot moves');

@@ -13,7 +13,7 @@
 // - The scene fades out in the Compact hero and comes back with "Chat baharu".
 // - Reduced motion: the mascot holds still.
 const { chromium } = require('playwright');
-const { say, run, page, askAndWait, check, failures } = require('./motion-chat.cjs');
+const { say, run, page, askAndWait, noteShown, neverBlank, check, failures } = require('./motion-chat.cjs');
 
 const bubble = (t) => t.p.$eval('.hero-bubble', (e) => e.textContent.trim());
 const ready = (t) => t.p.waitForSelector('.hero-mascot canvas[data-avatar-ready]:not([hidden])', { timeout: 10000 }).then(() => true).catch(() => false);
@@ -25,8 +25,7 @@ const snap = (t) => t.p.$eval('.hero-mascot canvas', (c) => {
   return { h, ink, full: c.width === Math.round(c.clientWidth * devicePixelRatio) };
 });
 // Looks again until the picture is as asked, or gives back the last one after
-// 10 seconds. "Ready" only means that the mascot's pictures have loaded: the
-// canvas is empty until the first drawing, later still on a busy machine.
+// 10 seconds: on a busy machine the next drawing can be late.
 const until = async (t, ok) => {
   let s = await snap(t);
   for (const end = Date.now() + 10000; !ok(s) && Date.now() < end; s = await snap(t)) await t.p.waitForTimeout(50);
@@ -62,8 +61,10 @@ const sparks = (t) => t.p.$$eval('.hero-spark', (els) => els.map((e) => { const 
 
   // ---- Desktop: animation, bubble, click, compact and back
   {
-    const t = await page(browser, { bodies: [run(say('Ini cadangan saya.'))] });
+    const t = await page(browser, { before: noteShown, bodies: [run(say('Ini cadangan saya.'))] });
     check(await ready(t), 'the animation replaces the still picture once its sheet loads');
+    const [solid, shown] = await neverBlank(t.p, 1);
+    check(solid, `it is drawn before it is shown, so the mascot never blinks (${shown})`);
     check(!(await t.p.$('.hero-mascot img')), 'the still picture is gone');
     // Sharp on desktop: the full 384px sheet, not the 192px copy.
     check(await sheetRequests(t, 'siswa-mascot-hd') === 1, 'desktop: the hero loads the full-size sheet (384px frames)');
@@ -154,20 +155,24 @@ const sparks = (t) => t.p.$$eval('.hero-spark', (els) => els.map((e) => { const 
 
   // ---- A window that grows past 900px swaps to the full sheet, and back
   {
-    const t = await page(browser, { width: 700 });
+    const t = await page(browser, { width: 700, before: noteShown });
     check(await ready(t), 'narrow window: the mascot animates');
     check(await sheetRequests(t, 'siswa-mascot-hd') === 0, 'narrow window: the small sheet');
     await t.p.setViewportSize({ width: 1366, height: 800 });
     await t.p.waitForFunction(() => performance.getEntriesByType('resource').some((e) => e.name.endsWith('/siswa-mascot-hd.webp')), null, { timeout: 5000 }).catch(() => {});
     check(await sheetRequests(t, 'siswa-mascot-hd') === 1, 'window widened past 900px: the full sheet loads');
     check(await ready(t), 'window widened: the mascot still animates');
+    const [solid, shown] = await neverBlank(t.p, 2);
+    check(solid, `each sheet is drawn before it is shown (${shown})`);
     await t.ctx.close();
   }
 
   // ---- Reduced motion: still
   {
-    const t = await page(browser, { reduced: true });
+    const t = await page(browser, { reduced: true, before: noteShown });
     check(await ready(t), 'reduced motion: the mascot shows');
+    const [solid, shown] = await neverBlank(t.p, 1);
+    check(solid, `reduced motion: drawn before it is shown (${shown})`);
     await t.p.mouse.move(10, 10);
     const a = await drawn(t); await t.p.mouse.move(1000, 600); await t.p.waitForTimeout(700); const b = await snap(t);
     check(a.ink > 500 && a.h === b.h, 'reduced motion: the mascot holds still');

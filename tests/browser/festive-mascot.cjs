@@ -46,7 +46,15 @@ const cloth = (t, rgb, sel = '.hero-mascot canvas', near = 70) => t.p.$eval(sel,
   }
   return { share: n / (c.width * c.height), h };
 }, [...rgb, near]);
-const wears = (t, rgb, near) => t.p.waitForTimeout(900).then(() => cloth(t, rgb, undefined, near)).then((x) => x.share);
+// The cloth comes in its own file, after the mascot: look until at least `want`
+// of the picture has its colour (10 seconds at most), or once, without `want`.
+const wears = async (t, rgb, near, want) => {
+  for (const end = Date.now() + 10000; ;) {
+    await t.p.waitForTimeout(want ? 100 : 900);
+    const { share } = await cloth(t, rgb, undefined, near);
+    if (!want || share > want || Date.now() > end) return share;
+  }
+};
 const layout = (t) => t.p.evaluate(() => {
   const r = (e) => e.getBoundingClientRect();
   const hit = (a, b) => a.width && b.width && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -74,7 +82,7 @@ const layout = (t) => t.p.evaluate(() => {
     check(pics.length === (want.cloth ? 4 : 3) && pics.every(([s, alt, w]) => s.startsWith('/assets/festive/') && alt === '' && w > 0) && pics[0][0].endsWith(want.first), `${id}: its pictures replace the usual ones (${pics.map((x) => x[0].split('/').pop()).join(', ')})`);
     check(await t.p.$eval('.hero-spark', (e) => getComputedStyle(e).color) === want.spark, `${id}: the sparks take its colour`);
     if (want.cloth) {
-      const share = await wears(t, want.cloth, want.near);
+      const share = await wears(t, want.cloth, want.near, want.share);
       check(share > want.share, `${id}: the mascot wears its cloth (${(share * 100).toFixed(1)}% of the picture)`);
     } else {
       const flag = await t.p.$eval('.hero-flag', (e) => { const f = e.getBoundingClientRect(), h = document.getElementById('hero').getBoundingClientRect(); return { w: e.naturalWidth, alt: e.alt, in: f.right <= h.right && f.top > h.top }; });
@@ -155,7 +163,7 @@ const layout = (t) => t.p.evaluate(() => {
     await t.p.setViewportSize({ width: 600, height: 844 });
     await t.p.waitForFunction(() => performance.getEntriesByType('resource').some((r) => r.name.endsWith('/siswa-mascot.webp')));
     await t.p.waitForSelector('.hero-mascot canvas:not([hidden])');
-    const narrow = await wears(t, THEMES.raya.cloth);
+    const narrow = await wears(t, THEMES.raya.cloth, undefined, THEMES.raya.share);
     check(narrow > THEMES.raya.share, `a window made narrower: the accessory stays on (${(narrow * 100).toFixed(1)}%)`);
     await t.ctx.close();
   });
@@ -163,7 +171,7 @@ const layout = (t) => t.p.evaluate(() => {
   // ---- Reduced motion: there, and still
   jobs.push(async () => {
     const t = await open(browser, 'cny', { reduced: true });
-    const share = await wears(t, THEMES.cny.cloth);
+    const share = await wears(t, THEMES.cny.cloth, undefined, 0.01);
     const a = await cloth(t, THEMES.cny.cloth); await t.p.waitForTimeout(700); const b = await cloth(t, THEMES.cny.cloth);
     check(share > 0.01 && a.h === b.h, `reduced motion: the accessory shows and holds still (${(share * 100).toFixed(1)}%)`);
     check(await t.p.$eval('[data-floater] img', (e) => getComputedStyle(e).animationName) === 'none', 'reduced motion: the pictures are simply there');
