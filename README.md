@@ -234,6 +234,7 @@ helpful yang dikira per pelawat per ulasan sehari.
 - Jawapan melebihi `ANSWER_CLAMP_CHARS` (180) dikuncup dalam `<details>`.
 - Kad kategori/keutamaan Quick Match ialah `<button>` sebenar, bukan `<div data-act>`. Selepas setiap peralihan langkah, fokus dialihkan ke heading langkah baru (`focusQmStep`) kerana butang yang ditekan menjadi tersembunyi dan fokus akan jatuh ke `<body>`. `handleAnswerVote` buat perkara sama selepas `renderQAView` membina semula senarai.
 - `og:url` dan `canonical` menuding ke origin kosong, bukan route hash: semua view duduk di `index.html` di belakang `#/`, dan crawler buang fragment.
+- Pautan `/jadi-rakan` guna pratonton yang sama dengan halaman utama. `/rakan` guna gambar yang sama dengan tajuk sendiri. Dijaga oleh `scripts/link-previews.test.mjs`.
 - `theme-color` ikut tema: `#fbf6ef` (light) dan `#1a1712` (dark), ditukar oleh `theme.js`. Kedua-duanya resolusi sRGB bagi token `--paper` oklch masing-masing. Kalau paletnya berubah hue, nilai ini kena dikira semula melalui matriks Oklab, bukan diteka.
 
 ## Tema gelap
