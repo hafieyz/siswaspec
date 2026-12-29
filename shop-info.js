@@ -7,12 +7,16 @@
             days: ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu', 'Ahad'],
             every: 'Setiap hari', to: 'hingga', and: 'dan', closed: 'Tutup', holidays: 'cuti umum',
             around: 'Sekitar', or: 'atau', ways: { visit: 'datang ke tempat pelajar', campus: 'jumpa di kampus', post: 'terima laptop melalui pos' },
+            now: ['Buka sekarang', 'tutup'], shut: ['Tutup sekarang', 'buka'], tomorrow: 'esok',
+            nowNoShop: ['Ada servis sekarang', 'hingga'], shutNoShop: ['Tiada servis sekarang', 'mula'],
             part: (h) => (h < 12 ? 'pagi' : h === 12 ? 'tengah hari' : h < 19 ? 'petang' : 'malam')
         },
         en: {
             days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
             every: 'Every day', to: 'to', and: 'and', closed: 'Closed', holidays: 'public holidays',
             around: 'Around', or: 'or', ways: { visit: 'comes to you', campus: 'meets on campus', post: 'takes laptops by post' },
+            now: ['Open now', 'closes'], shut: ['Closed now', 'opens'], tomorrow: 'tomorrow',
+            nowNoShop: ['Available now', 'until'], shutNoShop: ['Not available now', 'back'],
             part: (h) => (h < 12 ? 'am' : 'pm')
         }
     };
@@ -28,26 +32,67 @@
         return join(names, w.and);
     };
 
-    const clock = (h, m, w) => `${(h + 11) % 12 + 1}:${m} ${w.part(h)}`;
+    const clock = (at, w) => { const h = Math.floor(at / 60); return `${(h + 11) % 12 + 1}:${String(at % 60).padStart(2, '0')} ${w.part(h)}`; };
 
-    // OpenStreetMap's "Mo-Fr 09:00-18:00; Su off" in plain words. Anyone can
-    // edit it, so a value we cannot fully read, or one that closes before it
-    // opens, gives '' and the page says nothing about hours.
-    const hoursText = (raw, lang) => {
-        const w = WORDS[lang === 'en' ? 'en' : 'ms'];
-        const open = [];
-        const closed = [];
+    // OpenStreetMap's "Mo-Fr 09:00-18:00; Su off" as [{ codes, from, to }], in
+    // minutes, with from null for "off". Anyone can edit it, so a value we
+    // cannot fully read, one that closes before it opens, or one that is never
+    // open gives null and the page says nothing about hours.
+    const rules = (raw) => {
+        const out = [];
         for (const piece of String(raw || '').split(';').map((x) => x.trim())) {
             const m = RULE.exec(piece);
-            if (!m) return '';
-            if (m[2]) { closed.push(dayWords(m[1], w)); continue; }
+            if (!m) return null;
+            if (m[2]) { out.push({ codes: m[1], from: null }); continue; }
             const [h1, m1, h2, m2] = m.slice(3).map(Number);
-            if (h1 > 23 || h2 > 23 || m1 > 59 || m2 > 59 || h2 * 60 + m2 <= h1 * 60 + m1) return '';
-            open.push(`${dayWords(m[1], w)}, ${clock(h1, m[4], w)} ${w.to} ${clock(h2, m[6], w)}`);
+            const from = h1 * 60 + m1, to = h2 * 60 + m2;
+            if (h1 > 23 || h2 > 23 || m1 > 59 || m2 > 59 || to <= from) return null;
+            out.push({ codes: m[1], from, to });
         }
-        if (!open.length) return '';
+        return out.some((r) => r.from !== null) ? out : null;
+    };
+
+    const hoursText = (raw, lang) => {
+        const w = WORDS[lang === 'en' ? 'en' : 'ms'];
+        const all = rules(raw);
+        if (!all) return '';
+        const open = all.filter((r) => r.from !== null).map((r) => `${dayWords(r.codes, w)}, ${clock(r.from, w)} ${w.to} ${clock(r.to, w)}`);
+        const closed = all.filter((r) => r.from === null).map((r) => dayWords(r.codes, w));
         if (closed.length) open.push(`${w.closed} ${join(closed, w.and)}`);
         return open.length === 1 ? open[0] : open.join('. ') + '.';
+    };
+
+    // "Mo-Fr" covers Wednesday, "We-Mo" does not cover Tuesday. Days are 0 to 6
+    // from Monday. Public holidays (PH) are not known here.
+    const covers = (codes, day) => codes.split(',').some((part) => {
+        const [a, b = a] = part.split('-').map((c) => DAYS.indexOf(c));
+        return a >= 0 && b >= 0 && (a <= b ? day >= a && day <= b : day >= a || day <= b);
+    });
+
+    // Open or closed at `when` in Malaysian time, and what comes next:
+    // { open, lead: 'Buka sekarang', rest: 'tutup 9:30 malam' }. null when the
+    // hours cannot be read (docs/specs/partner-card.md).
+    const nowText = (raw, lang, when, noShop) => {
+        const w = WORDS[lang === 'en' ? 'en' : 'ms'];
+        const all = rules(raw);
+        if (!all) return null;
+        const t = new Date(when + 8 * 3600000);
+        const today = (t.getUTCDay() + 6) % 7, at = t.getUTCHours() * 60 + t.getUTCMinutes();
+        const spans = (day) => {
+            const on = all.filter((r) => covers(r.codes, day));
+            return on.some((r) => r.from === null) ? [] : on.sort((a, b) => a.from - b.from);
+        };
+        const here = spans(today).find((r) => at >= r.from && at < r.to);
+        if (here) {
+            const [lead, verb] = noShop ? w.nowNoShop : w.now;
+            return { open: true, lead, rest: `${verb} ${clock(here.to, w)}` };
+        }
+        const [lead, verb] = noShop ? w.shutNoShop : w.shut;
+        for (let n = 0; n < 8; n += 1) {
+            const next = spans((today + n) % 7).find((r) => n || r.from > at);
+            if (next) return { open: false, lead, rest: [verb, n === 1 ? w.tomorrow : n ? w.days[(today + n) % 7] : '', clock(next.from, w)].filter(Boolean).join(' ') };
+        }
+        return null;
     };
 
     const telHref = (phone) => {
@@ -84,5 +129,5 @@
         return text.charAt(0).toUpperCase() + text.slice(1);
     };
 
-    window.ShopInfo = { hoursText, telHref, directionsUrl, place, STATES, splitPlace, joinPlace, around, waysText };
+    window.ShopInfo = { hoursText, nowText, telHref, directionsUrl, place, STATES, splitPlace, joinPlace, around, waysText };
 })();
