@@ -200,3 +200,33 @@ test('the bar shows how much of the period is left', () => {
   assert.equal(R.left('2027-01-01', '2027-02-01', '2026-12-24'), 100);
   assert.equal(R.left('2027-01-01', '2027-01-01', '2027-01-01'), 0);
 });
+
+// docs/specs/shop-branches.md: a shop takes one place at a campus, however many
+// of its branches are near. The API counts the same way.
+test('a branch takes a place only at a campus where its shop has none', () => {
+  const uptm = { lat: 3.1276, lon: 101.7374 }, ukm = { lat: 2.9241, lon: 101.781 };
+  const p = (id, at, ...branches) => ({ id, state: 'live', ...at, branches });
+  const b = (id, at, live = true) => ({ id, live: live ? at : null, draft: at });
+  const two = p('a', uptm, b('br-1', ukm));
+  const others = ['b', 'c', 'd', 'e'].map((id) => p(id, ukm));
+  assert.equal(R.room(ukm, [two], campuses).used, 1, 'its branch counts at the other campus');
+  assert.equal(R.room(ukm, [p('a', uptm, b('br-1', ukm, false))], campuses).used, 0, 'not while it waits');
+  assert.equal(R.room(uptm, [p('a', uptm, b('br-1', uptm))], campuses).used, 1, 'two places near one campus count once');
+  const look = (shop, branch, all) => { const r = R.branchRoom(shop, branch, ukm, all, campuses); return [r.nearest.id, r.used, r.has, r.full && r.full.id]; };
+  const one = p('a', uptm, b('br-1', ukm, false));
+  assert.deepEqual(plain(look(one, one.branches[0], [one, ...others])), ['ukm', 4, false, null], 'the fifth place is free');
+  assert.deepEqual(plain(look(one, one.branches[0], [one, ...others, p('f', uptm, b('br-9', ukm))])), ['ukm', 5, false, 'ukm'], 'the sixth is not');
+  assert.deepEqual(plain(look(two, two.branches[0], [two, ...others])), ['ukm', 4, false, null], 'the branch itself is not counted twice');
+  const three = p('a', uptm, b('br-1', ukm), b('br-2', ukm, false));
+  assert.deepEqual(plain(look(three, three.branches[1], [three, ...others])), ['ukm', 5, true, null], 'a second one there takes no more');
+});
+
+test('the messages about branches', () => {
+  const app = { shopName: 'Kedai Contoh', area: 'Kajang', reason: 'Foto kabur.', branchOf: 'Kedai Utama' };
+  const say = (kind, over) => R.message(kind, { ...app, ...over });
+  assert.match(say('branch'), /Nombor SSM ini sama dengan Kedai Utama, yang sudah menjadi rakan\. .* siswaspecs\.com\/rakan, kemudian tekan Tambah cawangan\.$/);
+  assert.match(say('branchLive'), /cawangan Kajang untuk Kedai Contoh sudah kami semak dan kini dipaparkan/);
+  assert.match(say('branchChanged'), /perubahan cawangan Kajang untuk Kedai Contoh .*sudah diluluskan/);
+  assert.match(say('branchNo'), /cawangan Kajang untuk Kedai Contoh\. Ada perkara yang perlu dibetulkan: Foto kabur\./);
+  for (const kind of ['branch', 'branchLive', 'branchChanged', 'branchNo']) assert.ok(!/undefined|null|—|·/.test(say(kind, { branchOf: null })), kind);
+});

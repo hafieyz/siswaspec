@@ -1016,9 +1016,9 @@ body:has([data-page="shops"]:not([hidden]) .rk-save.open) #toast { bottom: 104px
   [data-page="posts"] .tabs { flex-wrap: wrap; width: 100%; }
   [data-page="posts"] .tabs button { flex: 1 0 auto; padding: 0 7px; font-size: .875rem; }
   .rk-filter button { flex-grow: 1; padding: 0 7px; font-size: .85rem; }
-  .rk-tabs { display: grid; grid-template-columns: repeat(4, auto); }
   #rakan .rk-tabs { justify-self: stretch; }
-  .rk-tabs button { padding: 0 6px; font-size: .875rem; }
+  .rk-tabs { flex-wrap: wrap; } /* four or five of them */
+  .rk-tabs button { flex: 1 0 auto; padding: 0 5px; font-size: .8125rem; }
   .rk-publish .primary { width: 100%; }
   .rk-save { padding-left: 14px; }
   .rk-save button { padding: 7px 14px; }

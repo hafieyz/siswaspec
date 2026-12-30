@@ -1,0 +1,31 @@
+/* Admin, the branches of a partner shop (admin-branches.js). The rest is
+   admin.css. */
+.ab-maybe p { margin: 4px 0 0; font-weight: 400; }
+.ab-row { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto auto; align-items: center; gap: 4px 14px; padding: 10px 0; border-top: 1px solid var(--rule); }
+.ab-tab > p + .ab-row { margin-top: 14px; }
+.ab-row img, .ab-none { display: block; width: 72px; height: 54px; border-radius: 9px; object-fit: cover; background: var(--paper-2); }
+.ab-row > .badge:last-child { grid-column: 3 / -1; justify-self: end; }
+.ab-names { min-width: 0; overflow-wrap: anywhere; }
+.ab-names strong { display: block; font-weight: 600; }
+.ab-names small { color: var(--ink-2); font-size: .875rem; }
+.ab-row :is(button, a) { min-height: 44px; margin: 0; }
+.ab-row a { display: inline-flex; align-items: center; }
+.ab-open { padding: 4px 0 18px; }
+.ab-tab > .rk-acts:empty { display: none; }
+.ab-form > * + * { margin-top: 14px; }
+.ab-by { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.ab-by caption { padding: 0 0 4px; font-weight: 600; text-align: left; }
+#rakan .ab-by :is(th, td) { padding: 8px 0 8px 10px; border: 0; border-bottom: 1px solid var(--rule); background: none; color: var(--ink); font-size: inherit; font-weight: 400; letter-spacing: 0; text-align: right; text-transform: none; font-variant-numeric: tabular-nums; }
+#rakan .ab-by :is(th, td):first-child { padding-left: 0; text-align: left; }
+#rakan .ab-by thead th { color: var(--ink-2); }
+#rakan .ab-by td { font-weight: 600; }
+.ab-by thead th:not(:first-child) { width: 21%; }
+@media (max-width: 760px) {
+  .ab-row { grid-template-columns: 60px minmax(0, 1fr) auto; }
+  .ab-row img, .ab-none { width: 60px; height: 46px; }
+  .ab-names { grid-column: 2 / -1; }
+  .ab-row > .badge, .ab-row > .badge:last-child { grid-area: 2 / 2; justify-self: start; }
+  .ab-row > button { grid-area: 2 / 3; }
+  .ab-row > a { grid-area: 3 / 2; justify-self: start; }
+  .ab-row > :is(img, .ab-none) { align-self: start; }
+}
