@@ -193,8 +193,9 @@ const parts = {
     const { ctx, p, s } = await open(browser);
     const last = s('ms', '.rj-cell').last();
     check(await last.evaluate((e) => getComputedStyle(e).opacity) === '0', 'a card further down waits');
-    await last.scrollIntoViewIfNeeded(); await p.waitForTimeout(100); await settled(p);
-    check(await last.evaluate((e) => getComputedStyle(e).opacity) === '1', 'and arrives when it is scrolled to');
+    await last.scrollIntoViewIfNeeded();
+    const shown = await last.elementHandle().then((e) => p.waitForFunction((x) => getComputedStyle(x).opacity === '1', e, { timeout: 5000 })).then(() => true, () => false);
+    check(shown, 'and arrives when it is scrolled to');
     await ctx.close();
     const o = await open(browser, { hash: '#mohon' });
     await o.p.waitForTimeout(400); await settled(o.p);
