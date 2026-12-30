@@ -7,6 +7,7 @@ import vm from 'node:vm';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const sandbox = { window: {}, Intl, Date };
+vm.runInNewContext(read('shop-info.js'), sandbox); // splits "Kajang, Selangor"
 vm.runInNewContext(read('rakan-notices.js'), sandbox);
 const N = sandbox.window.RakanNotices;
 const REASONS = { ms: { blurry: 'Gambar kabur.', other: 'Tidak dapat disahkan.' }, en: { blurry: 'The picture is blurry.', other: 'We could not check it.' } };
@@ -42,6 +43,13 @@ const SAY = [
   [{ kind: 'certNo', reason: 'one we add later' }, ['Sijil SSM belum diterima', 'Tidak dapat disahkan.', 'certificate'], ['SSM certificate not accepted yet', 'We could not check it.', 'certificate']],
   [{ kind: 'certAsk' }, ['Hantar sijil SSM terkini', 'Kami perlu semak semula sijil anda. Kad anda kekal dipaparkan.', 'certificate'], ['Send your latest SSM certificate', 'We need to check it again. Your card stays up.', 'certificate']],
   [{ kind: 'certSoon', on: '2027-01-24' }, ['Sijil SSM tamat dalam 30 hari', 'Tarikh tamat 24 Jan 2027. Muat naik sijil baharu apabila sudah diperbaharui.', 'certificate'], ['SSM certificate ends within 30 days', 'It ends on 24 Jan 2027. Upload the new one once you have renewed it.', 'certificate']],
+  [{ kind: 'branch', place: 'Kajang, Selangor' }, ['Cawangan Kajang kini dipaparkan', 'Pelajar berdekatan nampak cawangan itu dahulu.', 'branches'], ['The Kajang branch is live', 'Students nearby see that branch first.', 'branches']],
+  [{ kind: 'branchChanged', place: 'Kajang, Selangor' }, ['Perubahan cawangan Kajang diluluskan', 'Butiran baharu kini dipaparkan kepada pelajar.', 'branches'], ['Your Kajang changes are approved', 'Students now see the new details.', 'branches']],
+  [{ kind: 'branchNo', place: 'Kajang, Selangor', reason: 'X', first: true }, ['Cawangan Kajang belum diluluskan', '“X” Betulkan, kemudian hantar semula.', 'branches'], ['The Kajang branch is not approved yet', '“X” Fix it, then send it again.', 'branches']],
+  [{ kind: 'branchNo', place: 'Kajang, Selangor', reason: 'X', first: false }, ['Perubahan cawangan Kajang belum diluluskan', '“X” Betulkan, kemudian hantar semula.', 'branches'], ['Your Kajang changes are not approved yet', '“X” Fix it, then send it again.', 'branches']],
+  [{ kind: 'branchEdited', place: 'Kajang, Selangor', how: 'added' }, ['Kami tambah cawangan Kajang', 'Semak senarai cawangan anda. Hubungi kami di WhatsApp jika ada yang salah.', 'branches'], ['We added the Kajang branch', 'Check your list of branches. WhatsApp us if anything is wrong.', 'branches']],
+  [{ kind: 'branchEdited', place: 'Kajang, Selangor', how: 'changed' }, ['Kami kemas kini cawangan Kajang', 'Semak senarai cawangan anda. Hubungi kami di WhatsApp jika ada yang salah.', 'branches'], ['We updated the Kajang branch', 'Check your list of branches. WhatsApp us if anything is wrong.', 'branches']],
+  [{ kind: 'branchEdited', place: 'Kajang, Selangor', how: 'removed' }, ['Kami buang cawangan Kajang', 'Semak senarai cawangan anda. Hubungi kami di WhatsApp jika ada yang salah.', 'branches'], ['We removed the Kajang branch', 'Check your list of branches. WhatsApp us if anything is wrong.', 'branches']],
   [{ kind: 'message', ms: { title: 'Cuti', text: 'Pilih tarikh.' }, en: { title: 'Holiday', text: 'Choose dates.' }, go: 'closing' }, ['Cuti', 'Pilih tarikh.', 'closing'], ['Holiday', 'Choose dates.', 'closing']],
   [{ kind: 'message', ms: { title: 'Cuti', text: 'Pilih tarikh.' }, en: null, go: null }, ['Cuti', 'Pilih tarikh.', null], ['Cuti', 'Pilih tarikh.', null]]
 ];

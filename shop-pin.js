@@ -16,7 +16,7 @@
     const WORDS = {
         ms: {
             label: 'Lokasi di peta', open: 'Tandakan di peta', hint: 'Supaya pelajar sampai ke kedai yang betul.', set: 'Lokasi ditanda', change: 'Ubah', changeName: 'Ubah lokasi di peta',
-            broken: 'Peta tidak dapat dimuatkan. Cuba lagi, atau hantar tanpa lokasi dan kami akan tandakan untuk anda.',
+            broken: 'Peta tidak dapat dimuatkan. Cuba lagi, atau hantar tanpa lokasi dan kami akan tandakan untuk anda.', brokenNeeded: 'Peta tidak dapat dimuatkan. Semak internet anda, kemudian cuba lagi.',
             far: 'Kedai anda di luar kawasan permulaan kami. Anda masih boleh mohon, dan kami akan simpan dalam senarai menunggu.',
             still: 'Peta kecil dengan pin di kedai', noMap: 'Peta tidak dapat dimuatkan.',
             title: 'Lokasi kedai anda', close: 'Tutup peta', loading: 'Memuatkan peta…', map: 'Peta. Guna anak panah untuk gerakkan, + dan - untuk zum.', zoomIn: 'Zum masuk', zoomOut: 'Zum keluar',
@@ -26,7 +26,7 @@
         },
         en: {
             label: 'Location on the map', open: 'Mark on the map', hint: 'So students reach the right shop.', set: 'Location marked', change: 'Change', changeName: 'Change the location on the map',
-            broken: "The map couldn't load. Try again, or send without it and we will mark it for you.",
+            broken: "The map couldn't load. Try again, or send without it and we will mark it for you.", brokenNeeded: "The map couldn't load. Check your internet, then try again.",
             far: 'Your shop is outside our starting area. You can still apply, and we will keep you on the waiting list.',
             still: 'Small map with a pin at the shop', noMap: "The map couldn't load.",
             title: "Your shop's location", close: 'Close the map', loading: 'Loading the map…', map: 'Map. Use the arrow keys to move, + and - to zoom.', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
@@ -235,8 +235,9 @@
 
     // Label, button, and after placing: the still map, "marked" and Change.
     // value is null until then; broken means the shop could not open a map.
-    // id goes to the button, so a list of problems can link to it.
-    function field({ lang, id, start, errorClass, warnFar, changed = () => {} }) {
+    // id goes to the button, so a list of problems can link to it. needed: the
+    // form can't be sent without a pin, even when the map is broken.
+    function field({ lang, id, start, errorClass, warnFar, needed, changed = () => {} }) {
         const w = WORDS[lang];
         const label = make('span', 'sp-label', w.label);
         label.id = id + '-label';
@@ -276,7 +277,7 @@
             go.id = id;
             go.setAttribute('aria-describedby', error.id);
             if (!self.value) {
-                body.replaceChildren(go, make('small', null, self.broken ? w.broken : w.hint));
+                body.replaceChildren(go, make('small', null, !self.broken ? w.hint : needed ? w.brokenNeeded : w.broken));
                 if (self.broken) body.lastChild.setAttribute('role', 'status');
                 return;
             }

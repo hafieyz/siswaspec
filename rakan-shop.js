@@ -511,12 +511,20 @@
         daysTo: (iso) => Math.round((utc(iso) - utc(today())) / 86400000), open: (swap) => edit('certificate', swap === true) });
     const steps = () => (ssm.on() ? [...STEPS, 'certificate'] : STEPS);
 
+    // The shop's other branches (rakan-branches.js).
+    const branches = window.RakanBranches({ h, icon, button, badge, note, field, tick, confirm, call, run, say, refresh, picture, day, plus, hoursToday: (d) => hoursToday(d),
+        w: () => w, lang: () => lang, me: () => me, dayOf: (days) => days[weekday()], closingDays: CLOSING_DAYS, hours: (raw, touch) => hoursForm(raw, touch),
+        edit: (id) => edit('branch', id), start: () => start(),
+        // After a save that stays on the page: the buttons work again.
+        idle(dirty) { editing.dirty = dirty; for (const b of box.querySelectorAll('button')) b.disabled = false; } });
+
     // The bell (rakan-bell.js). What a notice leads to: a part to change, or a
     // place on the shop's home. m: the shop, which may be newer than the page.
-    const SPOTS = { card: '.is-face', next: '.rs-next.is-soon', fix: '.rs-next.is-no, .rs-card.is-no' };
+    const SPOTS = { branches: '.br-panel', card: '.is-face', next: '.rs-next.is-soon', fix: '.rs-next.is-no, .rs-card.is-no' };
     const onSite = (m) => m.state !== 'draft' && m.canEdit;
     function canOpen(to, m) {
         if (to === 'card' || to === 'closing') return onSite(m);
+        if (to === 'branches') return onSite(m) && !!m.branches && !m.reach;
         if (to === 'next') return onSite(m) && endsSoon(m);
         if (to === 'fix') return m.canEdit && !!m.rejectReason;
         return m.canEdit && (to !== 'certificate' || !!m.certificate);
@@ -578,7 +586,7 @@
         } else if (live) {
             const remind = ssm.reminder();
             const next = nextBox(left, !!remind);
-            show('is-home is-shop' + (calm ? ' is-calm' : ''), [top, h('div', { cls: 'rs-grid' + (next ? '' : ' is-short') }, remind, faceBox(), todayBox(), next, totals(calm), changes(), others(left))], { again, focus: !calm });
+            show('is-home is-shop' + (calm ? ' is-calm' : ''), [top, h('div', { cls: 'rs-grid' + (next ? '' : ' is-short') }, remind, faceBox(), todayBox(), next, totals(calm), changes(), branches.panel(), others(left))], { again, focus: !calm });
             if (!calm && window.Mascot) Mascot.watch((remind || next).querySelector('.rs-mascot')); // mascot.js: it moves for a while, then rests
         } else {
             show('is-home', [top, overCard(), totals()], { again });
@@ -619,7 +627,7 @@
         const from = document.activeElement;
         const node = h('dialog', { cls: 'rs-full', 'aria-label': shopName() }, h('div', { cls: 'rs-face' }, face()),
             h('div', { cls: 'rs-in' }, me.reach && h('p', null, window.ShopInfo.waysText(me.reach.ways, lang) + '.'), h('dl', null, c.services.map((s) => h('div', null, h('dt', null, serviceName(s.key)), h('dd', null, s.priceRm ? 'RM' + s.priceRm : w.byQuote)))),
-                c.offer && note(`${offerText(c.offer)}. ${w.shopSays(c.offer.code)}`), note(window.ShopInfo.hoursText(c.hours, lang)), Links.line(c.links, { lang, shop: shopName() }),
+                c.offer && note(`${offerText(c.offer)}. ${w.shopSays(c.offer.code)}`), note(window.ShopInfo.hoursText(c.hours, lang)), note(branches.places()), Links.line(c.links, { lang, shop: shopName() }),
                 h('div', { cls: 'rs-links' }, button(w.close, 'btn-secondary', () => node.close()),
                     me.card && h('a', { href: w.shopsHref + encodeURIComponent(me.card.id), target: '_blank', rel: 'noopener' }, w.seeCard))));
         node.addEventListener('click', (e) => { if (e.target === node) node.close(); });
@@ -650,7 +658,7 @@
             box.querySelector('.rs-switch, .rs-today button').focus({ preventScroll: true });
             box.querySelector('.rs-today [role=status]').textContent = box.querySelector('.rs-today h2').textContent;
         }) }, h('span', null, w.openSwitch), h('i', { 'aria-hidden': 'true' }));
-        return panel('rs-today', h('div', { cls: 'rs-line' }, h('div', null, h('h2', null, title), h('p', { cls: 'rs-n' }, text)), sign(open)),
+        return panel('rs-today', branches.mainLine(), h('div', { cls: 'rs-line' }, h('div', null, h('h2', null, title), h('p', { cls: 'rs-n' }, text)), sign(open)),
             (d.open || until) && flip, button(w.away, 'rs-link', () => edit('closing')),
             !until && me.closedFrom && note(w.planned(day(me.closedFrom, true), day(me.closedTo, true))), h('p', { cls: 'sr-only', role: 'status' }));
     }
@@ -730,7 +738,7 @@
             const most = Math.max(now[k], last[k], 1);
             return h('div', null, h('dt', null, icon(icons[k]), w.big[k]), h('dd', null, value,
                 now[k] > last[k] ? h('span', { cls: 'is-up' }, w.more(now[k] - last[k])) : h('span', null, w.before(last[k])), bar(w.month, now[k], most), bar(w.lastMonth, last[k], most)));
-        })), h('p', { cls: 'rs-small' }, ['open', 'code', ...(me.live && Links.kinds(me.live.links).length ? ['website', 'social'] : [])].map((k) => h('span', null, h('b', null, String(now[k])), ' ' + w.kinds[k]))));
+        })), h('p', { cls: 'rs-small' }, ['open', 'code', ...(me.live && Links.kinds(me.live.links).length ? ['website', 'social'] : [])].map((k) => h('span', null, h('b', null, String(now[k])), ' ' + w.kinds[k]))), branches.totals() || '');
         return node;
     }
     function countUp(node, n) {
@@ -761,7 +769,7 @@
         };
         const d = week(c.hours)[weekday()];
         const under = { photos: w.ofFive(c.photos.length), services: said('services'), offer: c.offer ? w.showCode : w.noOffer, hours: d.open ? w.todayHours(hoursToday(d).replace(/^[^\d]*/, '')) : w.dayOff };
-        return [h('div', { cls: 'rs-titles rs-wide' }, h('h2', null, w.changeCard), note(w.changeNote)),
+        return [h('div', { cls: 'rs-titles rs-wide' }, h('h2', null, w.changeCard), note(w.changeNote), note(branches.tiles())),
             ...['photos', 'services', 'offer', 'hours'].map((k) => h('button', { type: 'button', cls: 'rs-box rs-tile', onclick: () => edit(k) },
                 h('span', { cls: 'rs-view', 'aria-hidden': 'true' }, pictures[k]()),
                 h('span', { cls: 'rs-under' }, h('span', { cls: 'rs-name' }, h('b', null, w.tile[k]), icon('next')), h('small', null, under[k]), k === 'hours' ? badge(w.now, 'wait', 'now') : stateOf(k)))),
@@ -937,7 +945,66 @@
         show('is-edit', EDITORS[k](parts, touch, more), { again: () => edit(k, more) });
     }
 
+    // One time for every day, and the days that differ from it. Opening hours
+    // of the shop, or of a branch.
+    function hoursForm(raw, touch) {
+        const days = week(raw);
+        const key = (d) => `${d.from}-${d.to}`;
+        const times = days.filter((d) => d.open).map(key);
+        const often = (x) => times.filter((y) => y === x).length;
+        const usual = [...times].sort((a, b) => often(b) - often(a))[0] || key(days[0]);
+        const time = (value, label) => { const i = h('input', { type: 'time', 'aria-label': label }); i.value = value; i.addEventListener('input', tell); return i; };
+        const from = field(w.opens, { type: 'time', value: usual.slice(0, 5) });
+        const to = field(w.closes, { type: 'time', value: usual.slice(6) });
+        const own = new Map(); // the days that differ: their two times
+        const differs = (i, d) => own.set(i, { from: time(d.from, w.from(w.days[i])), to: time(d.to, w.to(w.days[i])) });
+        const read = () => days.map((d, i) => { const o = own.get(i); return { open: d.open, from: (o ? o.from : from.input).value, to: (o ? o.to : to.input).value }; });
+        const fits = (v) => !v.open || (v.from && v.to && v.to > v.from);
+        const chips = h('div', { cls: 'rs-days', role: 'group', 'aria-label': w.openDays }, days.map((d, i) => button(w.days[i], 'rs-daychip', (e) => {
+            d.open = !d.open;
+            e.currentTarget.setAttribute('aria-pressed', String(d.open));
+            touch(); paint();
+        }, { 'aria-pressed': String(d.open) })));
+        const list = h('div');
+        const more = h('select', { 'aria-label': w.differ, onchange: () => {
+            const i = Number(more.value);
+            differs(i, { from: from.input.value, to: to.input.value });
+            touch(); paint();
+            own.get(i).from.focus();
+        } });
+        const error = h('p', { cls: 'rs-error', role: 'alert' });
+        const sum = h('p', { cls: 'rs-sum' });
+        function tell() {
+            const all = read();
+            sum.textContent = all.every(fits) ? window.ShopInfo.hoursText(hoursFrom(all), lang) || '' : '';
+            error.textContent = '';
+        }
+        function paint() {
+            list.replaceChildren(...[...own.keys()].sort().filter((i) => days[i].open).map((i) => h('div', { cls: 'rs-day' }, h('b', null, w.days[i]), own.get(i).from, own.get(i).to,
+                h('button', { type: 'button', cls: 'rs-x', 'aria-label': w.sameAgain(w.days[i]), onclick: () => { own.delete(i); touch(); paint(); more.focus(); } }, icon('close')))));
+            more.replaceChildren(h('option', { value: '' }, w.addDay), ...days.map((d, i) => (d.open && !own.has(i) ? h('option', { value: String(i) }, w.days[i]) : null)).filter(Boolean));
+            tell();
+        }
+        days.forEach((d, i) => { if (d.open && key(d) !== usual) differs(i, d); });
+        for (const f of [from, to]) f.input.addEventListener('input', tell);
+        paint();
+        return {
+            nodes: [h('h3', null, w.openDays), chips, h('div', { cls: 'rs-pair' }, from.node, to.node), h('h3', null, w.differ), list, more, sum, error],
+            get value() { return hoursFrom(read()); },
+            // Says what is wrong; gives the box to go to, or null.
+            wrong() {
+                const all = read();
+                const bad = all.findIndex((v) => !fits(v));
+                error.textContent = bad >= 0 ? w.badHours : all.some((v) => v.open) ? '' : w.needDay;
+                if (!error.textContent) return null;
+                return bad < 0 ? chips.firstElementChild : own.has(bad) ? own.get(bad).from : from.input;
+            }
+        };
+    }
+
     const EDITORS = {
+        branch: (p, touch, id) => branches.editor(p, touch, id),
+
         name(p) {
             const name = field(w.part.name, { value: me.draft.name || '', maxlength: '80', hint: w.nameHint, autocomplete: 'organization' });
             return [p.back, h('h1', null, w.part.name), h('section', { cls: 'rs-card' }, name.node), p.sendDraft(() => {
@@ -946,54 +1013,12 @@
             })];
         },
 
-        // One time for every day, and the days that differ from it.
         hours(p, touch) {
-            const days = week(me.draft.hours);
-            const key = (d) => `${d.from}-${d.to}`;
-            const times = days.filter((d) => d.open).map(key);
-            const often = (x) => times.filter((y) => y === x).length;
-            const usual = [...times].sort((a, b) => often(b) - often(a))[0] || key(days[0]);
-            const time = (value, label) => { const i = h('input', { type: 'time', 'aria-label': label }); i.value = value; i.addEventListener('input', tell); return i; };
-            const from = field(w.opens, { type: 'time', value: usual.slice(0, 5) });
-            const to = field(w.closes, { type: 'time', value: usual.slice(6) });
-            const own = new Map(); // the days that differ: their two times
-            const differs = (i, d) => own.set(i, { from: time(d.from, w.from(w.days[i])), to: time(d.to, w.to(w.days[i])) });
-            const read = () => days.map((d, i) => { const o = own.get(i); return { open: d.open, from: (o ? o.from : from.input).value, to: (o ? o.to : to.input).value }; });
-            const fits = (v) => !v.open || (v.from && v.to && v.to > v.from);
-            const chips = h('div', { cls: 'rs-days', role: 'group', 'aria-label': w.openDays }, days.map((d, i) => button(w.days[i], 'rs-daychip', (e) => {
-                d.open = !d.open;
-                e.currentTarget.setAttribute('aria-pressed', String(d.open));
-                touch(); paint();
-            }, { 'aria-pressed': String(d.open) })));
-            const list = h('div');
-            const more = h('select', { 'aria-label': w.differ, onchange: () => {
-                const i = Number(more.value);
-                differs(i, { from: from.input.value, to: to.input.value });
-                touch(); paint();
-                own.get(i).from.focus();
-            } });
-            const error = h('p', { cls: 'rs-error', role: 'alert' });
-            const sum = h('p', { cls: 'rs-sum' });
-            function tell() {
-                const all = read();
-                sum.textContent = all.every(fits) ? window.ShopInfo.hoursText(hoursFrom(all), lang) || '' : '';
-                error.textContent = '';
-            }
-            function paint() {
-                list.replaceChildren(...[...own.keys()].sort().filter((i) => days[i].open).map((i) => h('div', { cls: 'rs-day' }, h('b', null, w.days[i]), own.get(i).from, own.get(i).to,
-                    h('button', { type: 'button', cls: 'rs-x', 'aria-label': w.sameAgain(w.days[i]), onclick: () => { own.delete(i); touch(); paint(); more.focus(); } }, icon('close')))));
-                more.replaceChildren(h('option', { value: '' }, w.addDay), ...days.map((d, i) => (d.open && !own.has(i) ? h('option', { value: String(i) }, w.days[i]) : null)).filter(Boolean));
-                tell();
-            }
-            days.forEach((d, i) => { if (d.open && key(d) !== usual) differs(i, d); });
-            for (const f of [from, to]) f.input.addEventListener('input', tell);
-            paint();
-            return [p.back, h('h1', null, w.part.hours), note(w.hoursNote), h('section', { cls: 'rs-card' }, h('h3', null, w.openDays), chips, h('div', { cls: 'rs-pair' }, from.node, to.node), h('h3', null, w.differ), list, more, sum, error), p.sendNow('hours', () => {
-                const all = read();
-                const wrong = all.findIndex((v) => !fits(v));
-                error.textContent = wrong >= 0 ? w.badHours : all.some((v) => v.open) ? '' : w.needDay;
-                if (!error.textContent) return { hours: hoursFrom(all) };
-                (wrong < 0 ? chips.firstElementChild : own.has(wrong) ? own.get(wrong).from : from.input).focus();
+            const form = hoursForm(me.draft.hours, touch);
+            return [p.back, h('h1', null, w.part.hours), note(w.hoursNote), h('section', { cls: 'rs-card' }, form.nodes), p.sendNow('hours', () => {
+                const wrong = form.wrong();
+                if (!wrong) return { hours: form.value };
+                wrong.focus();
                 return null;
             })];
         },
