@@ -85,6 +85,14 @@ const read = (t) => t.p.$$eval(CARD, (els) => { const c = els[els.length - 1]; c
     await askAndWait(t, 'UPTM?'); await ready(t); c = await read(t);
     check(/dipaparkan di atas/.test(c.foot) && !/yuran/.test(c.foot), 'free trial: no word about a fee');
     await t.ctx.close();
+    // With branches: the nearest one, once.
+    const far = { ...partner('rk-1', 'Rakan Bercawangan', u.lat + 0.3, u.lon), branches: [{ id: 'br-1', shopId: null, lat: u.lat + 0.05, lon: u.lon, place: 'Kajang, Selangor', hours: null, phone: '60387654321', whatsapp: null, photos: [], closedUntil: null }] };
+    t = await open(browser, { bodies: [run(shops({ campus: 'uptm' }), say('Saya cari.'))] }, { partners: [far] });
+    await askAndWait(t, 'UPTM?'); await ready(t); c = await read(t);
+    check(c.rows.length === 3 && c.rows[0].first && /Kajang, Selangor/.test(c.rows[0].text) && Math.abs(c.rows[0].km - 5.6) < 0.2 && c.rows.filter((r) => r.rakan).length === 1, 'a partner with branches: the nearest branch ' + c.rows[0].text);
+    await t.p.locator(`${CARD} .is-rakan a`).first().click();
+    check(t.taps.includes('br-1/tap/directions'), 'and its taps count for that branch ' + t.taps);
+    await t.ctx.close();
     const m = at('usim');
     t = await open(browser, { bodies: [run(shops({ campus: 'usim' }), say('Saya cari.'))] }, { partners: [partner('rk-1', 'Rakan Jauh', m.lat + 0.108, m.lon)] });
     await askAndWait(t, 'USIM?'); await ready(t); c = await read(t);

@@ -1001,6 +1001,10 @@ const app = {
                     (p.reach ? Array.isArray(p.reach.ways) && Array.isArray(p.reach.campuses) : typeof p.lat === 'number' && typeof p.lon === 'number') &&
                     Array.isArray(p.services) && Array.isArray(p.photos));
                 if (!rows.length) return undefined;
+                rows.forEach(p => {
+                    p.branches = (!p.reach && Array.isArray(p.branches) ? p.branches : []).filter(b =>
+                        b && typeof b.id === 'string' && typeof b.lat === 'number' && typeof b.lon === 'number' && Array.isArray(b.photos));
+                });
                 return Promise.all([
                     this.loadFile('link', { rel: 'stylesheet', href: '/shop-links.css' }),
                     this.loadFile('script', { src: '/shop-links.js' }),
@@ -1012,21 +1016,28 @@ const app = {
         return this._partnersAsked;
     },
 
-    // The full list with the partners in it, once each: a listed shop takes
-    // the partner's confirmed details, a new one is added. Every one has a
-    // position; partners without premises are in noShopPartners.
+    // A partner's places, the main one first (docs/specs/shop-branches.md).
+    // Each branch has its own area, position, hours, numbers and photos; the
+    // rest is the shop's. key: what the list, map and tap totals know it by.
+    partnerPlaces: function(p) {
+        return [p, ...p.branches].map(b => ({ ...p, ...b, id: p.id, key: b.shopId || b.id }));
+    },
+
+    // The full list with the partners' places in it, once each: a listed shop
+    // takes the partner's confirmed details, a new one is added. Every one has
+    // a position; partners without premises are in noShopPartners.
     allShops: function() {
-        const partners = (this.state.partners || []).filter(p => !p.reach);
-        if (!partners.length) return this.state.shops;
+        const places = (this.state.partners || []).filter(p => !p.reach).flatMap(p => this.partnerPlaces(p));
+        if (!places.length) return this.state.shops;
         const details = p => {
             const { area, state } = ShopInfo.splitPlace(p.place);
             return { name: p.name, lat: p.lat, lon: p.lon, phone: p.phone ? '+' + p.phone : null, hours: p.hours, rakan: true,
                 ...(state ? { city: area, state } : {}) };
         };
-        const listed = new Map(partners.filter(p => p.shopId).map(p => [p.shopId, p]));
+        const listed = new Map(places.filter(p => p.shopId).map(p => [p.shopId, p]));
         const known = new Set(this.state.shops.map(s => s.id));
         return this.state.shops.map(s => (listed.has(s.id) ? { ...s, ...details(listed.get(s.id)) } : s))
-            .concat(partners.filter(p => !known.has(p.shopId)).map(p => ({ id: p.shopId || p.id, city: p.place, state: null, ...details(p) })));
+            .concat(places.filter(p => !known.has(p.shopId)).map(p => ({ id: p.key, city: p.place, state: null, ...details(p) })));
     },
 
     // Partners without premises (docs/specs/shops-without-premises.md): no
@@ -1053,7 +1064,8 @@ const app = {
 
     // Within 10 km of the starting point, nearest first. A search looks
     // somewhere else: then the partners it found, at most 5, nearest first or,
-    // with no starting point, in an order that changes each day. Partners
+    // with no starting point, in an order that changes each day. A shop has one
+    // card, for its nearest branch, or the nearest that was found. Partners
     // without premises come after the shops, in that daily order: at a campus
     // they go to, or within 10 km of one.
     renderPartners: function(from, rows) {
@@ -1068,8 +1080,16 @@ const app = {
             : (this.state.campuses || []).filter(c => this.distanceKm(from.lat, from.lon, c.lat, c.lon) <= 10).map(c => c.id);
         const near = p => (p.reach ? p.reach.campuses.some(id => here.includes(id)) : p.km <= 10);
         const cards = (this.state.partners || [])
-            .map(p => (from && !p.reach ? { ...p, km: this.distanceKm(from.lat, from.lon, p.lat, p.lon) } : p))
-            .filter(p => (searching ? found.has(p.shopId || p.id) : from && near(p)))
+            .map(p => {
+                const spots = this.partnerPlaces(p);
+                if (from && !p.reach) {
+                    spots.forEach(x => { x.km = this.distanceKm(from.lat, from.lon, x.lat, x.lon); });
+                    spots.sort((a, b) => a.km - b.km);
+                }
+                const first = searching ? spots.find(x => found.has(x.key)) : from && near(spots[0]) ? spots[0] : null;
+                return first && { ...first, spots };
+            })
+            .filter(Boolean)
             .sort((a, b) => !!a.reach - !!b.reach || (from && !a.reach ? a.km - b.km : turn(a.id) - turn(b.id)));
         window.RakanCards.render(box, searching ? cards.slice(0, 5) : cards, from, this.state.partnersPay, searching);
     },

@@ -36,16 +36,29 @@
     const photoUrl = (p, ph, size) => `${API_BASE}/api/partners/${encodeURIComponent(p.id)}/photo/${encodeURIComponent(ph.id)}?size=${size}`;
     const word = (key, other) => { const t = tr(key); return t === key ? tr(other) : t; };
     const photoLabel = (ph) => word('rakan.p-' + ph.label, 'rakan.p-other');
-    const count = (p, kind) => app.countShopTap(p.shopId || p.id, kind);
+    const count = (p, kind) => app.countShopTap(p.key, kind);
     const logo = () => el('img', { src: '/assets/brand/logo-mark-rakan.svg', alt: '', width: 30, height: 25, decoding: 'async' });
 
     const mark = () => el('span', { class: 'rakan-mark' }, [logo(), el('span', { text: tr('rakan.mark') })]);
 
     // A partner without premises (docs/specs/shops-without-premises.md): p.reach.
     const noShop = () => el('p', { class: 'rakan-noshop' }, [icon('toolbox'), tr('rakan.no-shop')]);
-    const chatUrl = (p) => (/^60\d{8,10}$/.test(p.whatsapp || '') ? `https://wa.me/${p.whatsapp}?text=${encodeURIComponent(tr('rakan.whatsapp-text') + ' ')}` : null);
 
-    const serviceUrl = (p, name) => (chatUrl(p) ? chatUrl(p).split('?')[0] + '?text=' + encodeURIComponent(tr('rakan.whatsapp-service', { service: name.charAt(0).toLowerCase() + name.slice(1) }) + ' ') : null);
+    // --- More than one branch (docs/specs/shop-branches.md) --------------------
+    // The card shows one, the nearest first. p.spots: all of the shop's places.
+    const onto = new Map(); // shops this visitor turned to another branch
+    const areaOf = (p) => ShopInfo.splitPlace(p.place).area;
+    const othersOf = (p) => (p.spots || []).filter((x) => x.key !== p.key);
+    const howMany = (n) => (n === 1 ? tr('rakan.branch-one') : tr('rakan.branches', { n }));
+    const openNow = (p) => !closedText(p) && !!(ShopInfo.nowText(p.hours, I18n.lang, Date.now()) || {}).open;
+
+    // The message names the branch: branches may share one number.
+    const wa = (p, text) => (/^60\d{8,10}$/.test(p.whatsapp || '') ? `https://wa.me/${p.whatsapp}?text=${encodeURIComponent(text + ' ')}` : null);
+    const chatUrl = (p) => wa(p, othersOf(p).length ? tr('rakan.whatsapp-branch', { area: areaOf(p) }) : tr('rakan.whatsapp-text'));
+    const serviceUrl = (p, name) => {
+        const service = name.charAt(0).toLowerCase() + name.slice(1);
+        return wa(p, othersOf(p).length ? tr('rakan.whatsapp-service-branch', { service, area: areaOf(p) }) : tr('rakan.whatsapp-service', { service }));
+    };
 
     // --- The large photo view ------------------------------------------------
     let view = null;
@@ -192,8 +205,8 @@
     }
 
     // Open or closed now. Kept right while the page stays open.
-    function status(p) {
-        const line = el('p', { class: 'rakan-now' });
+    function status(p, tag = 'p') {
+        const line = el(tag, { class: 'rakan-now' });
         const put = () => {
             const now = ShopInfo.nowText(p.hours, I18n.lang, Date.now(), !!p.reach);
             line.hidden = !now;
@@ -233,7 +246,40 @@
         return p.reach ? tr('rakan.no-service-until', { date }) : tr('rakan.closed-until', { date });
     }
 
+    // The other branches, in the open card.
+    function branchList(p, go) {
+        const rest = othersOf(p);
+        return el('div', { class: 'rakan-branches' }, [
+            el('h4', { text: howMany(rest.length) }),
+            el('ul', null, rest.map((x) => {
+                const shut = closedText(x);
+                const b = el('button', { type: 'button', class: 'rakan-branch' }, [
+                    el('span', { class: 'sr-only', text: tr('rakan.branch-show') + ' ' }),
+                    el('span', { class: 'rakan-branch-name' }, [el('b', { text: areaOf(x) }), x.km === undefined ? null : el('small', { text: ` ${x.km.toFixed(1)} km` })]),
+                    shut ? el('span', { class: 'rakan-now is-shut' }, [el('i', { 'aria-hidden': 'true' }), el('span', null, [el('b', { text: shut })])]) : status(x, 'span'),
+                    icon('chevron', 'rakan-go')]);
+                b.onclick = () => go(x);
+                return el('li', null, [b]);
+            }))]);
+    }
+
+    // On a closed card: how many more, and which is open when this one is shut.
+    function branchLine(p, act) {
+        const rest = othersOf(p), words = el('span');
+        const put = () => {
+            const open = openNow(p) ? null : rest.find(openNow);
+            words.replaceChildren(el('span', { class: 'rakan-more-n', text: howMany(rest.length) }),
+                ...(open ? [', ', el('b', { text: tr('rakan.branch-open', { area: areaOf(open) }) })] : []));
+        };
+        put();
+        statuses.push(put);
+        const b = el('button', { type: 'button', class: 'rakan-more' }, [icon('pin'), words]);
+        b.onclick = act;
+        return b;
+    }
+
     function card(p, from, note, startOpen) {
+        const more = othersOf(p).length > 0;
         const place = p.reach ? `${ShopInfo.around(p.place, I18n.lang)}. ${ShopInfo.waysText(p.reach.ways, I18n.lang)}.`
             : [ShopInfo.place({ city: p.place }), from ? tr('shops.km-from', { km: p.km.toFixed(1), name: from.name }) : ''].filter(Boolean).join(', ');
         const offer = p.offer && ((I18n.lang === 'en' && p.offer.en) || p.offer.ms);
@@ -270,18 +316,36 @@
             el('span', { class: 'pill-more' }, [el('span', { text: inside(p) }), el('b', null, [icon('chevron')])])]);
         const details = el('details', null, [summary, small, el('div', { class: 'rakan-body' }, [
             services(p, hours),
-            offer ? el('div', { class: 'rakan-side' }, [offerBox(p, offer)]) : null])]);
+            offer || more ? el('div', { class: 'rakan-side' }, [offer ? offerBox(p, offer) : null, more ? branchList(p, turnTo) : null]) : null])]);
         const set = (open) => {
             details.open = open;
             node.classList.toggle('is-open', open);
             if (cover) cover.tabIndex = open ? -1 : 0;
         };
-        summary.addEventListener('click', (e) => {
-            e.preventDefault();
+        const toggle = () => {
             set(!details.open);
             chosen.set(p.id, details.open);
             if (details.open) count(p, 'open');
-        });
+        };
+        summary.addEventListener('click', (e) => { e.preventDefault(); toggle(); });
+        const toBranches = () => {
+            if (!details.open) toggle();
+            const list = details.querySelector('.rakan-branches');
+            list.scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' });
+            list.querySelector('button').focus({ preventScroll: true });
+        };
+        // The same card, now for another branch: open, from its top.
+        function turnTo(x) {
+            onto.set(p.id, x.key);
+            const next = card({ ...x, spots: p.spots }, from, note, true);
+            next.classList.add('is-turned');
+            node.replaceWith(next);
+            if (next.getBoundingClientRect().top < 0) next.scrollIntoView({ block: 'start', behavior: still.matches ? 'auto' : 'smooth' });
+            const name = next.querySelector('h3');
+            name.tabIndex = -1;
+            name.focus({ preventScroll: true });
+            told.textContent = tr('rakan.branch-now', { area: areaOf(x) });
+        }
         details.addEventListener('toggle', () => { if (details.open !== node.classList.contains('is-open')) set(details.open); }); // find in page opens it too
 
         app.append(node, [
@@ -293,7 +357,8 @@
                     p.reach ? noShop() : null,
                     el('p', { class: 'shop-meta', text: place }),
                     closed ? el('p', { class: 'rakan-closed', text: closed }) : status(p),
-                    offer ? el('p', { class: 'rakan-line' }, [el('span', { text: tr('rakan.offer-line') }), ' ' + offer]) : null]),
+                    offer ? el('p', { class: 'rakan-line' }, [el('span', { text: tr('rakan.offer-line') }), ' ' + offer]) : null,
+                    more ? branchLine(p, toBranches) : null]),
                 el('div', { class: 'rakan-acts' }, [
                     chat ? link('whatsapp', 'whatsapp', chat, 'WhatsApp', tr('rakan.whatsapp-name', { name: p.name }), true) : null,
                     p.reach ? null : link('directions', 'pin', ShopInfo.directionsUrl(p), tr('shops.directions'), tr('shops.directions-to', { name: p.name })),
@@ -303,19 +368,28 @@
         return node;
     }
 
+    const told = el('p', { class: 'sr-only', role: 'status' }); // says that a card turned
+    let origin = '';
+
     // partners: in the order they are shown, each shop with its km from `from`.
     // searched: these answer a search, so they are not "near" the starting point.
     function render(box, partners, from, feePaid, searched) {
         box.hidden = !partners.length;
         if (!partners.length) return;
-        const key = JSON.stringify([from && from.name, searched, partners.map((p) => [p.id, p.km, closedText(p)]), feePaid]);
+        const key = JSON.stringify([from && from.name, searched, partners.map((p) => [p.key, p.spots.map((x) => [x.key, x.km, closedText(x)])]), feePaid]);
         if (key === drawn) return;
         drawn = key;
         statuses = [];
+        // Another starting point or search: the nearest branch again.
+        const where = JSON.stringify([from && [from.lat, from.lon], searched, partners.map((p) => p.key)]);
+        if (where !== origin) onto.clear();
+        origin = where;
+        const at = (p) => { const x = p.spots.find((s) => s.key === onto.get(p.id)); return x ? { ...x, spots: p.spots } : p; };
+        told.textContent = '';
         const note = el('p', { class: 'rakan-note', tabindex: '-1', text: tr(feePaid ? 'rakan.paid' : 'rakan.trial') });
         box.replaceChildren(
             el('h2', { id: 'rakan-heading', text: searched ? tr('rakan.found') : tr('rakan.near', { name: from.name }) }), note,
-            ...partners.map((p) => card(p, from, note, !!chosen.get(p.id))));
+            ...partners.map((p) => card(at(p), from, note, !!chosen.get(p.id))), told);
         box.setAttribute('data-ready', '');
     }
 
