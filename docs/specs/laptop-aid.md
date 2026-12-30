@@ -1,6 +1,6 @@
 # Laptop aid ("Bantuan Laptop")
 
-Status: waiting for the owner's approval.
+Status: approved 2026-12-30 ("Lulus dan mula bina").
 Agreed over 29 questions, then a clickable mockup ("Lulus, tulis dokumen", 2026-12-30):
 https://claude.ai/artifact/88MaZzCAopr71WS4jtWmQz
 
