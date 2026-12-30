@@ -1,6 +1,6 @@
 # Partner shops with many branches
 
-Status: waiting for the owner's approval.
+Status: approved 2026-12-30 ("Lulus dan mula bina").
 Agreed over 22 questions, then a clickable mockup ("Lulus, tulis dokumen", 2026-12-30):
 https://claude.ai/artifact/6ZxgVynru6i7JxoYnQWqyC
 
