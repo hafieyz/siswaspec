@@ -44,8 +44,10 @@ change to the shop's prices.
 - **After the owner's check:** a new branch, and a changed area, address, pin, WhatsApp or
   photo. The old details stay until then.
 - **Rejected:** the form keeps everything with the reason on top, to fix and send again.
+  "Batalkan perubahan" drops a change that waits or was rejected. The old details stay.
 - "Bulan ini" gets a small table: WhatsApp, directions and calls for each branch.
-- The bell tells when a branch is approved, rejected, changed or removed by the owner.
+- The bell tells when a branch is approved or rejected, or when the owner adds, changes or
+  removes one.
 
 ## What students see
 
@@ -69,7 +71,8 @@ change to the shop's prices.
 - **Places at a campus:** a shop takes one of the 5 places at a campus, however many of its
   branches are near. A branch near another campus takes one there. If that campus is full,
   the branch cannot be approved, and the page says why.
-- **A shop's page:** a "Branches" tab to see, add, edit and remove. Summary and the monthly
+- **A shop's page:** a "Branches" tab to see, add, edit and remove. The shop adds the photos
+  itself. Summary and the monthly
   report have a line for each branch. Period and a request to continue say how many places
   the shop has, for agreeing on one total.
 - **Jadi Rakan:** one sentence tells shops to register the main branch first. An application
@@ -96,8 +99,9 @@ shop's details, return when it does, and are deleted with it.
 - `partner_branches`: the partner, `draft` and `live` in one JSON shape, `rev`, `sent_at`,
   the reason, closed days, and the listed shop it is, if any. Approving copies draft to
   live, for the version the owner looked at.
-- `partner_photos` marks the photos sent for branches, so that saving the main card does not
-  delete them. One that is uploaded but never sent goes after a day.
+- `partner_branch_photos` holds the photos sent for branches, apart from those of the main
+  card, so that saving the card does not delete them. One that is uploaded but never sent
+  goes after a day.
 - A new rejection reason for applications, and new kinds of lines in the admin log.
 - `rakan_branches.py` holds the rules. The count at a campus takes the same lock as
   publishing, and looks at all places of a shop.
