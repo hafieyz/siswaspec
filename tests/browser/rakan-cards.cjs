@@ -51,6 +51,7 @@ async function open(browser, { lang = 'ms', width = 1280, height = 900, theme = 
   return { ctx, p, taps, asked, errors, files };
 }
 const names = (p) => p.$$eval('.rakan-card h3', (e) => e.map((x) => x.textContent));
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const isOpen = (c) => c.locator('details').evaluate((d) => d.open);
 const noMotion = { ctxOpts: { reducedMotion: 'reduce' } };
 
@@ -88,6 +89,76 @@ const parts = {
     const order = await names(p);
     await p.selectOption('#shop-campus', 'uptm'); await p.selectOption('#shop-campus', '');
     check(order.length === 5 && JSON.stringify(order) === JSON.stringify(await names(p)), 'with no starting point: five, in the same order all day');
+    await ctx.close();
+  },
+
+  // One card for a shop with branches: the nearest, and the way to the others
+  // (docs/specs/shop-branches.md).
+  async branches(browser) {
+    const branch = (o) => ({ id: 'br-1', shopId: null, lat: 3.1100, lon: 101.7374, place: 'Bandar Tun Razak, Kuala Lumpur', hours: 'Mo-Sa 10:00-19:00', phone: null, whatsapp: '60123456789', photos: [{ id: 'bp1', label: 'front' }], closedUntil: null, ...o });
+    const NEAR = branch(), OPEN = branch({ id: 'br-2', lat: 2.99, lon: 101.79, place: 'Kajang, Selangor', hours: 'Mo-Su 08:00-23:00', phone: '60387654321', whatsapp: '60198765432' });
+    const SHOP = partner({ lat: 3.16, lon: 101.76, phone: null, hours: 'Mo-Sa 10:00-19:00', branches: [OPEN, NEAR] });
+    const MANY = partner({ id: 'rk-b2', name: 'Contoh Kedua', lat: 3.1500, lon: 101.7374, branches: [branch({ id: 'br-9', shopId: LISTED.id, lat: LISTED.lat, lon: LISTED.lon, photos: [] })] });
+    const time = '2027-01-06T20:30:00+08:00'; // a Wednesday evening: only Kajang is open
+    for (const [lang, width] of [['ms', 1280], ['en', 320]]) {
+      const ms = lang === 'ms';
+      const { ctx, p, errors, taps, asked } = await open(browser, { lang, width, time, partners: [SHOP], ...noMotion });
+      const c = p.locator('.rakan-card'), meta = () => c.locator('.shop-meta').textContent();
+      check(await c.count() === 1 && /^Bandar Tun Razak, Kuala Lumpur, /.test(await meta()), `${lang}: one card, for the nearest branch even when it is shut (${await meta()})`);
+      check((await c.locator('.rakan-more').textContent()) === (ms ? '2 cawangan lain, Kajang buka sekarang' : '2 other branches, Kajang is open now'), `${lang}: closed, it says how many more there are and which is open (${await c.locator('.rakan-more').textContent()})`);
+      check((await c.locator('.rakan-more').boundingBox()).height >= (width < 861 ? 44 : 32), `${lang}: that line is big enough to tap`);
+      await c.locator('.rakan-more').click();
+      check(await isOpen(c) && await p.evaluate(() => document.activeElement.classList.contains('rakan-branch')), `${lang}: it opens the card at the branches`);
+      check(same(taps, ['br-1/tap/open']), `${lang}: a tap counts for this branch (${taps})`);
+      const rows = await c.locator('.rakan-branch').allTextContents();
+      check((await c.locator('.rakan-branches h4').textContent()) === (ms ? '2 cawangan lain' : '2 other branches') && rows.length === 2 && /Cheras.*km/.test(rows[0]) && /Kajang.*km/.test(rows[1]), `${lang}: the others, nearest first (${rows})`);
+      check((ms ? /Tutup sekarang/ : /Closed now/).test(rows[0]) && (ms ? /Buka/ : /Open/).test(rows[1]), `${lang}: with open or not`);
+      check((await c.locator('.rakan-branch').evaluateAll((b) => b.every((x) => x.getBoundingClientRect().height >= 44))), `${lang}: rows are big enough to tap`);
+      const chat = () => c.locator('.rakan-acts a[href*="wa.me"]').getAttribute('href').then(decodeURIComponent);
+      check((await chat()) === 'https://wa.me/60123456789?text=' + (ms ? 'Hai, saya jumpa kedai anda di SiswaSpecs. Saya mahu tanya tentang cawangan Bandar Tun Razak. ' : "Hi, I found your shop on SiswaSpecs. I'd like to ask about the Bandar Tun Razak branch. "), `${lang}: the message names the branch (${await chat()})`);
+      check(await c.locator('.rakan-services li').count() === 4 && await c.locator('.rakan-offer').isVisible(), `${lang}: services, prices and the offer are the shop's`);
+      const service = decodeURIComponent(await c.locator('.rakan-services li a').first().getAttribute('href'));
+      check(/Bandar Tun Razak/.test(service), `${lang}: so does a message about a service (${service})`);
+      if (process.env.SHOTS) await c.screenshot({ path: `${process.env.SHOTS}/branches-${width}.png` });
+      // To another branch, with the keyboard.
+      await c.locator('.rakan-branch').nth(1).focus(); await p.keyboard.press('Enter');
+      check(/^Kajang, Selangor, /.test(await meta()) && await isOpen(c) && await c.count() === 1, `${lang}: a branch turns the whole card to it (${await meta()})`);
+      check(/^https:\/\/wa\.me\/60198765432/.test(await chat()) && await c.locator('.rakan-acts a[href^="tel:"]').count() === 1 && /2\.99/.test(await c.locator('.rakan-acts a[href*="maps"]').getAttribute('href')), `${lang}: with its own numbers and place`);
+      check((await p.textContent('#rakan-shops [role="status"].sr-only')) === (ms ? 'Kad ini kini untuk cawangan Kajang.' : 'This card is now for the Kajang branch.') && await p.evaluate(() => document.activeElement.matches('.rakan-card h3')), `${lang}: and says so to a screen reader`);
+      check((await c.locator('.rakan-branch').allTextContents()).map((t) => /Bandar|Cheras/.test(t)).join() === 'true,true', `${lang}: the first one is in the list now`);
+      await c.locator('.rakan-acts a[href*="maps"]').click();
+      check(taps.includes('br-2/tap/directions'), `${lang}: taps count for the branch shown (${taps})`);
+      check(asked.every((a) => a.startsWith('partners/rk-1/photo/bp1')), `${lang}: only a branch's own photos are asked for (${[...new Set(asked)]})`);
+      check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${lang}: nothing sticks out at ${width}`);
+      const listed = await p.$$eval('#shop-list .shop-card', (e) => e.filter((x) => x.querySelector('.rakan-mark')).map((x) => x.dataset.id + ' ' + x.querySelector('.shop-meta').textContent.split(',')[0]));
+      check(same(listed, ['br-1 Bandar Tun Razak', 'rk-1 Cheras', 'br-2 Kajang']), `${lang}: "Semua kedai" has a row for each (${listed})`);
+      if (width > 860) check(await p.locator('.leaflet-marker-icon.rakan-pin').count() === 3, 'and the map a pin for each');
+      await p.addScriptTag({ content: axeCore });
+      const bad = await p.evaluate(async () => (await axe.run('#rakan-shops', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] })).violations.map((v) => v.id + ' ' + v.nodes[0].html));
+      check(!bad.length, `${lang}: no accessibility problems (${bad})`);
+      // Another starting point: the nearest again.
+      await p.selectOption('#shop-campus', 'ukm');
+      check(/^Kajang, /.test(await meta()), `${lang}: near another campus it is the branch there (${await meta()})`);
+      await p.selectOption('#shop-campus', 'uptm');
+      check(/^Bandar Tun Razak, /.test(await meta()), `${lang}: and back`);
+      // A search in another area finds the branch there, not the whole shop.
+      await p.click('.shop-more > summary'); await p.fill('#shop-search', 'kajang');
+      check(/^Kajang, /.test(await meta()) && await p.locator('#shop-list .rakan-mark').count() === 1, `${lang}: a search finds the branch in that area (${await meta()})`);
+      check(!errors.length, `${lang}: no errors (${errors})`);
+      await ctx.close();
+    }
+    // Two shops, one with a branch that is on our list, and one without any.
+    const { ctx, p, taps } = await open(browser, { partners: [MANY, SHOP, THIRD], time: '2027-01-06T12:00:00+08:00' });
+    const cards = p.locator('.rakan-card');
+    const seen = await p.$$eval('.rakan-card', (e) => e.map((x) => x.querySelector('h3').textContent + ' ' + (x.querySelector('.rakan-more')?.textContent || 'none')));
+    check(seen.length === 3 && seen.filter((x) => /1 cawangan lain$/.test(x)).length === 1 && seen.filter((x) => /2 cawangan lain$/.test(x)).length === 1 && seen.filter((x) => /none$/.test(x)).length === 1, `open now, the line names no other branch; without branches there is no line (${seen})`);
+    const own = p.locator('#shop-list .shop-card', { hasText: 'Contoh Kedua' });
+    check(await own.count() === 2 && await p.locator(`#shop-list .shop-card[data-id="${LISTED.id}"]`).count() === 1, 'a branch that is on our list is not there twice');
+    const second = cards.filter({ hasText: 'Contoh Kedua' });
+    await second.locator('summary').click();
+    if (!/Bandar Tun Razak/.test(await second.locator('.shop-meta').textContent())) await second.locator('.rakan-branch').click();
+    await second.locator('.rakan-acts a[href*="maps"]').click();
+    check(taps.includes(LISTED.id + '/tap/directions'), `and its taps count under that listing (${taps})`);
     await ctx.close();
   },
 

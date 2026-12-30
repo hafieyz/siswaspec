@@ -13,11 +13,12 @@
     const GO = {
         closing: ['Pilih tarikh tutup', 'Choose closing dates'], hours: ['Ubah waktu buka', 'Change the opening hours'], photos: ['Tukar foto', 'Change photos'],
         services: ['Kemas kini harga', 'Update prices'], offer: ['Ubah tawaran', 'Change the offer'], certificate: ['Muat naik sijil', 'Upload the certificate'],
-        name: ['Tukar nama', 'Change the name'], links: ['Ubah pautan', 'Change the links'], card: ['Lihat kad', 'See the card'], next: ['Sambung tempoh', 'Continue'], fix: ['Betulkan', 'Fix it']
+        name: ['Tukar nama', 'Change the name'], links: ['Ubah pautan', 'Change the links'], card: ['Lihat kad', 'See the card'], branches: ['Lihat cawangan', 'See the branches'], next: ['Sambung tempoh', 'Continue'], fix: ['Betulkan', 'Fix it']
     };
     const date = (iso, lang) => new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ms-MY', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z'));
     const part = (key, c) => PARTS[c.lang][key === 'name' && c.goes ? 'business' : key];
     const parts = (keys, c) => new Intl.ListFormat(c.lang === 'en' ? 'en-GB' : 'ms-MY').format(keys.map((k, i) => (i ? part(k, c).toLowerCase() : part(k, c))));
+    const area = (n) => window.ShopInfo.splitPlace(n.place).area; // a branch goes by its area
     const alone = (n) => !n.first && n.parts.length === 1;
 
     // [title, text] from the facts (n) and the page (c: lang, goes, reasons).
@@ -29,6 +30,17 @@
             tone: 'no', shape: 'no', go: (n) => (alone(n) ? n.parts[0] : 'fix'),
             ms: (n, c) => [n.first ? 'Halaman anda belum diluluskan' : `${alone(n) ? part(n.parts[0], c) : 'Perubahan'} belum diluluskan`, `“${n.reason}” Betulkan, kemudian hantar semula.`],
             en: (n, c) => [n.first ? 'Your page is not approved yet' : `${alone(n) ? part(n.parts[0], c) : 'Changes'} not approved yet`, `“${n.reason}” Fix it, then send it again.`]
+        },
+        // A branch (docs/specs/shop-branches.md). branchEdited: what we did to it.
+        branch: { tone: 'ok', shape: 'pin', go: 'branches', ms: (n) => [`Cawangan ${area(n)} kini dipaparkan`, 'Pelajar berdekatan nampak cawangan itu dahulu.'], en: (n) => [`The ${area(n)} branch is live`, 'Students nearby see that branch first.'] },
+        branchChanged: { tone: 'ok', shape: 'tick', go: 'branches', ms: (n) => [`Perubahan cawangan ${area(n)} diluluskan`, 'Butiran baharu kini dipaparkan kepada pelajar.'], en: (n) => [`Your ${area(n)} changes are approved`, 'Students now see the new details.'] },
+        branchNo: {
+            tone: 'no', shape: 'pin', go: 'branches', ms: (n) => [`${n.first ? 'Cawangan' : 'Perubahan cawangan'} ${area(n)} belum diluluskan`, `“${n.reason}” Betulkan, kemudian hantar semula.`],
+            en: (n) => [n.first ? `The ${area(n)} branch is not approved yet` : `Your ${area(n)} changes are not approved yet`, `“${n.reason}” Fix it, then send it again.`]
+        },
+        branchEdited: {
+            tone: 'plain', shape: 'pen', go: 'branches', ms: (n) => [`Kami ${{ added: 'tambah', changed: 'kemas kini', removed: 'buang' }[n.how]} cawangan ${area(n)}`, 'Semak senarai cawangan anda. Hubungi kami di WhatsApp jika ada yang salah.'],
+            en: (n) => [`We ${n.how === 'changed' ? 'updated' : n.how} the ${area(n)} branch`, 'Check your list of branches. WhatsApp us if anything is wrong.']
         },
         hidden: { tone: 'no', shape: 'hide', ms: () => ['Kad anda tidak dipaparkan sekarang', 'Pelajar tidak nampak kad anda buat masa ini. Tanya kami di WhatsApp.'], en: () => ['Your card is not showing now', "Students can't see your card for now. Ask us on WhatsApp."] },
         address: { tone: 'ok', shape: 'pin', go: 'card', ms: (n) => [`${n.reach ? 'Kawasan servis' : 'Alamat'} baharu diluluskan`, n.value], en: (n) => [`New ${n.reach ? 'service area' : 'address'} approved`, n.value] },

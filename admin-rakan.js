@@ -1,8 +1,9 @@
 /* Admin page, partner shops. On Today: new applications from the Jadi Rakan
    form and what shops changed or asked for. On Shops: the shops, one shop in
-   four tabs, and the applications on hold or rejected (design: docs/superpowers/specs/2026-12-24-rakan-accounts-design.md).
+   its tabs, and the applications on hold or rejected (design: docs/superpowers/specs/2026-12-24-rakan-accounts-design.md).
    admin.js signs in, sends requests and hands this file its helpers. The SSM
-   certificate is in admin-ssm.js, which gets its helpers from here. What a
+   certificate is in admin-ssm.js and the branches in admin-branches.js, which
+   get their helpers from here. What a
    shop typed is always put on the page as text. The API checks everything
    again; the checks here only save a trip. */
 (() => {
@@ -19,7 +20,7 @@
   const LABELS = { front: 'Shop front', counter: 'Counter', service: 'Service area', laptops: 'Laptops', parts: 'Parts', other: 'Other' };
   const AWAY = ['service', 'laptops', 'parts', 'other']; // what a shop without premises can photograph
   const WAYS = { visit: "Goes to the student's place", campus: 'Meets on campus', post: 'Takes laptops by post' };
-  const REASONS = { area: 'Outside our area', ssm: 'SSM not confirmed', address: 'Address not confirmed', details: 'Details missing' };
+  const REASONS = { area: 'Outside our area', ssm: 'SSM not confirmed', address: 'Address not confirmed', details: 'Details missing', branch: 'A branch of a partner' };
   const PARTS = { name: 'Shop name', place: 'Area', hours: 'Opening hours', whatsapp: 'WhatsApp number', services: 'Services', pricesOn: 'Date the prices were confirmed', photos: 'Photos', offer: 'Student offer' };
   const MISSING = { name: 'shop name', place: 'area', hours: 'opening hours', whatsapp: 'WhatsApp number', services: 'services', pricesOn: 'date the prices were confirmed', certificate: 'SSM certificate' };
   const PRICES_HIDE_MONTHS = 4; // then students see "Ask the shop", as in the API
@@ -100,13 +101,25 @@
 
   // The same count as the API: drafts and live partners that hold a place at a
   // campus. A shop does so within 10 km, one without premises where it goes.
-  const holders = (campus, partners, self) => partners.filter(p => p.id !== self && (p.state === 'draft' || p.state === 'live')
-    && (p.reach ? p.reach.campuses.includes(campus.id) : km(p, campus) <= NEAR_KM)).length;
+  // Its branches count with it: one place at a campus, however many are near.
+  // but: a branch to leave out.
+  const holds = (p, campus, but) => (p.state === 'draft' || p.state === 'live')
+    && (p.reach ? p.reach.campuses.includes(campus.id) : [p, ...liveOf(p, but)].some(place => km(place, campus) <= NEAR_KM));
+  const liveOf = (p, but) => (p.branches || []).filter(b => b.live && b.id !== but).map(b => b.live);
+  const holders = (campus, partners, self) => partners.filter(p => p.id !== self && holds(p, campus)).length;
   function room(at, partners, campuses, self) {
     const near = campuses.map(campus => ({ campus, km: km(at, campus), used: holders(campus, partners, self) }))
       .sort((a, b) => a.km - b.km);
     const full = near.find(c => c.km <= NEAR_KM && c.used >= MOST);
     return { nearest: near[0]?.campus ?? null, km: near[0]?.km ?? Infinity, used: near[0]?.used ?? 0, full: full ? full.campus : null };
+  }
+  // The same for a branch of p (b, or null for a new one) at a position. has:
+  // the shop has its place at the nearest campus without it.
+  function branchRoom(p, b, at, partners, campuses) {
+    const has = campus => holds(p, campus, b ? b.id : null);
+    const { nearest, km: far, used } = room(at, partners, campuses, p.id);
+    const full = campuses.filter(campus => km(at, campus) <= NEAR_KM && !has(campus)).find(campus => holders(campus, partners, p.id) >= MOST);
+    return { nearest, km: far, used: used + (nearest && has(nearest) ? 1 : 0), has: !!nearest && has(nearest), full: full || null };
   }
   // The same for the campuses a shop without premises chose.
   const seats = (ids, partners, campuses, self) => ids.map(id => campuses.find(campus => campus.id === id)).filter(Boolean)
@@ -122,7 +135,8 @@
     return { chat: false, first: ring === was ? 'Login and Call button change.' : 'Only the login changes.', rest: !chat ? 'The card has no WhatsApp number yet.' : chat === next ? 'The card already shows this number.' : `The card keeps ${phone(chat)}.` };
   }
 
-  // app.card: the new number is on the card too.
+  // app.card: the new number is on the card too. app.area: the branch it is
+  // about. app.branchOf: the partner with the same SSM number.
   function message(kind, app) {
     const name = app.shopName;
     const goes = app.reach; // a shop without premises
@@ -134,6 +148,10 @@
       published: `Hai, halaman ${name} sudah kami semak dan kad anda kini dipaparkan di SiswaSpecs. Terima kasih. Anda boleh ubah ${goes ? 'waktu servis' : 'waktu buka'}, harga dan foto bila-bila masa di siswaspecs.com/rakan.`,
       changed: `Hai, perubahan ${name} di SiswaSpecs sudah diluluskan dan kini dipaparkan. Terima kasih.`,
       refused: `Hai, kami sudah semak halaman ${name} di SiswaSpecs. Ada perkara yang perlu dibetulkan: ${app.reason} Apa yang anda isi masih tersimpan. Betulkan dan hantar semula di siswaspecs.com/rakan.`,
+      branch: `Hai, terima kasih kerana memohon menjadi rakan SiswaSpecs untuk ${name}. Nombor SSM ini sama dengan ${app.branchOf || 'kedai lain'}, yang sudah menjadi rakan. Cawangan tidak perlu permohonan baharu: log masuk di siswaspecs.com/rakan, kemudian tekan Tambah cawangan.`,
+      branchLive: `Hai, cawangan ${app.area} untuk ${name} sudah kami semak dan kini dipaparkan di SiswaSpecs. Terima kasih.`,
+      branchChanged: `Hai, perubahan cawangan ${app.area} untuk ${name} di SiswaSpecs sudah diluluskan dan kini dipaparkan. Terima kasih.`,
+      branchNo: `Hai, kami sudah semak cawangan ${app.area} untuk ${name}. Ada perkara yang perlu dibetulkan: ${app.reason} Apa yang anda isi masih tersimpan. Betulkan dan hantar semula di siswaspecs.com/rakan.`,
       info: `Hai, terima kasih kerana memohon menjadi rakan SiswaSpecs untuk ${name}. Sebelum kami boleh luluskan, kami perlukan: `,
       waitlist: `Hai, terima kasih kerana memohon menjadi rakan SiswaSpecs untuk ${name}. ${goes && !goes.campuses.length ? 'Kampus anda belum ada dalam senarai kami.' : `Tempat rakan di ${goes ? 'kampus' : 'kawasan'} anda sudah penuh buat masa ini.`} Permohonan anda ada dalam senarai menunggu dan kami simpan selama 12 bulan. Kami akan hubungi anda apabila ada tempat.`,
       area: `Hai, terima kasih kerana memohon menjadi rakan SiswaSpecs untuk ${name}. Buat masa ini kami belum sampai ke ${goes ? 'kampus' : 'kawasan kedai'} anda. Kami simpan permohonan anda selama 12 bulan dan akan hubungi anda jika kami buka di sana.`,
@@ -294,6 +312,33 @@
         }
       };
       return box;
+    }
+    // Opening hours: a tick and two times for each day. wrong() says what is not
+    // right and gives the box to go to, or null. needed: at least one day.
+    function weekBox(raw, reach) {
+      const days = week(raw).map((d, i) => {
+        const row = element('div', null, 'rk-day');
+        const open = choice('checkbox', DAY_NAMES[i], '', d.open);
+        const from = Object.assign(element('input'), { type: 'time', value: d.from, disabled: !d.open });
+        const to = Object.assign(element('input'), { type: 'time', value: d.to, disabled: !d.open });
+        from.setAttribute('aria-label', DAY_NAMES[i] + (reach ? ' starts' : ' opens'));
+        to.setAttribute('aria-label', DAY_NAMES[i] + (reach ? ' ends' : ' closes'));
+        open.input.addEventListener('change', () => { from.disabled = to.disabled = !open.input.checked; });
+        return { node: add(row, open.node, from, to), tick: open.input, from, read: () => ({ open: open.input.checked, from: from.value, to: to.value }) };
+      });
+      const error = element('p', null, 'rk-error');
+      error.hidden = true;
+      return {
+        nodes: [...days.map(d => d.node), error], first: days[0].tick,
+        get value() { return hoursFrom(days.map(d => d.read())); },
+        wrong(needed) {
+          const bad = days.find(d => { const v = d.read(); return v.open && !(v.from && v.to && v.to > v.from); });
+          const none = needed && !days.some(d => d.tick.checked);
+          error.textContent = bad ? `${reach ? 'The end must be after the start' : 'Closing time must be after opening time'}, on the same day.` : none ? 'Tick at least one day.' : '';
+          error.hidden = !error.textContent;
+          return bad ? bad.from : none ? days[0].tick : null;
+        }
+      };
     }
     function group(title, ...children) {
       const node = element('fieldset');
@@ -461,6 +506,11 @@
         full: 'A campus near this shop already has 5 partners. Use the waiting list.',
         'campus full': 'One of these campuses already has 5 partners. Remove it, or use the waiting list.',
         'listing taken': 'Another partner already has that shop from our list.',
+        'branch full': 'A campus near this branch already has 5 partners.',
+        'same area': 'This shop already has a branch in that area. Write a smaller one, for example the taman.',
+        'too many branches': 'This shop already has 5 branches besides the main one.',
+        'has branches': 'This shop has branches. Remove them first: only a shop with premises can have them.',
+        'not live': 'This shop is not live now, so its branches cannot change.',
         'address not checked': 'Tick that the SSM address is confirmed.',
         'end date passed': 'The end date has passed. Set a new one under Period first.',
         'too many photos': 'The page already has 5 photos. Save any you removed, then try again.',
@@ -480,6 +530,22 @@
       reload: load,
       refresh: () => refreshPartners().catch(() => {}),
       openPage: newest
+    });
+    // A shop's branches: Today, their tab and the lines about them.
+    const branches = window.AdminBranches.start({
+      element, add, badge, button, link, field, areaBox, weekBox, choice, group, facts, step, spotter, ask, done, send, folding, save, failed,
+      distance, wrongSpot, mapUrl, phone, phoneOk, digits, timestamp, notify, logged, moved, follow, inPage, complainAll, nearby, branchRoom, listed,
+      NEAR_KM, SEATS: MOST,
+      shopName: p => shopName(p),
+      data: () => data,
+      reload: load,
+      reopen,
+      // yes, no, or null to ask if another form may open: it says what to do first.
+      typing(on, ui) {
+        if (on === null) { if (unsaved) held(); return !unsaved; }
+        if (unsaved !== on) { unsaved = on; ui.again(); }
+        return true;
+      }
     });
     // Our messages to shops: one, or all that are live.
     const messages = window.AdminMessages.start({
@@ -593,21 +659,27 @@
 
     const STATUS = { new: ['Waiting', 'wait', 'clock'], info: ['Asked for more', 'plain'], waitlist: ['Waiting list', 'plain'], rejected: ['Rejected', 'no'] };
 
+    // The listed shops that a partner or a branch already is. but: the id of one
+    // to leave out.
+    function listed(but) {
+      return data.partners.flatMap(p => [p, ...(p.branches || [])]).filter(x => x.id !== but).map(x => x.shopId).filter(Boolean);
+    }
+
     // What the owner checks about the place of an application, one for each
     // kind: nodes to show, what is left(), why it is full(), and the body().
     function premisesOf(app, wake) {
       const spot = spotter({ pinned: app.lat == null ? null : { lat: app.lat, lon: app.lon }, known: position(app.address), changed: () => { suggest(); wake(); } });
       const where = element('p', null, 'rk-where');
       const address = choice('checkbox', 'The address and pin match', '');
-      const listed = element('div');
+      const taken = () => listed();
+      const choices = element('div');
       const listedName = 'rk-listed-' + ++serial;
       let picked; // the listing the owner chose; undefined until then
 
       function suggest() {
         const place = spot.at;
-        const taken = data.partners.map(p => p.shopId).filter(Boolean);
-        const found = similar(app.shopName, place, data.shops, taken);
-        listed.replaceChildren();
+        const found = similar(app.shopName, place, data.shops, taken());
+        choices.replaceChildren();
         if (!found.length) { picked = undefined; return; }
         if (picked && !found.some(s => s.shop.id === picked)) picked = undefined;
         const chosen = picked !== undefined ? picked : found[0].same && place ? found[0].shop.id : null;
@@ -617,13 +689,13 @@
           return option;
         });
         const none = choice('radio', 'No, it is a new shop', listedName, chosen === null);
-        listed.append(group('Is this shop already in our list?', ...options.map(o => o.node), none.node));
+        choices.append(group('Is this shop already in our list?', ...options.map(o => o.node), none.node));
       }
-      listed.addEventListener('change', event => { picked = event.target.value === 'on' ? null : event.target.value; });
+      choices.addEventListener('change', event => { picked = event.target.value === 'on' ? null : event.target.value; });
       address.input.addEventListener('change', wake);
       suggest();
       return {
-        nodes: [step(address, element('p', app.address), link('Open map', mapUrl(app.address)), spot.head, spot.frame, spot.links, spot.panel, where), listed],
+        nodes: [step(address, element('p', app.address), link('Open map', mapUrl(app.address)), spot.head, spot.frame, spot.links, spot.panel, where), choices],
         left: () => [!address.input.checked && 'check the address', !spot.at && 'add the position'],
         full() {
           const spots = spot.at && room(spot.at, data.partners, data.campuses);
@@ -631,7 +703,7 @@
           return spots && spots.full ? `${spots.full.name} already has ${MOST} partners within ${NEAR_KM} km. Use the waiting list.` : '';
         },
         body() {
-          const chosen = listed.querySelector('input:checked');
+          const chosen = choices.querySelector('input:checked');
           return { addressChecked: true, shopId: chosen && chosen.value !== 'on' ? chosen.value : null, ...spot.at };
         },
         refused: failed
@@ -676,7 +748,7 @@
 
       function decide(focus) {
         draw();
-        const reason = select('Reason. The message for the shop says this in Malay.', REASONS);
+        const reason = select('Reason. The message for the shop says this in Malay.', Object.fromEntries(Object.entries(REASONS).filter(([key]) => key !== 'branch' || app.branchOf)), app.branchOf ? 'branch' : '');
         const reject = ask('Reject this application?', 'Reject application', b => setStatus(b, 'rejected', reason.input.value));
         reject.node.firstChild.after(reason.node);
         const acts = add(element('div', null, 'rk-acts rk-decide'), approve,
@@ -685,7 +757,9 @@
           button('Reject', 'outline danger', b => reject.open(b)));
         body.replaceChildren();
         add(body,
-          app.repeat && element('p', 'This phone or SSM number is also in another application or belongs to a partner.', 'rk-note'),
+          app.branchOf && add(element('div', null, 'rk-note ab-maybe'), element('strong', 'May be a branch'),
+            element('p', `This SSM number is the same as ${app.branchOf}, already a partner. If it is a branch, reject it with “${REASONS.branch}”. The message then tells the shop to add it on its own page.`)),
+          app.repeat && !app.branchOf && element('p', 'This phone or SSM number is also in another application or belongs to a partner.', 'rk-note'),
           facts([
             ['Contact', element('span', `${app.contactName}, ${phone(app.contactPhone)}`)],
             ['Services', element('span', app.services.map(key => SERVICES[key] || key).join(', '))],
@@ -1089,6 +1163,7 @@
           address: r.reach ? newReach : newAddress,
           number: newNumber,
           continue: () => [element('p', r.endsOn ? `Its last day is ${day(r.endsOn)}. Agree on the payment in WhatsApp, then set the new period on the shop page.` : 'It has no last day yet.'),
+            ...[branches.places(data.partners.find(item => item.id === r.partnerId))].filter(Boolean),
             ...(links ? [add(element('div'), element('p', 'Check that its links still work and are still this shop:'), links)] : []),
             [visit(), button('Mark as done', 'outline', finish('Marked as done.'))]]
         }[r.kind]();
@@ -1177,7 +1252,7 @@
       function draw() {
         const words = find.trim().toLowerCase();
         const wanted = data.partners.filter(p => ONLY[only][1](p)
-          && [shopName(p), p.live?.name, p.draft.place, p.live?.place].some(text => (text || '').toLowerCase().includes(words)));
+          && [shopName(p), p.live?.name, p.draft.place, p.live?.place, ...branches.areas(p)].some(text => (text || '').toLowerCase().includes(words)));
         rows.replaceChildren(...wanted.map(shopRow));
         said.textContent = `${wanted.length} ${wanted.length === 1 ? 'shop' : 'shops'}`;
         if (!wanted.length) add(rows, add(element('div', null, 'rk-none'), element('p', 'No shop matches.'), button('Show all shops', 'link', () => { find = box.value = ''; only = 'all'; draw(); box.focus(); })));
@@ -1200,7 +1275,7 @@
       row.style.setProperty('--i', Math.min(index, 9));
       const seen = p.state === 'live' && add(element('span', null, 'rk-seen'), element('strong', `${p.taps.thisMonth.open} opened`), element('small', 'this month'));
       const place = p.draft.place || p.live?.place;
-      return add(row, add(element('span', null, 'rk-names'), element('strong', shopName(p)), (place || p.reach) && element('small', [place, p.reach && (place ? 'no physical shop' : NO_SHOP)].filter(Boolean).join(', '))), badge(...STATES[p.state]),
+      return add(row, add(element('span', null, 'rk-names'), element('strong', shopName(p)), (place || p.reach) && element('small', [place, branches.and(p), p.reach && (place ? 'no physical shop' : NO_SHOP)].filter(Boolean).join(', '))), badge(...STATES[p.state]),
         add(element('span', null, 'rk-until'), element('small', note(p)), life(p)), seen, icon('next'));
     }
 
@@ -1286,7 +1361,8 @@
       const seen = add(element('div', null, 'rk-kind'), expiry.node, papers.node);
       const agreed = field('Date the shop agreed to the partner conditions', today(), { type: 'date', max: today() });
       const where = element('p', null, 'rk-where');
-      const listed = element('div', null, 'rk-listed');
+      const taken = () => listed();
+      const choices = element('div', null, 'rk-listed');
       const takes = element('p', null, 'quiet');
       takes.setAttribute('role', 'status');
       const listedName = 'rk-listed-' + ++serial;
@@ -1297,19 +1373,19 @@
       let offered;
 
       function compare() {
-        const found = nearby(name.value, f.spot.at, data.shops, data.partners.map(p => p.shopId).filter(Boolean));
+        const found = nearby(name.value, f.spot.at, data.shops, taken());
         if (picked && !found.some(s => s.shop.id === picked)) picked = null;
         const key = f.spot.at ? found.map(s => s.shop.id + distance(s.km)).join() : null;
         if (key !== offered) {
           offered = key;
-          if (!found.length) listed.replaceChildren(element('h3', 'Is this shop already in our list?'), element('p', f.spot.at ? 'No listed shop within 1 km, so this is added as a new shop.' : 'Add the position first. Listed shops near it then show here.', 'quiet'));
+          if (!found.length) choices.replaceChildren(element('h3', 'Is this shop already in our list?'), element('p', f.spot.at ? 'No listed shop within 1 km, so this is added as a new shop.' : 'Add the position first. Listed shops near it then show here.', 'quiet'));
           else {
             const options = [...found.map(s => [s.shop.id, `Yes, ${s.shop.name}, ${distance(s.km)} away`]), ['', 'No, it is a new shop']].map(([id, text]) => {
               const option = choice('radio', text, listedName, (picked || '') === id);
               option.input.value = id;
               return option.node;
             });
-            listed.replaceChildren(group('Is this shop already in our list?', ...options), takes);
+            choices.replaceChildren(group('Is this shop already in our list?', ...options), takes);
           }
         }
         const same = found.find(s => s.shop.id === picked);
@@ -1388,11 +1464,11 @@
         card('Check the business', f.ssm.node, ssm.node, saw.node, seen),
         card('Where it is', ...whereIt([f.address.node, f.spot.panel, f.spot.head, f.spot.frame, where, f.spot.links, address.node],
           [element('p', 'No address is typed or kept here. The SSM address is checked on its certificate.', 'quiet')])),
-        onlyShop(card(null, listed)),
+        onlyShop(card(null, choices)),
         card('Agreement', agreed.node, f.notes.node),
         card(null, count, left, add(element('div', null, 'rk-acts'), go), element('p', 'Next: fill in the card, then publish.', 'quiet'))];
       const head = page('Add a shop', null, {}, ...cards);
-      listed.addEventListener('change', event => { picked = event.target.value || null; });
+      choices.addEventListener('change', event => { picked = event.target.value || null; });
       for (const kind of ['input', 'change']) panel.firstElementChild.addEventListener(kind, changed);
       draw();
       head.focus({ preventScroll: true });
@@ -1409,7 +1485,7 @@
     }
     // Leaving a form with changes: say what to do, and show where.
     function held() {
-      notify(uploading ? 'Wait until the photo is added.' : panel.querySelector('.am-form') ? 'Send or clear your message first.' : 'Save or discard your changes first.', true);
+      notify(uploading ? 'Wait until the photo is added.' : panel.querySelector('.am-form') ? 'Send or clear your message first.' : panel.querySelector('.ab-form') ? 'Save this branch or press Cancel first.' : 'Save or discard your changes first.', true);
       const bar = panel.querySelector('.rk-save');
       if (!bar) return;
       bar.classList.remove('nudge');
@@ -1423,7 +1499,7 @@
       held();
     }
 
-    const SHOP_TABS = { summary: ['Summary', summaryTab], card: ['Shop card', cardTab], period: ['Period', periodTab], private: ['Private', privateTab] };
+    const SHOP_TABS = { summary: ['Summary', summaryTab], card: ['Shop card', cardTab], branches: ['Branches', branches.tab], period: ['Period', periodTab], private: ['Private', privateTab] };
     // stay: the same shop drawn again, so the page does not jump.
     function partnerPage(p, now = 'summary', stay) {
       last = p.id;
@@ -1432,7 +1508,8 @@
       const facts = shop => JSON.stringify({ ...shop, photoUrls: null });
       renew = () => { if (!unsaved && !uploading && facts(newest()) !== facts(p)) partnerPage(newest(), now, true); };
       const base = 'rk-' + ++serial;
-      const keys = Object.keys(SHOP_TABS);
+      const keys = Object.keys(SHOP_TABS).filter(key => key !== 'branches' || branches.hasTab(p));
+      if (!keys.includes(now)) now = 'summary';
       const tabs = element('div', null, 'rk-tabs');
       tabs.setAttribute('role', 'tablist');
       tabs.setAttribute('aria-label', 'Shop page');
@@ -1668,11 +1745,11 @@
         for (const [name, key] of rows) add(chart, add(element('div'), element('dt', name), add(element('dd'), add(element('span'), bar(now[key]), bar(was[key])), element('b', String(now[key])), element('small', '/ ' + was[key]))));
         const [y, m] = today().split('-').map(Number);
         const month = new Intl.DateTimeFormat('ms-MY', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 2, 1)));
-        const report = `Hai, ini laporan ${month} untuk ${shopName(p)} di SiswaSpecs. Kad dibuka: ${was.open}. WhatsApp: ${was.whatsapp}.${p.reach ? '' : ` Arah: ${was.directions}.`} Telefon: ${was.phone}. Kod dilihat: ${was.code}.${linked ? ` Laman web: ${was.website}. Media sosial: ${was.social}.` : ''} Ini jumlah tekanan sahaja, kami tidak tahu siapa yang menekan.`;
-        add(card, chart, element('p', 'Gold is this month, grey is the whole of last month.', 'quiet'),
+        const report = `Hai, ini laporan ${month} untuk ${shopName(p)} di SiswaSpecs. Kad dibuka: ${was.open}. WhatsApp: ${was.whatsapp}.${p.reach ? '' : ` Arah: ${was.directions}.`} Telefon: ${was.phone}. Kod dilihat: ${was.code}.${linked ? ` Laman web: ${was.website}. Media sosial: ${was.social}.` : ''}${branches.report(p)} Ini jumlah tekanan sahaja, kami tidak tahu siapa yang menekan.`;
+        add(card, chart, element('p', 'Gold is this month, grey is the whole of last month.', 'quiet'), branches.byBranch(p),
           p.state !== 'ended' && add(element('div', null, 'rk-acts'), link("Send last month's report", whatsapp(p.contactPhone, report), 'outline')));
       }
-      const near = p.state !== 'ended' && !p.reach && room(p, data.partners, data.campuses, p.id);
+      const near = p.state !== 'ended' && !p.reach && [p, ...liveOf(p)].map(place => room(place, data.partners, data.campuses, p.id)).sort((a, b) => a.km - b.km)[0];
       const goesTo = p.reach && p.state !== 'ended' && new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(p.reach.campuses.map(campusName));
       const far = goesTo ? element('p', `Shown to students at ${goesTo}, to those within ${NEAR_KM} km of a campus on this list, and in searches for its area or name.`, 'quiet rk-far') : near && near.nearest && near.km > NEAR_KM && element('p', `The nearest campus is ${near.nearest.name}, ${distance(near.km)} away. Students see this card when they search for its area or use their own location within ${NEAR_KM} km of the shop.`, 'quiet rk-far');
       const see = preview(p);
@@ -1712,18 +1789,7 @@
       const ring = field('Phone number to call', c.phone && phone(c.phone), { type: 'tel', maxLength: 30, hint: 'Leave empty to show no call button.' });
       const chat = field('WhatsApp number on the card', c.whatsapp && phone(c.whatsapp), { type: 'tel', maxLength: 30, hint: 'Students see this one. Ask the shop if it should differ from the contact number.' });
 
-      const days = week(c.hours).map((d, i) => {
-        const row = element('div', null, 'rk-day');
-        const open = choice('checkbox', DAY_NAMES[i], '', d.open);
-        const from = Object.assign(element('input'), { type: 'time', value: d.from, disabled: !d.open });
-        const to = Object.assign(element('input'), { type: 'time', value: d.to, disabled: !d.open });
-        from.setAttribute('aria-label', DAY_NAMES[i] + (p.reach ? ' starts' : ' opens'));
-        to.setAttribute('aria-label', DAY_NAMES[i] + (p.reach ? ' ends' : ' closes'));
-        open.input.addEventListener('change', () => { from.disabled = to.disabled = !open.input.checked; });
-        return { node: add(row, open.node, from, to), from, to, read: () => ({ open: open.input.checked, from: from.value, to: to.value }) };
-      });
-      const hoursError = element('p', null, 'rk-error');
-      hoursError.hidden = true;
+      const hours = weekBox(c.hours, p.reach);
 
       const priced = new Map(c.services.map(s => [s.key, s.priceRm]));
       const services = [...priced.keys(), ...Object.keys(SERVICES).filter(key => !priced.has(key))].map(key => {
@@ -1754,7 +1820,7 @@
       const see = preview(p);
       const changed = () => { ui.dirty(); draw(); };
       const draw = () => see.draw({
-        name: name.value, place: window.ShopInfo.joinPlace(place.area.value, place.state.input.value), hours: hoursFrom(days.map(d => d.read())),
+        name: name.value, place: window.ShopInfo.joinPlace(place.area.value, place.state.input.value), hours: hours.value,
         phone: phoneOk(ring.value) && ring.value, whatsapp: phoneOk(chat.value) && chat.value,
         services: services.filter(s => s.tick.checked).map(s => ({ key: s.key, priceRm: s.price.value || null })), pricesOn: pricesOn.value,
         offer: { ms: offer.value, en: offerEn.value, code: code.value }, photos, links: linked()
@@ -1819,10 +1885,8 @@
         const line = place.read();
         if (!line) bad.push(place.first);
         for (const box of [ring, chat]) if (box.value && !phoneOk(box.value)) complain(box, 'Enter a Malaysian phone number.');
-        const wrong = days.find(d => { const v = d.read(); return v.open && !(v.from && v.to && v.to > v.from); });
-        hoursError.textContent = wrong ? `${p.reach ? 'The end must be after the start' : 'Closing time must be after opening time'}, on the same day.` : '';
-        hoursError.hidden = !wrong;
-        if (wrong) bad.push(wrong.from);
+        const late = hours.wrong();
+        if (late) bad.push(late);
         const chosen = services.filter(s => s.tick.checked);
         const zero = chosen.find(s => s.price.value && Number(s.price.value) < 1);
         servicesError.textContent = zero ? 'A price starts at RM1. Leave it empty for By quote.' : '';
@@ -1835,7 +1899,7 @@
         if (bad.length) { bad[0].focus(); return null; }
         const prices = chosen.some(s => s.price.value);
         return {
-          name: name.value || null, place: line, hours: hoursFrom(days.map(d => d.read())),
+          name: name.value || null, place: line, hours: hours.value,
           phone: ring.value || null, whatsapp: chat.value || null,
           services: chosen.map(s => ({ key: s.key, priceRm: s.price.value ? Number(s.price.value) : null })),
           pricesOn: prices && pricesOn.value || null,
@@ -1852,7 +1916,7 @@
       draw();
       add(card, element('p', 'What students see. Saving does not publish.', 'quiet'),
         name.node, add(element('div', null, 'rk-pair'), place.area.node, place.state.node), add(element('div', null, 'rk-pair'), chat.node, ring.node),
-        group(p.reach ? 'Service hours' : 'Opening hours', ...days.map(d => d.node), hoursError),
+        group(p.reach ? 'Service hours' : 'Opening hours', ...hours.nodes),
         group('Services and prices', element('p', 'The starting price for labour only. Students are told parts are not included. Leave it empty for “By quote”.', 'quiet'), ...services.map(s => s.node), servicesError),
         pricesOn.node,
         group('Student offer', offer.node, offerEn.node, code.node),
@@ -1860,7 +1924,7 @@
           add(element('div', null, 'rk-pair'), ...links.map(l => l.box.node))),
         group('Photos, up to 5', element('p', `The main photo should show ${p.reach ? 'its work or tools' : 'the shop sign'}. Avoid faces, screens with personal data and price posters.`, 'quiet'), strip, more, photoNote));
       // Where "Fill in the card" goes for each part.
-      for (const [part, box] of Object.entries({ name: name.input, place: place.area.input, hours: days[0].node.querySelector('input'), whatsapp: chat.input, services: services[0].tick, pricesOn: pricesOn.input, photos: c.photos.length >= 5 ? strip.querySelector('select') : file, offer: offer.input })) box.dataset.part = part;
+      for (const [part, box] of Object.entries({ name: name.input, place: place.area.input, hours: hours.first, whatsapp: chat.input, services: services[0].tick, pricesOn: pricesOn.input, photos: c.photos.length >= 5 ? strip.querySelector('select') : file, offer: offer.input })) box.dataset.part = part;
       return add(element('div', null, 'rk-duo'), card, add(element('div', null, 'rk-see'), element('h3', 'Live preview'), see.node));
     }
 
@@ -1893,14 +1957,14 @@
         if (bad.length) { bad[0][0].input.focus(); return null; }
         return { path: 'term', body: { plan: plan.input.value, endsOn: ends.value, ...(isPaid && { amountRm: Number(amount.value), paidOn: paidOn.value }) }, text: 'Period saved.' };
       });
-      return add(card, element('h3', period(p)), life(p), element('p', 'RM30 a month or RM300 a year. The card stays up 7 days after the last day.', 'quiet'),
+      return add(card, element('h3', period(p)), life(p), branches.places(p), element('p', 'RM30 a month or RM300 a year. The card stays up 7 days after the last day.', 'quiet'),
         p.endsOn && add(element('div', null, 'rk-acts'), more('Add 1 month', 1, 30), more('Add 1 year', 12, 300)), plan.node, paid, ends.node);
     }
 
     function privateTab(p, ui) {
       const card = element('section', null, 'card');
       const { f, wrong, read, goes, where, onlyShop } = privateFields(p, ui.dirty);
-      const taken = data.partners.filter(other => other.id !== p.id).map(other => other.shopId);
+      const taken = listed(p.id);
       const shops = data.shops.filter(shop => !taken.includes(shop.id)).sort((a, b) => a.name.localeCompare(b.name));
       const listing = select('Same shop in our list', { '': 'Not in our list', ...Object.fromEntries(shops.map(s => [s.id, `${s.name}, ${s.city || s.state}`])) }, p.shopId || '');
       for (const kind of ['input', 'change']) card.addEventListener(kind, ui.dirty);
@@ -1987,6 +2051,7 @@
         ...data.waiting.filter(app => app.status === 'new').map(app => job('application:' + app.id, 'shop', app.shopName, `Wants to be a partner, ${app.reach ? 'no physical shop, ' : ''}${app.area}`, app.createdAt, () => applicationCard(app, true, true).node)),
         ...sent().map(p => job('change:' + p.id, 'edit', shopName(p), p.live ? 'Changed its page' : 'Sent its new page', p.sentAt, () => changeCard(p).node, p.missing.includes('certificate') ? p.certificate?.file || p.certificate?.state : '')),
         ...certs.jobs(data.partners).map(one => job(...one)),
+        ...branches.jobs(data.partners).map(one => job(...one)),
         ...data.requests.map(r => job('request:' + r.id, ASKS[r.kind][1], r.shopName || 'No name yet', r.kind === 'address' ? MOVES[moving(r)].ask : ASKS[r.kind][0], r.createdAt, () => requestCard(r)))
       ];
     }
@@ -2031,5 +2096,5 @@
     };
   }
 
-  window.RakanAdmin = { start, week, hoursFrom, position, wrongSpot, mapUrl, similar, nearby, room, seats, goesWith, message, whatsapp, phone, addMonths, left };
+  window.RakanAdmin = { start, week, hoursFrom, position, wrongSpot, mapUrl, similar, nearby, room, branchRoom, seats, goesWith, message, whatsapp, phone, addMonths, left };
 })();

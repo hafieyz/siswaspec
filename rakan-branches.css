@@ -1,0 +1,55 @@
+/* A partner shop's branches on its own page (rakan-branches.js). The rest of
+   the page is rakan-shop.css. */
+.br-panel .rs-titles { margin-bottom: 0.25rem; }
+.br-list { margin: 0.75rem 0 0; padding: 0; list-style: none; }
+.br-list li { margin: 0; }
+.br-row { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto 1.2rem; align-items: center; gap: 0.25rem 0.9rem; box-sizing: border-box; width: 100%; min-height: 76px; padding: 0.6rem 0; border: 0; border-top: 1px solid var(--rule); background: none; color: var(--ink); font: inherit; text-align: left; }
+button.br-row { cursor: pointer; }
+@media (hover: hover) { button.br-row:hover b { text-decoration: underline; text-underline-offset: 3px; } }
+.br-row > img, .br-row > .rs-nophoto { display: block; width: 76px; height: 57px; border-radius: 9px; object-fit: cover; background: var(--paper-3); }
+.br-names { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.br-names b { font-weight: 600; }
+.br-names small { font-size: var(--text-sm); color: var(--ink-2); }
+.br-row > .rs-i { color: var(--ink-2); }
+.br-add { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 1rem; padding-top: 0.9rem; border-top: 1px solid var(--rule); }
+.br-add.is-first { padding-top: 0.75rem; border-top: 0; }
+.rs .br-add .rs-n, .rs .br-none { margin: 0; }
+.rs .br-none { max-width: 62ch; }
+.rs .br-main { margin: 0 0 0.35rem; font-size: 0.8125rem; font-weight: 600; color: var(--ink-2); }
+.br-by { width: 100%; margin-top: 1rem; border-collapse: collapse; font-size: var(--text-sm); }
+.br-by caption { padding: 0.75rem 0 0.35rem; border-top: 1px solid var(--rule); font-weight: 600; text-align: left; color: var(--ink); }
+.rs .br-by :is(th, td) { padding: 0.45rem 0 0.45rem 0.75rem; border: 0; border-bottom: 1px solid var(--rule); background: none; font-size: inherit; font-weight: 400; text-align: right; font-variant-numeric: tabular-nums; }
+.rs .br-by :is(th, td):first-child { padding-left: 0; text-align: left; overflow-wrap: anywhere; }
+.rs .br-by thead th { color: var(--ink-2); }
+.rs .br-by tbody tr:last-child > * { border-bottom: 0; }
+.rs .br-by tbody td { font-weight: 600; }
+.br-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.35rem 1rem; margin-bottom: 0.75rem; }
+.rs .br-head h1 { margin: 0; }
+.is-edit > .br-why { border-color: color-mix(in srgb, var(--danger) 45%, var(--rule)); }
+.br-why > .rs-badge { margin-bottom: 0.5rem; }
+.rs .br-why p { margin: 0 0 0.35rem; }
+.br-form > .rs-card { margin-bottom: 1rem; border-radius: 18px; }
+.br-form h2 { margin: 0 0 0.75rem; font-size: var(--text-md); }
+.br-form h2 + .rs-n { margin-top: -0.4rem; }
+.br-photos .rs-add { text-align: center; }
+.br-form .rs-tick + .rs-field { margin-top: 0.5rem; }
+.br-own .rs-tick { align-items: flex-start; padding: 0.6rem 0; }
+.br-out { margin-top: 1.5rem; }
+.rs .br-out .rs-link { color: var(--danger); }
+.br-why .rs-ask, .br-wait .rs-ask, .br-out .rs-ask { margin-top: 0.75rem; }
+.br-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 1.25rem; }
+.br-today .rs-switch { margin-top: 0.25rem; }
+.br-today .rs-pair { margin-top: 0.5rem; }
+.rs .br-today .rs-n { margin: 0.35rem 0 0; }
+@media (max-width: 560px) {
+    .br-row { grid-template-columns: 64px minmax(0, 1fr) auto 1.2rem; }
+    .br-row > img, .br-row > .rs-nophoto { width: 64px; height: 54px; }
+    /* Shown to students: the tick alone. What waits or needs fixing keeps its words. */
+    .br-row > .rs-badge.is-live { gap: 0; padding: 0.35rem; font-size: 0; }
+    .br-row:has(> :is(.is-wait, .is-no)) > .br-names { grid-column: 2 / 4; }
+    .br-row > :is(.rs-badge.is-wait, .rs-badge.is-no) { grid-area: 2 / 2 / auto / 4; justify-self: start; }
+    .br-row > .rs-i:last-child { grid-area: 1 / 4 / span 2; }
+    .br-row:has(> :is(.is-wait, .is-no)) > :is(img, .rs-nophoto) { grid-row: span 2; align-self: start; margin-top: 0.2rem; }
+    .br-photos .rs-add { padding: 0 0.25rem; font-size: 0.8125rem; line-height: 1.25; }
+    .br-form > .rs-card { border-radius: 16px; }
+}

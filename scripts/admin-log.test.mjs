@@ -93,7 +93,8 @@ test('signing in, and an action this page does not know', () => {
 test('every action the API writes has words', () => {
   for (const action of ['login', 'logout', 'hide', 'unhide', 'delete', 'photo-approve', 'photo-reject', 'photo-remove', 'application-approve', 'application-status', 'application-delete',
     'partner-create', 'partner-details', 'partner-draft', 'partner-photo', 'partner-publish', 'partner-hide', 'partner-term', 'partner-end', 'partner-delete',
-    'partner-link', 'partner-logout', 'partner-reject', 'partner-request', 'certificate-verify', 'certificate-seen', 'certificate-reject', 'certificate-ask', 'certificate-wait']) assert.match(say(action, 'partner', 'p1'), /^You /, action);
+    'partner-link', 'partner-logout', 'partner-reject', 'partner-request', 'certificate-verify', 'certificate-seen', 'certificate-reject', 'certificate-ask', 'certificate-wait',
+    'branch-add', 'branch-save', 'branch-approve', 'branch-reject', 'branch-remove']) assert.match(say(action, 'partner', 'p1'), /^You /, action);
 });
 
 test('days are Kuala Lumpur days', () => {
