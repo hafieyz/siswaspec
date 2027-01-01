@@ -214,6 +214,7 @@ const app = {
             switch (act) {
                 case 'tab': this.switchTab(arg); break;
                 case 'reload-data': this.reloadData(); break;
+                case 'aid-retry': this.retryAid(); break;
                 case 'subtab': this.switchSubtab(arg); break;
                 case 'listing-compare': this.toggleListingCompare(el.getAttribute('data-id')); break;
                 case 'shop-focus': this.focusShop(el.getAttribute('data-id')); break;
@@ -2014,6 +2015,7 @@ const app = {
         quickmatch: 'quickmatch',
         compare: 'compare',
         qa: 'qa',
+        bantuan: 'bantuan',
         leaderboard: 'leaderboard'
     },
 
@@ -2175,6 +2177,7 @@ const app = {
         if (tab === 'explore') this.renderExploreView();
         if (tab === 'compare') this.renderCompareView();
         if (tab === 'leaderboard') this.renderDashboard();
+        if (tab === 'bantuan') this.openAid();
     },
 
     // The hamburger toggled a CSS class and nothing else, so assistive tech had
@@ -2641,7 +2644,7 @@ const app = {
     },
 
     // Pages reached from "Lagi" on phones; Lagi is marked while one is showing.
-    MORE_TABS: ['compare', 'share', 'qa'],
+    MORE_TABS: ['compare', 'share', 'qa', 'bantuan'],
 
     setBottomNavCurrent: function(tab) {
         // The dock island (phones) marks the current page itself: it reads
@@ -3210,6 +3213,31 @@ const app = {
         this._mascotAsked = this._mascotAsked || this.loadFile('script', { src: '/mascot.js' })
             .then(() => this._pals.splice(0).forEach(pal => window.Mascot.watch(pal)))
             .catch(() => { this._mascotAsked = null; }); // the still picture stays
+    },
+
+    // Bantuan Laptop (docs/specs/laptop-aid.md). Its files are downloaded when
+    // the page is opened for the first time, so the others stay as light.
+    openAid: function() {
+        const body = document.getElementById('aid-body');
+        this.loadMascot();
+        this._aidAsked = this._aidAsked || Promise.all([
+            this.loadFile('link', { rel: 'stylesheet', href: '/aid.css' }),
+            ...['/aid-shapes.js', '/aid-icons.js', '/aid-map.js', '/aid.js'].map(src => this.loadFile('script', { src })),
+            this._mascotAsked
+        ]).then(() => window.LaptopAid.start(body, this.emptyPal('talk')));
+        return this._aidAsked.catch(e => { this._aidAsked = null; throw e; }).then(aid => aid.open()).catch(e => {
+            console.warn('Bantuan Laptop:', e);
+            body.replaceChildren(this.el('div', { class: 'data-status data-status-error text-center', role: 'status' }, [
+                this.el('p', { text: tr('aid.error') }),
+                this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'aid-retry', text: tr('common.retry') })
+            ]));
+        });
+    },
+
+    retryAid: function() {
+        document.querySelector('#view-bantuan h1').focus({ preventScroll: true }); // the button goes away
+        document.getElementById('aid-body').replaceChildren(this.el('p', { class: 'data-status text-center', role: 'status', text: tr('aid.loading') }));
+        this.openAid();
     },
 
     renderCompareView: function() {

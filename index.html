@@ -118,6 +118,7 @@
                     <div class="nav-group-menu" id="nav-komuniti-menu" role="group" aria-label="Komuniti" data-i18n-attr="aria-label:html.nav.komuniti">
                         <button class="nav-tab" id="tab-share" data-act="tab" data-arg="share" data-i18n="html.nav.kongsi">Kongsi</button>
                         <button class="nav-tab" id="tab-qa" data-act="tab" data-arg="qa" data-i18n="html.nav.q-a">Q&amp;A</button>
+                        <button class="nav-tab" id="tab-bantuan" data-act="tab" data-arg="bantuan" data-i18n="html.aid.title">Bantuan Laptop</button>
                     </div>
                 </div>
             </div>
@@ -883,6 +884,18 @@
             </div>
         </section>
 
+        <!-- Bantuan Laptop (docs/specs/laptop-aid.md): the map and the list come
+             from aid.js, loaded when the page is opened. -->
+        <section id="view-bantuan" class="view-section hidden">
+            <div class="aid-page">
+                <header class="aid-intro">
+                    <h1 tabindex="-1" data-i18n="html.aid.title">Bantuan Laptop</h1>
+                    <p data-i18n="html.aid.lede">Bantuan kerajaan, yayasan, zakat dan universiti untuk pelajar IPT. Mohon di laman rasmi sahaja. Kami tidak minta nombor IC anda.</p>
+                </header>
+                <div id="aid-body"><p class="data-status text-center" role="status" data-i18n="aid.loading">Memuatkan senarai bantuan…</p></div>
+            </div>
+        </section>
+
         <!-- Leaderboard View -->
 
         <!-- React islands foundation: an invisible test island (docs/specs/react-tailwind.md). -->
@@ -918,6 +931,7 @@
             <button type="button" class="more-item" data-act="tab" data-arg="compare" id="more-compare"><span data-i18n="html.more-sheet.bandingkan">Bandingkan</span><span class="more-count hidden" id="more-compare-count"></span></button>
             <button type="button" class="more-item" data-act="tab" data-arg="share" data-i18n="html.more-sheet.kongsi-pengalaman">Kongsi pengalaman</button>
             <button type="button" class="more-item" data-act="tab" data-arg="qa" data-i18n="html.more-sheet.q-a-komuniti">Q&amp;A komuniti</button>
+            <button type="button" class="more-item" data-act="tab" data-arg="bantuan" data-i18n="html.aid.title">Bantuan Laptop</button>
         </div>
     </div>
     <div id="more-backdrop" class="filter-backdrop hidden" data-act="sheet-close"></div>

@@ -31,6 +31,7 @@ Shopee/Lazada) datang dari JSON dalam repo di bawah `data/`.
 | `review-filter.js` | Carian, penapis dan susunan ulasan di Teroka: menu dengan bilangan, tag, helaian di telefon, dan maskot bila tiada hasil |
 | `review-strip.js` | Jalur ulasan bergerak di bawah hero, bila cukup ulasan sebenar |
 | `tips-strip.js` | Soalan biasa pelajar baharu di Tanya Komuniti: baris bergerak, maskot menjawab |
+| `aid.js`, `aid-map.js`, `aid-shapes.js`, `aid-icons.js`, `aid.css` | Halaman Bantuan Laptop: kad dan tarikh, peta negeri dengan maskot, bentuk negeri, gambar setiap negeri. Dimuat hanya bila halaman itu dibuka |
 | `motion.js` | Pembantu animasi kongsi (`Motion`): ikut `prefers-reduced-motion`, berhenti bila di luar skrin |
 | `privasi.html`, `404.html` | Dasar privasi, dan halaman "tidak dijumpai" |
 | `seedData.js` | 6 tips pelajar baharu dan 8 `courseRequirements` (fallback bila API tak dapat dihubungi) |
@@ -62,6 +63,7 @@ untuk view yang dipapar (`applyRoute`).
 5. **Leaderboard** (`#/leaderboard`): podium top 3, statistik, Leaderboard universiti. Skor `(count x 3) + (helpful x 2) + (avgRating x 10)`, formula didedah pada UI, ambang sampel minimum 3 sumbangan (`LEADERBOARD_MIN_SAMPLE`); kedudukan 1–10 dipapar, selebihnya di bawah "Lihat semua universiti". Bila belum ada ulasan, baris statistik (0, 0, –) disembunyikan dan kad "Belum ada ulasan graduan" yang ajak berkongsi
 6. **Kongsi** (`#/share`, menu Komuniti): borang 3 langkah untuk ulasan laptop, star rating. Selepas dihantar: ucapan terima kasih dengan kad ulasan (`celebrate.js`)
 7. **Q&A** (`#/qa`, menu Komuniti): soal jawab komuniti per kategori, dengan 6 tip pelajar baharu yang bergerak di atas senarai soalan
+8. **Bantuan Laptop** (`#/bantuan`, menu Komuniti): bantuan laptop untuk pelajar IPT, seluruh Malaysia dan setiap negeri, yang dibuka sekarang di atas. Pelajar pilih negeri asal pada peta; pilihan itu kekal dalam pelayar. OpenBot menghantar cadangan, dan hanya yang diluluskan di `/admin` dipaparkan. Spesifikasi: `docs/specs/laptop-aid.md`
 
 Halaman kedai rakan (`/rakan`: `rakan.html`, `rakan-shop.js`, `rakan-common.js`) berasingan daripada portal pelajar: kedai log masuk, isi halaman mereka, dan minta perubahan. Tiada dalam menu pelajar atau Google. API di bawah `/rakan-api/`, dihantar melalui `netlify.toml`. Kelulusan dan permintaan diurus di `/admin`: yang menunggu di Today, semuanya di Shops.
 

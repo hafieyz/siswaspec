@@ -77,7 +77,7 @@
     // the only script that runs before the first paint, so it names the page
     // in the link and styles.css shows that one; app.showTab takes over. Names
     // other than app.ROUTES match no rule and leave Utama.
-    var first = /^#\/(explore|share|quickmatch|compare|qa|leaderboard)(\/|$)/.exec(window.location.hash);
+    var first = /^#\/(explore|share|quickmatch|compare|qa|bantuan|leaderboard)(\/|$)/.exec(window.location.hash);
     if (first) document.documentElement.setAttribute('data-first', first[1]);
 
     // Exposed so app.js can drive the toggle without duplicating any of the

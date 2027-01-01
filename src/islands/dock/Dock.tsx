@@ -6,7 +6,7 @@
 //   margin each side, the five items with their labels and no box around
 //   each; only the page you are on sits on a soft amber pill
 //   (aria-current="page"). Lagi gets the pill while one of its pages
-//   (Bandingkan, Kongsi, Q&A) shows.
+//   (Bandingkan, Kongsi, Q&A, Bantuan Laptop) shows.
 // - The tiles carry the old bar's data-act / data-arg, so app.js's delegated
 //   click handler does the switching, and Lagi keeps id="bottom-nav-more" so
 //   the Lagi sheet opens from it and gives focus back to it (ADR 0006).
@@ -22,7 +22,7 @@ import { on, readAdvisor, readTab, type AdvisorState } from '@/lib/bridge';
 import { t } from '@/lib/i18n';
 import { initialTanya, nextTanya, tanyaShows } from './tanyaActivity';
 
-const MORE_TABS = ['compare', 'share', 'qa'];
+const MORE_TABS = ['compare', 'share', 'qa', 'bantuan'];
 
 const icon = (paths: ReactNode) => (
   <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">{paths}</svg>

@@ -45,6 +45,14 @@ _Avoid_: Export, referral
 The line in an **Answer** saying how many students in the course have written a **Review**, or that none have yet, with a "Tulis pengalaman anda" button that opens Kongsi.
 _Avoid_: Community message, peer strip (in user-facing talk), Kongsi laptop anda
 
+**Laptop aid**:
+A laptop, a laptop voucher or money specifically for a laptop, given to students in higher education by a government, foundation, zakat body or university. "Bantuan laptop" on the site.
+_Avoid_: Scholarship, loan, sponsorship
+
+**Home state**:
+The state a student comes from, which decides the **Laptop aid** they may apply for. Not the state of their campus, and known only to their own browser.
+_Avoid_: Location, campus state
+
 ## Dashboard
 
 **Leaderboard page**:

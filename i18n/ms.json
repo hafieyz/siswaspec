@@ -116,6 +116,8 @@
   "common.close-text": "Tutup",
   "common.loading": "Memuatkan…",
   "common.read-more": "Baca lagi",
+  "aid.error": "Senarai bantuan tidak dapat dimuatkan sekarang.",
+  "aid.loading": "Memuatkan senarai bantuan…",
   "common.retry": "Cuba lagi",
   "common.sending": "Menghantar...",
   "common.storage-full": "Storan penuh atau disekat. Perubahan tidak disimpan.",
