@@ -2027,7 +2027,11 @@ const app = {
     // the screen to disagree.
     applyRoute: function() {
         const r = this.parseHash(window.location.hash);
+        // A fade runs apply() a moment later. By then the visitor may have gone
+        // on to another page, whose route must not be overwritten by this one.
+        const route = this._route = {};
         const apply = () => {
+            if (route !== this._route) return;
             this.showTab(r.tab, r.sub);
             if (r.sub === 'shops' && r.id) this.startFromPartner(r.id);
             if (r.tab === 'compare' && r.id) this.applyShortlistFromToken(r.id);

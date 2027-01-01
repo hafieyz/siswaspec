@@ -87,6 +87,13 @@ const PARTS = {
     check(same(await go('#/explore/lain'), ['Ulasan Graduan']), 'links: an unknown page under #/explore is Ulasan Graduan');
     await go('#/explore/models'); await go('#/qa'); await p.goBack(); await p.waitForTimeout(450);
     check(same(await titles(p), ['Cari Model']) && same(await marked(p), ['tab-models']), 'links: Back returns to Cari Model');
+    // There and straight back, before the first page's fade has started.
+    for (const [home, away] of [['#/explore/models', '#/explore'], ['#/qa', '#/explore/shops']]) {
+      const at = await go(home);
+      await p.evaluate(async ([h, a]) => { const next = () => new Promise((r) => addEventListener('hashchange', r, { once: true })); let n = next(); location.hash = a; await n; n = next(); location.hash = h; await n; }, [home, away]);
+      await p.waitForTimeout(600);
+      check(await p.evaluate(() => location.hash) === home && same(await titles(p), at), `links: ${away} and straight back shows ${home} (${await titles(p)})`);
+    }
     await go('#/compare');
     const pick = p.locator('#view-compare .empty-state .btn-primary');
     check(await pick.innerText() === 'Pilih laptop di Cari Model', 'links: empty Bandingkan names Cari Model');
