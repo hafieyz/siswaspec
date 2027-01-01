@@ -17,9 +17,10 @@
     cap: 'M2 9l10-5 10 5-10 5zM6 11v5q6 4 12 0v-5',
     doc: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h4',
     warn: 'M12 3 2 20h20zM12 10v4m0 3h.01',
+    laptop: 'M5 5h14v10H5zM2 19h20',
     tick: 'M5 12.500l4.500 4.500L19 7.500'
   };
-  const GROUPS = { all: 'All', shops: 'Shops', posts: 'Posts', photos: 'Photos' };
+  const GROUPS = { all: 'All', shops: 'Shops', aid: 'Aid', posts: 'Posts', photos: 'Photos' };
 
   function waited(value) {
     const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(value)) / 60000));

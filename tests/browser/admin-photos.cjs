@@ -36,6 +36,7 @@ function fakeApi() {
     if (p === 'overview') return json(route, 200, OVERVIEW);
     if (p === 'applications') return json(route, 200, { waiting: [], rejected: [] });
     if (p === 'partners' || p === 'requests') return json(route, 200, []);
+    if (p === 'aid') return json(route, 200, { aids: [], waiting: [], lastSeen: null });
     if (p === 'photos') { api.calls++; return api.off ? json(route, 503, {}) : json(route, 200, api.photos); }
     const m = p.match(/^photos\/(\w+)\/(approve|delete)$/);
     if (!m || req.method() !== 'POST') return json(route, 404, {});

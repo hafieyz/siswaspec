@@ -113,8 +113,9 @@
     failed.clear();
     siteHealth = undefined;
     rakan.clear();
+    aid.clear();
     today.clear();
-    bot.clear();
+    for (const key of keys) key.clear();
     notify('');
     measure.disconnect();
     form.reset();
@@ -252,7 +253,7 @@
     if (text) toastTimer = setTimeout(leave, error ? 12000 : 8000);
   }
 
-  // The five pages, each with its own address: #today, #shops and so on.
+  // The six pages, each with its own address: #today, #shops and so on.
   const pages = [...document.querySelectorAll('[data-page]')];
   const menu = $('#menu');
   const pageNow = () => pages.find(page => !page.hidden)?.dataset.page;
@@ -270,6 +271,7 @@
       today.update();
     }
     if (name === 'shops') rakan.shown();
+    if (name === 'aid') aid.shown();
     if (name === 'numbers') showTiles(true);
     if (name === 'posts') activate(tabs.find(tab => tab.getAttribute('aria-selected') === 'true'));
     scrollTo(0, 0);
@@ -293,6 +295,7 @@
     loadOverview();
     for (const list of [...Object.keys(empty), 'log']) load(list);
     loadPhotos();
+    aid.load();
     if (!rakan.unsaved()) return rakan.load();
     notify('Shops were not checked: you have changes that are not saved.', true);
   }
@@ -305,6 +308,7 @@
     const loading = element('p', 'Loading…', 'notice');
     panel.replaceChildren(loading);
     failed.delete(list);
+    if (list === 'log') logged = null; // the old one must not be drawn over the new one
     authenticated(list === 'log' ? 'log' : 'posts?list=' + list, undefined, data => {
       if (!loading.isConnected) return;
       if (list === 'log') {
@@ -726,12 +730,15 @@
   const rakan = window.RakanAdmin.start({ element, timestamp, authenticated, notify, logged: () => load('log'),
     changed: () => { today.update(); showHealth(); renderLog(); }, visit: () => go('shops') });
 
+  // Laptop aid: admin-aid.js.
+  const aid = window.AdminAid.start({ element, authenticated, notify, go, logged: () => load('log'), moved: () => { today.update(); renderLog(); }, kit: rakan.kit });
+
   // Today: what waits, from every list (admin-today.js draws it).
   const today = window.AdminToday.start({ element, go, sources });
   const shortDay = new Intl.DateTimeFormat('en-GB', { timeZone: clock.timeZone, day: 'numeric', month: 'short' });
 
   function sources() {
-    const jobs = rakan.jobs();
+    const jobs = [...rakan.jobs(), ...aid.jobs()];
     for (const post of posts.reported || []) {
       jobs.push({ key: `post:${post.kind}:${post.id}`, group: 'posts', icon: 'flag', title: titleOf(post),
         sub: `${post.reports} ${post.reports === 1 ? 'report' : 'reports'}, posted ${shortDay.format(new Date(post.createdAt))}`,
@@ -744,9 +751,10 @@
     }
     const problems = [];
     if (rakan.state() === 'failed') problems.push({ name: 'shops', retry: rakan.load });
+    if (aid.state() === 'failed') problems.push({ name: 'laptop aid', retry: aid.load });
     if (failed.has('reported')) problems.push({ name: 'reported posts', retry: () => load('reported') });
     if (photosState === 'failed') problems.push({ name: 'photos', retry: loadPhotos });
-    return { jobs, failed: problems, loading: rakan.state() === 'loading' || photosState === 'loading' || (!posts.reported && !failed.has('reported')) };
+    return { jobs, failed: problems, loading: rakan.state() === 'loading' || aid.state() === 'loading' || photosState === 'loading' || (!posts.reported && !failed.has('reported')) };
   }
 
   function titleOf(post) {
@@ -776,10 +784,11 @@
     return card;
   }
 
-  // What the log calls a post, a photo or a shop. The lists here are the only
+  // What the log calls a post, a photo, a shop or a laptop aid. The lists here are the only
   // place with names, so it is drawn again when one arrives.
   function nameOf(kind, id) {
     if (kind === 'partner' || kind === 'application') return rakan.nameOf(kind, id);
+    if (kind === 'aid') return aid.nameOf(id);
     const post = Object.values(posts).flat().find(item => item.kind === kind && item.id === id);
     if (post) return post.kind === 'answer' ? post.questionTitle : post.title;
     return kind === 'submission' && allPhotos().find(item => item.submissionId === id)?.title;
@@ -1157,7 +1166,16 @@
     if (siteHealth !== undefined) today.health(siteHealth, rakan.glance());
   }
 
-  const bot = window.AdminBot({ panel: $('#openbot .body'), element, since, lines, authenticated, notify });
+  // OpenBot has two keys: one for notices, one for laptop aid.
+  const HOUR_MS = 60 * 60 * 1000;
+  const keys = [
+    window.AdminBot({ panel: $('#openbot .body'), path: 'bot-key', late: HOUR_MS, // it checks every 15 minutes
+      about: 'OpenBot can tell you about reported posts, new shops and faults. Its key only reads, and it can change nothing.',
+      loses: 'OpenBot stops getting notices.', element, since, lines, authenticated, notify }),
+    window.AdminBot({ panel: $('#openbot-aid .body'), path: 'aid-key', late: 48 * HOUR_MS, // it looks every day
+      about: 'OpenBot can look for laptop aid and send you what it finds. Its key cannot approve, change or delete anything.',
+      loses: 'OpenBot can no longer send you laptop aid.', element, since, lines, authenticated, notify })
+  ];
 
   // The overview, models.json and universities.json load in parallel; a
   // models.json failure only affects the prices panel and the laptop names,
@@ -1201,7 +1219,7 @@
       const opening = panels.hidden;
       panels.hidden = false;
       showTiles(opening);
-      bot.load();
+      for (const key of keys) key.load();
       updatedLine.textContent = 'Updated ' + at(now);
       refresh.disabled = false;
     }, error => {

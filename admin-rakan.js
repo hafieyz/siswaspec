@@ -226,7 +226,8 @@
         swap: '<path d="M4 8.5h15M15 4.5l4 4-4 4M20 15.5H5M9 11.5l-4 4 4 4"/>',
         next: '<path d="M9 6l6 6-6 6"/>',
         find: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
-        warn: '<path d="M12 3 2 20h20zM12 10v4M12 17h.01"/>'
+        warn: '<path d="M12 3 2 20h20zM12 10v4M12 17h.01"/>',
+        out: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'
       }[shape]}</svg>`;
       return holder;
     }
@@ -247,13 +248,14 @@
       node.rel = 'noopener noreferrer';
       return node;
     }
-    // rows: a box for more than one line.
-    function field(label, value, { hint, type = 'text', rows, ...rest } = {}) {
+    // rows: a box for more than one line. options: a list to choose from, [[key, text], …].
+    function field(label, value, { hint, type = 'text', rows, options, ...rest } = {}) {
       const id = 'rk-' + ++serial;
       const node = element('div', null, 'rk-field');
       const name = element('label', label);
       name.htmlFor = id;
-      const input = Object.assign(element(rows ? 'textarea' : 'input'), { id, ...(rows ? { rows } : { type }), ...rest });
+      const input = Object.assign(element(options ? 'select' : rows ? 'textarea' : 'input'), { id, ...(options ? {} : rows ? { rows } : { type }), ...rest });
+      for (const [key, text] of options || []) input.append(new Option(text, key));
       input.value = value ?? '';
       const error = element('p', null, 'rk-error');
       error.id = id + '-error';
@@ -2077,6 +2079,8 @@
     }
 
     return {
+      // The small parts, for the other cards that wait for the owner (admin-aid.js).
+      kit: { add, icon, badge, button, link, field, choice, group, facts, ask, done, save },
       load,
       jobs,
       glance,

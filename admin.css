@@ -292,10 +292,10 @@ article .link { margin-bottom: -10px; }
 #photos { grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); }
 #photos > article { align-self: start; }
 [data-page="posts"] :is(.notice, h2) { grid-column: 1 / -1; }
-/* OpenBot's key */
-#openbot .body > * + * { margin-top: 14px; }
-#openbot .bot-ask { font-weight: 600; }
-#openbot input { width: 100%; max-width: 560px; font: 400 .9rem/1.4 ui-monospace, monospace; }
+/* OpenBot's keys */
+.botkey .body > * + * { margin-top: 14px; }
+.botkey .bot-ask { font-weight: 600; }
+.botkey input { width: 100%; max-width: 560px; font: 400 .9rem/1.4 ui-monospace, monospace; }
 .bot-do { display: flex; flex-wrap: wrap; gap: 10px; }
 .bot-do button { padding-inline: 16px; }
 .bot-do .danger { border-color: currentColor; }
@@ -399,7 +399,7 @@ td:last-child { font-weight: 700; font-size: 1.1rem; }
 #panels > * { grid-column: span 2; }
 #panels > .wide { grid-column: span 4; }
 #panels > .half { grid-column: span 3; }
-#panels > :is(#alerts, #tiles, #openbot) { grid-column: 1 / -1; }
+#panels > :is(#alerts, #tiles) { grid-column: 1 / -1; }
 #panels > .destination { grid-column: 1 / -1; justify-self: start; margin: 0; }
 #panels section { display: flex; flex-direction: column; min-width: 0; padding: 18px 20px; }
 #panels header { display: flex; align-items: center; gap: 9px; margin-bottom: 14px; }
@@ -523,18 +523,18 @@ td:last-child { font-weight: 700; font-size: 1.1rem; }
 }
 
 /* Shops (admin-rakan.js), and the same cards on Today */
-:is(#rakan, #detail) { --live: light-dark(var(--success), color-mix(in oklch, var(--success) 55%, var(--ink))); --no: light-dark(var(--danger), color-mix(in oklch, var(--danger) 60%, var(--ink))); }
+:is(#rakan, #detail, #aid) { --live: light-dark(var(--success), color-mix(in oklch, var(--success) 55%, var(--ink))); --no: light-dark(var(--danger), color-mix(in oklch, var(--danger) 60%, var(--ink))); }
 #rakan, .rk-body { min-width: 0; }
-#rakan { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+:is(#rakan, #aid) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 #rakan:focus { outline: 0; }
 .rk-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
-:is(#rakan, #detail) .card:not(.notice) { padding: 20px 24px; min-width: 0; }
-:is(#rakan, #detail) h3 { margin: 0; font-size: 1.2rem; }
+:is(#rakan, #detail, #aid) .card:not(.notice) { padding: 20px 24px; min-width: 0; }
+:is(#rakan, #detail, #aid) h3 { margin: 0; font-size: 1.2rem; }
 .rk-title { margin: 0; font-size: 1.5rem; }
 .rk-title:focus, .rk-done:focus { outline: 0; }
-:is(#rakan, #detail) .quiet { color: var(--ink-2); font-size: .875rem; }
-:is(#rakan, #detail) .card > * + * { margin-top: 14px; }
-:is(#rakan, #detail) .rk-head + * { margin-top: 4px; }
+:is(#rakan, #detail, #aid) .quiet { color: var(--ink-2); font-size: .875rem; }
+:is(#rakan, #detail, #aid) .card > * + * { margin-top: 14px; }
+:is(#rakan, #detail, #aid) .rk-head + * { margin-top: 4px; }
 
 .rk-icon { display: inline-grid; flex: none; }
 .rk-icon .icon { width: 18px; height: 18px; }
@@ -547,7 +547,7 @@ td:last-child { font-weight: 700; font-size: 1.1rem; }
 .rk-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .rk-head h3 { min-width: 0; }
 .rk-head > :last-child { flex: none; }
-:is(#rakan, #detail) .badge { white-space: nowrap; }
+:is(#rakan, #detail, #aid) .badge { white-space: nowrap; }
 .rk-toggle { justify-content: flex-start; padding: 0; min-height: 44px; margin-block: -8px; font: inherit; letter-spacing: inherit; text-align: left; }
 .rk-toggle::after { content: ""; flex: none; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
 .rk-toggle[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
@@ -555,26 +555,26 @@ td:last-child { font-weight: 700; font-size: 1.1rem; }
 .rk-inside > * + * { margin-top: 14px; }
 .rk-note { padding: 10px 12px; border-radius: 8px; background: var(--paper-2); font-size: .9rem; font-weight: 600; }
 
-:is(#rakan, #detail) dl { margin: 0; font-size: .9375rem; }
-:is(#rakan, #detail) dl > div { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 12px; padding: 9px 0; border-top: 1px solid var(--rule); }
-:is(#rakan, #detail) dt { color: var(--ink-2); }
-:is(#rakan, #detail) dd { margin: 0; }
-:is(#rakan, #detail) dd .link { display: flex; align-items: center; width: fit-content; min-height: 44px; margin-bottom: -10px; }
-:is(#rakan, #detail) .link { font-size: .9rem; font-weight: 600; color: var(--accent-deep); text-decoration: underline; text-underline-offset: 3px; }
-:is(#rakan, #detail) .link.danger { color: var(--no); }
+:is(#rakan, #detail, #aid) dl { margin: 0; font-size: .9375rem; }
+:is(#rakan, #detail, #aid) dl > div { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 12px; padding: 9px 0; border-top: 1px solid var(--rule); }
+:is(#rakan, #detail, #aid) dt { color: var(--ink-2); }
+:is(#rakan, #detail, #aid) dd { margin: 0; }
+:is(#rakan, #detail, #aid) dd .link { display: flex; align-items: center; width: fit-content; min-height: 44px; margin-bottom: -10px; }
+:is(#rakan, #detail, #aid) .link { font-size: .9rem; font-weight: 600; color: var(--accent-deep); text-decoration: underline; text-underline-offset: 3px; }
+:is(#rakan, #detail, #aid) .link.danger { color: var(--no); }
 
-:is(#rakan, #detail) fieldset { min-width: 0; margin-inline: 0; padding: 0; border: 0; }
-:is(#rakan, #detail) legend { padding: 0; font-weight: 600; font-size: .9375rem; }
+:is(#rakan, #detail, #aid) fieldset { min-width: 0; margin-inline: 0; padding: 0; border: 0; }
+:is(#rakan, #detail, #aid) legend { padding: 0; font-weight: 600; font-size: .9375rem; }
 .rk-tick { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; font-weight: 400; cursor: pointer; }
 .rk-tick input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent-deep); }
 .rk-field { display: grid; align-content: start; gap: 5px; min-width: 0; }
 fieldset .rk-field + .rk-field, fieldset .rk-field { margin-top: 10px; }
 .rk-field label { margin: 0; font-size: .9rem; }
 .rk-field small { color: var(--ink-2); font-size: .8125rem; }
-:is(#rakan, #detail) select { width: 100%; min-width: 0; height: 50px; padding: 0 12px; border: 1px solid color-mix(in oklch, var(--control-border) 65%, var(--rule)); border-radius: 9px; background: var(--card); color: var(--ink); font: inherit; text-overflow: ellipsis; }
-:is(#rakan, #detail) input[type="file"] { padding: 11px; font-size: .9rem; }
-:is(#rakan, #detail) :is(input, select)[aria-invalid] { border-color: var(--no); }
-:is(#rakan, #detail) input:disabled { opacity: .55; cursor: not-allowed; }
+:is(#rakan, #detail, #aid) select { width: 100%; min-width: 0; height: 50px; padding: 0 12px; border: 1px solid color-mix(in oklch, var(--control-border) 65%, var(--rule)); border-radius: 9px; background: var(--card); color: var(--ink); font: inherit; text-overflow: ellipsis; }
+:is(#rakan, #detail, #aid) input[type="file"] { padding: 11px; font-size: .9rem; }
+:is(#rakan, #detail, #aid) :is(input, select)[aria-invalid] { border-color: var(--no); }
+:is(#rakan, #detail, #aid) input:disabled { opacity: .55; cursor: not-allowed; }
 .rk-error { color: var(--no); font-size: .875rem; font-weight: 600; }
 .rk-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .rk-where { font-size: .9rem; font-weight: 600; }
@@ -592,8 +592,8 @@ fieldset .rk-field + .rk-field, fieldset .rk-field { margin-top: 10px; }
 .rk-differs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin: 0; color: var(--ink-2); font-size: .875rem; }
 .rk-differs:empty { display: none; }
 .rk-differs .link { min-height: 44px; margin: 0; padding: 0; }
-:is(#rakan, #detail) .rk-request dl > div { align-items: baseline; }
-:is(#rakan, #detail) .rk-request dd a.link { display: inline-flex; margin-block: -11px; }
+:is(#rakan, #detail, #aid) .rk-request dl > div { align-items: baseline; }
+:is(#rakan, #detail, #aid) .rk-request dd a.link { display: inline-flex; margin-block: -11px; }
 .rk-calls > p { margin: 0; }
 .rk-calls > p + p { margin-top: 6px; }
 #rakan .rk-moved { margin: 0; }
@@ -605,7 +605,7 @@ fieldset .rk-field + .rk-field, fieldset .rk-field { margin-top: 10px; }
 .rk-acts .outline, .rk-acts .primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: auto; min-height: 46px; margin: 0; padding: 7px 17px; border-radius: 9px; font-size: .9rem; font-weight: 600; text-decoration: none; }
 .rk-acts a.outline { color: var(--ink); }
 .rk-acts .danger { border-color: currentColor; }
-:is(#rakan, #detail) button:disabled { cursor: not-allowed; }
+:is(#rakan, #detail, #aid) button:disabled { cursor: not-allowed; }
 .rk-ask { padding-top: 14px; border-top: 1px solid var(--rule); }
 .rk-ask > * + * { margin-top: 12px; }
 .rk-ask > p { font-weight: 600; }
@@ -641,25 +641,25 @@ fieldset .rk-field + .rk-field, fieldset .rk-field { margin-top: 10px; }
 .rk-photos small { color: var(--ink-2); font-size: .8125rem; }
 .rk-zoom { display: block; }
 .rk-diff { width: 100%; border-collapse: collapse; font-size: .9rem; }
-:is(#rakan, #detail) .rk-diff :is(th, td) { padding: 10px 10px 10px 0; border: 0; border-bottom: 1px solid var(--rule); background: none; color: var(--ink); font-size: inherit; letter-spacing: 0; text-align: left; text-transform: none; vertical-align: top; white-space: normal; overflow-wrap: anywhere; }
-:is(#rakan, #detail) .rk-diff thead th { color: var(--ink-2); font-weight: 600; }
-:is(#rakan, #detail) .rk-diff td { width: 30%; font-weight: 400; }
-:is(#rakan, #detail) .rk-diff tbody th { font-weight: 400; }
+:is(#rakan, #detail, #aid) .rk-diff :is(th, td) { padding: 10px 10px 10px 0; border: 0; border-bottom: 1px solid var(--rule); background: none; color: var(--ink); font-size: inherit; letter-spacing: 0; text-align: left; text-transform: none; vertical-align: top; white-space: normal; overflow-wrap: anywhere; }
+:is(#rakan, #detail, #aid) .rk-diff thead th { color: var(--ink-2); font-weight: 600; }
+:is(#rakan, #detail, #aid) .rk-diff td { width: 30%; font-weight: 400; }
+:is(#rakan, #detail, #aid) .rk-diff tbody th { font-weight: 400; }
 .rk-diff small { display: block; font-weight: 600; }
 .rk-diff b { display: inline-block; padding: 1px 5px; margin-left: -5px; border-radius: 5px; background: var(--accent-wash); font-weight: 600; }
 /* A shop's new links, to open one by one. */
-:is(#rakan, #detail) h4:has(+ .rk-tocheck) { margin: 0 0 4px; font-size: 1rem; }
+:is(#rakan, #detail, #aid) h4:has(+ .rk-tocheck) { margin: 0 0 4px; font-size: 1rem; }
 .rk-tocheck { margin: 0; padding: 0; list-style: none; }
 .rk-tocheck li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--rule); }
 .rk-tocheck svg { width: 20px; height: 20px; color: var(--ink-2); }
-:is(#rakan, #detail) .rk-tocheck .link { display: block; min-height: 44px; box-sizing: border-box; margin: 0; padding: 14px 0 4px; font-size: 1rem; overflow-wrap: anywhere; }
+:is(#rakan, #detail, #aid) .rk-tocheck .link { display: block; min-height: 44px; box-sizing: border-box; margin: 0; padding: 14px 0 4px; font-size: 1rem; overflow-wrap: anywhere; }
 .rk-tocheck small { display: block; color: var(--ink-2); font-size: .8125rem; }
 .rk-tocheck + p { margin: 10px 0 0; }
 .rk-inside > .link { display: inline-flex; align-items: center; min-height: 44px; }
 .rk-cover { font-size: .875rem; font-weight: 600; }
 
-:is(#rakan, #detail) .rk-empty { padding: 28px 24px; text-align: center; }
-:is(#rakan, #detail) .rk-empty > * + * { margin-top: 8px; }
+:is(#rakan, #detail, #aid) .rk-empty { padding: 28px 24px; text-align: center; }
+:is(#rakan, #detail, #aid) .rk-empty > * + * { margin-top: 8px; }
 .rk-empty img { display: block; margin: 0 auto; transform-origin: 50% 100%; }
 .rk-empty p { max-width: 32rem; margin-inline: auto; color: var(--ink-2); }
 .rk-empty .link { display: inline-flex; align-items: center; min-height: 44px; }
@@ -668,9 +668,9 @@ fieldset .rk-field + .rk-field, fieldset .rk-field { margin-top: 10px; }
 .rk-loading i:first-of-type { height: 52px; width: min(100%, 620px); }
 
 @media (max-width: 680px) {
-  :is(#rakan, #detail) .card:not(.notice) { padding: 18px; }
+  :is(#rakan, #detail, #aid) .card:not(.notice) { padding: 18px; }
   .rk-pair { grid-template-columns: minmax(0, 1fr); }
-  :is(#rakan, #detail) dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  :is(#rakan, #detail, #aid) dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
 @media (max-width: 480px) {
   .rk-acts > .outline, .rk-acts > .primary { flex: 1 1 100%; }
@@ -727,8 +727,8 @@ fieldset .rk-field + .rk-field, fieldset .rk-field { margin-top: 10px; }
 .rk-step .rk-tick { font-weight: 600; }
 /* While a card asks "are you sure", its other buttons step aside. */
 .rk-ask:not([hidden]) ~ .rk-decide { display: none; }
-:is(#rakan, #detail) .celebrate { padding: 14px 0 4px; border: 0; background: none; }
-:is(#rakan, #detail) .celebrate p { margin-bottom: 0; }
+:is(#rakan, #detail, #aid) .celebrate { padding: 14px 0 4px; border: 0; background: none; }
+:is(#rakan, #detail, #aid) .celebrate p { margin-bottom: 0; }
 
 /* Today (admin-today.js) */
 .td-hello { display: flex; align-items: center; gap: 18px; margin-bottom: 18px; }
@@ -764,8 +764,8 @@ fieldset .rk-field + .rk-field, fieldset .rk-field { margin-top: 10px; }
 #work { display: grid; grid-template-columns: minmax(290px, 380px) minmax(0, 1fr); align-items: start; gap: 18px; }
 /* The list stays in view beside a long card, and scrolls by itself if it must. */
 #queue-side { position: sticky; top: 0; min-width: 0; max-height: 100vh; max-height: 100svh; margin: -14px -6px; padding: 14px 6px; overflow: auto; }
-#queue-filter { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(4, 1fr); padding: 4px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper-2); }
-#queue-filter::before { content: ""; position: absolute; z-index: -1; top: 4px; left: 4px; width: calc((100% - 8px) / 4); height: calc(100% - 8px); border-radius: 9px; background: light-dark(var(--card), oklch(38% .014 78)); box-shadow: 0 1px 3px oklch(24% .02 68 / .18); transform: translateX(calc(var(--at, 0) * 100%)); }
+#queue-filter { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(5, 1fr); padding: 4px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper-2); }
+#queue-filter::before { content: ""; position: absolute; z-index: -1; top: 4px; left: 4px; width: calc((100% - 8px) / 5); height: calc(100% - 8px); border-radius: 9px; background: light-dark(var(--card), oklch(38% .014 78)); box-shadow: 0 1px 3px oklch(24% .02 68 / .18); transform: translateX(calc(var(--at, 0) * 100%)); }
 #queue-filter button { color: var(--ink-2); }
 #queue-filter [aria-pressed="true"] { color: var(--ink); }
 #queue, #ideas ul { margin: 0; padding: 0; list-style: none; }
@@ -789,7 +789,7 @@ fieldset .rk-field + .rk-field, fieldset .rk-field { margin-top: 10px; }
 #detail:focus { outline: 0; }
 #detail-close, #shade { display: none; }
 #detail-card { padding: 20px 22px; }
-:is(#rakan, #detail) #detail-card > .card { padding: 0; border: 0; border-radius: 0; background: none; overflow: visible; }
+:is(#rakan, #detail, #aid) #detail-card > .card { padding: 0; border: 0; border-radius: 0; background: none; overflow: visible; }
 #detail-card > .card > * + * { margin-top: 14px; }
 #detail-card .rk-toggle { display: block; min-height: 0; margin: 0; }
 #detail-card .rk-toggle::after { content: none; }
@@ -831,8 +831,9 @@ fieldset .rk-field + .rk-field, fieldset .rk-field { margin-top: 10px; }
   .brand span { position: static; width: auto; height: auto; clip-path: none; }
   .rail-end { display: flex; gap: 4px; margin: 0; }
   .rail-end button { width: 44px; min-height: 44px; }
-  #menu { --row: 54px; position: fixed; z-index: 15; inset: auto 0 0; grid-template-columns: repeat(5, 1fr); gap: 0; padding: 6px 8px max(6px, env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); background: var(--card); }
-  #menu::before { top: 6px; left: 8px; width: calc((100% - 16px) / 5); transform: translateX(calc(var(--at, 0) * 100%)); }
+  #menu { --row: 54px; --side: 8px; position: fixed; z-index: 15; inset: auto 0 0; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; padding: 6px var(--side) max(6px, env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); background: var(--card); }
+  #menu::before { top: 6px; left: var(--side); width: calc((100% - 2 * var(--side)) / 6); transform: translateX(calc(var(--at, 0) * 100%)); }
+  @media (max-width: 340px) { #menu { --side: 2px; } } /* six names */
   #menu a { flex-direction: column; justify-content: center; gap: 2px; font-size: .8rem; }
   #menu a > span:not(#due) { position: static; width: auto; height: auto; clip-path: none; }
   #due { right: calc(50% - 26px); }
@@ -891,10 +892,10 @@ fieldset .rk-field + .rk-field, fieldset .rk-field { margin-top: 10px; }
 @keyframes td-slide { from { opacity: 0; transform: translateX(18px); } }
 
 /* ---- Shops: the list, and one shop in four tabs ---- */
-#shops-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; margin-bottom: 16px; }
-#shops-top h1 { margin: 0; }
-#shop-add { width: auto; min-height: 46px; border-radius: 9px; font-size: .9rem; font-weight: 600; }
-#shop-add[hidden] { display: none; }
+:is(#shops-top, #aid-top) { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; margin-bottom: 16px; }
+:is(#shops-top, #aid-top) h1 { margin: 0; }
+:is(#shop-add, #aid-add) { width: auto; min-height: 46px; border-radius: 9px; font-size: .9rem; font-weight: 600; }
+:is(#shop-add, #aid-add)[hidden] { display: none; }
 #shops-top.inside { position: absolute; width: 1px; height: 1px; min-height: 0; margin: 0; overflow: hidden; clip-path: inset(50%); }
 
 .rk-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
@@ -908,9 +909,9 @@ fieldset .rk-field + .rk-field, fieldset .rk-field { margin-top: 10px; }
 :is(.rk-filter, .rk-tabs, .tabs) :is([aria-pressed="true"], [aria-selected="true"]) { background: light-dark(var(--card), oklch(38% .014 78)); box-shadow: 0 1px 3px oklch(24% .02 68 / .18); }
 :is(.rk-filter, .rk-tabs, .tabs) button:focus-visible { outline-offset: -3px; }
 
-:is(#rakan, #detail) .rk-partners.card { padding: 0; overflow: hidden; }
+:is(#rakan, #detail, #aid) .rk-partners.card { padding: 0; overflow: hidden; }
 .rk-open { display: grid; grid-template-columns: minmax(0, 1.3fr) 8.5rem minmax(0, 1.2fr) 6.5rem auto; align-items: center; gap: 6px 16px; width: 100%; min-height: 72px; padding: 12px 18px; border-radius: 0; text-align: left; }
-:is(#rakan, #detail) .rk-partners > .rk-open { margin: 0; }
+:is(#rakan, #detail, #aid) .rk-partners > .rk-open { margin: 0; }
 .rk-open + .rk-open { border-top: 1px solid var(--rule); }
 .rk-open:hover { background: var(--paper-2); }
 .rk-open:focus-visible { outline-offset: -3px; }
@@ -961,7 +962,7 @@ fieldset .rk-field + .rk-field, fieldset .rk-field { margin-top: 10px; }
 .rk-side { display: grid; gap: 14px; }
 .rk-see { position: sticky; top: 24px; display: grid; gap: 10px; }
 .rk-up { align-self: center; color: var(--live); font-size: .875rem; font-weight: 600; }
-:is(#rakan, #detail) .rk-versus > div { grid-template-columns: 6rem minmax(0, 1fr); align-items: center; padding: 8px 0; border: 0; }
+:is(#rakan, #detail, #aid) .rk-versus > div { grid-template-columns: 6rem minmax(0, 1fr); align-items: center; padding: 8px 0; border: 0; }
 .rk-versus dd { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: 5px; }
 .rk-versus dd > span { align-self: center; margin-right: 8px; }
 .rk-versus i { display: block; height: 10px; border-radius: 9px; background: var(--accent); }

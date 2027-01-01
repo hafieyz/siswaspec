@@ -39,6 +39,7 @@ function fakeApi(over = {}) {
     if (p === 'login') { api.signedIn = true; return route.fulfill({ status: 204 }); }
     if (!api.signedIn) return json(route, 401, {});
     if (p === 'session') return json(route, 200, { expiresAt: '2026-12-24T10:00:00Z' });
+    if (p === 'aid') return json(route, 200, { aids: [], waiting: [], lastSeen: null });
     if (p === 'posts' || p === 'log') return json(route, 200, []);
     if (p === 'photos') return json(route, 200, { waiting: [], approved: [] });
     if (p === 'overview') return json(route, 200, OVERVIEW);
