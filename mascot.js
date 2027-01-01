@@ -1,6 +1,7 @@
 /* The mascot on an otherwise empty page (owner, 2026-12-25): the tips on
-   Tanya Komuniti, Bandingkan without laptops, the empty podium and 404, and
-   beside the next step on a partner shop's page (rakan-shop.js).
+   Tanya Komuniti, Bandingkan without laptops, the empty podium and 404,
+   beside the next step on a partner shop's page (rakan-shop.js), and on the
+   map of Bantuan Laptop (aid-map.js).
    Utama and Jadi Rakan have their own player (src/lib/siswa-motion.ts); this
    one is small, needs no build step and loads only one mood.
 
@@ -180,13 +181,15 @@
         const pal = tap.closest('.empty-pal'), say = pal.querySelector('.empty-pal-say');
         if (say) { // the one on Tanya Komuniti speaks through tips-strip.js
             const lines = JSON.parse(pal.dataset.lines);
-            say.textContent = lines[(lines.indexOf(say.textContent) + 1) % lines.length];
-            again(say, 'is-new');
+            if (lines.length) { // on Bantuan Laptop he has one line, about the state one chose
+                say.textContent = lines[(lines.indexOf(say.textContent) + 1) % lines.length];
+                again(say, 'is-new');
+            }
         }
         hop(pal);
     });
 
     // Pages without app.js (404) have theirs in the markup; app.js hands over its own.
-    window.Mascot = { watch: pal => seen.observe(pal), hop };
+    window.Mascot = { watch: pal => seen.observe(pal), hop, play }; // play: aid-map.js
     if (document.body.classList.contains('not-found')) document.querySelectorAll('.empty-pal').forEach(pal => seen.observe(pal));
 })();

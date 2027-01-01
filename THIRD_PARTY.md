@@ -49,6 +49,12 @@ similar); paid components only with the owner's approval.
 | Icons8 Shopee, Lazada and WhatsApp icons (100px PNG) | https://icons8.com | Icons8 free licence: a visible link to Icons8 is required, so the footer reads "Ikon oleh Icons8" / "Icons by Icons8" linking to https://icons8.com. Do not hide or remove it while these icons are used | `assets/icons/`: shop links and WhatsApp buttons (`app.shopIcon`), Teroka shop chips (docs/specs/shop-icons.md) |
 | Simple Icons 16.42.0: Facebook, Instagram, Threads and TikTok | https://github.com/simple-icons/simple-icons | CC0-1.0 (the shapes). The marks belong to their owners: used only for a link to an account there, in one colour, not changed | `shop-links.js`, links on partner cards (docs/specs/shop-links.md) |
 
+## Map data
+
+| Name | Source | Licence | Where used |
+|------|--------|---------|------------|
+| Natural Earth 1:10m, states and provinces | https://www.naturalearthdata.com | Public domain (no credit required) | `aid-shapes.js`, the outlines of the 16 states on Bantuan Laptop, made simpler. The state pictures in `aid-icons.js` are our own: no flags or coats of arms |
+
 ## Outside services loaded by the page
 
 | Name | Source | Terms | Where used |
