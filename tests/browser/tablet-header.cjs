@@ -35,7 +35,7 @@ async function header(browser, lang) {
   await t.p.setViewportSize({ width: 740, height: 800 });
   await t.p.click('.menu-toggle');
   const open = await t.p.evaluate(() => [...document.querySelectorAll('#nav-tabs .nav-tab')].filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect()).map((r) => r.height));
-  check(open.length === 7 && open.every((h) => h >= 44), `${lang} 740px: the menu opens with all seven pages (${open})`);
+  check(open.length === 8 && open.every((h) => h >= 44), `${lang} 740px: the menu opens with all eight pages (${open})`);
   check(await t.p.getAttribute('.menu-toggle', 'aria-expanded') === 'true', `${lang} 740px: the menu button says it is open`);
   await t.p.click('#tab-explore');
   await t.p.waitForTimeout(600);

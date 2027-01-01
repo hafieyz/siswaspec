@@ -143,7 +143,9 @@ const PARTS = {
     check(await settled(p, ''), 'choose: again on the same state is all states');
     for (const n of ['Sabah', 'Kedah', 'Johor']) { await p.mouse.click(...await land(p, n)); await p.waitForTimeout(140); }
     check(await settled(p, 'Johor') && await stands(p, 'Johor') && /^Johor/.test(await says(p)), 'choose: three quick clicks end at the last one');
-    await p.setViewportSize({ width: 390, height: 900 }); await p.waitForTimeout(500);
+    await p.setViewportSize({ width: 390, height: 900 }); await p.waitForTimeout(150);
+    check(!(await p.evaluate(() => document.getAnimations().some((a) => ['aid-rise', 'aid-fade', 'aid-sail'].includes(a.animationName)))), 'choose: on another width the map is there at once, without coming in again');
+    await p.waitForTimeout(350);
     check(await stands(p, 'Johor') && await home(p) === 'Johor', 'choose: and he is still there on the narrow map');
     check(!p.api.urls.some((u) => /johor|perlis|sarawak|kedah|sabah/i.test(u)), 'choose: no request has the home state');
     await close(p, 'choose');
@@ -216,6 +218,7 @@ const PARTS = {
       await tab.close();
     }
     check(await until(() => p.api.posts.length >= 2) && same(p.api.posts, [`${ID(2)}/tap/page`, `${ID(2)}/tap/whatsapp`]), `taps: one of each (${p.api.posts})`);
+    check(!p.api.urls.some((u) => /railway\.app/.test(u) && /sarawak/i.test(u)), 'taps: without the home state');
     const sent = decodeURIComponent((await c.locator('.aid-share').getAttribute('href')).replace('https://wa.me/?text=', ''));
     check(sent === 'Komputer Riba Sarawak (Sarawak): Baucar RM3,000. Tutup 5 Januari 2027.\nMohon di laman rasmi: https://www.contoh.gov.my/laptop/2\nLagi bantuan laptop: https://siswaspecs.com/#/bantuan', `taps: the message (${sent})`);
 
