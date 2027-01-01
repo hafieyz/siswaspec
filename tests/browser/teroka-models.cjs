@@ -33,10 +33,10 @@ async function load(browser, width) {
   const browser = await chromium.launch();
   const { ctx, p, requested, cheapest } = await load(browser, 360);
   check(!requested.some((u) => u.includes('model-specs.json')), 'clean names are not downloaded until the Model tab opens');
-  await p.click('#subtab-models');
+  await p.evaluate(() => app.switchTab('explore', 'models'));
   await p.waitForSelector('#model-grid .model-card'); await p.waitForTimeout(800);
   check(requested.filter((u) => u.includes('model-specs.json')).length === 1, 'opening the Model tab downloads them once');
-  await p.click('#subtab-reviews'); await p.click('#subtab-models'); await p.waitForTimeout(300);
+  await p.evaluate(() => app.switchTab('explore', 'reviews')); await p.evaluate(() => app.switchTab('explore', 'models')); await p.waitForTimeout(300);
   check(requested.filter((u) => u.includes('model-specs.json')).length === 1, 'reopening the tab does not download them again');
 
   const rows = await p.$$eval('#model-grid .model-card', (els) => els.slice(0, 12).map((e) => ({
@@ -101,15 +101,15 @@ async function load(browser, width) {
     const r = await load(browser, 360);
     let n = 0;
     await r.ctx.route(/model-specs\.json/, (rt) => (++n === 1 ? rt.fulfill({ status: 500, body: 'x' }) : rt.continue()));
-    await r.p.click('#subtab-models'); await r.p.waitForTimeout(600);
-    await r.p.click('#subtab-reviews'); await r.p.click('#subtab-models'); await r.p.waitForTimeout(800);
+    await r.p.evaluate(() => app.switchTab('explore', 'models')); await r.p.waitForTimeout(600);
+    await r.p.evaluate(() => app.switchTab('explore', 'reviews')); await r.p.evaluate(() => app.switchTab('explore', 'models')); await r.p.waitForTimeout(800);
     check(n === 2 && await r.p.evaluate(() => Object.keys(app.state.modelDisplayNames || {}).length > 0), 'a failed clean-name download is retried on the next visit');
     await r.ctx.close();
   }
 
   // Desktop: grid of cards with the big button, clean names too.
   const d = await load(browser, 1366);
-  await d.p.click('#subtab-models'); await d.p.waitForSelector('#model-grid .model-card'); await d.p.waitForTimeout(800);
+  await d.p.evaluate(() => app.switchTab('explore', 'models')); await d.p.waitForSelector('#model-grid .model-card'); await d.p.waitForTimeout(800);
   const dk = await d.p.$eval('#model-grid .model-card-link', (e) => ({ cta: e.querySelector('.model-cta').innerText.trim() === 'Lihat di Shopee', cue: !e.querySelector('.model-cta svg') && !!e.querySelector('.model-cta img.shop-icon[src$="/assets/icons/shopee.png"]') }));
   check(dk.cta && dk.cue, 'desktop: cards keep "Lihat di Shopee", with the Shopee logo and no line icon');
   await d.ctx.close();

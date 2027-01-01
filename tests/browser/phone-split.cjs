@@ -45,7 +45,7 @@ async function page(browser, width) {
 
   await phone.p.keyboard.press('Escape');
   await phone.p.evaluate(() => { app.switchTab('explore'); });
-  await phone.p.click('#subtab-models');
+  await phone.p.evaluate(() => app.switchTab('explore', 'models'));
   await phone.p.waitForSelector('#pane-models .model-card a.model-cta', { timeout: 5000 });
   const [popup] = await Promise.all([
     phone.ctx.waitForEvent('page', { timeout: 3000 }).catch(() => null),

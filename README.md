@@ -53,17 +53,16 @@ Routing guna hash (`#/explore/models`, `#/qa/<id>`); URL ialah sumber kebenaran
 untuk view yang dipapar (`applyRoute`).
 
 1. **Utama** (`#/dashboard`): hero dengan maskot, kotak Tanya (AI advisor), chip contoh dan jalur ulasan. Di desktop (900px ke atas) dua lajur: tajuk dan kotak Tanya di kiri, maskot di kanan. Maskot bertindak balas dengan gelembung kata (salam, tanya bajet, "Saya dengar…"); di telefon gelembung duduk di atas topi graduan maskot. Bila advisor tak tersedia atau had harian AI dicapai, butang "Cuba Quick Match" ganti kotak itu, di desktop dan telefon, dengan satu baris sebab
-2. **Teroka** (`#/explore`): tiga pane.
-   - **Ulasan Graduan**: grid kad, carian, tapis kategori/jenama/bajet, 5 mod sort. Di telefon, penapis dalam bottom sheet "Tapis"; di desktop (1100px ke atas) dua baris tiga lajur
-   - **Kedai Berdekatan**: peta Leaflet (tile OSM) dan senarai 84 kedai
-   - **Cari Model**: listing Shopee dan Lazada, tapis ikut kedai, harga dan umur harga dipapar
-   - `#/explore` tanpa pane dibuka pada Ulasan, kecuali bila API menjawab dengan 0 ulasan: Cari Model dibuka supaya paparan pertama ada laptop. Pane yang dipilih pelawat (klik atau pautan seperti `#/explore/reviews`) sentiasa menang
+2. **Ulasan Graduan** (`#/explore`): grid kad, carian, tapis kategori/jenama/bajet, 5 mod sort. Di telefon, penapis dalam bottom sheet "Tapis"; di desktop (1100px ke atas) dua baris tiga lajur
+   - **Kedai Berdekatan** (`#/explore/shops`): peta Leaflet (tile OSM) dan senarai 84 kedai
+   - **Cari Model** (`#/explore/models`, menu Cari Laptop): listing Shopee dan Lazada, tapis ikut kedai, harga dan umur harga dipapar
+   - Tiga halaman ini dahulu tab di bawah "Teroka" dan masih berkongsi `#view-explore`. Susunan menu: `docs/specs/menu.md`
 3. **Quick Match** (`#/quickmatch`): wizard 3 langkah, keluar top 3 dengan skor kesesuaian. Bajet ialah **tapisan keras**, bukan pemberat: apa-apa di atas bajet dikeluarkan sebelum pemarkahan
 4. **Bandingkan** (`#/compare`): sehingga 3 laptop side-by-side, boleh dikongsi melalui pautan
 5. **Leaderboard** (`#/leaderboard`): podium top 3, statistik, Leaderboard universiti. Skor `(count x 3) + (helpful x 2) + (avgRating x 10)`, formula didedah pada UI, ambang sampel minimum 3 sumbangan (`LEADERBOARD_MIN_SAMPLE`); kedudukan 1–10 dipapar, selebihnya di bawah "Lihat semua universiti". Bila belum ada ulasan, baris statistik (0, 0, –) disembunyikan dan kad "Belum ada ulasan graduan" yang ajak berkongsi
 6. **Kongsi** (`#/share`, menu Komuniti): borang 3 langkah untuk ulasan laptop, star rating. Selepas dihantar: ucapan terima kasih dengan kad ulasan (`celebrate.js`)
 7. **Q&A** (`#/qa`, menu Komuniti): soal jawab komuniti per kategori, dengan 6 tip pelajar baharu yang bergerak di atas senarai soalan
-8. **Bantuan Laptop** (`#/bantuan`, menu Komuniti): bantuan laptop untuk pelajar IPT, seluruh Malaysia dan setiap negeri, yang dibuka sekarang di atas. Pelajar pilih negeri asal pada peta; pilihan itu kekal dalam pelayar. OpenBot menghantar cadangan, dan hanya yang diluluskan di `/admin` dipaparkan. Spesifikasi: `docs/specs/laptop-aid.md`
+8. **Bantuan Laptop** (`#/bantuan`): bantuan laptop untuk pelajar IPT, seluruh Malaysia dan setiap negeri, yang dibuka sekarang di atas. Pelajar pilih negeri asal pada peta; pilihan itu kekal dalam pelayar. OpenBot menghantar cadangan, dan hanya yang diluluskan di `/admin` dipaparkan. Spesifikasi: `docs/specs/laptop-aid.md`
 
 Halaman kedai rakan (`/rakan`: `rakan.html`, `rakan-shop.js`, `rakan-common.js`) berasingan daripada portal pelajar: kedai log masuk, isi halaman mereka, dan minta perubahan. Tiada dalam menu pelajar atau Google. API di bawah `/rakan-api/`, dihantar melalui `netlify.toml`. Kelulusan dan permintaan diurus di `/admin`: yang menunggu di Today, semuanya di Shops.
 

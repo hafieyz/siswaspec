@@ -60,7 +60,7 @@ const hits = (text) => text.split('\n').filter((l) => /afiliat|affiliat|komisen|
     await scan('Utama');
     for (const tab of ['leaderboard', 'quickmatch', 'compare', 'share', 'qa']) { await p.evaluate((t) => app.switchTab(t), tab); await p.waitForTimeout(300); await scan(tab); }
     await p.evaluate(() => app.switchTab('explore'));
-    for (const sub of ['reviews', 'models', 'shops']) { await p.click('#subtab-' + sub); await p.waitForTimeout(800); await scan('Teroka/' + sub); }
+    for (const sub of ['reviews', 'models', 'shops']) { await p.evaluate((s) => app.switchTab('explore', s), sub); await p.waitForTimeout(800); await scan('Teroka/' + sub); }
 
     // AI answer cards (with "Kenapa ini" open) and Quick Match results.
     await p.evaluate((c) => {

@@ -74,7 +74,7 @@ async function axe(p) {
     await p.fill('#hero-input', '');
 
     // Desktop targets.
-    const sizes = await p.evaluate(() => ({ tabs: [...document.querySelectorAll('#nav-tabs > .nav-tab:not(.hidden), #nav-komuniti-toggle')].map((t) => Math.round(t.getBoundingClientRect().height)) }));
+    const sizes = await p.evaluate(() => ({ tabs: [...document.querySelectorAll('#nav-tabs > .nav-tab:not(.hidden), .nav-group-toggle')].map((t) => Math.round(t.getBoundingClientRect().height)) }));
     check(sizes.tabs.every((h) => h >= 40), `desktop nav tabs are at least 40px tall (${sizes.tabs.join(', ')})`);
 
     // Theme toggle at the right edge of the header.

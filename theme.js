@@ -79,6 +79,9 @@
     // other than app.ROUTES match no rule and leave Utama.
     var first = /^#\/(explore|share|quickmatch|compare|qa|bantuan|leaderboard)(\/|$)/.exec(window.location.hash);
     if (first) document.documentElement.setAttribute('data-first', first[1]);
+    // Kedai Berdekatan and Cari Model share the #/explore view.
+    var pane = /^#\/explore\/(shops|models)(\/|$)/.exec(window.location.hash);
+    if (pane) document.documentElement.setAttribute('data-first', 'explore ' + pane[1]);
 
     // Exposed so app.js can drive the toggle without duplicating any of the
     // storage guards or the theme-color bookkeeping above.

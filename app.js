@@ -87,7 +87,7 @@ const app = {
     openPeerReviews: function(p) {
         if (!p || !p.category) return;
         this.switchTab('explore', 'reviews');
-        this.switchSubtab('reviews', { silent: true });
+        this.switchSubtab('reviews');
         ReviewFilter.only({ text: p.scope === 'course' && p.label ? p.label : '', category: p.category });
     },
 
@@ -212,10 +212,9 @@ const app = {
             const arg = el.getAttribute('data-arg');
 
             switch (act) {
-                case 'tab': this.switchTab(arg); break;
+                case 'tab': this.switchTab(arg, el.getAttribute('data-sub')); break;
                 case 'reload-data': this.reloadData(); break;
                 case 'aid-retry': this.retryAid(); break;
-                case 'subtab': this.switchSubtab(arg); break;
                 case 'listing-compare': this.toggleListingCompare(el.getAttribute('data-id')); break;
                 case 'shop-focus': this.focusShop(el.getAttribute('data-id')); break;
                 case 'shop-locate': this.locateMe(); break;
@@ -783,7 +782,6 @@ const app = {
             }
             this.renderAll();
             if (typeof QmShare !== 'undefined') QmShare.dataReady();
-            this.applyDefaultSubtab();
             if (subs) {
                 // A shared #/compare link may name reviews that only the API
                 // knows. Now that the real data is in, resolve it.
@@ -825,61 +823,23 @@ const app = {
         ]);
     },
 
-    // --- Teroka sub-panes: kedai + model ---------------------------------
+    // --- Ulasan Graduan, Kedai Berdekatan, Cari Model ---------------------
     //
-    // Both datasets are Shape B: plain JSON files in the repo, refreshed by a
+    // Three pages of the menu that share #view-explore (docs/specs/menu.md).
+    // Shops and models are Shape B: plain JSON files in the repo, refreshed by a
     // daily cron outside the product. Reference data that changes once a day has
     // no business costing an API request, and this keeps the map working even if
     // the API is down.
+    PANES: ['reviews', 'shops', 'models'],
 
-    // `silent` is set when the call came FROM the router. Without it, writing the
-    // hash here would fire hashchange, which re-enters applyRoute and calls this
-    // again -- a loop that also stamps a duplicate history entry on every click.
-    switchSubtab: function(name, opts) {
-        const silent = !!(opts && opts.silent);
-        // A click or a link that names a pane is the visitor's choice, and it
-        // wins over the default below (site audit, D1). Only the default
-        // itself passes auto.
-        if (!(opts && opts.auto)) this._subtabChosen = true;
-        const panes = { reviews: 'pane-reviews', shops: 'pane-shops', models: 'pane-models' };
-        if (!panes[name]) name = 'reviews';
-
-        Object.keys(panes).forEach(k => {
-            const pane = document.getElementById(panes[k]);
-            const btn = document.getElementById('subtab-' + k);
-            const on = (k === name);
-            if (pane) pane.classList.toggle('hidden', !on);
-            if (btn) {
-                btn.classList.toggle('active', on);
-                btn.setAttribute('aria-selected', on ? 'true' : 'false');
-            }
-        });
-
+    // Shows one of the three. The address is the router's job (switchTab).
+    switchSubtab: function(name) {
+        if (!this.PANES.includes(name)) name = 'reviews';
+        this.PANES.forEach(k => document.getElementById('pane-' + k).classList.toggle('hidden', k !== name));
         this.state.activeSubtab = name;
-
-        // Sub-pane belongs in the URL too: "look at this shop list" and "look at
-        // this model list" are different destinations, and before this both were
-        // just "#/explore".
-        if (!silent) {
-            const want = this.buildHash('explore', name);
-            if (window.location.hash !== want) {
-                history.replaceState(null, '', want);
-            }
-        }
-
+        if (this.state.activeTab === 'explore') this.markPage(name);
         if (name === 'shops') this.loadShops();
         if (name === 'models') this.loadModels();
-    },
-
-    // Teroka's first pane (site audit, 2026-12-08, D1): Ulasan Graduan, unless
-    // the API has answered with no reviews, when Cari Model opens instead so the
-    // first view shows laptops, not an empty state. Only when the visitor hasn't
-    // picked a pane (a click, or a link such as #/explore/reviews). With the API
-    // down or still loading, Ulasan stays, with its error or loading message.
-    applyDefaultSubtab: function() {
-        if (this._subtabChosen || this.state.activeTab !== 'explore') return;
-        const noReviews = this.state.reviewsStatus === 'ok' && this.state.allSubmissions.length === 0;
-        if (noReviews && this.state.activeSubtab !== 'models') this.switchSubtab('models', { auto: true });
     },
 
     // Fetch a repo-local JSON file. Same defensive posture as the API layer: a
@@ -976,7 +936,7 @@ const app = {
                 toggle.querySelector('span').textContent = tr('shops.map-hide');
             }
             this.switchTab('explore', 'shops');
-            this.switchSubtab('shops', { silent: true });
+            this.switchSubtab('shops');
         });
     },
 
@@ -2046,7 +2006,7 @@ const app = {
         let sub = null;
         let id = null;
         if (tab === 'explore') {
-            sub = ['reviews', 'shops', 'models'].includes(parts[1]) ? parts[1] : null;
+            sub = this.PANES.includes(parts[1]) ? parts[1] : 'reviews';
             if (sub === 'shops' && parts[2]) id = parts[2];
         } else if (tab === 'qa' && parts[1]) {
             id = parts[1];
@@ -2068,9 +2028,7 @@ const app = {
     applyRoute: function() {
         const r = this.parseHash(window.location.hash);
         const apply = () => {
-            this.showTab(r.tab);
-            if (r.tab === 'explore' && r.sub) this.switchSubtab(r.sub, { silent: true });
-            else if (r.tab === 'explore') this.applyDefaultSubtab();
+            this.showTab(r.tab, r.sub);
             if (r.sub === 'shops' && r.id) this.startFromPartner(r.id);
             if (r.tab === 'compare' && r.id) this.applyShortlistFromToken(r.id);
             if (r.tab === 'qa' && r.id) this.focusQuestion(r.id);
@@ -2085,7 +2043,7 @@ const app = {
         // still happen after the view is shown.
         const fade = this._routedOnce && typeof document.startViewTransition === 'function'
             && !(typeof Motion !== 'undefined' && Motion.reduced())
-            && r.tab !== this.state.activeTab;
+            && (r.tab !== this.state.activeTab || (r.tab === 'explore' && r.sub !== this.state.activeSubtab));
         this._routedOnce = true;
         if (fade) {
             // A quicker tab change skips this fade: its `ready` then rejects
@@ -2124,7 +2082,8 @@ const app = {
         window.location.hash = next;
     },
 
-    showTab: function(tabName) {
+    // `sub` is the page inside #view-explore (PANES).
+    showTab: function(tabName, sub) {
         // Every route change closes an open sheet, Back included: a sheet left
         // open inside a hidden view would lock the page with no way out.
         if (this._openSheet) this.closeSheet();
@@ -2134,7 +2093,6 @@ const app = {
         this.clearShareDone(); // Kongsi opened again starts with its form
         const tab = this.ROUTES[tabName] ? tabName : this.DEFAULT_TAB;
         const view = document.getElementById(`view-${tab}`);
-        const btn = document.getElementById(`tab-${tab}`);
         if (!view) return;
         const bar = document.getElementById('shortlist-bar');
         if (bar) bar.classList.toggle('is-on-compare', tab === 'compare');
@@ -2146,25 +2104,15 @@ const app = {
         }
 
         document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
-        document.querySelectorAll('.nav-tab').forEach(el => {
-            el.classList.remove('active');
-            // aria-current tells a screen reader which nav item is the current
-            // page. 'active' is a CSS class and conveys nothing to assistive tech.
-            el.removeAttribute('aria-current');
-        });
-
         view.classList.remove('hidden');
-        if (btn) {
-            btn.classList.add('active');
-            btn.setAttribute('aria-current', 'page');
-        }
 
         // theme.js showed the linked page before this file arrived; from here
         // on the .hidden class decides.
         document.documentElement.removeAttribute('data-first');
 
-        this.setBottomNavCurrent(tab);
         this.state.activeTab = tab;
+        if (tab === 'explore') this.switchSubtab(sub); // marks its own menu item
+        else this.markPage(tab);
         if (tab === 'compare' || tab === 'qa' || tab === 'leaderboard') this.loadMascot();
         // Back to Utama with a Chat thread: open on the latest question
         // (hero redesign spec, "Chat thread"); every other page starts at the top.
@@ -2178,6 +2126,19 @@ const app = {
         if (tab === 'compare') this.renderCompareView();
         if (tab === 'leaderboard') this.renderDashboard();
         if (tab === 'bantuan') this.openAid();
+    },
+
+    // Marks the page showing in every menu. `page` is the tab, or for
+    // #view-explore the one of PANES.
+    markPage: function(page) {
+        document.querySelectorAll('.nav-tab').forEach(el => {
+            // aria-current tells a screen reader which item is the current page;
+            // 'active' is a CSS class and conveys nothing to assistive tech.
+            const on = el.id === 'tab-' + page;
+            el.classList.toggle('active', on);
+            if (on) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current');
+        });
+        this.setBottomNavCurrent(page);
     },
 
     // The hamburger toggled a CSS class and nothing else, so assistive tech had
@@ -2643,22 +2604,23 @@ const app = {
         }
     },
 
-    // Pages reached from "Lagi" on phones; Lagi is marked while one is showing.
-    MORE_TABS: ['compare', 'share', 'qa', 'bantuan'],
-
-    setBottomNavCurrent: function(tab) {
+    setBottomNavCurrent: function(page) {
         // The dock island (phones) marks the current page itself: it reads
         // <body data-tab> and hears siswaspec:tab (bridge, ADR 0006). The old
-        // bar below is its fallback.
-        document.body.dataset.tab = tab;
-        document.dispatchEvent(new CustomEvent('siswaspec:tab', { detail: { tab } }));
-        document.querySelectorAll('#bottom-nav:not(.is-dock) [data-act="tab"]').forEach(b => {
-            const on = b.getAttribute('data-arg') === tab;
-            b.classList.toggle('active', on);
+        // bar below is its fallback. Lagi is marked while a page that is not
+        // in the bar shows.
+        document.body.dataset.tab = page;
+        document.dispatchEvent(new CustomEvent('siswaspec:tab', { detail: { tab: page } }));
+        const mark = (b) => {
+            const on = (b.getAttribute('data-sub') || b.getAttribute('data-arg')) === (page === 'reviews' ? 'explore' : page);
             if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
-        });
+            b.classList.toggle('active', on);
+            return on;
+        };
+        const bar = [...document.querySelectorAll('#bottom-nav:not(.is-dock) [data-act="tab"]')].map(mark);
         const more = document.querySelector('#bottom-nav:not(.is-dock) #bottom-nav-more');
-        if (more) more.classList.toggle('active', this.MORE_TABS.includes(tab));
+        if (more) more.classList.toggle('active', !bar.includes(true));
+        document.querySelectorAll('#more-sheet .more-item').forEach(mark);
     },
 
     openMoreSheet: function() {
@@ -3039,11 +3001,14 @@ const app = {
     renderCompareCounter: function() {
         const n = this.state.compareList.length;
 
-        const badge = document.getElementById('compare-count');
-        if (badge) {
+        // Beside Bandingkan, and on "Cari Laptop", which holds it.
+        ['compare-count', 'find-count'].forEach(id => {
+            const badge = document.getElementById(id);
             badge.textContent = n ? String(n) : '';
             badge.classList.toggle('hidden', n === 0);
-        }
+        });
+        const find = document.getElementById('nav-cari-toggle');
+        find.setAttribute('aria-label', n ? tr('nav.find-aria', { n }) : tr('nav.find'));
 
         const tab = document.getElementById('tab-compare');
         if (tab) {
@@ -3267,7 +3232,8 @@ const app = {
                     type: 'button',
                     'data-act': 'tab',
                     'data-arg': 'explore',
-                    text: tr('compare.pick-in-explore')
+                    'data-sub': 'models',
+                    text: tr('compare.pick-in-models')
                 })
             ]));
             table.classList.add('hidden');
@@ -4983,7 +4949,7 @@ const app = {
         grid.textContent = '';
         grid.appendChild(this.el('div', { class: 'full-width text-center empty-cat' }, [
             this.el('p', { class: 'empty-cat-actions' }, [
-                this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'tab', 'data-arg': 'explore', text: tr('qm.see-all') }),
+                this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'tab', 'data-arg': 'explore', 'data-sub': 'models', text: tr('qm.see-all') }),
                 typeof advisor !== 'undefined' && advisor.enabled()
                     ? this.el('button', { type: 'button', class: 'btn-secondary', 'data-act': 'ai-open', 'data-source': 'quickmatch', text: tr('reviews.ask-ai-cat', { label }) })
                     : null

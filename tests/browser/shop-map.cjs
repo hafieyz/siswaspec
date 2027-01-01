@@ -40,7 +40,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
   });
   await p.goto(SITE + '/index.html#/dashboard');
   await p.evaluate(() => app.switchTab('explore'));
-  await p.click('#subtab-shops');
+  await p.evaluate(() => app.switchTab('explore', 'shops'));
   await p.waitForSelector('#shop-map .leaflet-tile', { state: 'attached', timeout: 10000 });
   await p.waitForTimeout(1500);
   const origin = new URL(SITE).origin + '/';

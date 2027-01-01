@@ -32,7 +32,7 @@ async function open(browser, data) {
   const errors = [];
   p.on('pageerror', (e) => errors.push(String(e)));
   await p.goto(SITE + '/index.html#explore'); await p.waitForTimeout(500);
-  await p.click('#subtab-models'); await p.waitForTimeout(900);
+  await p.evaluate(() => app.switchTab('explore', 'models')); await p.waitForTimeout(900);
   const s = await p.evaluate(() => ({
     names: [...document.querySelectorAll('#model-grid .model-card h2')].map((e) => e.textContent),
     grid: document.getElementById('model-grid').textContent.replace(/\s+/g, ' ').trim(),

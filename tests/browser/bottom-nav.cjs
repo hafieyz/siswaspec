@@ -47,7 +47,7 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
   const { p, errors } = await open(browser);
   check(await shown(p, '#bottom-nav'), 'bar is visible on a phone');
   const items = await p.$$eval(ITEMS, (els) => els.filter((e) => e.offsetParent !== null).map((e) => (e.matches('[data-tile]') ? e.getAttribute('aria-label') : e.textContent.trim())));
-  check(items.join('|') === 'Utama|Teroka|Leaderboard|Quick Match|Lagi', 'five items in order: ' + items.join(' · '));
+  check(items.join('|') === 'Utama|Ulasan|Quick Match|Bantuan|Lagi', 'five items in order: ' + items.join(' · '));
   for (const sel of ['.menu-toggle', '#nav-tabs']) check(!(await shown(p, sel)), `${sel} hidden on a phone`);
   check(await shown(p, '#theme-toggle') && await shown(p, '.lang-switch-nav'), 'phone: the header keeps the theme button and BM | EN');
   const bar = await p.$eval('#bottom-nav', (e) => { const r = e.getBoundingClientRect(); return { bottom: r.bottom, h: r.height }; });
@@ -55,9 +55,9 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
 
   await p.click('#bottom-nav [data-arg="explore"]');
   await p.waitForTimeout(300);
-  check(await p.$eval('#bottom-nav [data-arg="explore"]', (e) => e.getAttribute('aria-current')) === 'page', 'Teroka gets aria-current after tapping it');
+  check(await p.$eval('#bottom-nav [data-arg="explore"]', (e) => e.getAttribute('aria-current')) === 'page', 'Ulasan gets aria-current after tapping it');
   check(await p.$eval('#bottom-nav [data-arg="dashboard"]', (e) => !e.hasAttribute('aria-current')), 'Utama loses aria-current');
-  check(await shown(p, '#view-explore'), 'Teroka view shows');
+  check(await shown(p, '#view-explore'), 'Ulasan Graduan shows');
 
   // Last item on the page is not hidden behind the bar.
   const covered = await p.evaluate(() => { scrollTo(0, document.documentElement.scrollHeight); const f = document.querySelector('footer') || document.querySelector('main').lastElementChild; return f.getBoundingClientRect().bottom > document.getElementById('bottom-nav').getBoundingClientRect().top + 1; });
@@ -101,10 +101,10 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
   check(!after1024.open && !after1024.locked, 'widening past 640px closes the sheet and unlocks the page');
   await p.setViewportSize({ width: 360, height: 780 }); await p.waitForTimeout(200);
 
-  // ---- Leaderboard took Tanya AI's slot (2026-12-05); a Tanya AI link
+  // ---- Leaderboard is in Lagi (docs/specs/menu.md); a Tanya AI link
   // elsewhere still lands in the Utama box (no chat panel)
-  await p.click('#bottom-nav [data-arg="leaderboard"]'); await p.waitForTimeout(400);
-  check(await shown(p, '#view-leaderboard') && await p.$eval('#bottom-nav [data-arg="leaderboard"]', (e) => e.getAttribute('aria-current')) === 'page', 'Leaderboard opens its page and is marked current');
+  await p.click('#bottom-nav-more'); await p.waitForTimeout(300); await p.click('#more-sheet [data-arg="leaderboard"]'); await p.waitForTimeout(400);
+  check(await shown(p, '#view-leaderboard') && await p.$eval('#more-sheet [data-arg="leaderboard"]', (e) => e.getAttribute('aria-current')) === 'page', 'Leaderboard opens from Lagi and is marked there');
   check(!(await p.$('#bottom-nav-ai')), 'no Tanya AI item in the bar');
   await p.evaluate(() => app.switchTab('explore')); await p.waitForTimeout(300);
   await p.evaluate(() => advisor.focusAsk('nav'));
@@ -134,7 +134,7 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
   // ---- bar-without-ai
   const off = await open(browser, { ai: false });
   const offItems = await off.p.$$eval(ITEMS, (els) => els.filter((e) => e.offsetParent !== null).map((e) => { const row = e.parentElement, cs = getComputedStyle(row); return { t: e.matches('[data-tile]') ? e.getAttribute('aria-label') : e.textContent.trim(), w: e.getBoundingClientRect().width, row: row.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), gap: parseFloat(cs.columnGap) || 0 }; }));
-  check(offItems.map((i) => i.t).join('|') === 'Utama|Teroka|Leaderboard|Quick Match|Lagi', 'AI off: the same five items (Leaderboard is not an AI item)');
+  check(offItems.map((i) => i.t).join('|') === 'Utama|Ulasan|Quick Match|Bantuan|Lagi', 'AI off: the same five items (Leaderboard is not an AI item)');
   const total = offItems.reduce((a, i) => a + i.w, 0) + (offItems[0]?.gap || 0) * (offItems.length - 1);
   check(offItems.length > 0 && Math.abs(total - offItems[0].row) < 2, `AI off: the items fill their row (${Math.round(total)} of ${Math.round(offItems[0]?.row)}px)`);
   await off.ctx.close();
@@ -142,7 +142,7 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
   // ---- Desktop unchanged
   const desk = await open(browser, { width: 1366 });
   check(!(await shown(desk.p, '#bottom-nav')) && !(await shown(desk.p, '#more-sheet')), 'desktop: no bar, no sheet');
-  // (The round chat button hides on the homepage while the hero prompt is in view, so check on Teroka.)
+  // (The round chat button hides on the homepage while the hero prompt is in view, so check on Ulasan Graduan.)
   await desk.p.evaluate(() => app.switchTab('explore')); await desk.p.waitForTimeout(400);
   check(await shown(desk.p, '#nav-tabs') && await shown(desk.p, '#theme-toggle') && !(await desk.p.$('#ai-fab')), 'desktop: nav tabs and theme toggle there; no floating chat button');
   await desk.p.evaluate(() => app.switchTab('explore')); await desk.p.waitForTimeout(300);
@@ -158,7 +158,7 @@ const focused = (p) => p.evaluate(() => { const a = document.activeElement; retu
   {
     const { ctx, p } = await open(browser, { width: 390, height: 560 });
     await p.evaluate(() => app.switchTab('explore'));
-    await p.click('#subtab-shops');
+    await p.evaluate(() => app.switchTab('explore', 'shops'));
     await p.click('#shop-map-toggle'); // phones: the map opens on request
     await p.waitForSelector('#shop-map .leaflet-control-attribution', { timeout: 10000 });
     // Scroll so a Leaflet control sits behind the bar, then ask what is on top there.

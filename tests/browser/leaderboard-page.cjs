@@ -37,15 +37,15 @@ const within = (t, sel, view) => t.p.evaluate(([s, v]) => { const e = document.q
 
     // Navigation: Leaderboard, no "Tanya AI".
     if (width > 640) {
-      const nav = await t.p.$$eval('#nav-tabs > .nav-tab, #nav-tabs > .nav-group > .nav-tab', (els) => els.filter((e) => e.offsetParent !== null).map((e) => (e.matches('[data-tile]') ? e.getAttribute('aria-label') : e.textContent.trim())));
-      check(JSON.stringify(nav) === JSON.stringify(['Utama', 'Teroka', 'Quick Match', 'Bandingkan', 'Leaderboard', 'Komuniti']), `${tag}: top nav reads ${nav.join(' | ')}`);
+      const nav = await t.p.$$eval('#nav-tabs > .nav-tab, #nav-tabs > .nav-group > .nav-tab', (els) => els.filter((e) => e.offsetParent !== null).map((e) => (e.matches('[data-tile]') ? e.getAttribute('aria-label') : e.innerText.trim())));
+      check(JSON.stringify(nav) === JSON.stringify(['Utama', 'Ulasan Graduan', 'Leaderboard', 'Bantuan Laptop', 'Cari Laptop', 'Kedai Berdekatan', 'Komuniti']), `${tag}: top nav reads ${nav.join(' | ')}`);
       await t.p.click('#tab-leaderboard');
     } else {
       const bar = await t.p.$$eval('#bottom-nav .bottom-nav-item, #bottom-nav [data-tile]', (els) => els.filter((e) => getComputedStyle(e).display !== 'none').map((e) => (e.matches('[data-tile]') ? e.getAttribute('aria-label') : e.textContent.trim())));
-      check(JSON.stringify(bar) === JSON.stringify(['Utama', 'Teroka', 'Leaderboard', 'Quick Match', 'Lagi']), `${tag}: bottom bar reads ${bar.join(' | ')}`);
+      check(JSON.stringify(bar) === JSON.stringify(['Utama', 'Ulasan', 'Quick Match', 'Bantuan', 'Lagi']), `${tag}: bottom bar reads ${bar.join(' | ')}`);
       const cut = await t.p.$$eval('#bottom-nav .bottom-nav-item span, #bottom-nav [data-tile-label]', (els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
       check(cut.length === 0, `${tag}: no bottom-bar label is cut off (${cut.join(', ')})`);
-      await t.p.click('#bottom-nav [data-arg="leaderboard"]');
+      await t.p.click('#bottom-nav-more'); await t.p.waitForTimeout(300); await t.p.click('#more-sheet [data-arg="leaderboard"]');
     }
     await t.p.waitForTimeout(800);
 
@@ -58,7 +58,7 @@ const within = (t, sel, view) => t.p.evaluate(([s, v]) => { const e = document.q
     check(!(await shown(t, '#hero')), `${tag}: no hero on the Leaderboard page`);
     const current = width > 640
       ? await t.p.$eval('#tab-leaderboard', (e) => e.getAttribute('aria-current'))
-      : await t.p.$eval('#bottom-nav [data-arg="leaderboard"]', (e) => e.getAttribute('aria-current'));
+      : await t.p.$eval('#more-sheet [data-arg="leaderboard"]', (e) => e.getAttribute('aria-current'));
     check(current === 'page', `${tag}: the Leaderboard nav item is marked current`);
     check(t.errors.length === 0, `${tag}: no page errors ${t.errors.join(' | ')}`);
     await t.ctx.close();

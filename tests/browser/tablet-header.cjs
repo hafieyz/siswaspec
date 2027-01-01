@@ -11,8 +11,8 @@ async function header(browser, lang) {
   const t = await page(browser, { width: 1280, before: (p) => p.addInitScript((l) => localStorage.setItem('siswaSpecs_lang', l), lang) });
   await t.p.waitForSelector('.lang-switch-nav:not(.hidden)');
   for (const picked of [0, 3]) {
-    await t.p.evaluate((n) => { const c = document.querySelector('#tab-compare .nav-count'); c.textContent = n || ''; c.classList.toggle('hidden', !n); }, picked);
-    for (const width of [641, 700, 720, 721, 767, 768, 800, 820, 859, 860, 900, 940, 959, 960, 1024, 1280]) {
+    await t.p.evaluate((n) => { const c = document.getElementById('find-count'); c.textContent = n || ''; c.classList.toggle('hidden', !n); }, picked);
+    for (const width of [641, 700, 720, 721, 767, 768, 800, 820, 859, 860, 900, 940, 959, 960, 1024, 1099, 1100, 1280]) {
       await t.p.setViewportSize({ width, height: 800 });
       await t.p.waitForTimeout(80);
       const m = await t.p.evaluate(() => {
@@ -28,16 +28,16 @@ async function header(browser, lang) {
           wide: document.documentElement.scrollWidth > innerWidth,
         };
       });
-      const wanted = width >= 768 ? m.tabs === 6 && !m.menu : m.tabs === 0 && m.menu;
+      const wanted = width >= 768 ? m.tabs === 7 && !m.menu : m.tabs === 0 && m.menu;
       check(wanted && m.inBar && m.apart && m.logo && !m.wide, `${lang} ${width}px, ${picked} picked: one tidy row, ${width >= 768 ? 'every page in it' : 'the menu button'} (${JSON.stringify(m)})`);
     }
   }
   await t.p.setViewportSize({ width: 740, height: 800 });
   await t.p.click('.menu-toggle');
   const open = await t.p.evaluate(() => [...document.querySelectorAll('#nav-tabs .nav-tab')].filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect()).map((r) => r.height));
-  check(open.length === 8 && open.every((h) => h >= 44), `${lang} 740px: the menu opens with all eight pages (${open})`);
+  check(open.length === 10 && open.every((h) => h >= 44), `${lang} 740px: the menu opens with all ten pages (${open})`);
   check(await t.p.getAttribute('.menu-toggle', 'aria-expanded') === 'true', `${lang} 740px: the menu button says it is open`);
-  await t.p.click('#tab-explore');
+  await t.p.click('#tab-reviews');
   await t.p.waitForTimeout(600);
   check(await t.p.evaluate(() => document.getElementById('view-explore').checkVisibility() && !document.getElementById('nav-tabs').checkVisibility()), `${lang} 740px: a page opens from the menu, which closes`);
   await t.ctx.close();

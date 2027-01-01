@@ -62,7 +62,7 @@ async function open(browser, { lang = 'ms', width = 1280 } = {}) {
   await p.clock.setFixedTime(PAGE_NOW);
   await p.goto(SITE + (lang === 'en' ? '/en/index.html' : '/index.html') + '#/explore');
   await p.waitForTimeout(500);
-  await p.click('#subtab-models');
+  await p.evaluate(() => app.switchTab('explore', 'models'));
   await p.waitForTimeout(900);
   return { ctx, p };
 }

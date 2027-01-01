@@ -1,5 +1,4 @@
-// Mobile round PR 5: on phones the Teroka tabs fit (Ulasan · Kedai · Model),
-// review specs are one line, and long quotes clamp to 2 lines with
+// Mobile round PR 5, Ulasan Graduan on phones: review specs are one line, and long quotes clamp to 2 lines with
 // "Baca lagi" / "Tutup". Desktop cards unchanged.
 const { chromium } = require('playwright');
 const { serveFixtureApi } = require('../fixtures/fixture-api.cjs');
@@ -22,12 +21,6 @@ async function load(browser, width, height = 780) {
   const browser = await chromium.launch();
   for (const width of [360, 320]) {
     const { ctx, p } = await load(browser, width);
-    const tabs = await p.$$eval('.subtab-strip .subtab', (els) => els.map((e) => ({ t: e.innerText.trim(), cut: e.scrollWidth > e.clientWidth + 1 })));
-    check(tabs.map((t) => t.t).join('|') === 'Ulasan|Kedai|Model', `${width}px: tabs read ${tabs.map((t) => t.t).join(' · ')}`);
-    check(await p.$eval('.subtab-strip', (e) => e.scrollWidth <= e.clientWidth + 1) && tabs.every((t) => !t.cut), `${width}px: all three tabs fit, none clipped`);
-    const widths = await p.$$eval('.subtab-strip .subtab', (els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
-    check(Math.max(...widths) - Math.min(...widths) <= 2, `${width}px: tabs are equal width (${widths.join('/')})`);
-
     const spec = await p.$eval('.laptop-card .specs-line', (e) => ({ parts: [...e.querySelectorAll('.meta-part')].map((x) => x.textContent), lines: Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)) }));
     check(spec.lines === 1 && spec.parts.length === 4, `${width}px: specs on one line as separate parts ("${spec.parts.join(' | ')}")`);
     // RAM and storage come first, so they're never the part the ellipsis hides.
@@ -75,17 +68,15 @@ async function load(browser, width, height = 780) {
   // #/explore/models deep link) still gets its buttons once Ulasan shows.
   {
     const { ctx, p } = await load(browser, 390);
-    await p.click('#subtab-models'); await p.waitForTimeout(300);
+    await p.evaluate(() => app.switchTab('explore', 'models')); await p.waitForTimeout(300);
     await p.evaluate(() => app.renderExploreView()); await p.waitForTimeout(200);
-    await p.click('#subtab-reviews'); await p.waitForTimeout(400);
+    await p.evaluate(() => app.switchTab('explore', 'reviews')); await p.waitForTimeout(400);
     const q = await p.$$eval('.laptop-card .card-review', (els) => els.map((e) => ({ clamped: e.scrollHeight > e.clientHeight + 1, button: !!e.nextElementSibling && e.nextElementSibling.matches('.read-more') && !e.nextElementSibling.classList.contains('hidden') })));
     check(q.some((x) => x.clamped) && q.every((x) => x.clamped === x.button), `re-rendered while hidden: "Baca lagi" still shows where quotes are cut (${q.filter((x) => x.button).length} of ${q.length})`);
     await ctx.close();
   }
-  // Desktop unchanged: full tab labels, spec list, no clamp, no buttons.
+  // Desktop unchanged: spec list, no clamp, no buttons.
   const { ctx, p } = await load(browser, 1366, 900);
-  const tabs = await p.$$eval('.subtab-strip .subtab', (els) => els.map((e) => e.innerText.trim()).join('|'));
-  check(tabs === 'Ulasan Graduan|Kedai Berdekatan|Cari Model', 'desktop: full tab labels');
   check(await p.$eval('.laptop-card .specs-list', (e) => getComputedStyle(e).display !== 'none'), 'desktop: spec list shows');
   check(await p.$$eval('.read-more', (els) => els.every((e) => e.offsetParent === null)), 'desktop: no "Baca lagi" buttons');
   check(await p.$eval('.user-meta', (e) => e.innerText.startsWith('Universiti')), 'desktop: university in full');

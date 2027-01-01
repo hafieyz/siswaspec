@@ -41,7 +41,7 @@ const fixture = {
   const last = async () => { const b = await beacons(); return b[b.length - 1] || null; };
 
   await p.goto(SITE + '/index.html#explore'); await p.waitForTimeout(600);
-  await p.click('#subtab-models');
+  await p.evaluate(() => app.switchTab('explore', 'models'));
   await p.waitForSelector('#model-grid .model-card'); await p.waitForTimeout(800);
 
   // A Lazada browse card.
