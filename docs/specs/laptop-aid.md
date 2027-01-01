@@ -108,6 +108,12 @@ These were not in the questions. Say so if one is wrong.
    flood Today.
 6. **Links must start with `https://`.** Our API never opens them.
 7. **If the list cannot load,** the page says so, with a button to try again.
+8. **One aid for each page and place.** The bot cannot send a second aid for the same state from
+   the same address, because that is how we know one again. The owner can add it by hand.
+9. **After a rejection,** nothing with the same dates and address is taken for that aid again, also
+   when the amount or a condition is different. The owner can still change it by hand.
+10. **Hiding an aid** also clears its reports and the change that waits, and the bot can't send
+    changes to it.
 
 ## Approaches
 
