@@ -11,7 +11,7 @@ const check = (ok, what) => { if (!ok) failures.push(what); console.log((ok ? 'o
 
 const LINKS = [
   ['Teroka', '#/explore'], ['Quick Match', '#/quickmatch'], ['Bandingkan', '#/compare'], ['Cari model', '#/explore/models'],
-  ['Kongsi ulasan', '#/share'], ['Soal jawab', '#/qa'], ['Leaderboard', '#/leaderboard'], ['Kedai berdekatan', '#/explore/shops'],
+  ['Kongsi ulasan', '#/share'], ['Soal jawab', '#/qa'], ['Bantuan Laptop', '#/bantuan'], ['Leaderboard', '#/leaderboard'], ['Kedai berdekatan', '#/explore/shops'],
   ['Jadi Rakan SiswaSpecs', '/jadi-rakan.html'],
 ];
 const ABOUT = {
