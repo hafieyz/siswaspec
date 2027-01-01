@@ -1,11 +1,12 @@
-/* Admin page, Numbers: the key OpenBot uses to read the owner's notices. A new
-   key is on the screen once and is never kept here. */
+/* Admin page, Numbers: a key for OpenBot. There are two, one to read the owner's
+   notices and one to send laptop aid. A new key is on the screen once and is
+   never kept here. */
 (() => {
   'use strict';
 
-  const LATE_MS = 60 * 60 * 1000; // it checks every 15 minutes
-
-  window.AdminBot = ({ panel, element, since, lines, authenticated, notify }) => {
+  // path: its routes. about: what the key is for. loses: what stops without it.
+  // late: after how long without a check it stands out.
+  window.AdminBot = ({ panel, path, about, loses, late, element, since, lines, authenticated, notify }) => {
     let run = 0;
     let busy = false;
     let open = false; // a new key or a question is on the screen: leave it there
@@ -27,24 +28,24 @@
     function show(state) {
       open = false;
       if (!state.exists) {
-        panel.replaceChildren(quiet('OpenBot can tell you about reported posts, new shops and faults. Its key only reads, and it can change nothing.'),
+        panel.replaceChildren(quiet(about),
           choices(button('Create key', 'outline', node => create(node))));
         return;
       }
       let seen = element('span', 'Not yet');
       if (state.lastUsedAt) {
         seen = since(state.lastUsedAt);
-        if (Date.now() - Date.parse(state.lastUsedAt) > LATE_MS) seen.className = 'caution';
+        if (Date.now() - Date.parse(state.lastUsedAt) > late) seen.className = 'caution';
       }
       panel.replaceChildren(lines([['Last check', seen], ['Key made', since(state.createdAt)]]), choices(
         button('New key', 'outline', () => ask(state, 'Make a new key? The old one stops working at once.', 'Make new key', 'outline', create)),
-        button('Revoke', 'outline danger', () => ask(state, 'Revoke the key? OpenBot stops getting notices.', 'Revoke key', 'outline danger', revoke))));
+        button('Revoke', 'outline danger', () => ask(state, 'Revoke the key? ' + loses, 'Revoke key', 'outline danger', revoke))));
     }
 
     function ask(state, text, label, className, action) {
       open = true;
       const question = element('p', text, 'bot-ask');
-      question.id = 'bot-ask';
+      question.id = path + '-ask';
       const cancel = button('Cancel', 'outline', () => { show(state); focusFirst(); });
       const yes = button(label, className, action);
       for (const node of [cancel, yes]) node.setAttribute('aria-describedby', question.id);
@@ -52,12 +53,12 @@
       cancel.focus({ preventScroll: true });
     }
 
-    function send(path, node, working, success, failure) {
+    function send(to, node, working, success, failure) {
       const label = node.textContent;
       node.textContent = working;
       busy = true;
       const mine = ++run;
-      authenticated(path, {}, data => { busy = false; if (mine === run) success(data); }, error => {
+      authenticated(to, {}, data => { busy = false; if (mine === run) success(data); }, error => {
         busy = false;
         if (mine !== run) return;
         node.textContent = label;
@@ -66,7 +67,7 @@
     }
 
     function create(node) {
-      send('bot-key', node, 'Making…', ({ key }) => {
+      send(path, node, 'Making…', ({ key }) => {
         open = true;
         const box = element('input');
         box.readOnly = true;
@@ -92,14 +93,14 @@
     function revoke(node) {
       const gone = () => { show({ exists: false }); focusFirst(); notify('Key revoked.'); };
       // 404: it was already gone.
-      send('bot-key/revoke', node, 'Revoking…', gone, error => error.status === 404 ? gone() : notify("Couldn't revoke the key. Try again.", true));
+      send(path + '/revoke', node, 'Revoking…', gone, error => error.status === 404 ? gone() : notify("Couldn't revoke the key. Try again.", true));
     }
 
     function load() {
       if (busy || open) return;
       const mine = ++run;
       const still = () => mine === run && !open;
-      authenticated('bot-key', undefined, state => { if (still()) show(state); }, error => {
+      authenticated(path, undefined, state => { if (still()) show(state); }, error => {
         if (still()) panel.replaceChildren(quiet(error.status === 503 || error.status === 404 ? 'Not set up yet.' : "Couldn't check the key. Press Refresh."));
       });
     }

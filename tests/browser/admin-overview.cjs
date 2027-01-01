@@ -31,7 +31,7 @@ const MODELS = {
 
 // A fake /admin-api: sign-in always works; the overview answers from `state.overview`.
 function fakeApi(overview = 'healthy') {
-  const api = { signedIn: false, overview, delay: 0, overviewCalls: 0, bot: { exists: false, createdAt: null, lastUsedAt: null }, botCalls: [], botFails: 0, models: { status: 200, body: MODELS }, modelsRequests: [] };
+  const api = { signedIn: false, overview, delay: 0, overviewCalls: 0, keys: { 'bot-key': { exists: false, createdAt: null, lastUsedAt: null }, 'aid-key': { exists: false, createdAt: null, lastUsedAt: null } }, botCalls: [], botFails: 0, models: { status: 200, body: MODELS }, modelsRequests: [] };
   const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
   api.handle = async (route) => {
     const url = new URL(route.request().url());
@@ -44,13 +44,15 @@ function fakeApi(overview = 'healthy') {
     if (p === 'photos') return json(route, 200, { waiting: [], approved: [] });
     if (p === 'applications') return json(route, 200, { waiting: [], rejected: [] });
     if (p === 'partners' || p === 'requests') return json(route, 200, []);
+    if (p === 'aid') return json(route, 200, { aids: [], waiting: [], lastSeen: null });
     if (p === 'log') return json(route, 200, []);
-    if (p.startsWith('bot-key')) {
+    const which = p.split('/')[0];
+    if (api.keys[which]) {
       if (api.botFails) return json(route, api.botFails, { detail: 'x' });
-      if (route.request().method() === 'GET') return json(route, 200, api.bot);
+      if (route.request().method() === 'GET') return json(route, 200, api.keys[which]);
       api.botCalls.push(p);
-      api.bot = p === 'bot-key' ? { exists: true, createdAt: new Date().toISOString(), lastUsedAt: null } : { exists: false, createdAt: null, lastUsedAt: null };
-      return p === 'bot-key' ? json(route, 201, { key: KEY }) : json(route, 200, { revoked: true });
+      api.keys[which] = p === which ? { exists: true, createdAt: new Date().toISOString(), lastUsedAt: null } : { exists: false, createdAt: null, lastUsedAt: null };
+      return p === which ? json(route, 201, { key: KEY }) : json(route, 200, { revoked: true });
     }
     if (p === 'overview') {
       api.overviewCalls++;
@@ -327,19 +329,21 @@ async function scenario(browser, overview, fn, opts) {
     await s.ctx.close();
   }
 
-  // OpenBot's key: made, shown once, checked, revoked.
-  for (const width of [1280, 390]) await scenario(browser, 'healthy', async (p, api) => {
-    const tag = `OpenBot ${width}px`;
-    const press = (name) => p.click(`#openbot button:text-is("${name}")`);
-    const has = (name) => p.waitForSelector(`#openbot button:text-is("${name}")`, { timeout: 5000 }).then(() => true, () => false);
+  // OpenBot's two keys: made, shown once, checked, revoked. times: a check in
+  // time, and one so long ago that it stands out.
+  const other = { openbot: 'openbot-aid', 'openbot-aid': 'openbot' };
+  for (const width of [1280, 390]) for (const [id, route, times, stops] of [['openbot', 'bot-key', [[0.5, '30 min ago'], [2, '2 h ago']], 'stops getting notices'], ['openbot-aid', 'aid-key', [[47, '1 day ago'], [50, '2 days ago']], 'no longer send you laptop aid']]) await scenario(browser, 'healthy', async (p, api) => {
+    const tag = `${id} ${width}px`;
+    const press = (name) => p.click(`#${id} button:text-is("${name}")`);
+    const has = (name) => p.waitForSelector(`#${id} button:text-is("${name}")`, { timeout: 5000 }).then(() => true, () => false);
     const kept = () => p.evaluate(() => document.documentElement.outerHTML + [...document.querySelectorAll('input')].map((e) => e.value) + JSON.stringify({ ...localStorage, ...sessionStorage }));
-    const shot = (name) => process.env.SHOTS && p.locator('#openbot').screenshot({ path: path.join(process.env.SHOTS, `openbot-${width}-${name}.png`) });
+    const shot = (name) => process.env.SHOTS && p.locator('#' + id).screenshot({ path: path.join(process.env.SHOTS, `${id}-${width}-${name}.png`) });
     check(await has('Create key'), `${tag}: no key yet, Create key is offered`);
     await shot('none');
     await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await press('Create key');
-    check(await has('Copy key') && await p.$eval('#openbot input', (e) => e.value) === KEY, `${tag}: the new key shows`);
-    check((await text(p, '#openbot .bot-ask')).includes('not shown again'), `${tag}: it says the key is shown once`);
+    check(await has('Copy key') && await p.$eval(`#${id} input`, (e) => e.value) === KEY, `${tag}: the new key shows`);
+    check((await text(p, `#${id} .bot-ask`)).includes('not shown again'), `${tag}: it says the key is shown once`);
     check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${tag}: the key does not widen the page`);
     await shot('key');
     await press('Copy key');
@@ -347,22 +351,27 @@ async function scenario(browser, overview, fn, opts) {
     check(await p.evaluate(() => navigator.clipboard.readText()) === KEY, `${tag}: Copy key copies it`);
     await p.click('#refresh');
     await p.waitForFunction(() => !document.querySelector('#refresh').disabled);
-    check(await p.$eval('#openbot input', (e) => e.value).catch(() => '') === KEY, `${tag}: Refresh does not take the key away`);
+    check(await p.$eval(`#${id} input`, (e) => e.value).catch(() => '') === KEY, `${tag}: Refresh does not take the key away`);
     await press('Done');
     check(await has('Revoke') && !(await kept()).includes(KEY), `${tag}: after Done the key is nowhere on the page`);
-    check((await text(p, '#openbot dl')).includes('Not yet'), `${tag}: last check "Not yet"`);
-    api.bot = { exists: true, createdAt: new Date(Date.now() - 86400000 * 3).toISOString(), lastUsedAt: new Date(Date.now() - 7200000).toISOString() };
-    await p.click('#refresh');
-    await p.waitForFunction(() => document.querySelector('#openbot time.caution')?.textContent === '2 h ago');
-    check(true, `${tag}: a check 2 h ago stands out`);
+    check((await text(p, `#${id} dl`)).includes('Not yet'), `${tag}: last check "Not yet"`);
+    const late = [];
+    for (const [ago, words] of times) {
+      api.keys[route] = { exists: true, createdAt: new Date(Date.now() - 86400000 * 3).toISOString(), lastUsedAt: new Date(Date.now() - ago * 3600000).toISOString() };
+      await p.click('#refresh');
+      await p.waitForFunction(([sel, t]) => document.querySelector(sel)?.textContent === t, [`#${id} dd time`, words]);
+      late.push(await p.locator(`#${id} dd time.caution`).count());
+    }
+    check(late.join() === '0,1', `${tag}: a check ${times[1][1]} stands out, one in time does not (${late})`);
     await shot('has');
     const calls = api.botCalls.length;
     await press('Revoke');
     check(await text(p, ':focus') === 'Cancel' && api.botCalls.length === calls, `${tag}: Revoke asks first`);
     await shot('ask');
+    check((await text(p, `#${id} .bot-ask`)).includes(stops), `${tag}: and says what stops`);
     await press('Cancel');
     await press('New key');
-    check((await text(p, '#openbot .bot-ask')).includes('old one stops'), `${tag}: New key asks first`);
+    check((await text(p, `#${id} .bot-ask`)).includes('old one stops'), `${tag}: New key asks first`);
     await press('Cancel');
     api.botFails = 500;
     await press('Revoke'); await press('Revoke key');
@@ -370,7 +379,8 @@ async function scenario(browser, overview, fn, opts) {
     check(await has('Revoke key'), `${tag}: a failed revoke can be tried again`);
     api.botFails = 0;
     await press('Revoke key');
-    check(await has('Create key') && api.botCalls.at(-1) === 'bot-key/revoke', `${tag}: revoked`);
+    check(await has('Create key') && api.botCalls.at(-1) === route + '/revoke', `${tag}: revoked`);
+    check(await p.locator(`#${other[id]} button`).allTextContents().then((l) => l.join()) === 'Create key' && api.botCalls.every((c) => c.startsWith(route)), `${tag}: the other key is left alone`);
     await press('Create key'); await has('Copy key');
     await p.click('#logout');
     await p.waitForSelector('#login:not([hidden])');

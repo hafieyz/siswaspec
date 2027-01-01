@@ -58,6 +58,7 @@ function fakeApi(over = {}) {
       if (['applications', 'partners'].includes(what)) await api.wait;
       if (what === 'applications') return json(route, 200, { waiting: api.waiting, rejected: [] });
       if (what === 'partners') return json(route, 200, api.partners.map((x) => ({ ...x, changed: !same(x.draft, x.live), missing: [], photoUrls: {} })));
+      if (what === 'aid') return json(route, 200, { aids: [], waiting: [], lastSeen: null });
       if (what === 'photos') return json(route, 200, { waiting: api.photos, approved: [] });
       if (what === 'overview') return json(route, 200, api.overview);
       return json(route, 200, api[what] || []);

@@ -33,6 +33,7 @@ function fakeApi(over = {}) {
     if (p === 'overview') return json(route, 200, { ...OVERVIEW, rakan: { waiting: 0, changes: 0, requests: 0, endingSoon: 0, priceChecks: 0 } });
     if (p === 'partners') return json(route, 200, api.partners);
     if (p === 'applications') return json(route, 200, { waiting: [], rejected: [] });
+    if (p === 'aid') return json(route, 200, { aids: [], waiting: [], lastSeen: null });
     if (p === 'posts' || p === 'requests') return json(route, 200, []);
     const post = req.method() === 'POST';
     if (p === 'messages' && !post) { api.looks++; if (api.hidden) { api.hidden = false; return json(route, 500, {}); } return json(route, 200, api.messages); }

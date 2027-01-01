@@ -10,7 +10,7 @@ const { sentence, days, ago } = window.AdminLog;
 
 const NAMES = {
   'submission:s1': 'HP Victus 15', 'question:q1': 'Laptop untuk seni bina?', 'answer:a1': 'Laptop untuk seni bina?',
-  'partner:p1': 'Laptop Contoh', 'application:x1': 'Kedai Baharu'
+  'partner:p1': 'Laptop Contoh', 'application:x1': 'Kedai Baharu', 'aid:d1': 'Student laptop, Sabah'
 };
 const nameOf = (kind, id) => NAMES[kind + ':' + id];
 const say = (action, kind, postId, more) => sentence({ action, kind, postId, ok: true, detail: '', ...more }, nameOf);
@@ -44,6 +44,16 @@ test('shops are named', () => {
   assert.equal(say('partner-request', 'partner', 'p1', { detail: 'done' }), 'You finished a request from Laptop Contoh');
   assert.equal(say('partner-request', 'partner', 'p1', { detail: 'dismissed' }), 'You dismissed a request from Laptop Contoh');
   assert.equal(say('partner-request', 'partner', 'p1', { detail: 'open' }), 'You opened a request from Laptop Contoh again');
+});
+
+test('laptop aid is named', () => {
+  const said = { add: 'You added', save: 'You changed', hide: 'You hid', show: 'You let students see', right: 'You cleared the reports about', opens: 'You checked the page of', approve: 'You approved' };
+  for (const [action, words] of Object.entries(said)) assert.equal(say('aid-' + action, 'aid', 'd1'), words + ' Student laptop, Sabah');
+  assert.equal(say('aid-hide', 'aid', 'gone'), 'You hid a laptop aid');
+  // A rejected one is not on any list, so it has no name.
+  assert.equal(say('aid-reject', 'aid', 'ap-1'), 'You rejected a laptop aid from OpenBot');
+  assert.equal(say('aid-key-create'), 'You made a laptop aid key for OpenBot');
+  assert.equal(say('aid-key-revoke'), 'You revoked the laptop aid key of OpenBot');
 });
 
 test('something deleted still makes a sentence', () => {

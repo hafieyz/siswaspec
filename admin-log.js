@@ -88,6 +88,16 @@
     'message-delete': (what, detail, name, kind) => `You deleted a message to ${kind === 'message' ? 'all shops' : what}`
   };
 
+  const AID = {
+    'aid-add': 'You added', 'aid-save': 'You changed', 'aid-hide': 'You hid', 'aid-show': 'You let students see', 'aid-right': 'You cleared the reports about',
+    'aid-opens': 'You checked the page of', 'aid-approve': 'You approved'
+  };
+  const KEYS = {
+    'bot-key-create': 'You made a key for OpenBot', 'bot-key-revoke': 'You revoked the key of OpenBot',
+    'aid-key-create': 'You made a laptop aid key for OpenBot', 'aid-key-revoke': 'You revoked the laptop aid key of OpenBot',
+    'aid-reject': 'You rejected a laptop aid from OpenBot' // it is on no list, so it has no name
+  };
+
   // nameOf(kind, id): the name to say, or nothing when it is not known.
   function sentence(entry, nameOf) {
     const { action, kind, postId, ok } = entry;
@@ -98,8 +108,8 @@
       return detail === 'recovery' ? 'You signed in with a recovery code' : 'You signed in';
     }
     if (action === 'logout' && ok) return 'You signed out';
-    if (action === 'bot-key-create' && ok) return 'You made a key for OpenBot';
-    if (action === 'bot-key-revoke' && ok) return 'You revoked the key of OpenBot';
+    if (ok && Object.hasOwn(KEYS, action)) return KEYS[action];
+    if (ok && Object.hasOwn(AID, action)) return `${AID[action]} ${name || 'a laptop aid'}`;
     if (Object.hasOwn(POSTS, action)) {
       const what = post(action, kind, name);
       const [done, doing] = POSTS[action];

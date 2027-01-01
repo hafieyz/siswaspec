@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="/rakan-bell.css">
   <link rel="stylesheet" href="/admin-messages.css">
   <link rel="stylesheet" href="/admin-branches.css">
+  <link rel="stylesheet" href="/admin-aid.css">
   <script src="/review-photo.js" defer></script>
   <script src="/shop-info.js" defer></script>
   <script src="/shop-links.js" defer></script>
@@ -28,6 +29,7 @@
   <script src="/admin-messages.js" defer></script>
   <script src="/admin-branches.js" defer></script>
   <script src="/admin-rakan.js" defer></script>
+  <script src="/admin-aid.js" defer></script>
   <script src="/admin-today.js" defer></script>
   <script src="/admin-log.js" defer></script>
   <script src="/admin-bot.js" defer></script>
@@ -125,6 +127,7 @@
         <nav id="menu" aria-label="Admin pages">
           <a href="#today"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM8 3v4m8-4v4M8 13l3 3 5-6"/></svg><span>Today</span> <span id="due" hidden></span></a>
           <a href="#shops"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v10h16V10M3 10l2-6h14l2 6q-2 3-4.500 0q-2.300 3-4.500 0q-2.300 3-4.500 0Q5 13 3 10zM10 20v-5h4v5"/></svg><span>Shops</span></a>
+          <a href="#aid"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v10H5zM2 19h20"/></svg><span>Aid</span></a>
           <a href="#posts"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v12H9l-5 4zM8 9h8m-8 4h5"/></svg><span>Posts</span></a>
           <a href="#numbers"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m5 7H2"/></svg><span>Numbers</span></a>
           <a href="#log"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M4 5v4h4M4.600 9a8 8 0 1 1-.6 4"/></svg><span>Log</span></a>
@@ -185,6 +188,14 @@
           </div>
         </div>
         <div id="rakan" tabindex="-1"></div>
+      </section>
+
+      <section data-page="aid" aria-labelledby="aid-title" hidden>
+        <div id="aid-top">
+          <h1 id="aid-title" tabindex="-1">Laptop aid</h1>
+          <button type="button" id="aid-add" class="outline" hidden>Add aid</button>
+        </div>
+        <div id="aid"></div>
       </section>
 
       <section data-page="posts" aria-labelledby="posts-title" hidden>
@@ -282,10 +293,17 @@
             <div class="body"></div>
             <small>Names students typed. Add one to the list, or merge it with SQL.</small>
           </section>
-          <section class="card" id="openbot">
+          <section class="card half botkey" id="openbot">
             <header>
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>
               <h3>OpenBot</h3>
+            </header>
+            <div class="body"></div>
+          </section>
+          <section class="card half botkey" id="openbot-aid">
+            <header>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v10H5zM2 19h20"/></svg>
+              <h3>OpenBot, laptop aid</h3>
             </header>
             <div class="body"></div>
           </section>
