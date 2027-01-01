@@ -13,7 +13,7 @@
         ms: {
             from: 'Negeri asal anda', hint: 'Bukan negeri kampus', every: 'Semua negeri', key: { open: 'Dibuka', soon: 'Akan dibuka', shut: 'Tutup atau belum jumpa' },
             open: 'Sedang dibuka', soon: 'Akan dibuka', shut: 'Sudah tutup', shutNote: 'Banyak bantuan dibuka semula setiap tahun.',
-            none: 'Tiada yang sedang dibuka untuk pilihan ini.', noneHere: 'Kami belum jumpa bantuan laptop untuk pelajar IPT di {s}. Bantuan ini untuk pelajar dari semua negeri.',
+            none: 'Tiada yang sedang dibuka sekarang.', noneHere: 'Kami belum jumpa bantuan laptop untuk pelajar IPT di {s}. Bantuan ini untuk pelajar dari semua negeri.',
             noneAtAll: 'Kami belum jumpa bantuan laptop untuk pelajar IPT di {s}.',
             all: 'Seluruh Malaysia', uni: 'Pelajar {u} sahaja',
             closes: 'Tutup {d}', closesToday: 'Tutup hari ini', closesTomorrow: 'Tutup esok', noEnd: 'Tarikh tutup belum diumumkan',
@@ -37,7 +37,7 @@
         en: {
             from: 'Your home state', hint: 'Not where your campus is', every: 'All states', key: { open: 'Open', soon: 'Opening soon', shut: 'Closed or none found' },
             open: 'Open now', soon: 'Opening soon', shut: 'Closed', shutNote: 'Many of these open again every year.',
-            none: 'Nothing is open for this choice right now.', noneHere: "We haven't found laptop aid for students in {s} yet. These are for students from every state.",
+            none: 'Nothing is open right now.', noneHere: "We haven't found laptop aid for students in {s} yet. These are for students from every state.",
             noneAtAll: "We haven't found laptop aid for students in {s} yet.",
             all: 'All of Malaysia', uni: '{u} students only',
             closes: 'Closes {d}', closesToday: 'Closes today', closesTomorrow: 'Closes tomorrow', noEnd: 'Closing date not announced',

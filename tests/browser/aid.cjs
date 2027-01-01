@@ -158,7 +158,7 @@ const PARTS = {
     check(/Kami belum jumpa bantuan laptop untuk pelajar IPT di Melaka\./.test(list) && !/Bantuan ini untuk/.test(list) && await says(p) === 'Belum jumpa bantuan di Melaka. Cuba lagi nanti.', `none: says only that we found nothing (${list})`);
     await close(p, 'none');
     const q = await open(browser, { list: [], calm: true });
-    check(/Belum ada yang dibuka sekarang/.test(await says(q)) && /Tiada yang sedang dibuka/.test(await text(q, '#aid-list')), 'none: an empty list still shows the map');
+    check(/Belum ada yang dibuka sekarang/.test(await says(q)) && /Tiada yang sedang dibuka sekarang\./.test(await text(q, '#aid-list')), 'none: an empty list still shows the map');
     await close(q, 'none, empty');
     const r = await open(browser, { home: 'Atlantis', calm: true });
     check(await home(r) === '' && /negeri mana/.test(await says(r)), 'none: a home state nobody knows is ignored');
