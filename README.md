@@ -98,6 +98,10 @@ Push ke `main` mencetuskan deploy automatik di Netlify. Netlify menjalankan
 - `scripts/copy-static.mjs` menyalin laman lama (`index.html`, fail `.js`/`.css`, `data/`, `assets/`, `vendor/`, `_headers`, `_redirects`) dan memampatkan fail `.js`/`.css` di root dengan Rolldown dan Lightning CSS (`scripts/minify-static.mjs`). Fail sumber dalam repo kekal dengan komen.
 - `_headers`: fail di bawah `/islands/c/` dicache setahun (`immutable`, nama berhash); fon di `/vendor/fonts/` 30 hari; selebihnya disemak semula setiap lawatan.
 
+Pull request dapat pratonton sendiri (`netlify.toml`, `npm run build:preview`):
+laman yang sama dengan data contoh, tanpa jalan ke API sebenar. Cuba dahulu
+sebelum merge. Lihat `docs/specs/preview-links.md`.
+
 Deploy manual (fallback):
 
 ```bash

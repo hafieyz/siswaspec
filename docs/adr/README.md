@@ -29,6 +29,7 @@ Superseded by NNNN.
 | [0021](0021-review-photo-bucket.md) | Review photos: allow our private photo bucket in `img-src` |
 | [0022](0022-review-photos-from-api.md) | Review photos on Teroka: allow our API in `img-src` |
 | [0023](0023-partner-badge-frame.md) | Partner badge: `/lencana` may be shown inside other websites; add `frame-src 'self'` |
+| [0024](0024-preview-builds.md) | Pull request previews run on sample data and cannot reach the live API; amends 0012 |
 
 The full plan, guard rails and round list are in
 [docs/specs/react-tailwind.md](../specs/react-tailwind.md).
