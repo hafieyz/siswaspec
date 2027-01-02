@@ -171,7 +171,7 @@ const EMOJI = /\p{Extended_Pictographic}/u;
     await scan('dashboard');
     for (const tab of ['quickmatch', 'compare', 'share', 'qa']) { await p.evaluate((t) => app.switchTab(t), tab); await p.waitForTimeout(250); await scan(tab); }
     await p.evaluate(() => app.switchTab('explore'));
-    for (const sub of ['reviews', 'models', 'shops']) { await p.click('#subtab-' + sub); await p.waitForTimeout(700); await scan('explore/' + sub); }
+    for (const sub of ['reviews', 'models', 'shops']) { await p.evaluate((s) => app.switchTab('explore', s), sub); await p.waitForTimeout(700); await scan('explore/' + sub); }
     // Dark mode swaps the theme icon; check it too.
     if (w > 640) { await p.click('#theme-toggle'); await p.waitForTimeout(150); await scan('dark'); }
     check(seen.length === 0, `${w}px: no emoji or symbol glyphs used as icons on any tab${seen.length ? ' (' + seen.join('; ') + ')' : ''}`);
@@ -186,7 +186,7 @@ const EMOJI = /\p{Extended_Pictographic}/u;
       check(avg.length > 0 && avg.every((t) => /^\d\.\d$/.test(t)), `leaderboard average is a plain number (${avg.slice(0, 3).join(', ')})`);
       const icons = await p.evaluate(() => ({ theme: !!document.querySelector('#theme-toggle svg'), menuSvg: !!document.querySelector('.menu-toggle svg') }));
       check(icons.theme && icons.menuSvg, `theme and menu buttons use line icons (${JSON.stringify(icons)})`);
-      await p.evaluate(() => app.switchTab('explore')); await p.click('#subtab-reviews'); await p.waitForTimeout(600);
+      await p.evaluate(() => app.switchTab('explore')); await p.evaluate(() => app.switchTab('explore', 'reviews')); await p.waitForTimeout(600);
       const help = await p.$eval('.btn-helpful', (e) => ({ svg: !!e.querySelector('svg[aria-hidden="true"]'), text: e.textContent.replace(/\s+/g, ' ').trim() }));
       check(help.svg && /^Helpful \d+$/.test(help.text), `the Helpful button has a line icon, no emoji ("${help.text}")`);
     }
@@ -234,11 +234,11 @@ const EMOJI = /\p{Extended_Pictographic}/u;
     (await collect()).forEach((w) => weights.add(w));
     for (const tab of ['quickmatch', 'compare', 'share', 'qa']) { await p.evaluate((t) => app.switchTab(t), tab); await p.waitForTimeout(250); (await collect()).forEach((w) => weights.add(w)); }
     await p.evaluate(() => app.switchTab('explore'));
-    for (const sub of ['reviews', 'models', 'shops']) { await p.click('#subtab-' + sub); await p.waitForTimeout(600); (await collect()).forEach((w) => weights.add(w)); }
+    for (const sub of ['reviews', 'models', 'shops']) { await p.evaluate((s) => app.switchTab('explore', s), sub); await p.waitForTimeout(600); (await collect()).forEach((w) => weights.add(w)); }
     check(weights.size <= 3, `6. three font weights at most in running text (${[...weights].sort().join(', ')})`);
 
     // 6. Spec notes read as specs: "Core i7", not "I7".
-    await p.click('#subtab-models'); await p.waitForTimeout(500);
+    await p.evaluate(() => app.switchTab('explore', 'models')); await p.waitForTimeout(500);
     const notes = await p.$$eval('#model-grid .model-spec', (els) => els.map((e) => e.textContent.trim()));
     check(notes.length > 0 && !notes.some((t) => /\b(I[3579](-\d+)?|RYZEN ?\d|ULTRA ?\d|COREI\d)\b/.test(t)), `6. spec notes are tidied (${notes.slice(0, 4).join(' | ')})`);
     check(notes.some((t) => /Core i7/.test(t)), '6. "I7" reads as "Core i7"');
@@ -279,7 +279,7 @@ const EMOJI = /\p{Extended_Pictographic}/u;
     await scan('dashboard');
     for (const tab of ['quickmatch', 'compare', 'share', 'qa']) { await p.evaluate((t) => app.switchTab(t), tab); await p.waitForTimeout(250); await scan(tab); }
     await p.evaluate(() => app.switchTab('explore'));
-    for (const sub of ['reviews', 'models', 'shops']) { await p.click('#subtab-' + sub); await p.waitForTimeout(700); await scan('explore/' + sub); }
+    for (const sub of ['reviews', 'models', 'shops']) { await p.evaluate((s) => app.switchTab('explore', s), sub); await p.waitForTimeout(700); await scan('explore/' + sub); }
     check(found.dots.length === 0 && found.pseudo.length === 0, `3. ${w}px: no " · " joins on any tab${found.dots.length + found.pseudo.length ? ' (' + found.dots.concat(found.pseudo).join('; ') + ')' : ''}`);
     check(found.dashes.length === 0, `5. ${w}px: no prose dashes on any tab${found.dashes.length ? ' (' + found.dashes.join('; ') + ')' : ''}`);
     if (w === 1280) {

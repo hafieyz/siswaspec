@@ -303,9 +303,9 @@ const hero = {
             if (act === 'hero-chip') {
                 advisor.ask(el.getAttribute('data-prompt') || el.textContent, 'chip');
             }
-            if (act === 'nav-group') { this.setGroup(el.getAttribute('aria-expanded') !== 'true'); return; }
+            if (act === 'nav-group') { this.openGroup(el.getAttribute('aria-expanded') === 'true' ? null : el); return; }
             // Choosing a page, or clicking anywhere outside, closes the menu.
-            if (!e.target.closest('#nav-komuniti') || (act === 'tab' && el.closest('#nav-komuniti'))) this.setGroup(false);
+            if (act === 'tab' || !e.target.closest('.nav-group')) this.openGroup(null);
         });
 
         // The chip row's right-edge fade says "more this way"; drop it at the end.
@@ -320,9 +320,9 @@ const hero = {
 
         document.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape') return;
-            const toggle = document.getElementById('nav-komuniti-toggle');
-            if (toggle && toggle.getAttribute('aria-expanded') === 'true') {
-                this.setGroup(false);
+            const toggle = document.querySelector('.nav-group-toggle[aria-expanded="true"]');
+            if (toggle) {
+                this.openGroup(null);
                 toggle.focus();
             }
         });
@@ -366,11 +366,12 @@ const hero = {
         });
     },
 
-    setGroup: function(open) {
-        const toggle = document.getElementById('nav-komuniti-toggle');
-        if (!toggle) return;
-        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-        document.getElementById('nav-komuniti').classList.toggle('open', open);
+    // Opens the menu of this button and closes any other; null closes them all.
+    openGroup: function(toggle) {
+        document.querySelectorAll('.nav-group-toggle').forEach((b) => {
+            b.setAttribute('aria-expanded', b === toggle ? 'true' : 'false');
+            b.closest('.nav-group').classList.toggle('open', b === toggle);
+        });
     }
 };
 

@@ -100,25 +100,32 @@
         <div class="nav-container">
             <a class="logo" href="#/dashboard"><svg class="logo-mark" aria-hidden="true" focusable="false" viewBox="280 222 470 390"><g class="logo-mark-laptop" fill="none" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><path d="M349 346V522q0 8 8 8H669q8 0 8-8V446"/><path d="M296 556H452q6 0 9 6l4 7q3 6 9 6H551q6 0 9-6l4-7q3-6 9-6H729q4 0 3 5q-8 33-40 33H333q-32 0-40-33q-1-5 3-5Z"/></g><g class="logo-mark-cap"><path d="M304 293 506 233q5-2 10 0L719 294q6 6 0 12L516 371q-5 2-10 0L304 306q-7-6 0-13Z"/><path d="M401 352 511 389 623 352V397q0 16-15 22L520 455q-9 4-18 0L416 419q-15-6-15-22Z"/><path d="M686 304H698V378q14 20 14 34a20 20 0 0 1-40 0q0-14 14-34Z"/></g></svg><span class="logo-name">Siswa<span>Specs</span></span></a>
             <div class="nav-tabs" id="nav-tabs">
+                <!-- docs/specs/menu.md. From 768 to 1099px the long names give
+                     way to the short ones (styles.css). -->
                 <button class="nav-tab active" id="tab-dashboard" data-act="tab" data-arg="dashboard" data-i18n="html.nav.utama">Utama</button>
-                <button class="nav-tab" id="tab-explore" data-act="tab" data-arg="explore" data-i18n="html.nav.teroka">Teroka</button>
-                <button class="nav-tab" id="tab-quickmatch" data-act="tab" data-arg="quickmatch">Quick Match</button>
-                <!-- The selection count lives in the nav because it is the only
-                     place visible from every view. Before this, ticking Compare
-                     produced a toast and then no lasting sign a shortlist
-                     existed. -->
-                <button class="nav-tab" id="tab-compare" data-act="tab" data-arg="compare"><span data-i18n="html.nav.bandingkan">Bandingkan</span><span class="nav-count hidden" id="compare-count" aria-hidden="true"></span></button>
+                <button class="nav-tab" id="tab-reviews" data-act="tab" data-arg="explore"><span class="nav-long" data-i18n="html.nav.ulasan-graduan">Ulasan Graduan</span><span class="nav-short" data-i18n="html.nav.ulasan">Ulasan</span></button>
                 <button class="nav-tab" id="tab-leaderboard" data-act="tab" data-arg="leaderboard" data-i18n="html.nav.leaderboard">Leaderboard</button>
-                <!-- Komuniti groups the contributor pages. The group shows as
-                     active (CSS :has) when one of its pages is current. On
-                     phones the items show inline under a label. -->
+                <button class="nav-tab" id="tab-bantuan" data-act="tab" data-arg="bantuan"><span class="nav-long" data-i18n="html.aid.title">Bantuan Laptop</span><span class="nav-short" data-i18n="html.nav.bantuan">Bantuan</span></button>
+                <!-- A group shows as active (CSS :has) when one of its pages is
+                     current. In the menu of narrow windows its pages are listed
+                     under its name. The number of laptops picked is on the
+                     group too: it is the only place seen from every page. -->
+                <div class="nav-group" id="nav-cari">
+                    <button class="nav-tab nav-group-toggle" type="button" id="nav-cari-toggle"
+                            data-act="nav-group" aria-expanded="false" aria-controls="nav-cari-menu"><span data-i18n="html.nav.cari-laptop-menu">Cari Laptop</span><span class="nav-count hidden" id="find-count" aria-hidden="true"></span><svg class="nav-caret" aria-hidden="true" focusable="false" viewBox="0 0 12 12" width="12" height="12"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                    <div class="nav-group-menu" id="nav-cari-menu" role="group" aria-label="Cari Laptop" data-i18n-attr="aria-label:html.nav.cari-laptop-menu">
+                        <button class="nav-tab" id="tab-quickmatch" data-act="tab" data-arg="quickmatch">Quick Match</button>
+                        <button class="nav-tab" id="tab-models" data-act="tab" data-arg="explore" data-sub="models" data-i18n="html.explore.cari-model">Cari Model</button>
+                        <button class="nav-tab" id="tab-compare" data-act="tab" data-arg="compare"><span data-i18n="html.nav.bandingkan">Bandingkan</span><span class="nav-count hidden" id="compare-count" aria-hidden="true"></span></button>
+                    </div>
+                </div>
+                <button class="nav-tab" id="tab-shops" data-act="tab" data-arg="explore" data-sub="shops"><span class="nav-long" data-i18n="html.explore.kedai-berdekatan">Kedai Berdekatan</span><span class="nav-short" data-i18n="html.nav.kedai">Kedai</span></button>
                 <div class="nav-group" id="nav-komuniti">
                     <button class="nav-tab nav-group-toggle" type="button" id="nav-komuniti-toggle"
                             data-act="nav-group" aria-expanded="false" aria-controls="nav-komuniti-menu"><span data-i18n="html.nav.komuniti">Komuniti</span><svg class="nav-caret" aria-hidden="true" focusable="false" viewBox="0 0 12 12" width="12" height="12"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                     <div class="nav-group-menu" id="nav-komuniti-menu" role="group" aria-label="Komuniti" data-i18n-attr="aria-label:html.nav.komuniti">
                         <button class="nav-tab" id="tab-share" data-act="tab" data-arg="share" data-i18n="html.nav.kongsi">Kongsi</button>
                         <button class="nav-tab" id="tab-qa" data-act="tab" data-arg="qa" data-i18n="html.nav.q-a">Q&amp;A</button>
-                        <button class="nav-tab" id="tab-bantuan" data-act="tab" data-arg="bantuan" data-i18n="html.aid.title">Bantuan Laptop</button>
                     </div>
                 </div>
             </div>
@@ -346,24 +353,14 @@
         </section>
 
         <section id="view-explore" class="view-section hidden">
-            <!-- Teroka now holds three panes. A sub-tab strip keeps the existing
-                 review grid untouched instead of cramming a map and a product
-                 list into the same scroll. role="tablist" so the panes are
-                 navigable, not just clickable. -->
-            <h1 class="sr-only" data-i18n="html.explore.teroka-laptop-dan">Teroka laptop dan ulasan graduan</h1>
-            <div class="subtab-strip" role="tablist" aria-label="Mod teroka" data-i18n-attr="aria-label:html.explore.mod-teroka">
-                <button class="subtab active" role="tab" aria-selected="true"
-                        aria-controls="pane-reviews" id="subtab-reviews"
-                        data-act="subtab" data-arg="reviews"><span class="subtab-full" data-i18n="html.explore.ulasan-graduan">Ulasan Graduan</span><span class="subtab-short" data-i18n="html.explore.ulasan">Ulasan</span></button>
-                <button class="subtab" role="tab" aria-selected="false"
-                        aria-controls="pane-shops" id="subtab-shops"
-                        data-act="subtab" data-arg="shops"><span class="subtab-full" data-i18n="html.explore.kedai-berdekatan">Kedai Berdekatan</span><span class="subtab-short" data-i18n="html.explore.kedai">Kedai</span></button>
-                <button class="subtab" role="tab" aria-selected="false"
-                        aria-controls="pane-models" id="subtab-models"
-                        data-act="subtab" data-arg="models"><span class="subtab-full" data-i18n="html.explore.cari-model">Cari Model</span><span class="subtab-short" data-i18n="html.explore.model">Model</span></button>
-            </div>
-
-            <div id="pane-reviews" role="tabpanel" aria-labelledby="subtab-reviews">
+            <!-- Three pages of the menu, one shown at a time (app.switchSubtab):
+                 #/explore, #/explore/shops and #/explore/models. Until
+                 2027-01-01 they were tabs of one page, "Teroka". -->
+            <div id="pane-reviews">
+                <header class="page-intro">
+                    <h1 data-i18n="html.nav.ulasan-graduan">Ulasan Graduan</h1>
+                    <p data-i18n="html.explore.ulasan-lede">Laptop yang senior guna, ikut kursus dan universiti.</p>
+                </header>
             <!-- One row: search, then course, brand and budget (review-filter.js).
                  On phones those three are in the sheet behind "Tapis". -->
             <div class="review-bar">
@@ -409,7 +406,11 @@
             </div><!-- /pane-reviews -->
 
             <!-- Kedai Berdekatan -->
-            <div id="pane-shops" class="hidden" role="tabpanel" aria-labelledby="subtab-shops">
+            <div id="pane-shops" class="hidden">
+                <header class="page-intro">
+                    <h1 data-i18n="html.explore.kedai-berdekatan">Kedai Berdekatan</h1>
+                    <p data-i18n="html.explore.kedai-lede">Kedai komputer dekat kampus atau kawasan anda.</p>
+                </header>
                 <!-- Starts from a campus, not from a search: a student wants
                      the nearest shop, and most won't share their location. -->
                 <div class="shop-find glass-panel">
@@ -470,7 +471,11 @@
             </div>
 
             <!-- Cari Model (Shopee dan Lazada) -->
-            <div id="pane-models" class="hidden" role="tabpanel" aria-labelledby="subtab-models">
+            <div id="pane-models" class="hidden">
+                <header class="page-intro">
+                    <h1 data-i18n="html.explore.cari-model">Cari Model</h1>
+                    <p data-i18n="html.explore.model-lede">Cari laptop ikut nama, jenama dan harga.</p>
+                </header>
                 <!-- Price age above the listings too. The footnote already
                      carried the date, but a price is a decision input: if it is
                      a week old the reader needs to know that before comparing,
@@ -816,7 +821,7 @@
         <section id="view-compare" class="view-section hidden">
             <div class="compare-container glass-panel">
                 <h1 class="view-title" data-i18n="html.compare.bandingkan-laptop">Bandingkan Laptop</h1>
-                <p data-i18n="html.compare.pilih-sehingga-3">Pilih sehingga 3 laptop dari ruangan Teroka untuk membuat perbandingan sebelah menyebelah.</p>
+                <p data-i18n="html.compare.pilih-sehingga-3">Pilih sehingga 3 laptop dari Cari Model untuk membuat perbandingan sebelah menyebelah.</p>
 
                 <div id="compare-slots" class="compare-slots">
                     <!-- Selected laptops for comparison injected here -->
@@ -888,7 +893,7 @@
              from aid.js, loaded when the page is opened. -->
         <section id="view-bantuan" class="view-section hidden">
             <div class="aid-page">
-                <header class="aid-intro">
+                <header class="page-intro">
                     <h1 tabindex="-1" data-i18n="html.aid.title">Bantuan Laptop</h1>
                     <p data-i18n="html.aid.lede">Bantuan kerajaan, yayasan, zakat dan universiti untuk pelajar IPT. Mohon di laman rasmi sahaja. Kami tidak minta nombor IC anda.</p>
                 </header>
@@ -911,16 +916,16 @@
     <div class="dock-host" data-island="dock">
     <nav id="bottom-nav" class="bottom-nav" aria-label="Navigasi bawah" data-i18n-attr="aria-label:html.page.navigasi-bawah">
         <button type="button" class="bottom-nav-item" data-act="tab" data-arg="dashboard"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span data-i18n="html.bottom-nav.utama">Utama</span></button>
-        <button type="button" class="bottom-nav-item" data-act="tab" data-arg="explore"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span data-i18n="html.bottom-nav.teroka">Teroka</span></button>
-        <button type="button" class="bottom-nav-item" data-act="tab" data-arg="leaderboard"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/></svg><span data-i18n="html.bottom-nav.leaderboard">Leaderboard</span></button>
+        <button type="button" class="bottom-nav-item" data-act="tab" data-arg="explore"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12H10l-5 4v-4H4z"/><path d="M8 8.5h8M8 12h5"/></svg><span data-i18n="html.nav.ulasan">Ulasan</span></button>
         <button type="button" class="bottom-nav-item" data-act="tab" data-arg="quickmatch"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.5"/></svg><span>Quick Match</span></button>
+        <button type="button" class="bottom-nav-item" data-act="tab" data-arg="bantuan"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13"/><path d="M12 7C9 7 7 6 7 4.5S10 2.5 12 7c2-4.5 5-4 5-2.5S15 7 12 7z"/></svg><span data-i18n="html.nav.bantuan">Bantuan</span></button>
         <button type="button" class="bottom-nav-item" id="bottom-nav-more" data-act="more-open"
                 aria-haspopup="dialog" aria-controls="more-sheet" aria-expanded="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.25"/><circle cx="12" cy="12" r="1.25"/><circle cx="19" cy="12" r="1.25"/></svg><span data-i18n="html.bottom-nav.lagi">Lagi</span></button>
     </nav>
     </div>
 
     <!-- "Lagi": the rest of the site on phones. Same bottom-sheet pattern as
-         the Teroka filters (app.openSheet). -->
+         the review filters (app.openSheet). -->
     <div id="more-sheet" class="filter-sheet more-sheet" aria-labelledby="more-sheet-title">
         <div class="filter-sheet-head">
             <span class="filter-sheet-handle" aria-hidden="true"></span>
@@ -928,10 +933,15 @@
             <button type="button" class="filter-sheet-close" data-act="sheet-close" aria-label="Tutup" data-i18n-attr="aria-label:html.more-sheet.tutup">&times;</button>
         </div>
         <div class="filter-sheet-body more-sheet-body">
+            <h3 data-i18n="html.nav.cari-laptop-menu">Cari Laptop</h3>
+            <button type="button" class="more-item" data-act="tab" data-arg="explore" data-sub="models" data-i18n="html.explore.cari-model">Cari Model</button>
             <button type="button" class="more-item" data-act="tab" data-arg="compare" id="more-compare"><span data-i18n="html.more-sheet.bandingkan">Bandingkan</span><span class="more-count hidden" id="more-compare-count"></span></button>
-            <button type="button" class="more-item" data-act="tab" data-arg="share" data-i18n="html.more-sheet.kongsi-pengalaman">Kongsi pengalaman</button>
-            <button type="button" class="more-item" data-act="tab" data-arg="qa" data-i18n="html.more-sheet.q-a-komuniti">Q&amp;A komuniti</button>
-            <button type="button" class="more-item" data-act="tab" data-arg="bantuan" data-i18n="html.aid.title">Bantuan Laptop</button>
+            <h3 data-i18n="html.nav.kedai">Kedai</h3>
+            <button type="button" class="more-item" data-act="tab" data-arg="explore" data-sub="shops" data-i18n="html.explore.kedai-berdekatan">Kedai Berdekatan</button>
+            <h3 data-i18n="html.nav.komuniti">Komuniti</h3>
+            <button type="button" class="more-item" data-act="tab" data-arg="share" data-i18n="html.nav.kongsi">Kongsi</button>
+            <button type="button" class="more-item" data-act="tab" data-arg="qa" data-i18n="html.nav.q-a">Q&amp;A</button>
+            <button type="button" class="more-item" data-act="tab" data-arg="leaderboard" data-i18n="html.nav.leaderboard">Leaderboard</button>
         </div>
     </div>
     <div id="more-backdrop" class="filter-backdrop hidden" data-act="sheet-close"></div>
@@ -985,10 +995,10 @@
                     <div>
                         <h2 data-i18n="html.nav.cari-laptop">Cari laptop</h2>
                         <ul>
-                            <li><a href="#/explore" data-i18n="html.nav.teroka">Teroka</a></li>
+                            <li><a href="#/explore" data-i18n="html.nav.ulasan-graduan">Ulasan Graduan</a></li>
                             <li><a href="#/quickmatch">Quick Match</a></li>
-                            <li><a href="#/compare" data-i18n="html.nav.bandingkan">Bandingkan</a></li>
                             <li><a href="#/explore/models" data-i18n="html.nav.cari-model">Cari model</a></li>
+                            <li><a href="#/compare" data-i18n="html.nav.bandingkan">Bandingkan</a></li>
                         </ul>
                     </div>
                     <div>
@@ -1027,7 +1037,7 @@
                     <div class="trust-body">
                         <ul>
                             <li data-i18n="html.footer.ulasan-graduan-dihantar">Ulasan graduan: dihantar terus oleh pengguna laman ini.</li>
-                            <li data-i18n="html.footer.harga-dan-model">Harga dan model: Shopee dan Lazada Malaysia. Tarikh harga diambil tertera di Teroka, bahagian Cari Model.</li>
+                            <li data-i18n="html.footer.harga-dan-model">Harga dan model: Shopee dan Lazada Malaysia. Tarikh harga diambil tertera di Cari Model.</li>
                             <li data-i18n="html.footer.lokasi-kedai-openstreetmap">Lokasi kedai: OpenStreetMap dan senarai kurasi.</li>
                         </ul>
                         <p data-i18n="html.footer.saiz-sampel-dan">Saiz sampel dan tarikh kemas kini dipaparkan di setiap bahagian yang menggunakan data tersebut.</p>

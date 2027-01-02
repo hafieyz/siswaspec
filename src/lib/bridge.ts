@@ -135,7 +135,7 @@ export function readReviewWall(doc: Document = document): WallReview[] {
   }
 }
 
-/** The page showing now. app.switchTab keeps it on <body data-tab>. */
+/** The page showing now (app.markPage keeps it on <body data-tab>): a tab, or reviews, shops or models. */
 export function readTab(doc: Document = document): string {
   return doc.body?.dataset.tab || 'dashboard';
 }

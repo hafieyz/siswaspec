@@ -5,8 +5,8 @@
 // - Quiet labels (the owner picked this from mockups): one glass dock with a
 //   margin each side, the five items with their labels and no box around
 //   each; only the page you are on sits on a soft amber pill
-//   (aria-current="page"). Lagi gets the pill while one of its pages
-//   (Bandingkan, Kongsi, Q&A, Bantuan Laptop) shows.
+//   (aria-current="page"). Lagi gets the pill while a page that is not in
+//   the bar shows (docs/specs/menu.md).
 // - The tiles carry the old bar's data-act / data-arg, so app.js's delegated
 //   click handler does the switching, and Lagi keeps id="bottom-nav-more" so
 //   the Lagi sheet opens from it and gives focus back to it (ADR 0006).
@@ -22,25 +22,24 @@ import { on, readAdvisor, readTab, type AdvisorState } from '@/lib/bridge';
 import { t } from '@/lib/i18n';
 import { initialTanya, nextTanya, tanyaShows } from './tanyaActivity';
 
-const MORE_TABS = ['compare', 'share', 'qa', 'bantuan'];
-
 const icon = (paths: ReactNode) => (
   <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">{paths}</svg>
 );
 
 const ICONS = {
   dashboard: icon(<><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" /></>),
-  explore: icon(<><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>),
-  leaderboard: icon(<><path d="M8 21h8" /><path d="M12 17v4" /><path d="M7 4h10v5a5 5 0 0 1-10 0z" /><path d="M17 5h3v2a3 3 0 0 1-3 3" /><path d="M7 5H4v2a3 3 0 0 0 3 3" /></>),
+  explore: icon(<><path d="M4 4h16v12H10l-5 4v-4H4z" /><path d="M8 8.5h8M8 12h5" /></>),
+  bantuan: icon(<><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13" /><path d="M12 7C9 7 7 6 7 4.5S10 2.5 12 7c2-4.5 5-4 5-2.5S15 7 12 7z" /></>),
   quickmatch: icon(<><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="4" /><circle cx="12" cy="12" r="0.5" /></>),
   more: icon(<><circle cx="5" cy="12" r="1.25" /><circle cx="12" cy="12" r="1.25" /><circle cx="19" cy="12" r="1.25" /></>),
 };
 
+// `page` is what readTab() says while that page shows.
 const TABS = [
-  { id: 'dashboard', label: t('dock.home') },
-  { id: 'explore', label: t('dock.explore') },
-  { id: 'leaderboard', label: 'Leaderboard' },
-  { id: 'quickmatch', label: 'Quick Match' },
+  { id: 'dashboard', page: 'dashboard', label: t('dock.home') },
+  { id: 'explore', page: 'reviews', label: t('dock.reviews') },
+  { id: 'quickmatch', page: 'quickmatch', label: 'Quick Match' },
+  { id: 'bantuan', page: 'bantuan', label: t('dock.aid') },
 ] as const;
 
 const goHome = { 'data-act': 'tab', 'data-arg': 'dashboard' };
@@ -62,8 +61,8 @@ export default function Dock() {
   useEffect(() => { setExpanded(null); }, [shows]);
 
   const items = useMemo<DockItem[]>(() => {
-    const tiles: DockItem[] = TABS.map(({ id, label }) => ({
-      id, label, icon: ICONS[id], current: tab === id, attrs: { 'data-act': 'tab', 'data-arg': id },
+    const tiles: DockItem[] = TABS.map(({ id, page, label }) => ({
+      id, label, icon: ICONS[id], current: tab === page, attrs: { 'data-act': 'tab', 'data-arg': id },
     }));
     const home = tiles[0];
     home.liveLabel = t('dock.live-label');
@@ -92,7 +91,7 @@ export default function Dock() {
       id: 'more', label: t('dock.more'), icon: ICONS.more,
       attrs: {
         id: 'bottom-nav-more', 'data-act': 'more-open', 'aria-haspopup': 'dialog', 'aria-controls': 'more-sheet',
-        ...(MORE_TABS.includes(tab) ? { 'data-current': 'true' } : {}),
+        ...(!TABS.some(({ page }) => page === tab) ? { 'data-current': 'true' } : {}),
       },
     });
     return tiles;

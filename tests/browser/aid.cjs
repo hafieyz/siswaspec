@@ -83,14 +83,12 @@ const PARTS = {
     const p = await open(browser, { url: '' });
     await p.waitForTimeout(800);
     check(p.api.reads === 0 && !p.api.urls.some((u) => /\/aid/.test(u)), 'menu: Utama asks for nothing of this page');
-    await p.click('#nav-komuniti-toggle');
-    const items = await p.$$eval('#nav-komuniti-menu .nav-tab', (b) => b.map((x) => x.textContent.trim()));
-    check(same(items, ['Kongsi', 'Q&A', 'Bantuan Laptop']), `menu: under Q&A in Komuniti (${items})`);
+    check(await p.innerText('#tab-bantuan') === 'Bantuan Laptop' && await p.isVisible('#tab-bantuan'), 'menu: has its own place in the menu');
     await p.click('#tab-bantuan');
     await p.waitForSelector('#aid-list h2');
     check(await p.evaluate(() => location.hash) === '#/bantuan' && await text(p, '#view-bantuan h1') === 'Bantuan Laptop', 'menu: opens #/bantuan');
-    check(await p.getAttribute('#tab-bantuan', 'aria-current') === 'page' && !(await p.isVisible('#nav-komuniti-menu')), 'menu: marked as the page one is on, and the menu closes');
-    const lede = await text(p, '#view-bantuan .aid-intro p');
+    check(await p.getAttribute('#tab-bantuan', 'aria-current') === 'page', 'menu: marked as the page one is on');
+    const lede = await text(p, '#view-bantuan .page-intro p');
     check(/kerajaan, yayasan, zakat dan universiti/.test(lede) && /laman rasmi sahaja/.test(lede) && /tidak minta nombor IC/.test(lede), 'menu: the first lines say who gives, where to apply, and that we ask for no IC number');
     await p.click('#tab-dashboard'); await p.waitForTimeout(400);
     check(!(await p.isVisible('#view-bantuan')) && await p.isVisible('#view-dashboard'), 'menu: and back to Utama');
@@ -290,17 +288,13 @@ const PARTS = {
     await close(p, 'keyboard');
   },
 
-  // A finger: small states, and the page under "Lagi".
+  // A finger: small states, and the page in the bar.
   async phone(browser) {
     const p = await open(browser, { width: 390, height: 844, touch: true, url: '' });
     await p.waitForSelector('#bottom-nav-more'); await p.waitForTimeout(800);
-    await p.click('#bottom-nav-more'); await p.waitForTimeout(400);
-    const items = await p.$$eval('#more-sheet .more-item', (b) => b.map((x) => x.firstElementChild ? x.firstElementChild.textContent : x.textContent));
-    check(items[items.length - 1] === 'Bantuan Laptop' && items[items.length - 2] === 'Q&A komuniti', `phone: in "Lagi", under Q&A (${items})`);
-    await shot(p, 'lagi-390');
-    await p.click('#more-sheet [data-arg="bantuan"]');
+    await p.click('#bottom-nav [data-id="bantuan"]');
     await p.waitForSelector('#aid-list h2'); await p.waitForTimeout(1500);
-    check(!(await p.isVisible('#more-sheet')) && await p.$eval('#bottom-nav-more', (b) => b.dataset.current === 'true' || b.classList.contains('active')), 'phone: the sheet closes and "Lagi" is marked');
+    check(await p.getAttribute('#bottom-nav [data-id="bantuan"]', 'aria-current') === 'page', 'phone: opens from the bar, and is marked there');
     await p.$eval('#aid-map', (e) => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(700);
     for (const [name, dx] of [['Kuala Lumpur', 0], ['Labuan', -9], ['Perlis', -8]]) {
       await p.touchscreen.tap(...await land(p, name, dx));

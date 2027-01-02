@@ -162,7 +162,7 @@ async function open(browser, url, opts = {}) {
     await p.waitForSelector('.podium-stage', { timeout: 3000 }).catch(() => {});
     const podium = await p.getAttribute('.podium-stage', 'aria-label').catch(() => null);
     check(podium === D['podium.stage-label'], `${lang}: the podium island (${podium})`);
-    await p.evaluate(() => { app.switchTab('explore'); document.getElementById('subtab-shops').click(); });
+    await p.evaluate(() => { app.switchTab('explore', 'shops'); });
     await p.waitForFunction(() => document.getElementById('shop-attrib').textContent.length > 0, null, { timeout: 5000 }).catch(() => {});
     const attrib = await p.textContent('#shop-attrib');
     check(attrib === (lang === 'en' ? SHOPS.attribution_en : SHOPS.attribution), `${lang}: shop data attribution (${attrib})`);

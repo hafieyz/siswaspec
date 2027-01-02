@@ -1,5 +1,5 @@
 // Design and UX fixes from the site audit (2026-12-08), Phase 3:
-// D1 Teroka opens on Cari Model while there are no reviews, Ulasan once there are;
+// D1 #/explore is Ulasan Graduan, with or without reviews (the menu, 2027-01-01);
 //    a link or a click that names a pane always wins.
 // D2 Quick Match has one name: its page title says "Quick Match" like the nav.
 // D3 Teroka desktop filters: no control alone on a second row, no text cut off.
@@ -30,7 +30,7 @@ const go = async (p, hash) => { await p.evaluate((h) => { location.hash = h; }, 
 const pane = (p) => p.evaluate(() => ({
   hash: location.hash,
   shown: ['reviews', 'shops', 'models'].filter((k) => !document.getElementById('pane-' + k).classList.contains('hidden')),
-  selected: ['reviews', 'shops', 'models'].filter((k) => document.getElementById('subtab-' + k).getAttribute('aria-selected') === 'true'),
+  selected: ['reviews', 'shops', 'models'].filter((k) => document.getElementById('tab-' + k).getAttribute('aria-current') === 'page'),
 }));
 const visible = (p, sel) => p.$eval(sel, (e) => { const r = e.getBoundingClientRect(); return getComputedStyle(e).display !== 'none' && r.height > 0; }).catch(() => false);
 
@@ -38,26 +38,13 @@ const visible = (p, sel) => p.$eval(sel, (e) => { const r = e.getBoundingClientR
   const browser = await chromium.launch();
 
   // ---------------------------------------------------------------- D1 ----
-  {
-    const t = await load(browser, { api: { submissions: [] } });
-    await go(t.p, '#/explore');
-    let s = await pane(t.p);
-    check(s.shown.join() === 'models' && s.selected.join() === 'models', `D1 no reviews: #/explore opens Cari Model (${JSON.stringify(s)})`);
-    check(s.hash === '#/explore/models', `D1 the address says Cari Model (${s.hash})`);
-    check(await t.p.$$eval('#pane-models .model-card', (a) => a.length) > 0, 'D1 Cari Model shows laptops');
-    // The visitor picks Ulasan: that choice sticks, also after leaving and coming back.
-    await t.p.click('#subtab-reviews'); await t.p.waitForTimeout(300);
-    await go(t.p, '#/quickmatch'); await go(t.p, '#/explore');
-    s = await pane(t.p);
-    check(s.shown.join() === 'reviews', `D1 after choosing Ulasan, Teroka stays on Ulasan (${s.shown})`);
-    check(t.errors.length === 0, `D1 no page errors (${t.errors})`);
-    await t.ctx.close();
-  }
-  {
-    // A link straight to Teroka, answered with no reviews after the page has loaded.
-    const t = await load(browser, { api: { submissions: [] }, hash: '#/explore' });
+  for (const hash of ['', '#/explore']) {
+    // No reviews: the page stays on its own empty message (docs/specs/menu.md).
+    const t = await load(browser, { api: { submissions: [] }, ...(hash && { hash }) });
+    if (!hash) await go(t.p, '#/explore');
     const s = await pane(t.p);
-    check(s.shown.join() === 'models', `D1 a direct #/explore link with no reviews lands on Cari Model (${s.shown})`);
+    check(s.shown.join() === 'reviews' && s.selected.join() === 'reviews' && s.hash === '#/explore', `D1 no reviews: #/explore stays on Ulasan Graduan (${JSON.stringify(s)})`);
+    check(t.errors.length === 0, `D1 no page errors (${t.errors})`);
     await t.ctx.close();
   }
   {

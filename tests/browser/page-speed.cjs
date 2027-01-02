@@ -44,7 +44,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
 
   // Opening Kedai berdekatan loads the map once and shows it.
   await p.evaluate(() => app.switchTab('explore'));
-  await p.click('#subtab-shops');
+  await p.evaluate(() => app.switchTab('explore', 'shops'));
   await p.waitForTimeout(500);
   check(!requested.some((u) => /leaflet\.(js|css)/.test(u)), 'phones: Kedai does not download the map library until the map is opened');
   await p.click('#shop-map-toggle');
@@ -54,8 +54,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
   check(await p.locator('#shop-list li, #shop-list .shop-item, #shop-list > *').count() > 0, 'shop list still shows');
 
   // Leaving and coming back does not load Leaflet twice.
-  await p.click('#subtab-models');
-  await p.click('#subtab-shops');
+  await p.evaluate(() => app.switchTab('explore', 'models'));
+  await p.evaluate(() => app.switchTab('explore', 'shops'));
   await p.waitForTimeout(500);
   const leafletLoads = requested.filter((u) => /leaflet\.js/.test(u)).length;
   check(leafletLoads === 1, `Leaflet downloaded once (${leafletLoads})`);

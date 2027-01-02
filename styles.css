@@ -340,13 +340,17 @@ strong { font-weight: 600; }
 /* A link straight to a page: that page from the first paint, not Utama until
    app.js arrives (theme.js names it, app.showTab takes over). */
 html[data-first] #view-dashboard { display: none; }
-html[data-first="explore"] #view-explore,
+html[data-first~="explore"] #view-explore,
+html[data-first~="shops"] #pane-shops,
+html[data-first~="models"] #pane-models,
 html[data-first="share"] #view-share,
 html[data-first="quickmatch"] #view-quickmatch,
 html[data-first="compare"] #view-compare,
 html[data-first="qa"] #view-qa,
 html[data-first="bantuan"] #view-bantuan,
 html[data-first="leaderboard"] #view-leaderboard { display: block !important; }
+html[data-first~="shops"] #pane-reviews,
+html[data-first~="models"] #pane-reviews { display: none; }
 .text-center { text-align: center; }
 .full-width { grid-column: 1 / -1; }
 .mt-3 { margin-top: var(--space-sm); }
@@ -370,7 +374,7 @@ html[data-first="leaderboard"] #view-leaderboard { display: block !important; }
     height: 58px;
     display: flex;
     align-items: center;
-    gap: var(--space-xl);
+    gap: var(--space-md);
 }
 
 .logo {
@@ -423,7 +427,10 @@ html[data-first="leaderboard"] #view-leaderboard { display: block !important; }
     font-weight: 600;
 }
 
-/* Komuniti menu */
+/* The short names take over where the long ones do not fit in the row. */
+.nav-short { display: none; }
+
+/* Cari Laptop and Komuniti (docs/specs/menu.md) */
 .nav-group { position: relative; }
 .nav-group-toggle { display: inline-flex; align-items: center; gap: 0.25rem; }
 .nav-caret { transition: transform var(--dur-fast) var(--ease-out); }
@@ -448,8 +455,10 @@ html[data-first="leaderboard"] #view-leaderboard { display: block !important; }
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-card);
 }
-.nav-group.open .nav-group-menu { display: flex; }
-.nav-group-menu .nav-tab { text-align: left; border-radius: var(--radius); }
+.nav-group.open .nav-group-menu { display: flex; transform-origin: 20% 0; animation: menu-drop 160ms var(--ease-out); }
+.nav-group-menu .nav-tab { justify-content: space-between; text-align: left; border-radius: var(--radius); }
+@keyframes menu-drop { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) { .nav-group.open .nav-group-menu { animation: none; } }
 
 /* margin-left:auto moved to .theme-toggle, which is now the first item after
    the tab strip. Two elements both claiming auto margin would split the free
@@ -2529,14 +2538,15 @@ input[type="range"]::-moz-range-thumb {
 /* Bantuan Laptop: the frame and the first lines. The rest is in aid.css, loaded
    when the page is opened. */
 .aid-page { display: grid; align-content: start; gap: var(--space-md); max-width: 1064px; min-height: 100vh; margin: 0 auto; }
-.aid-intro h1 { margin: 0 0 var(--space-xs); font-size: var(--text-display); text-align: left; }
-.aid-intro h1:focus { outline: 0; } /* only after "Cuba lagi", so that the focus is not lost */
-.aid-intro p { max-width: 75ch; margin: 0; color: var(--ink-2); font-size: var(--text-md); text-wrap: pretty; }
+.page-intro h1 { margin: 0 0 var(--space-xs); font-size: var(--text-display); text-align: left; }
+.page-intro h1:focus { outline: 0; } /* only after "Cuba lagi", so that the focus is not lost */
+.page-intro p { max-width: 75ch; margin: 0; color: var(--ink-2); font-size: var(--text-md); text-wrap: pretty; }
 @media (max-width: 640px) {
     .aid-page { gap: var(--space-sm); }
-    .aid-intro h1 { margin: 0; }
-    .aid-intro p { font-size: var(--text-base); }
+    .page-intro h1 { margin: 0; }
+    .page-intro p { font-size: var(--text-base); }
 }
+#view-explore .page-intro { margin-bottom: var(--space-md); }
 
 .qa-empty { display: grid; justify-items: center; align-content: center; gap: var(--space-xs); padding: var(--space-md) 0; color: var(--ink-2); text-align: center; }
 .qa-empty h2 { margin-top: var(--space-xs); font-size: var(--text-lg); color: var(--ink); }
@@ -3155,7 +3165,6 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
 
 /* Below 768px the pages no longer fit in the row: the menu button has them. */
 @media (max-width: 767px) {
-    .nav-container { gap: var(--space-md); }
     .menu-toggle { display: block; }
 
     /* .theme-toggle dropped `margin-left: auto` so it would sit beside the tab
@@ -3184,12 +3193,12 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
 
     .nav-tab { min-height: 44px; text-align: left; padding: var(--space-xs) var(--space-sm); }
 
-    /* In the phone menu the Komuniti pages are listed inline under a plain
+    /* In this menu a group lists its pages inline under a plain
        label (the menu's own aria-label, drawn by ::before); a menu inside a
        menu would be one tap too many, so the toggle is not shown here. */
     .nav-group-toggle { display: none; }
     .nav-group-menu::before {
-        content: "Komuniti";
+        content: attr(aria-label);
         padding: var(--space-xs) var(--space-sm) 0;
         color: var(--muted);
         font-size: var(--text-xs);
@@ -3226,47 +3235,7 @@ html [data-sonner-toaster] [data-sonner-toast] [data-button]:focus-visible { out
     .card-header { flex-wrap: wrap; }
 }
 
-/* ---------- Teroka sub-panes: kedai + model ---------- */
-
-/* Sub-tabs sit inside Teroka. Flat and hairline to match the rest of the
-   palette: no pills, no shadows, no gradient. */
-.subtab-strip {
-    display: flex;
-    gap: 0;
-    border-bottom: 1px solid var(--border);
-    margin-bottom: var(--space-md);
-    overflow-x: auto;
-}
-
-.subtab {
-    appearance: none;
-    background: none;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    color: var(--text-muted);
-    font-family: inherit;
-    font-size: var(--text-sm);
-    font-weight: 400;
-    padding: 0.5rem var(--space-md);
-    cursor: pointer;
-    white-space: nowrap;
-    transition: color var(--dur-fast) var(--ease-out),
-                border-color var(--dur-fast) var(--ease-out);
-}
-
-.subtab:hover { color: var(--text-primary); }
-
-.subtab.active {
-    color: var(--text-primary);
-    border-bottom-color: var(--accent-deep);
-}
-
-/* Visible focus ring: these are the newest interactive controls on the page and
-   a keyboard user must be able to see where they are. */
-.subtab:focus-visible {
-    outline: 2px solid var(--accent-deep);
-    outline-offset: -2px;
-}
+/* ---------- Kedai Berdekatan and Cari Model ---------- */
 
 /* Map beside list on desktop, stacked on mobile (see the 860px block below). */
 .shops-layout {
@@ -4270,7 +4239,6 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
     select,
     .btn-primary,
     .btn-secondary,
-    .subtab,
     .hero-chip,
     .hero-invite,
     .btn-helpful,
@@ -4286,7 +4254,6 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
     }
     .btn-primary,
     .btn-secondary,
-    .subtab,
     .hero-chip,
     .btn-helpful,
     .answer-vote,
@@ -4416,6 +4383,7 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
         align-items: center;
         justify-content: space-between;
         gap: var(--space-sm);
+        width: 100%; /* the whole row takes the tap */
         min-height: 52px;
         padding: 0 var(--space-2xs);
         border: 0;
@@ -4428,6 +4396,10 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
         cursor: pointer;
     }
     .more-item:last-child { border-bottom: 0; }
+    .more-item[aria-current] { color: var(--accent-deep); font-weight: 600; }
+    .more-sheet-body h3 { margin: var(--space-md) 0 0; color: var(--ink-2); font: 600 var(--text-sm) var(--font-body); }
+    .more-sheet-body h3:first-child { margin-top: var(--space-2xs); }
+    .filter-sheet.more-sheet.is-open { max-height: 92vh; } /* all six pages without scrolling */
     .more-count {
         min-width: 1.5rem;
         padding: 0 0.4rem;
@@ -4499,18 +4471,13 @@ a.ai-card-head .ai-card-shop { color: var(--accent-deep); text-decoration: under
     .hero-chip { scroll-snap-align: start; }
 }
 
-/* ---- Mobile round: Teroka (spec: "Teroka tabs", "Review cards") ----
-   Phones: short equal-width tab labels, specs on one line, quotes clamped to
+/* ---- Mobile round: Ulasan Graduan (spec: "Review cards") ----
+   Phones: specs on one line, quotes clamped to
    2 lines with "Baca lagi". Checked by tests/browser/teroka-cards.cjs. */
-.subtab-short, .specs-line, .read-more, .uni-short { display: none; }
+.specs-line, .read-more, .uni-short { display: none; }
 /* Wider than a phone the title row stacks exactly like the old separate rows. */
 .card-title-row { display: flex; flex-direction: column; gap: 0.625rem; }
 @media (max-width: 640px) {
-    .subtab-strip { display: flex; }
-    .subtab-strip .subtab { flex: 1 1 0; min-width: 0; padding-inline: var(--space-2xs); }
-    .subtab-full { display: none; }
-    .subtab-short { display: inline; }
-
     .laptop-card .specs-list { display: none; }
 
     /* Model name left, stars right, one row; the name wraps, stars never do. */
@@ -5242,24 +5209,27 @@ a.ai-cmp-shop { color: var(--accent-deep); text-decoration: underline; text-unde
 .lang-opt[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .lang-opt:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .lang-switch-nav { margin-left: auto; }
-/* The header row has a 2.5rem flex gap; pull the theme button back so the
-   two controls read as one group (about 0.5rem apart). */
-.lang-switch-nav:not(.hidden) + .theme-toggle { margin-left: calc(var(--space-xs) - var(--space-xl)); }
-/* Below 1024px the header gap drops to 1rem, so the pull-back shrinks with it
-   (the pair stays about 0.5rem apart). From 768px the pages stay in the row,
-   closer together, with room for the Bandingkan count; on upright tablets the
-   logo is its mark alone (tests/browser/tablet-header.cjs). */
-@media (max-width: 1023px) {
-    .nav-container { gap: var(--space-md); }
-    .lang-switch-nav:not(.hidden) + .theme-toggle { margin-left: calc(var(--space-xs) - var(--space-md)); }
+/* The header row has a 1rem flex gap; pull the theme button back so the two
+   controls read as one group (0.5rem apart). */
+.lang-switch-nav:not(.hidden) + .theme-toggle { margin-left: calc(var(--space-xs) - var(--space-md)); }
+/* From 768px the seven items stay in the row, with room for the number on
+   "Cari Laptop"; the long names need 1100px, and on upright tablets the logo
+   is its mark alone (tests/browser/tablet-header.cjs). */
+@media (min-width: 768px) {
+    .nav-tabs { flex: none; flex-wrap: nowrap; gap: 0; }
+    .nav-tabs > .nav-tab, .nav-group-toggle { padding-inline: 0.5625rem; }
+    .nav-group-toggle { gap: 0.25rem; }
+    .nav-group-toggle .nav-count { margin-left: 0; }
 }
-@media (min-width: 768px) and (max-width: 1023px) {
-    .nav-tabs { flex-wrap: nowrap; gap: 0; }
-    .nav-tabs > .nav-tab, .nav-group-toggle { padding-inline: 0.5rem; }
+@media (min-width: 768px) and (max-width: 1099px) {
+    .nav-long { display: none; }
+    .nav-short { display: inline; }
 }
 @media (min-width: 768px) and (max-width: 899px) {
+    .nav-tabs > .nav-tab, .nav-group-toggle { padding-inline: 0.34375rem; }
     .navbar .logo { min-width: 44px; }
     .navbar .logo-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* still read aloud */
+    .lang-switch-nav:not(.hidden) + .theme-toggle { margin-left: calc(var(--space-2xs) - var(--space-md)); }
 }
 /* Phones: the header keeps the logo, BM | EN and the theme button (the menu
    and tabs are in the bottom bar). 44px tap height, as site-wide

@@ -59,7 +59,7 @@ const said = (p) => p.$eval('#bottom-nav [data-announce]', (e) => e.textContent)
     check(await islandState(p) === 'mounted', 'phone: the dock island mounts');
     check(await p.$$eval('#bottom-nav', (e) => e.length) === 1 && await shown(p, '#bottom-nav.is-dock [data-dock]'), 'phone: one #bottom-nav, and it is the dock');
     const tiles = await p.$$eval('#bottom-nav [data-tile]', (els) => els.map((e) => ({ t: e.querySelector('[data-tile-label]')?.textContent, h: e.getBoundingClientRect().height, w: e.getBoundingClientRect().width, cut: (() => { const l = e.querySelector('[data-tile-label]'); return l ? l.scrollWidth > l.clientWidth + 1 : true; })() })));
-    check(tiles.map((t) => t.t).join('|') === 'Utama|Teroka|Leaderboard|Quick Match|Lagi', 'five tiles with visible labels: ' + tiles.map((t) => t.t).join(' · '));
+    check(tiles.map((t) => t.t).join('|') === 'Utama|Ulasan|Quick Match|Bantuan|Lagi', 'five tiles with visible labels: ' + tiles.map((t) => t.t).join(' · '));
     check(tiles.every((t) => t.h >= 44 && t.w >= 44), 'every tile is at least 44px: ' + tiles.map((t) => `${Math.round(t.w)}x${Math.round(t.h)}`).join(' '));
     check(tiles.every((t) => !t.cut), 'no label is cut off at 390px');
     const look = await p.$$eval('#bottom-nav [data-tile]', (els) => els.map((e) => { const s = getComputedStyle(e); return { cur: e.dataset.current === 'true', bg: s.backgroundColor, shadow: s.boxShadow }; }));
@@ -81,7 +81,7 @@ const said = (p) => p.$eval('#bottom-nav [data-announce]', (e) => e.textContent)
 
     // Switching pages
     await p.click(tile('explore')); await p.waitForTimeout(300);
-    check(await shown(p, '#view-explore') && await p.$eval(tile('explore'), (e) => e.getAttribute('aria-current')) === 'page', 'tapping Teroka shows Teroka and marks it');
+    check(await shown(p, '#view-explore') && await p.$eval(tile('explore'), (e) => e.getAttribute('aria-current')) === 'page', 'tapping Ulasan shows Ulasan Graduan and marks it');
     check(await p.$eval(home, (e) => !e.hasAttribute('aria-current')), 'Utama is no longer marked');
     const colours = await p.$eval(tile('explore'), (e) => { const s = getComputedStyle(e); return { c: s.color, bg: s.backgroundColor }; });
     const want = await p.evaluate(() => { const t = document.createElement('i'); t.style.color = 'var(--accent-deep)'; t.style.backgroundColor = 'var(--accent-wash)'; document.body.append(t); const s = getComputedStyle(t); const r = { c: s.color, bg: s.backgroundColor }; t.remove(); return r; });
@@ -119,7 +119,7 @@ const said = (p) => p.$eval('#bottom-nav [data-announce]', (e) => e.textContent)
     check(s.glyph === 'done' && !s.dot && s.popup === 'dialog', 'the answer arrives: a check on Utama, which now opens a card');
     check(/Jawapan Tanya sedia/.test(await said(p)), 'screen readers hear "Jawapan Tanya sedia"');
     check(!(await card(p)), 'the card does not open by itself');
-    check(await shown(p, '#view-explore'), 'and you stay on Teroka');
+    check(await shown(p, '#view-explore'), 'and you stay on Ulasan Graduan');
     await p.click(home); await p.waitForTimeout(500);
     check(await shown(p, '#view-explore'), 'tapping the tile opens the card, not Utama');
     const c = await p.$eval('#bottom-nav [data-live-card]', (e) => ({ role: e.getAttribute('role'), text: e.textContent, r: e.getBoundingClientRect() }));

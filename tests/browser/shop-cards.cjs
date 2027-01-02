@@ -54,7 +54,7 @@ const fixture = {
   p.on('request', (r) => requested.push(r.url()));
 
   await p.goto(SITE + '/index.html#explore'); await p.waitForTimeout(600);
-  await p.click('#subtab-models');
+  await p.evaluate(() => app.switchTab('explore', 'models'));
   await p.waitForSelector('#model-grid .model-card'); await p.waitForTimeout(800);
 
   const cards = await p.$$eval('#model-grid .model-card', (els) => els.map((e) => ({
