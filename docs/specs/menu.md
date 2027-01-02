@@ -20,11 +20,13 @@ Computers (768px and wider), in this order:
 6. Kedai Berdekatan
 7. Komuniti, a menu: Kongsi, Q&A
 
-- From 768 to 1099px the names are short: Ulasan, Bantuan, Kedai. Page titles
+- In the row Ulasan Graduan is "Ulasan" and Kedai Berdekatan is "Kedai".
+  "Bantuan Laptop" stays in full from 1060px: "Bantuan" alone can read as help
+  with the site. Page titles, the footer and the list behind the menu button
   always use the full name. An eighth item does not fit in the row.
 - Only one menu is open at a time. It closes on a choice, a click outside and
-  Escape (the focus returns to its button). Its button is highlighted while one
-  of its pages shows.
+  Escape (the focus returns to its button). Its button has the line while one of
+  its pages shows.
 - The number of laptops picked to compare is on "Cari Laptop", so it is seen
   from every page, and beside Bandingkan.
 - From 641 to 767px the menu button lists every page, each group under its name.
@@ -35,6 +37,27 @@ Komuniti (Kongsi, Q&A, Leaderboard).
 
 English: Home, Graduate Reviews (Reviews), Leaderboard, Laptop aid (Aid), Find a
 laptop, Nearby Shops (Shops), Community.
+
+## Room in the row (owner, 2027-01-02)
+
+The first version had 18px between names, and 11px on upright tablets. Names of
+two words have a space inside them too, so they ran together, and the filled box
+of the current page reached the names beside it.
+
+- 28px between names from 1024px, and 18 to 28px from 768 to 1023px, growing with
+  the window. Text of 14px; 13px only under 800px.
+- The current page has a line under its name instead of a box. A box is for the
+  name under the mouse and for an open menu.
+- From 768 to 1023px there is one language button, the other language.
+
+Approaches, from a picture of each:
+
+- **Shorter names in the row (chosen).** The logo stays above the page's left
+  edge, and phones already say "Ulasan".
+- A wider header with the full names: the logo leaves the page's left edge, and
+  smaller laptop windows still need the short names.
+- Shorter names and no Utama (the logo goes there): more room, but not everyone
+  knows that a logo is a link.
 
 ## Teroka is gone
 
@@ -57,4 +80,5 @@ laptop, Nearby Shops (Shops), Community.
 
 ## Checked by
 
-`tests/browser/menu.cjs`, and `tablet-header.cjs` for the width of the row.
+`tests/browser/menu.cjs` (part `room` for the space between names), and
+`tablet-header.cjs` for the width of the row.
