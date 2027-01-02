@@ -12,7 +12,7 @@ async function header(browser, lang) {
   await t.p.waitForSelector('.lang-switch-nav:not(.hidden)');
   for (const picked of [0, 3]) {
     await t.p.evaluate((n) => { const c = document.getElementById('find-count'); c.textContent = n || ''; c.classList.toggle('hidden', !n); }, picked);
-    for (const width of [641, 700, 720, 721, 767, 768, 800, 820, 859, 860, 900, 940, 959, 960, 1024, 1099, 1100, 1280]) {
+    for (const width of [641, 700, 720, 721, 767, 768, 800, 820, 859, 860, 900, 940, 959, 960, 1023, 1024, 1059, 1060, 1280]) {
       await t.p.setViewportSize({ width, height: 800 });
       await t.p.waitForTimeout(80);
       const m = await t.p.evaluate(() => {

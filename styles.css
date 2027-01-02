@@ -427,7 +427,8 @@ html[data-first~="models"] #pane-reviews { display: none; }
     font-weight: 600;
 }
 
-/* The short names take over where the long ones do not fit in the row. */
+/* The row has the short names, the list behind the menu button the long ones
+   (from 768px, further down). */
 .nav-short { display: none; }
 
 /* Cari Laptop and Komuniti (docs/specs/menu.md) */
@@ -435,11 +436,7 @@ html[data-first~="models"] #pane-reviews { display: none; }
 .nav-group-toggle { display: inline-flex; align-items: center; gap: 0.25rem; }
 .nav-caret { transition: transform var(--dur-fast) var(--ease-out); }
 .nav-group.open .nav-caret { transform: rotate(180deg); }
-.nav-group:has(.nav-group-menu .nav-tab.active) .nav-group-toggle {
-    color: var(--ink);
-    background: var(--accent-wash);
-    font-weight: 600;
-}
+.nav-group:has(.nav-group-menu .nav-tab.active) .nav-group-toggle { color: var(--ink); font-weight: 600; }
 .nav-group-menu {
     display: none;
     position: absolute;
@@ -5212,24 +5209,54 @@ a.ai-cmp-shop { color: var(--accent-deep); text-decoration: underline; text-unde
 /* The header row has a 1rem flex gap; pull the theme button back so the two
    controls read as one group (0.5rem apart). */
 .lang-switch-nav:not(.hidden) + .theme-toggle { margin-left: calc(var(--space-xs) - var(--space-md)); }
-/* From 768px the seven items stay in the row, with room for the number on
-   "Cari Laptop"; the long names need 1100px, and on upright tablets the logo
-   is its mark alone (tests/browser/tablet-header.cjs). */
+/* From 768px the seven items stay in the row, with room between them and for
+   the number on "Cari Laptop" (docs/specs/menu.md, tests/browser/menu.cjs).
+   --nav-pad is half the space between two names. */
 @media (min-width: 768px) {
-    .nav-tabs { flex: none; flex-wrap: nowrap; gap: 0; }
-    .nav-tabs > .nav-tab, .nav-group-toggle { padding-inline: 0.5625rem; }
+    .nav-tabs { --nav-pad: 0.875rem; flex: none; flex-wrap: nowrap; gap: 0; }
+    .nav-tabs > .nav-tab, .nav-group-toggle { position: relative; padding-inline: var(--nav-pad); font-size: 0.875rem; }
     .nav-group-toggle { gap: 0.25rem; }
     .nav-group-toggle .nav-count { margin-left: 0; }
-}
-@media (min-width: 768px) and (max-width: 1099px) {
     .nav-long { display: none; }
     .nav-short { display: inline; }
+
+    /* The page showing has a line under its name, not a filled box: a box
+       reaches the names beside it. Same for a group that holds the page. */
+    .nav-tabs > .nav-tab.active { background: none; }
+    .nav-tabs > .nav-tab.active:hover, .nav-group.open .nav-group-toggle { background: var(--paper-2); }
+    .nav-tabs > .nav-tab.active::after,
+    .nav-group:has(.nav-group-menu .nav-tab.active) .nav-group-toggle::after {
+        content: "";
+        position: absolute;
+        inset: auto var(--nav-pad) 1px;
+        border-bottom: 2px solid var(--accent-deep);
+        border-radius: 1px;
+    }
 }
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+    .nav-tabs > .nav-tab.active::after,
+    .nav-group:has(.nav-group-menu .nav-tab.active) .nav-group-toggle::after { animation: nav-line 220ms var(--ease-out); }
+}
+@keyframes nav-line { from { transform: scaleX(0); } }
+@media (min-width: 1060px) {
+    #tab-bantuan .nav-long { display: inline; }
+    #tab-bantuan .nav-short { display: none; }
+}
+/* Tablets: one language button, the other language, so the names get the room.
+   The space between the names grows with the window. */
+@media (min-width: 768px) and (max-width: 1023px) {
+    .nav-tabs { --nav-pad: clamp(0.5625rem, calc((100vw - 760px) / 14), 0.875rem); }
+    .lang-switch-nav .lang-opt[aria-pressed="true"] { display: none; }
+}
+/* Upright tablets: the logo is its mark alone. */
 @media (min-width: 768px) and (max-width: 899px) {
-    .nav-tabs > .nav-tab, .nav-group-toggle { padding-inline: 0.34375rem; }
+    .nav-tabs { --nav-pad: clamp(0.5625rem, calc((100vw - 673px) / 14), 0.875rem); }
     .navbar .logo { min-width: 44px; }
     .navbar .logo-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* still read aloud */
     .lang-switch-nav:not(.hidden) + .theme-toggle { margin-left: calc(var(--space-2xs) - var(--space-md)); }
+}
+@media (min-width: 768px) and (max-width: 799px) {
+    .nav-tabs > .nav-tab, .nav-group-toggle { font-size: var(--text-sm); }
 }
 /* Phones: the header keeps the logo, BM | EN and the theme button (the menu
    and tabs are in the bottom bar). 44px tap height, as site-wide

@@ -38,7 +38,7 @@ const within = (t, sel, view) => t.p.evaluate(([s, v]) => { const e = document.q
     // Navigation: Leaderboard, no "Tanya AI".
     if (width > 640) {
       const nav = await t.p.$$eval('#nav-tabs > .nav-tab, #nav-tabs > .nav-group > .nav-tab', (els) => els.filter((e) => e.offsetParent !== null).map((e) => (e.matches('[data-tile]') ? e.getAttribute('aria-label') : e.innerText.trim())));
-      check(JSON.stringify(nav) === JSON.stringify(['Utama', 'Ulasan Graduan', 'Leaderboard', 'Bantuan Laptop', 'Cari Laptop', 'Kedai Berdekatan', 'Komuniti']), `${tag}: top nav reads ${nav.join(' | ')}`);
+      check(JSON.stringify(nav) === JSON.stringify(['Utama', 'Ulasan', 'Leaderboard', 'Bantuan Laptop', 'Cari Laptop', 'Kedai', 'Komuniti']), `${tag}: top nav reads ${nav.join(' | ')}`);
       await t.p.click('#tab-leaderboard');
     } else {
       const bar = await t.p.$$eval('#bottom-nav .bottom-nav-item, #bottom-nav [data-tile]', (els) => els.filter((e) => getComputedStyle(e).display !== 'none').map((e) => (e.matches('[data-tile]') ? e.getAttribute('aria-label') : e.textContent.trim())));
