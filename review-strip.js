@@ -10,6 +10,8 @@
 //   of the cards makes the loop seamless. It pauses on hover, while a card has
 //   focus, with the pause button, and while the strip is off screen or the tab
 //   is hidden. Reduced motion: no copy, no motion, scroll by hand.
+// - A finger holds the row and moves it: the swipe sets the animation's time,
+//   so the loop has no edge and goes on from where it was left.
 // - Once it shows, the Review invite reads "N senior dah kongsi. Anda?".
 const reviewStrip = {
     MIN: 6,
@@ -42,11 +44,12 @@ const reviewStrip = {
     },
 
     card: function(s, copy) {
-        const laptop = [s.laptopBrand, s.laptopModel].filter(Boolean).join(' ');
+        // Some Reviews have "-" for the model: then the brand stands for it.
+        const named = /[\p{L}\p{N}]/u.test(s.laptopModel || '');
+        const laptop = named ? ReviewPhoto.laptopName(s) : s.laptopBrand || '';
         const first = String(s.name || '').trim().split(/\s+/)[0] || tr('strip.anonymous');
-        const attrs = { type: 'button', class: 'review-card', 'data-model': s.laptopModel };
+        const attrs = { type: 'button', class: 'review-card', 'data-model': named ? s.laptopModel : laptop };
         if (copy) { attrs['aria-hidden'] = 'true'; attrs.tabindex = '-1'; }
-        else attrs['aria-label'] = tr('strip.card-aria', { laptop, name: first });
         const b = app.el('button', attrs, [
             app.el('div', { class: 'review-card-who' }, [
                 // First letter by code point, so an emoji stays whole.
@@ -123,6 +126,64 @@ const reviewStrip = {
         pause.setAttribute('aria-label', paused ? tr('strip.play') : tr('strip.pause'));
     },
 
+    REST: 2000, // ms the row waits after a swipe
+
+    // The row follows a finger. The browser keeps up-and-down scrolling
+    // (touch-action in styles.css) and then ends the touch with pointercancel.
+    swipe: function(strip) {
+        const view = strip.querySelector('.review-strip-viewport');
+        const track = strip.querySelector('.review-strip-track');
+        let touch = null, glide = 0, rest = 0;
+        const go = () => strip.classList.remove('is-held');
+        const shift = (anim, px) => {
+            const loop = anim.effect.getTiming().duration;
+            const ms = anim.currentTime - px * loop / (track.scrollWidth / 2);
+            anim.currentTime = ((ms % loop) + loop) % loop;
+        };
+        view.addEventListener('pointerdown', (e) => {
+            const anim = e.pointerType !== 'mouse' && e.isPrimary && track.getAnimations()[0];
+            if (!anim) return;
+            cancelAnimationFrame(glide);
+            clearTimeout(rest);
+            strip.classList.add('is-held');
+            this._swiped = false;
+            touch = { id: e.pointerId, anim, start: e.clientX, x: e.clientX, at: e.timeStamp, speed: 0 };
+        });
+        view.addEventListener('pointermove', (e) => {
+            if (!touch || e.pointerId !== touch.id) return;
+            if (!this._swiped) {
+                if (Math.abs(e.clientX - touch.start) < 8) return;
+                this._swiped = true;
+                view.setPointerCapture(e.pointerId);
+            }
+            const px = e.clientX - touch.x, ms = Math.max(1, e.timeStamp - touch.at);
+            shift(touch.anim, px);
+            touch.speed = 0.6 * px / ms + 0.4 * touch.speed;
+            touch.x = e.clientX;
+            touch.at = e.timeStamp;
+        });
+        const end = (e) => {
+            if (!touch || e.pointerId !== touch.id) return;
+            const { anim, at } = touch;
+            // A finger that stopped before letting go throws nothing.
+            let speed = e.type === 'pointerup' && e.timeStamp - at < 60 ? Math.max(-2, Math.min(2, touch.speed)) : 0;
+            touch = null;
+            if (!this._swiped) { go(); return; }
+            let last = performance.now();
+            const slow = (now) => {
+                const ms = Math.min(40, Math.max(0, now - last));
+                last = now;
+                speed *= Math.exp(-ms / 250);
+                if (Math.abs(speed) < 0.02) { rest = setTimeout(go, this.REST); return; }
+                shift(anim, speed * ms);
+                glide = requestAnimationFrame(slow);
+            };
+            glide = requestAnimationFrame(slow);
+        };
+        view.addEventListener('pointerup', end);
+        view.addEventListener('pointercancel', end);
+    },
+
     // That laptop's Reviews in Teroka: other filters cleared so none hides it.
     open: function(model) {
         if (typeof advisor !== 'undefined') advisor.track('hero_review_card_click');
@@ -131,6 +192,8 @@ const reviewStrip = {
     },
 
     init: function() {
+        const strip = document.getElementById('review-strip');
+        if (strip) this.swipe(strip);
         // A pressed copy must open its Reviews but never hold the focus: it is
         // hidden from screen readers.
         document.addEventListener('mousedown', (e) => {
@@ -140,7 +203,7 @@ const reviewStrip = {
             const pause = e.target.closest('.review-strip-pause');
             if (pause) { this.setPaused(pause.getAttribute('aria-pressed') !== 'true'); return; }
             const card = e.target.closest('#review-strip .review-card');
-            if (card) this.open(card.getAttribute('data-model'));
+            if (card && !(e.detail && this._swiped)) this.open(card.getAttribute('data-model'));
         });
     }
 };

@@ -969,10 +969,12 @@ html[data-first~="models"] #pane-reviews { display: none; }
     animation: review-strip-loop 40s linear infinite;
 }
 @keyframes review-strip-loop { to { transform: translateX(-50%); } }
-.review-strip-viewport:hover .review-strip-track,
+@media (hover: hover) { .review-strip-viewport:hover .review-strip-track { animation-play-state: paused; } }
 .review-strip-track:focus-within,
 .review-strip.is-paused .review-strip-track,
+.review-strip.is-held .review-strip-track,
 .review-strip.is-away .review-strip-track { animation-play-state: paused; }
+.review-strip:not(.is-still) .review-strip-viewport { touch-action: pan-y; } /* sideways is the row's own (review-strip.js) */
 .review-strip.is-still .review-strip-track { animation: none; }
 .review-strip.is-still .review-strip-viewport {
     overflow-x: auto;
@@ -1288,8 +1290,12 @@ body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--spa
     /* The bubble sits just above the mascot's box, clear of its cap. */
     .hero-bubble { top: auto; bottom: calc(100% + 2px); left: 50%; translate: -50% 0; rotate: none; padding: 0.4375rem 0.75rem; font-size: 0.8125rem; border-radius: 16px 16px 16px 3px; }
     .review-strip { width: calc(100% + 2 * var(--space-md)); margin-inline: calc(-1 * var(--space-md)); }
-    /* No room beside it: the button sits over the strip's faded right edge. */
-    .review-strip-pause { right: var(--space-xs); }
+    /* No room beside it: the button sits above the strip's right end, on the
+       Review invite's line, so it covers no card. */
+    .hero.has-strip:not(.is-compact) .review-strip { --strip-gap: var(--space-xs); margin-top: var(--strip-gap); }
+    .review-strip-pause { top: auto; bottom: calc(100% + var(--strip-gap)); right: var(--space-sm); translate: none; width: 44px; height: 44px; }
+    /* Less of the row fits, so it moves at half the speed. */
+    .review-strip-track { animation-duration: 85s; }
 }
 
 /* Phones: the chips become one swipeable row; the row bleeds to the hero's
@@ -1297,8 +1303,13 @@ body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--spa
    itself never scrolls sideways. */
 @media (max-width: 640px) {
     .review-strip { width: calc(100% + 2 * var(--space-sm)); margin-inline: calc(-1 * var(--space-sm)); margin-top: var(--space-md); }
-    .review-card { width: 16rem; }
-    .review-strip-pause { width: 44px; height: 44px; }
+    /* The stars sit beside the name, and the course gets two lines. */
+    .review-card { position: relative; width: 16rem; min-height: 9.125rem; }
+    .review-strip.is-pending .review-strip-viewport { min-height: 9.375rem; }
+    .review-card-stars { position: absolute; top: 0.8125rem; right: var(--space-md); }
+    .review-card-name { padding-right: 5.25rem; }
+    .review-card-from { white-space: normal; line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+    .hero.has-strip:not(.is-compact) .hero-invite { align-self: flex-start; justify-self: start; margin-inline: 0 auto; padding-inline: 0.25rem; }
     .hero {
         --hero-above: calc(59px + var(--space-lg));
         min-height: max(24rem, calc(100svh - var(--hero-above) - var(--space-md) - var(--bottom-nav-h) - env(safe-area-inset-bottom, 0px)));
@@ -1326,6 +1337,22 @@ body:has(#view-dashboard:not(.hidden)) .main-content { padding-bottom: var(--spa
     }
     .hero-chips::-webkit-scrollbar { display: none; }
     #hero-ask .hero-ask-send { padding-inline: var(--space-md); }
+
+    /* Short phones: the gaps give way, so the Review strip is on the first
+       screen (tests/browser/review-strip.cjs). */
+    @media (max-height: 719px) {
+        body:has(#view-dashboard:not(.hidden)) .main-content { padding-top: var(--space-xs); }
+        .hero { --hero-above: calc(59px + var(--space-xs)); }
+        .hero.has-strip .hero-headline { margin-bottom: 0.625rem; }
+        #hero.has-strip:not(.is-compact) .hero-copy > .hero-ask { margin-top: 0; }
+        #hero.has-strip:not(.is-compact) .hero-chips { margin-top: var(--space-xs); }
+        .hero.has-strip:not(.is-compact) .review-strip { --strip-gap: 0.125rem; }
+    }
+    /* The scene is then too low for the Floaters beside the mascot. */
+    @media (max-height: 599px) {
+        .hero.has-strip .hero-scene { height: 64px; }
+        .hero.has-strip [data-floater] { display: none; }
+    }
 }
 
 /* The desktop headline's own fallback (see 'Bricolage Fallback Large'). */

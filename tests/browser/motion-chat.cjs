@@ -21,8 +21,8 @@ const say = (t) => [
   { type: 'TEXT_MESSAGE_END', messageId: 'm' + t.length }];
 const run = (...parts) => sse({ type: 'RUN_STARTED' }, ...parts.flat(), { type: 'RUN_FINISHED' });
 
-async function page(browser, { width = 1366, bodies = [], reduced = false, storage = null, before = null, submissions, path = '/index.html', scale = 1 } = {}) {
-  const ctx = await browser.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: scale, reducedMotion: reduced ? 'reduce' : 'no-preference' });
+async function page(browser, { width = 1366, bodies = [], reduced = false, storage = null, before = null, submissions, path = '/index.html', scale = 1, context = {} } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: scale, reducedMotion: reduced ? 'reduce' : 'no-preference', ...context });
   const sent = { events: [], agent: [] };
   const queue = [...bodies];
   await ctx.route(/railway\.app/, async (r) => {

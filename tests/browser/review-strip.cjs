@@ -10,7 +10,8 @@
 // - It moves slowly (about 40s a loop), pauses on hover or focus and with its
 //   pause button, and stops while the tab is hidden. Reduced motion: still,
 //   and scrollable by hand.
-// - Full Hero only. Phones: it takes the bottom 5 Floaters' place.
+// - Full Hero only. Phones: it takes the bottom 5 Floaters' place, moves at
+//   half the speed and follows a finger.
 // - Once it shows, the invite reads "N senior dah kongsi. Anda?".
 const { chromium } = require('playwright');
 const { FIXTURE } = require('../fixtures/fixture-api.cjs');
@@ -63,7 +64,7 @@ const withText = (n, extra = []) => SUBS.slice(0, n).concat(extra);
       laptop: e.querySelector('.review-card-laptop')?.textContent.trim(),
       stars: e.querySelector('.review-card-stars')?.getAttribute('aria-label'),
       text: e.querySelector('.review-card-text')?.textContent.trim(),
-      label: e.getAttribute('aria-label'),
+      label: e.hasAttribute('aria-label'),
     })));
     check(cards.length === 12, `12 cards (${cards.length})`);
     const shorts = await t.p.evaluate((names) => names.map((n) => app.uniShort(n)), NEWEST.map((s) => s.university));
@@ -79,7 +80,7 @@ const withText = (n, extra = []) => SUBS.slice(0, n).concat(extra);
     check(cards.every((c, i) => c.laptop === `${NEWEST[i].laptopBrand} ${NEWEST[i].laptopModel}`), `each card names the laptop (${cards[0] && cards[0].laptop})`);
     check(cards.every((c, i) => c.stars === `${NEWEST[i].rating} daripada 5 bintang`), `stars with a spoken rating (${cards[0] && cards[0].stars})`);
     check(cards.every((c, i) => c.text.endsWith('…') && c.text.length <= 91 && NEWEST[i].reviewText.startsWith(c.text.slice(0, -1).trimEnd())), `the Review is cut to about 90 characters with "…" (${cards[0] && cards[0].text.length})`);
-    check(cards.every((c) => c.tag === 'BUTTON' && /ulasan/i.test(c.label || '')), 'each card is a button that says it opens the Reviews');
+    check(cards.every((c) => c.tag === 'BUTTON' && !c.label) && await t.p.getAttribute('#review-strip', 'aria-label') === 'Ulasan senior', 'each card is a button read by its own words, in a part named "Ulasan senior"');
     check(await t.p.$$eval('#review-strip .review-card[aria-hidden="true"]', (els) => els.every((e) => e.inert || e.getAttribute('tabindex') === '-1')), 'the loop copies are hidden from screen readers and the keyboard');
 
     // Motion
@@ -151,7 +152,7 @@ const withText = (n, extra = []) => SUBS.slice(0, n).concat(extra);
     await t.p.waitForSelector('#review-strip .review-card[aria-hidden="true"]', { state: 'attached' });
     const copy = await t.p.evaluate(() => {
       const anim = document.querySelector('.review-strip-track').getAnimations()[0];
-      anim.pause(); anim.currentTime = 38500;
+      anim.pause(); anim.currentTime = anim.effect.getTiming().duration * 0.96;
       const v = document.querySelector('.review-strip-viewport').getBoundingClientRect();
       const visible = (r) => Math.min(r.right, v.right) - Math.max(r.left, v.left);
       const e = [...document.querySelectorAll('#review-strip .review-card[aria-hidden="true"]')].sort((a, b) => visible(b.getBoundingClientRect()) - visible(a.getBoundingClientRect()))[0];
@@ -249,6 +250,63 @@ const withText = (n, extra = []) => SUBS.slice(0, n).concat(extra);
     check(r.over.length === 0, `${width}px: no Floater covers the strip`);
     check(r.invite.length === 0, `${width}px: no Floater covers the Review invite (${r.invite.join(', ')}; ${r.why})`);
     check(r.sideways <= 0, `${width}px: no sideways scroll (${r.sideways}px over)`);
+    await t.ctx.close();
+  }
+
+  // ---- Phones (audit 2027-01-02): slow enough to read, swiped by finger, the
+  // button beside the row, the course on two lines, and short screens
+  await Promise.all([[390, 844], [390, 664], [360, 640], [375, 559], [320, 568]].map(async ([width, height]) => {
+    const long = SUBS.map((s, i) => (i % 2 ? s : { ...s, university: 'UiTM', course: 'Bachelor of Early Childhood Education' }));
+    const t = await page(browser, { width, submissions: long, context: { hasTouch: true, isMobile: true } }), { p } = t, tag = `${width}x${height}`;
+    await p.setViewportSize({ width, height });
+    await ready(t); await mounted(t); await p.waitForTimeout(500);
+    const m = await p.evaluate(() => {
+      const R = (q) => document.querySelector(q).getBoundingClientRect(), v = R('.review-strip-viewport'), b = R('.review-strip-pause'), i = R('#hero-invite'), nav = R('#bottom-nav'), tr = document.querySelector('.review-strip-track');
+      return { speed: tr.scrollWidth / 2 / (tr.getAnimations()[0].effect.getTiming().duration / 1000), clear: b.bottom <= v.top && b.left >= i.right, tall: b.height, in: b.right <= innerWidth, seen: Math.round(nav.top - v.top), whole: v.bottom <= nav.top, party: [...document.querySelectorAll('[data-floater]')].filter((f) => f.checkVisibility() && f.getBoundingClientRect().bottom > R('#hero h1').top + 12).length,
+        cut: [...document.querySelectorAll('.review-card-from')].filter((e) => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1).length, over: document.documentElement.scrollWidth - innerWidth };
+    });
+    check(m.speed <= 45, `${tag}: slow enough to read (${Math.round(m.speed)}px a second)`);
+    check(m.clear && m.in && m.tall >= 44, `${tag}: the pause button covers no card and no link (${JSON.stringify(m)})`);
+    check(height > 599 || m.party === 0, `${tag}: no picture covers the Headline (${m.party})`);
+    check(m.cut === 0 && m.over <= 0, `${tag}: a long course shows in full, on two lines (${m.cut} cut)`);
+    check(height >= 640 ? m.whole : m.seen >= 90, `${tag}: ${height >= 640 ? 'the whole row is' : 'the name, course and laptop are'} above the bottom bar (${m.seen}px)`);
+
+    const c = await t.ctx.newCDPSession(p), y = await p.$eval('.review-strip-viewport', (e) => e.getBoundingClientRect().top + 40);
+    const touch = (type, x) => c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const at = () => p.$eval('.review-strip-track', (e) => new DOMMatrix(getComputedStyle(e).transform).e);
+    const held = async (x) => { await touch('touchStart', x); await p.waitForTimeout(100); const a = await at(); await p.waitForTimeout(300); return Math.abs(await at() - a) < 0.5; };
+    check(await held(200), `${tag}: a finger on the row stops it`);
+    const a = await at();
+    for (let i = 1; i <= 10; i++) { await touch('touchMove', 200 - i * 12); await p.waitForTimeout(16); }
+    await p.waitForTimeout(150); const b = await at();
+    check(Math.abs(a - b - 120) < 14, `${tag}: it follows a swipe to the left (${Math.round(a - b)}px of 120)`);
+    await touch('touchEnd'); await p.waitForTimeout(300);
+    check(await p.evaluate(() => location.hash) !== '#/explore/reviews' && !(await playing(t)), `${tag}: a swipe opens nothing, and the row waits a moment`);
+    await p.waitForTimeout(2600);
+    check(await playing(t), `${tag}: then it moves on`);
+    // Back past the start: the loop has no edge.
+    await p.$eval('.review-strip-track', (e) => { e.getAnimations()[0].currentTime = 100; });
+    await touch('touchStart', 100); for (let i = 1; i <= 10; i++) { await touch('touchMove', 100 + i * 12); await p.waitForTimeout(16); }
+    const wrap = await at(), half = await p.$eval('.review-strip-track', (e) => e.scrollWidth / 2);
+    check(wrap < -half + 130 && wrap >= -half - 1, `${tag}: a swipe to the right from the first card shows the last (${Math.round(wrap)} of ${-half})`);
+    await touch('touchEnd');
+    await p.tap('.review-strip-pause'); await p.waitForTimeout(2600);
+    check(!(await playing(t)), `${tag}: paused, it stays paused`);
+    await touch('touchStart', 150); await touch('touchEnd'); await p.waitForTimeout(700);
+    check(await p.evaluate(() => location.hash) === '#/explore/reviews', `${tag}: a tap still opens the Reviews`);
+    check(t.errors.length === 0, `${tag}: no page errors (${t.errors})`);
+    await t.ctx.close();
+  }));
+
+  // ---- The brand once; no model typed: the brand alone, and its Reviews
+  {
+    const odd = [['ASUS', 'ASUS Vivobook 15'], ['Acer', '-']].map(([laptopBrand, laptopModel], i) => ({ ...SUBS[i], id: 'n' + i, createdAt: `2026-12-2${5 - i}T00:00:00Z`, laptopBrand, laptopModel }));
+    const t = await page(browser, { submissions: withText(8, odd) });
+    await ready(t); await t.p.waitForTimeout(300);
+    const r = await t.p.$$eval('#review-strip .review-card', (e) => e.slice(0, 2).map((x) => x.querySelector('.review-card-laptop').textContent));
+    check(r[0] === 'ASUS Vivobook 15' && r[1] === 'Acer', `laptop names read well (${r})`);
+    await t.p.$eval('#review-strip .review-card[data-model="Acer"]', (e) => e.click()).catch(() => {}); await t.p.waitForTimeout(600);
+    check(await t.p.inputValue('#search-input') === 'Acer', 'no model: the card opens the brand\'s Reviews');
     await t.ctx.close();
   }
 

@@ -76,7 +76,9 @@ once real **Reviews** come in.
   first name in bold, "UPTM, Bachelor of…" on one line (short university name,
   then the course), the laptop (brand and model),
   the stars (spoken as "N daripada 5 bintang"), and the Review cut to about 90
-  characters with "…", at most 2 lines.
+  characters with "…", at most 2 lines. On phones the course gets two lines
+  and the stars sit beside the name. The brand is not said twice, and a model
+  of "-" shows the brand alone (the card then searches for the brand).
 - **Click:** a card opens that laptop's Reviews in Teroka (the search set to
   the model, the other filters cleared) and counts `hero_review_card_click`.
 - **Motion:** it slides slowly, about 40s a loop, with a hidden copy of the
@@ -84,13 +86,19 @@ once real **Reviews** come in.
   with its pause button (needed on touch screens), and while it is off screen
   or the tab is hidden. With reduced motion it stands still, has no copy and
   no pause button, and scrolls sideways by hand.
+- **Phones and tablets (audit 2027-01-02):** 85s a loop, as at 40s a card was
+  whole for only 1.3 seconds. A finger on the row stops it, a swipe moves it
+  either way without an edge, and it goes on 2 seconds after. The pause button
+  sits above the row, beside the Review invite, so it covers no card.
 - **Where:** under the Example chips, as wide as the Ask box on desktop and
   the hero's full width below 900px. Full Hero only: it fades with the
   Headline and is hidden in the Compact hero. Below 900px it takes the bottom
   5 Floaters' place; the top 5 stay.
 - **Fit:** with the strip, the Hero's gaps are a little tighter, so Utama still
   fits a 1280x720 screen without scrolling. On phones it ends above the bottom
-  bar (checked at 360x740, 390x780 and 390x844).
+  bar (checked at 360x740, 390x780 and 390x844). On screens under 720px tall
+  the gaps are smaller, so this also holds at 360x640 and 390x664; under 600px
+  the mascot is smaller, without Floaters, and the name, course and laptop show.
 - **Loading (speed audit 2026-12-18):** until the Reviews load, the Hero is
   laid out for the strip and keeps its space empty, so nothing jumps when the
   cards arrive (live, the late switch moved the hero up ~97px on phones). The
