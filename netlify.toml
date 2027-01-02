@@ -7,6 +7,14 @@
   NODE_VERSION = "22"
   PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1"
 
+# A pull request's preview: sample data, and no way to reach the live API
+# (docs/specs/preview-links.md). Only production gets the plain build.
+[context.deploy-preview]
+  command = "npm run build:preview"
+
+[context.branch-deploy]
+  command = "npm run build:preview"
+
 # Admin page API. The browser calls /admin-api on siswaspecs.com and Netlify
 # proxies it to the API, so the session cookie belongs to this site (HttpOnly,
 # SameSite=Strict). Only /admin-api: public /api calls go straight to Railway.

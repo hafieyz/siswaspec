@@ -1,0 +1,12 @@
+/* Previews only (docs/specs/preview-links.md): the strip at the very top and
+   the short note for a link that is off. Own colours, as four of the pages do
+   not share one stylesheet. */
+.preview-strip { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; padding: 0 52px; position: relative; background: #1f3b57; color: #fff; font: 600 14px/1.3 system-ui, sans-serif; text-align: center; }
+.preview-strip p { margin: 0; color: inherit; font: inherit; }
+.preview-strip button { position: absolute; right: 4px; top: 50%; translate: 0 -50%; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.preview-strip button:focus-visible { outline: 2px solid #fff; outline-offset: -6px; }
+.preview-strip svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+/* Jadi Rakan marks its language with a radio button, not on <html>. */
+html:not([lang="en"], :has(#lang-en:checked)) .preview-strip [lang="en"], html:is([lang="en"], :has(#lang-en:checked)) .preview-strip [lang="ms"], html[data-preview-closed] .preview-strip { display: none; }
+.preview-note { position: fixed; z-index: 9999; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; margin: 0; padding: 12px 18px; border-radius: 10px; background: #1f3b57; color: #fff; font: 600 15px/1.3 system-ui, sans-serif; box-shadow: 0 6px 24px #0004; pointer-events: none; white-space: nowrap; transition: none; animation: none; }
+.preview-note:empty { opacity: 0; }
